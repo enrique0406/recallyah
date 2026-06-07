@@ -1,16 +1,21 @@
-import type { Completion, Item, Note } from '../domain/types';
+import type { Completion, DayKey, Item, Note, PetState } from '../domain/types';
+import { EMPTY_PET } from '../domain/pet';
 
 // Snapshot completo del dominio. La app es local-first (§7): todo vive aquí.
 export interface DataSnapshot {
   items: Item[];
   completions: Completion[];
   notes: Note[];
+  pet: PetState; // mascota (gecko de racha)
+  appDays: DayKey[]; // días (YYYY-MM-DD) en que se abrió la app → racha de conexión
 }
 
 export const EMPTY_SNAPSHOT: DataSnapshot = {
   items: [],
   completions: [],
   notes: [],
+  pet: { ...EMPTY_PET },
+  appDays: [],
 };
 
 // ---------------------------------------------------------------------------
@@ -53,6 +58,9 @@ export class LocalRepository implements Repository {
         items,
         completions: parsed.completions ?? [],
         notes: parsed.notes ?? [],
+        // Mascota: merge sobre el default para tolerar snapshots viejos sin pet.
+        pet: { ...EMPTY_PET, ...(parsed.pet ?? {}) },
+        appDays: parsed.appDays ?? [],
       };
     } catch {
       return { ...EMPTY_SNAPSHOT };

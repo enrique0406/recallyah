@@ -1173,6 +1173,91 @@ select:focus-visible,
   font-size: 22px;
 }
 
+/* Empty state de RUTINAS — héroe con marca de agua del ícono de IA + plantillas
+   con icon-chips (limpio, sin emojis). */
+.rt-empty {
+  padding: 28px 16px 24px;
+}
+.rt-empty__head {
+  margin-bottom: 18px;
+}
+/* Título con el ícono de la IA a la par. */
+.rt-empty__title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.rt-empty__mark {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  filter: grayscale(1);
+  opacity: 0.5;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+  user-select: none;
+}
+.rt-empty .empty-lead {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.rt-empty .empty-sub {
+  margin-bottom: 0;
+}
+.rt-empty__tpls {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rt-empty .tpl-card {
+  margin-bottom: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+.rt-empty .tpl-card:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-2);
+}
+.rt-empty .tpl-card:active {
+  transform: scale(0.99);
+}
+.tpl-ico {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.tpl-body {
+  flex: 1;
+  min-width: 0;
+}
+.rt-empty .tpl-add {
+  flex: 0 0 auto;
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font-size: 0;
+  border-radius: var(--radius-full);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
 /* Progreso / anillo ------------------------------------------------------- */
 .progress-card {
   position: relative;
@@ -1590,8 +1675,20 @@ select:focus-visible,
     white-space: nowrap;
   }
   .nrm-empty {
-    padding: 56px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 40px 24px;
     text-align: center;
+  }
+  .nrm-empty__img {
+    width: clamp(200px, 64vw, 300px);
+    height: auto;
+    object-fit: contain;
+    opacity: 0.95;
+    pointer-events: none;
+    user-select: none;
   }
   .nrm-empty__text {
     font-size: 16px;
@@ -1857,10 +1954,21 @@ select:focus-visible,
     position: absolute;
     inset: 0;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 12px;
     text-align: center;
     padding: 0 24px;
+  }
+  .nre-empty__img {
+    width: clamp(240px, 26vw, 380px);
+    max-height: 52vh;
+    height: auto;
+    object-fit: contain;
+    opacity: 0.95;
+    pointer-events: none;
+    user-select: none;
   }
   .nre-empty__text {
     font-size: 18px;
@@ -2116,11 +2224,28 @@ select:focus-visible,
 
 /* Misc -------------------------------------------------------------------- */
 .empty-mini {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
   text-align: center;
   color: var(--ink-faint);
   font-weight: 600;
-  padding: 40px 24px;
+  padding: 36px 24px;
   font-size: 14px;
+}
+/* Icono arriba del texto, pequeño y SIN color (gris), pegado al texto. */
+.empty-mini__img {
+  width: clamp(40px, 13vw, 56px);
+  height: auto;
+  object-fit: contain;
+  filter: grayscale(1);
+  opacity: 0.5;
+  pointer-events: none;
+  user-select: none;
+}
+.empty-mini__text {
+  line-height: 1.4;
 }
 .tagrow {
   display: flex;
@@ -3591,4 +3716,243 @@ select:focus-visible,
   .cal-agenda__bar span {
     transition: none;
   }
+}
+
+/* ===========================================================================
+   ZONA DE MASCOTA (gecko de racha) — héroe de la pantalla de Hábitos.
+   Solo tokens existentes. Frames reales (huevo nido/jump/break + gecko).
+   =========================================================================== */
+.pet-zone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin: 8px 16px 16px;
+  padding: 20px 16px 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+}
+/* Escenario centrado: la mascota domina. min-height reserva el espacio mientras
+   se cargan (lazy) los frames, para que no salte el layout. */
+.pet-stage {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  min-height: clamp(170px, 44vw, 230px);
+}
+/* "Escenario": disco neutro y sutil detrás de la mascota. Foco limpio y formal
+   (tono, no color/glow), que la separa del fondo sin recargar. */
+.pet-stage::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  left: 50%;
+  width: clamp(190px, 52vw, 260px);
+  height: clamp(190px, 52vw, 260px);
+  transform: translate(-50%, -56%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    var(--surface-2) 0%,
+    var(--surface-2) 46%,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+:root[data-theme='dark'] .pet-stage::before {
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.055) 0%,
+    rgba(255, 255, 255, 0.055) 46%,
+    transparent 70%
+  );
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .pet-stage::before {
+    background: radial-gradient(
+      circle,
+      rgba(255, 255, 255, 0.055) 0%,
+      rgba(255, 255, 255, 0.055) 46%,
+      transparent 70%
+    );
+  }
+}
+/* Sombra de piso: "ancla" la mascota para que no flote en el vacío. */
+.pet-stage::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 44%;
+  height: 14px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.22), transparent 72%);
+  filter: blur(1px);
+  z-index: 0;
+}
+:root[data-theme='dark'] .pet-stage::after {
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.5), transparent 72%);
+}
+
+/* Botón invisible que envuelve al sprite para la interacción al clic. */
+.pet-interactive {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.pet-interactive:active {
+  transform: scale(0.97);
+}
+
+/* Sprite (huevo o gecko). Acotado con clamp explícito (no %) para que nunca
+   desborde sobre la leyenda. z-index lo deja por encima de la sombra de piso. */
+.pet-sprite {
+  position: relative;
+  z-index: 1;
+  max-height: clamp(170px, 44vw, 230px);
+  max-width: 88%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* El huevo va más chico que el gecko: el set "jump" agranda el huevo en varios
+   frames (squash del salto); con un tope menor no se ve desproporcionado. */
+.pet-sprite--egg {
+  max-height: clamp(156px, 40vw, 208px);
+}
+
+/* ---- Pie de la zona (incubación / racha) ---- */
+.pet-caption {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.pet-incubating {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--ink-soft);
+}
+.incu-dots {
+  display: flex;
+  gap: 7px;
+  justify-content: center;
+}
+.incu-dot {
+  width: 28px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+.incu-dot.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+/* Racha como "pill" con el color del fuego: un solo elemento dominante. */
+.pet-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--flame-soft);
+  color: var(--streak-text);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* ---- Encabezado de la zona (nombre del gecko / "Incubando") ---- */
+.pet-name {
+  position: relative;
+  z-index: 1;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.pet-name--label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+/* ---- Barra de progreso (solo gecko nacido) + flechas al sumar puntos ---- */
+.pet-progress {
+  width: min(74%, 240px);
+}
+.pet-progress__top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  min-height: 14px;
+}
+.pet-progress__lvl {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.pet-progress__arrows {
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 2px;
+  color: var(--good);
+  opacity: 0;
+}
+.pet-progress__arrows.show {
+  animation: pet-gain 1.4s ease;
+}
+@keyframes pet-gain {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  22% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+.pet-progress__track {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.pet-progress__fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  transition: width 0.5s ease;
 }

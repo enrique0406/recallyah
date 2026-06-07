@@ -6,6 +6,7 @@ import type { Item, Note, Weekday } from '../domain/types';
 import { extractTags, resolveTagColor } from '../domain/tags';
 import { useTagColors } from '../data/tagColors';
 import TagChip from '../components/TagChip';
+import EmptyMini from '../components/EmptyMini';
 import {
   WEEKDAY_LABELS,
   WEEKDAY_LONG,
@@ -351,9 +352,9 @@ export default function CalendarScreen() {
       </div>
 
       {dayTotal === 0 ? (
-        <div className="empty-mini">
+        <EmptyMini>
           {activeTag ? `Nada con #${activeTag} este día.` : 'Nada agendado este día.'}
-        </div>
+        </EmptyMini>
       ) : (
         groups.map((g) => (
           <section className="cal-fr" key={g.label}>
@@ -456,9 +457,9 @@ export default function CalendarScreen() {
           <div className="cal-day-head">{selectedLabel}</div>
 
           {dayEvents.length === 0 ? (
-            <div className="empty-mini">
+            <EmptyMini>
               {activeTag ? `Nada con #${activeTag} este día.` : 'Nada agendado este día.'}
-            </div>
+            </EmptyMini>
           ) : (
             <div className="cal-events">
               {dayEvents.map((it) => {

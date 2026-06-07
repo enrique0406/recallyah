@@ -31,6 +31,9 @@ export {
   ArrowUp,
   MessageCircle,
   Repeat,
+  Sunrise,
+  Sunset,
+  Dumbbell,
   // Aliases hacia los nombres internos del proyecto. Los íconos de navegación
   // siguen el SidebarLeft del proyecto anterior (Recallia).
   Trash2 as Trash,

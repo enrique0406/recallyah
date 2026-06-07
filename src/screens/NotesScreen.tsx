@@ -14,6 +14,7 @@ import { extractTags } from '../domain/tags';
 import TagChip from '../components/TagChip';
 import NoteEditor from '../components/NoteEditor';
 import { Plus, Search, Trash, X, Pin } from '../components/icons';
+import geckoNotas from '../assets/gecko_notas.png';
 
 // ===========================================================================
 // Sección de Notas — diseño PORTADO de Recallia (Pr/Recallia):
@@ -437,6 +438,7 @@ function DesktopSpace({ notes, query, onQuery, onOpen, onAdd, onDelete, openId, 
           </div>
           {notes.length === 0 && (
             <div className="nre-empty">
+              <img src={geckoNotas} alt="" className="nre-empty__img" />
               <p className="nre-empty__text">Creá tu primera nota.</p>
             </div>
           )}
@@ -544,6 +546,7 @@ function MobileList({ notes, query, onQuery, onOpen, onDelete }: SpaceProps) {
       <div className="nrm-scroll">
         {notes.length === 0 ? (
           <div className="nrm-empty">
+            {!query && <img src={geckoNotas} alt="" className="nrm-empty__img" />}
             <p className="nrm-empty__text">
               {query ? 'No hay notas que coincidan.' : 'Tocá + para crear tu primera nota.'}
             </p>

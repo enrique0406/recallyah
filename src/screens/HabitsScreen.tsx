@@ -12,17 +12,8 @@ import { todayKey } from '../domain/dates';
 import ProgressRing from '../components/ProgressRing';
 import { Flame } from '../components/icons';
 import CheckBox from '../components/CheckBox';
-import gecko1 from '../assets/habitosGecko/lagarto-1.png';
-import gecko2 from '../assets/habitosGecko/lagarto-2.png';
-import gecko3 from '../assets/habitosGecko/lagarto-3.png';
-import gecko4 from '../assets/habitosGecko/lagarto-4.png';
-import gecko5 from '../assets/habitosGecko/lagarto-5.png';
-
-// El gecko evoluciona según el cumplimiento de hoy (0% -> 100%).
-const GECKOS = [gecko1, gecko2, gecko3, gecko4, gecko5];
-function geckoFor(ratio: number): string {
-  return GECKOS[Math.min(GECKOS.length - 1, Math.floor(ratio * GECKOS.length))];
-}
+import PetZone from '../components/PetZone';
+import EmptyMini from '../components/EmptyMini';
 
 export default function HabitsScreen() {
   const items = useStore((s) => s.items);
@@ -52,7 +43,10 @@ export default function HabitsScreen() {
         <div className="screen-sub">Lo que importa es la constancia.</div>
       </header>
 
-      {/* Tarjeta de progreso fusionada: anillo + texto + gecko */}
+      {/* Zona PROTAGONISTA de la mascota (huevo → incubación → gecko idle). */}
+      <PetZone />
+
+      {/* Tarjeta de progreso: anillo + texto (el gecko ahora es la zona héroe). */}
       <div className="progress-card">
         <ProgressRing ratio={progress.ratio} label={`${Math.round(progress.ratio * 100)}%`} />
         <div className="progress-stats">
@@ -73,20 +67,14 @@ export default function HabitsScreen() {
                 : 'Igual que la semana pasada'}
           </div>
         </div>
-        <img
-          className="progress-gecko"
-          src={geckoFor(progress.ratio)}
-          alt=""
-          aria-hidden="true"
-        />
       </div>
 
       {habits.length === 0 ? (
-        <div className="empty-mini">
+        <EmptyMini>
           Todavía no seguís ningún hábito.
           <br />
           Creá una rutina y activá “Seguir como hábito”.
-        </div>
+        </EmptyMini>
       ) : (
         <div className="habit-list">
           {habits.map((h) => (

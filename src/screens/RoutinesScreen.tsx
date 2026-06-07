@@ -7,7 +7,15 @@ import { todayKey, weekdayOf } from '../domain/dates';
 import { TEMPLATES, blocksToItems } from '../domain/templates';
 import RoutineRow from '../components/RoutineRow';
 import CreateSheet from '../components/CreateSheet';
-import { Plus } from '../components/icons';
+import EmptyMini from '../components/EmptyMini';
+import { Plus, Sparkles, Sunrise, Sunset, Dumbbell } from '../components/icons';
+
+// Ícono por plantilla (SVG, no emoji). Por id de TEMPLATES.
+const TPL_ICONS: Record<string, typeof Sparkles> = {
+  morning: Sunrise,
+  'after-work': Sunset,
+  gym: Dumbbell,
+};
 
 const FILTERS: { key: RoutineFilter; label: string }[] = [
   { key: 'hoy', label: 'Hoy' },
@@ -102,7 +110,7 @@ export default function RoutinesScreen() {
           onPick={(blocks) => addItems(blocksToItems(blocks, nextOrder))}
         />
       ) : visible.length === 0 ? (
-        <div className="empty-mini">Nada en esta lente todavía.</div>
+        <EmptyMini>Nada en esta lente todavía.</EmptyMini>
       ) : (
         <Reorder.Group
           axis="y"
@@ -146,21 +154,36 @@ function EmptyTemplates({
   onPick: (blocks: typeof TEMPLATES[number]['blocks']) => void;
 }) {
   return (
-    <div className="empty">
-      <div className="empty-lead">Arrancá en un toque ✨</div>
-      <div className="empty-sub">
-        Elegí una plantilla y soltá bloques ya armados. Todo es editable después.
+    <div className="empty rt-empty">
+      <div className="rt-empty__head">
+        <div className="rt-empty__title-row">
+          <div className="empty-lead">Arrancá en un toque</div>
+          <img src="/chatbot-icon.png" alt="" aria-hidden="true" className="rt-empty__mark" />
+        </div>
+        <div className="empty-sub">
+          Elegí una plantilla y soltá bloques ya armados. Todo es editable después.
+        </div>
       </div>
-      {TEMPLATES.map((t) => (
-        <button key={t.id} className="tpl-card" onClick={() => onPick(t.blocks)}>
-          <span className="tpl-emoji">{t.emoji}</span>
-          <span>
-            <div className="tpl-title">{t.title}</div>
-            <div className="tpl-count">{t.blocks.length} bloques</div>
-          </span>
-          <span className="tpl-add">+</span>
-        </button>
-      ))}
+
+      <div className="rt-empty__tpls">
+        {TEMPLATES.map((t) => {
+          const Icon = TPL_ICONS[t.id] ?? Sparkles;
+          return (
+            <button key={t.id} className="tpl-card" onClick={() => onPick(t.blocks)}>
+              <span className="tpl-ico" aria-hidden="true">
+                <Icon size={22} />
+              </span>
+              <span className="tpl-body">
+                <div className="tpl-title">{t.title}</div>
+                <div className="tpl-count">{t.blocks.length} bloques</div>
+              </span>
+              <span className="tpl-add" aria-hidden="true">
+                <Plus size={20} />
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

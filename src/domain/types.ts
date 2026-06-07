@@ -47,6 +47,31 @@ export interface Note {
   updatedAt: ISODate;
 }
 
+// ---------------------------------------------------------------------------
+// Mascota (gecko de racha) — versión SIMPLE: huevo → incubación → nacimiento →
+// gecko en idle. Sin puntos/fases avanzadas todavía.
+// ---------------------------------------------------------------------------
+
+// Tipos de gecko. Una vez nacido NO cambia nunca.
+export type GeckoType = 'princesa' | 'mago' | 'ninja';
+
+// Género del perfil (sesga el tipo al nacer). Hoy el perfil NO lo guarda; el
+// helper de selección reparte parejo cuando no hay dato. Campo previsto para
+// cuando se agregue al perfil.
+export type Gender = 'f' | 'm';
+
+// Estado mínimo de la mascota persistido en el snapshot.
+// `díasIncubados` NO se guarda: se deriva en vivo de las Completions (a prueba
+// de fallos, sin riesgo de desincronización). Lo único que debe persistir es
+// el latch `eclosionado` y la identidad del gecko ya nacido.
+export interface PetState {
+  eclosionado: boolean; // latch: una vez true, no vuelve a false
+  tipo: GeckoType | null; // null hasta nacer; luego inmutable
+  fase: number; // 0 = aún en huevo; 1 al nacer
+  nacidoEl: ISODate | null; // timestamp de eclosión
+  puntos: number; // RESERVADO para la próxima etapa; sin uso aún
+}
+
 // Las 4 lentes derivadas de time/days (§4). NO es un campo guardado.
 export type Lens = 'libre' | 'horario' | 'semanal' | 'agenda';
 

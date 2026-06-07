@@ -1,7 +1,8 @@
 import { create } from 'zustand';
-import type { Completion, Item, Note } from '../domain/types';
+import type { Completion, Gender, Item, Note } from '../domain/types';
 import { repository, type DataSnapshot } from './repository';
 import { todayKey } from '../domain/dates';
+import { pickGeckoType } from '../domain/pet';
 
 function newId(): string {
   // crypto.randomUUID está en todos los navegadores modernos.
@@ -33,23 +34,34 @@ interface State extends DataSnapshot {
   updateNote: (id: string, patch: Partial<Note>) => void;
   deleteNote: (id: string) => void;
   togglePin: (id: string) => void;
+
+  // Mascota (gecko de racha)
+  hatchPet: (gender?: Gender) => void;
 }
 
 // Persiste el snapshot actual sin bloquear la UI.
 function persist(get: () => State) {
-  const { items, completions, notes } = get();
-  void repository.save({ items, completions, notes });
+  const { items, completions, notes, pet, appDays } = get();
+  void repository.save({ items, completions, notes, pet, appDays });
 }
 
 export const useStore = create<State>((set, get) => ({
   items: [],
   completions: [],
   notes: [],
+  pet: { eclosionado: false, tipo: null, fase: 0, nacidoEl: null, puntos: 0 },
+  appDays: [],
   hydrated: false,
 
   hydrate: async () => {
     const snap = await repository.load();
-    set({ ...snap, hydrated: true });
+    // Registrar el día de conexión de hoy (racha de uso de la app).
+    const today = todayKey();
+    const appDays = snap.appDays.includes(today)
+      ? snap.appDays
+      : [...snap.appDays, today];
+    set({ ...snap, appDays, hydrated: true });
+    if (appDays !== snap.appDays) persist(get);
   },
 
   addItem: (input) => {
@@ -135,6 +147,17 @@ export const useStore = create<State>((set, get) => ({
   togglePin: (id) => {
     set((s) => ({
       notes: s.notes.map((n) => (n.id === id ? { ...n, pinned: !n.pinned } : n)),
+    }));
+    persist(get);
+  },
+
+  // Eclosiona el huevo: asigna tipo (con sesgo por género) y nace en fase 1.
+  // Idempotente: si ya eclosionó, no hace nada (el tipo no cambia nunca).
+  hatchPet: (gender) => {
+    if (get().pet.eclosionado) return;
+    const tipo = pickGeckoType(gender);
+    set((s) => ({
+      pet: { ...s.pet, eclosionado: true, tipo, fase: 1, nacidoEl: nowISO() },
     }));
     persist(get);
   },

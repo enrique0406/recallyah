@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useEffect, useState } from 'react';
 
 // Sistema de tema: modo (claro/oscuro/sistema) + color de acento + perfil.
 // Setea data-theme en <html> y variables --accent* inline (override de los tokens).
@@ -145,3 +146,18 @@ export const useTheme = create<ThemeState>((set, get) => ({
     persist(get());
   },
 }));
+
+// Hook reactivo: ¿el tema EFECTIVO es oscuro? (resuelve 'system' contra el SO
+// y se actualiza si cambia el modo o la preferencia del sistema). Útil para
+// elegir los sprites claro/oscuro del gecko.
+export function useIsDark(): boolean {
+  const mode = useTheme((s) => s.mode);
+  const [sysDark, setSysDark] = useState<boolean>(() => systemDark());
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => setSysDark(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return mode === 'dark' || (mode === 'system' && sysDark);
+}
