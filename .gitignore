@@ -28,3 +28,6 @@ server/.env
 *.njsproj
 *.sln
 *.sw?
+
+# Vite dep cache (stray en raíz)
+.vite

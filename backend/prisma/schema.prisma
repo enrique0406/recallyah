@@ -1,0 +1,120 @@
+// Schema Prisma — Recallyah backend.
+// Multi-usuario: cada entidad de datos cuelga de User.
+// Refleja el modelo de dominio del frontend (src/domain/types.ts).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum GeckoType {
+  princesa
+  mago
+  ninja
+}
+
+enum HabitTargetType {
+  daily
+  days_per_week
+  specific_days
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String? // null para usuarios de Supabase (identidad externa)
+  name         String?
+  createdAt    DateTime @default(now())
+
+  items       Item[]
+  completions Completion[]
+  notes       Note[]
+  appDays     AppDay[]
+  pet         PetState?
+
+  @@map("users")
+}
+
+model Item {
+  id        String   @id @default(uuid())
+  userId    String
+  text      String
+  startTime String? // "HH:mm"
+  endTime   String?
+  days      Json? // Weekday[] (0=domingo..6=sábado)
+  tag       String?
+  isHabit   Boolean  @default(false)
+  order     Int      @default(0)
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  // HabitTarget aplanado (solo cuando isHabit)
+  targetType  HabitTargetType?
+  targetCount Int?
+  targetDays  Json? // Weekday[]
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  completions Completion[]
+
+  @@index([userId, archived, order])
+  @@map("items")
+}
+
+model Completion {
+  id     String @id @default(uuid())
+  userId String
+  itemId String
+  day    String // "YYYY-MM-DD" — máx 1 por (item, día)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([itemId, day])
+  @@index([userId, day])
+  @@index([itemId])
+  @@map("completions")
+}
+
+model Note {
+  id        String   @id @default(uuid())
+  userId    String
+  body      String   @db.Text
+  tag       String?
+  pinned    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, pinned, createdAt])
+  @@map("notes")
+}
+
+model PetState {
+  userId      String     @id
+  eclosionado Boolean    @default(false)
+  tipo        GeckoType?
+  fase        Int        @default(0)
+  nacidoEl    DateTime?
+  puntos      Int        @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("pet_states")
+}
+
+model AppDay {
+  id     String @id @default(uuid())
+  userId String
+  day    String // "YYYY-MM-DD"
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day])
+  @@index([userId])
+  @@map("app_days")
+}

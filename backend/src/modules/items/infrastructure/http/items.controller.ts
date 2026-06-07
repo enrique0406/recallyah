@@ -1,0 +1,87 @@
+﻿import {
+  Body,
+  Controller,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { JwtAuthGuard } from '../../../../shared/auth/jwt-auth.guard';
+import { CurrentUser } from '../../../../shared/auth/current-user.decorator';
+import type { AuthUser } from '../../../../shared/auth/jwt-auth.guard';
+import {
+  CreateItemDto,
+  CreateItemsDto,
+  ReorderDto,
+  UpdateItemDto,
+} from './dto/item.dto';
+import {
+  ArchiveItemUseCase,
+  CreateItemUseCase,
+  CreateItemsUseCase,
+  ReorderItemsUseCase,
+  UpdateItemUseCase,
+} from '../../application/use-cases/item.use-cases';
+import type { ItemData } from '../../domain/item.entity';
+import type { Weekday } from '../../../../core/domain/types';
+
+// DTO HTTP -> datos de dominio (estrecha number[] a Weekday[]).
+function toItemData(dto: CreateItemDto | UpdateItemDto): ItemData {
+  return {
+    id: (dto as CreateItemDto).id,
+    createdAt: (dto as CreateItemDto).createdAt,
+    text: dto.text as string,
+    startTime: dto.startTime,
+    endTime: dto.endTime,
+    days: dto.days as Weekday[] | undefined,
+    tag: dto.tag,
+    isHabit: dto.isHabit,
+    order: dto.order,
+    archived: dto.archived,
+    target: dto.target
+      ? { type: dto.target.type, count: dto.target.count, days: dto.target.days as Weekday[] | undefined }
+      : dto.target, // null o undefined pasan tal cual
+  };
+}
+
+@UseGuards(JwtAuthGuard)
+@Controller('items')
+export class ItemsController {
+  constructor(
+    private readonly createUC: CreateItemUseCase,
+    private readonly createManyUC: CreateItemsUseCase,
+    private readonly updateUC: UpdateItemUseCase,
+    private readonly archiveUC: ArchiveItemUseCase,
+    private readonly reorderUC: ReorderItemsUseCase,
+  ) {}
+
+  @Post()
+  create(@CurrentUser() user: AuthUser, @Body() dto: CreateItemDto) {
+    return this.createUC.execute(user.userId, toItemData(dto));
+  }
+
+  @Post('batch')
+  createMany(@CurrentUser() user: AuthUser, @Body() dto: CreateItemsDto) {
+    return this.createManyUC.execute(user.userId, dto.items.map(toItemData));
+  }
+
+  @Patch('reorder')
+  async reorder(@CurrentUser() user: AuthUser, @Body() dto: ReorderDto) {
+    await this.reorderUC.execute(user.userId, dto.orderedIds);
+    return { ok: true };
+  }
+
+  @Patch(':id/archive')
+  archive(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.archiveUC.execute(user.userId, id);
+  }
+
+  @Patch(':id')
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: UpdateItemDto,
+  ) {
+    return this.updateUC.execute(user.userId, id, toItemData(dto));
+  }
+}
