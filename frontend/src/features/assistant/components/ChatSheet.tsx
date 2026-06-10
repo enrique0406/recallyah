@@ -1,14 +1,23 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'framer-motion';
 import { ArrowUp } from '@/shared/ui/icons';
-import { askAssistant } from '@/data/chatActions';
+import { extractItems, MAX_INPUT_CHARS, type ExtractedItem } from '@/data/ai';
+import { useStore } from '@/data/store';
+import { useTags } from '@/data/tagStore';
 import { useTheme } from '@/data/theme';
 
-// Chat minimalista como bottom sheet. NO conversa: el usuario pide, el AI
-// EJECUTA la acción en la app (crea/edita rutinas, hábitos, notas) y el sheet
-// se cierra; lo creado aparece en su pantalla. Si falla, queda abierto con un
-// aviso corto.
+// Captura por voz o texto (≤12s de dictado, ≤500 caracteres). La IA SOLO crea
+// hábitos/rutinas: devuelve JSON, la app los crea (varios a la vez si conviene)
+// y el sheet se cierra mostrando la pantalla donde aparecen.
+
+const MAX_SECONDS = 12;
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const SR: any =
+  typeof window !== 'undefined' &&
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
 
 function timeGreeting(): string {
   const h = new Date().getHours();
@@ -18,66 +27,158 @@ function timeGreeting(): string {
   return 'Trasnochando, ¿eh?';
 }
 
-// Frase corta y variada para captar la atención al abrir (usa el nombre si hay).
 function pickGreeting(name?: string): string {
   const n = name?.trim();
   const t = timeGreeting();
-  // Solo "Buenos/Buenas …" suena bien con el nombre pegado.
   const tWithName = n && t.startsWith('Buen') ? `${t}, ${n}` : t;
   const pool = [
     n ? `Hola, ${n}` : '¡Hola!',
     tWithName,
-    n ? `¿Listo, ${n}?` : '¿Estás listo?',
-    '¿Qué hacemos hoy?',
-    n ? `Bienvenido, ${n}` : 'Bienvenido a Recallyah',
-    '¿En qué te ayudo?',
-    'Manos a la obra',
+    '¿Qué hábito o rutina creamos?',
+    n ? `Decime, ${n}` : 'Decime qué organizar',
+    'Dictá o escribí y lo creo',
   ];
   return pool[Math.floor(Math.random() * pool.length)];
+}
+
+// Tags existentes (no archivados) para que la IA reutilice y no duplique.
+// Etiquetas existentes (del sistema nuevo) para dar contexto a la IA.
+function currentTags(): string[] {
+  return useTags.getState().tags.map((t) => t.name);
 }
 
 export default function ChatSheet() {
   const [open, setOpen] = useState(false);
   const [greeting, setGreeting] = useState('');
   const [input, setInput] = useState('');
-  const [recording, setRecording] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(MAX_SECONDS);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
   const controls = useDragControls();
   const reduce = useReducedMotion();
   const navigate = useNavigate();
   const name = useTheme((s) => s.name);
+  const addItem = useStore((s) => s.addItem);
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const recRef = useRef<any>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const clearTimers = () => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    if (intervalRef.current) clearInterval(intervalRef.current);
+    timeoutRef.current = null;
+    intervalRef.current = null;
+  };
+
+  const stopListening = () => {
+    clearTimers();
+    try {
+      recRef.current?.stop();
+    } catch {
+      /* ignore */
+    }
+    setListening(false);
+  };
 
   const openChat = () => {
-    setGreeting(pickGreeting(name)); // frase fresca cada vez que se abre
+    setGreeting(pickGreeting(name));
+    setError(null);
+    setInput('');
     setOpen(true);
   };
 
   const close = () => {
+    stopListening();
     setOpen(false);
     setBusy(false);
     setError(null);
     setInput('');
   };
 
-  const onSubmit = async (raw: string) => {
-    const text = raw.trim();
+  // Limpieza al desmontar (corre solo una vez).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => () => stopListening(), []);
+
+  const startListening = () => {
+    if (!SR || listening) return;
+    setError(null);
+    const rec = new SR();
+    rec.lang = 'es-ES';
+    rec.interimResults = true;
+    rec.continuous = true;
+    rec.maxAlternatives = 1;
+    let acc = '';
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    rec.onresult = (e: any) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) acc += r[0].transcript;
+        else interim += r[0].transcript;
+      }
+      setInput((acc + interim).trim().slice(0, MAX_INPUT_CHARS));
+    };
+    rec.onerror = () => stopListening();
+    rec.onend = () => {
+      clearTimers();
+      setListening(false);
+    };
+    recRef.current = rec;
+    setSecondsLeft(MAX_SECONDS);
+    setListening(true);
+    rec.start();
+
+    // Corte duro a los 12s + cuenta regresiva.
+    timeoutRef.current = setTimeout(stopListening, MAX_SECONDS * 1000);
+    intervalRef.current = setInterval(() => {
+      setSecondsLeft((s) => (s > 1 ? s - 1 : 0));
+    }, 1000);
+  };
+
+  const toggleMic = () => (listening ? stopListening() : startListening());
+
+  const submit = async (raw: string) => {
+    const text = raw.trim().slice(0, MAX_INPUT_CHARS);
     if (!text || busy) return;
+    stopListening();
     setBusy(true);
     setError(null);
-    // El AI interpreta y EJECUTA la acción real en la app (data/chatActions).
-    const { results, error: err, route } = await askAssistant(text);
-    if (err) {
-      setError(err);
+
+    let res;
+    try {
+      res = await extractItems(text, currentTags());
+    } catch {
+      setError('No me pude conectar. Probá de nuevo.');
       setBusy(false);
       return;
     }
-    if (!results.length) {
-      setError('No entendí el pedido, probá de otra forma.');
+
+    if (!res.ok) {
+      setError(res.message || 'No entendí el pedido, probá de otra forma.');
       setBusy(false);
       return;
     }
-    // Listo: cerrar el chat y mostrar la pantalla donde aparece lo creado.
+
+    // Mapea al store conectando la etiqueta de la IA al sistema de tags NUEVO:
+    // crea el Tag (si hay cupo) y puebla item.tags, en vez del campo `tag` legado.
+    const base = useStore.getState().items.filter((i) => !i.archived).length;
+    const tagsApi = useTags.getState();
+    res.items.forEach((it: ExtractedItem, i) => {
+      const raw = it.tag?.trim().toLowerCase();
+      let tags: string[] | undefined;
+      if (raw) {
+        tagsApi.createTag(raw); // crea si hay cupo y no existe; no-op si ya existe
+        if (tagsApi.find(raw)) tags = [raw]; // usable si existe (creado o previo)
+      }
+      addItem({ ...it, tag: undefined, tags, order: base + i, archived: false });
+    });
+
+    // Mostrar dónde aparecieron: Hábitos si todos lo son, si no Rutinas.
+    const route = res.items.every((it) => it.isHabit) ? '/habitos' : '/';
     close();
     navigate(route);
   };
@@ -91,11 +192,15 @@ export default function ChatSheet() {
         transition: { type: 'spring' as const, damping: 34, stiffness: 340 },
       };
 
+  const headline = busy
+    ? 'Creando…'
+    : listening
+      ? `Escuchando… ${secondsLeft}s`
+      : greeting;
+
   return (
     <>
-      {/* Disparador TEMPORAL (esquina superior derecha). Definir luego si va como
-          FAB, ícono en header o gesto. */}
-      <button className="chat-trigger" onClick={openChat} aria-label="Abrir chat">
+      <button className="chat-trigger" onClick={openChat} aria-label="Abrir asistente">
         <img src="/chatbot-icon.png" alt="" />
       </button>
 
@@ -125,13 +230,13 @@ export default function ChatSheet() {
 
               <div className="chat-body">
                 <motion.div
-                  key={busy ? 'busy' : greeting}
+                  key={headline}
                   className="chat-greeting"
                   initial={reduce ? false : { opacity: 0, y: 6, scale: 0.98 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={{ duration: 0.32 }}
                 >
-                  {busy ? 'Creando…' : greeting}
+                  {headline}
                 </motion.div>
                 {error && <div className="chat-error">{error}</div>}
               </div>
@@ -139,35 +244,38 @@ export default function ChatSheet() {
               <div className="chat-input">
                 <input
                   className="chat-field"
-                  placeholder="Escribí algo…"
+                  placeholder={listening ? 'Escuchando…' : 'Decí qué hábito o rutina crear…'}
                   value={input}
+                  maxLength={MAX_INPUT_CHARS}
                   disabled={busy}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault();
-                      void onSubmit(input);
+                      void submit(input);
                     }
                   }}
                 />
-                <button
-                  className={`chat-wave ${recording ? 'recording' : ''}`}
-                  onClick={() => setRecording((r) => !r)}
-                  aria-label={recording ? 'Detener dictado' : 'Dictar por voz'}
-                  aria-pressed={recording}
-                >
-                  {/* Onda de audio dibujada a mano (no existe en el set de íconos). */}
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                </button>
+                {SR && (
+                  <button
+                    className={`chat-wave ${listening ? 'recording' : ''}`}
+                    onClick={toggleMic}
+                    disabled={busy}
+                    aria-label={listening ? 'Detener dictado' : 'Dictar por voz'}
+                    aria-pressed={listening}
+                  >
+                    <span />
+                    <span />
+                    <span />
+                    <span />
+                    <span />
+                  </button>
+                )}
                 <button
                   className="chat-send"
-                  onClick={() => void onSubmit(input)}
+                  onClick={() => void submit(input)}
                   disabled={!input.trim() || busy}
-                  aria-label="Enviar"
+                  aria-label="Crear"
                 >
                   <ArrowUp size={20} />
                 </button>

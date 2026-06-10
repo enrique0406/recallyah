@@ -354,6 +354,54 @@ select:focus-visible,
   border-color: var(--text);
 }
 
+/* Sección #tags: cuadros grandes (2 por fila) con el color del tag de fondo. */
+.tag-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  padding: 0.5rem 1rem 1rem;
+}
+.tag-bigcard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 6.5rem;
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-soft);
+  transition: transform 0.1s;
+}
+.tag-bigcard:active {
+  transform: scale(0.98);
+}
+.tag-bigcard__name {
+  font-size: 1rem;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tag-bigcard__count {
+  font-size: 1.6rem;
+  font-weight: 800;
+  margin-top: auto;
+}
+.tag-bigcard__bar {
+  height: 0.4rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.14);
+  overflow: hidden;
+}
+.tag-bigcard__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
 /* Tarjeta de item / rutina ----------------------------------------------- */
 .swipe-wrap {
   position: relative;
@@ -394,23 +442,8 @@ select:focus-visible,
   transition: background 0.25s ease, box-shadow 0.25s ease;
 }
 
-/* Card con #tag: tinte pastel OPACO, pre-mezclado con color-mix (sin alpha,
-   para que no se vea "turbio" ni deje pasar el fondo). En CLARO mezcla hacia
-   el blanco/superficie clara → pastel claro; en OSCURO hacia --surface oscuro
-   → pastel oscuro sólido. La barra izq. y el chip van en el color fuerte. */
-.card.tagged {
-  --tag-mix: 26%;
-  background: color-mix(in srgb, var(--tag-color) var(--tag-mix), var(--surface));
-  box-shadow: inset 3px 0 0 var(--tag-color), var(--shadow-soft);
-}
-:root[data-theme='dark'] .card.tagged {
-  --tag-mix: 32%;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .card.tagged {
-    --tag-mix: 32%;
-  }
-}
+/* Los #tags se muestran como chips de color (consistente con Notas/Hábitos),
+   no como tinte de toda la card: estilo neutro y moderno. */
 
 /* Checkbox CIRCULAR con animación de "explosión" + sonido (CheckBox.tsx). */
 .check {
@@ -434,9 +467,96 @@ select:focus-visible,
   border-color: var(--accent);
   color: var(--on-accent);
 }
+/* Toasts (avisos no bloqueantes) */
+.toaster {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tabbar-h) + 1rem);
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: min(26rem, 92vw);
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-pop);
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+.toast--error {
+  border-color: var(--danger);
+  color: var(--danger-text);
+  background: var(--danger-soft);
+}
+.toast__msg {
+  flex: 1 1 auto;
+}
+.toast__x {
+  flex: 0 0 auto;
+  color: inherit;
+  opacity: 0.6;
+}
+.toast__x:hover {
+  opacity: 1;
+}
+
+/* Acciones del editor inline de una tarjeta (Cancelar / Listo) */
+.card-edit {
+  width: 100%;
+}
+.card-edit__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+/* Evento futuro: aún no se puede marcar */
+.check.is-locked {
+  opacity: 0.4;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+.check.is-locked:active {
+  transform: none;
+}
 .check svg {
-  width: 15px;
-  height: 15px;
+  width: 80%;
+  height: 80%;
+}
+/* Check moderno: oculto en estado vacío; al marcar se dibuja el trazo. */
+.check__tick {
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.12s ease, transform 0.18s ease;
+}
+.check.on .check__tick {
+  opacity: 1;
+  transform: scale(1);
+}
+.check__tick path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.check.on .check__tick path {
+  animation: check-draw 0.26s 0.04s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+}
+@keyframes check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 /* Partículas de explosión al palomear (clase .boom temporal) */
 .check__burst {
@@ -471,6 +591,13 @@ select:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   .check.boom .check__burst {
     animation: none;
+  }
+  .check__tick {
+    transition: opacity 0.1s ease;
+  }
+  .check.on .check__tick path {
+    animation: none;
+    stroke-dashoffset: 0;
   }
 }
 
@@ -530,6 +657,15 @@ select:focus-visible,
   display: inline-flex;
   align-items: center;
   gap: 3px;
+}
+.tag-hint {
+  font-size: 0.72rem;
+  color: var(--ink-faint);
+  margin-top: 0.3rem;
+}
+.tag-hint b {
+  color: var(--ink-soft);
+  font-weight: 700;
 }
 
 /* Inline edit ------------------------------------------------------------- */
@@ -777,6 +913,96 @@ select:focus-visible,
 .tag-color__dot.on {
   border-color: var(--surface);
   box-shadow: 0 0 0 2px var(--ink);
+}
+/* Color ya tomado por OTRO tag: no seleccionable (unicidad de color). */
+.tag-color__dot.is-taken,
+.tag-color__dot:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+.tag-color__dot:disabled:hover {
+  transform: none;
+}
+
+/* ===========================================================================
+   TagPicker — selector de etiquetas del sheet del evento.
+   Dos estados BIEN distintos: "existe en mis 5" (chip fantasma con su punto de
+   color) vs "ADJUNTADO a este evento" (relleno del color del tag + check).
+   =========================================================================== */
+.tagpick__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+/* Contenedor de un chip: punto (recolorear) + etiqueta (adjuntar/quitar). */
+.tagpick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.5rem 0.2rem 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}
+.tagpick-chip.on {
+  border-color: transparent;
+}
+/* Punto de color = tap-target para recolorear (~1.6rem, cómodo en móvil). */
+.tagpick-chip__dot {
+  flex: 0 0 auto;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08) inset;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.tagpick-chip__dot:hover {
+  transform: scale(1.1);
+}
+/* Etiqueta = tap-target para adjuntar/quitar del evento. */
+.tagpick-chip__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.9rem;
+  padding: 0.1rem 0.55rem;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-soft); /* no-adjuntado = apagado */
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+/* Adjuntado: el relleno (color del tag) e ink legible van por estilo inline. */
+.tagpick-chip__check {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+.tagpick__notice {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--flame);
+}
+.tagpick__recolor {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  margin-top: 0.6rem;
+  padding: 0.55rem 0.7rem;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}
+.tagpick__recolor-label {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
 }
 
 .toggle-row {
@@ -1334,7 +1560,6 @@ select:focus-visible,
   background: var(--surface);
   border-radius: var(--radius);
   box-shadow: var(--shadow-soft);
-  margin: 8px 16px;
   padding: 14px 16px;
   display: flex;
   align-items: center;
@@ -2798,6 +3023,67 @@ select:focus-visible,
   font-size: 12px;
 }
 
+/* Enlaces a documentos legales dentro de Configuración */
+.cfg-link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  border-radius: var(--radius);
+  padding: 0.8rem 0.875rem;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+  font-size: 0.875rem;
+  text-align: left;
+  transition: transform 0.1s;
+}
+.cfg-link:active {
+  transform: scale(0.99);
+}
+.cfg-link svg {
+  flex: 0 0 auto;
+  color: var(--ink-faint);
+}
+.cfg-link span {
+  flex: 1 1 auto;
+}
+
+/* Documentos legales (Privacidad / Términos) */
+.legal {
+  padding: 0 0.25rem 2.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+.legal p {
+  margin: 0 0 0.75rem;
+}
+.legal h3 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.0625rem;
+  color: var(--ink);
+}
+.legal ul {
+  margin: 0 0 0.75rem;
+  padding-left: 1.25rem;
+}
+.legal li {
+  margin-bottom: 0.4rem;
+}
+.legal strong {
+  color: var(--ink);
+}
+.legal a {
+  color: var(--accent);
+  font-weight: 600;
+}
+.legal-meta {
+  color: var(--ink-faint);
+  font-size: 0.8125rem;
+}
+
 /* Ítem de Ajustes en la tab bar (móvil = 5º compacto) */
 .tab-settings {
   /* en móvil es un ítem más; en escritorio se empuja al fondo (media query) */
@@ -3727,15 +4013,134 @@ select:focus-visible,
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  margin: 8px 16px 16px;
-  padding: 20px 16px 18px;
+  gap: 0.4rem;
+  margin: 0.5rem 1rem 1rem;
+  padding: 0.5rem 1rem 0.75rem;
   border-radius: var(--radius-lg);
   border: 1px solid var(--line);
   background: var(--surface);
   box-shadow: var(--shadow-soft);
   overflow: hidden;
 }
+
+/* Botón de la colección de geckos (esquina superior derecha del espacio). */
+.pet-collection-btn {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  z-index: 3;
+  width: 2.1rem;
+  height: 2.1rem;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  transition: transform 0.1s;
+}
+.pet-collection-btn:active {
+  transform: scale(0.92);
+}
+
+/* Colección de geckos: cuadros; el desbloqueado a color, el resto en silueta. */
+.gecko-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  padding: 0.25rem 0 1rem;
+}
+.gecko-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 0.4rem;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+.gecko-tile:disabled {
+  cursor: default;
+}
+.gecko-tile.unlocked:active {
+  transform: scale(0.97);
+}
+.gecko-tile.unlocked {
+  border-color: var(--accent);
+}
+.gecko-tile.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+/* Slot "próximamente" (gecko futuro): candado, no interactivo. */
+.gecko-tile--soon {
+  cursor: default;
+  opacity: 0.65;
+}
+.gecko-tile__lock {
+  color: var(--ink-faint);
+}
+.gecko-tile__art {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+}
+.gecko-tile__img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.gecko-tile.locked .gecko-tile__img {
+  filter: brightness(0); /* silueta negra (modo claro) */
+  opacity: 0.5;
+}
+.gecko-tile--dark.locked .gecko-tile__img {
+  filter: brightness(0) invert(1); /* silueta clara (modo oscuro) */
+  opacity: 0.4;
+}
+.gecko-tile__name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-faint);
+}
+.gecko-tile.unlocked .gecko-tile__name {
+  color: var(--accent-text);
+}
+/* Barrita de progreso (puntos) de cada gecko en la colección. */
+.gecko-tile__progress {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+}
+.gecko-tile__bar {
+  width: 100%;
+  height: 0.35rem;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.gecko-tile__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+.gecko-tile__pts {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--ink-faint);
+}
+
 /* Escenario centrado: la mascota domina. min-height reserva el espacio mientras
    se cargan (lazy) los frames, para que no salte el layout. */
 .pet-stage {
@@ -3744,7 +4149,7 @@ select:focus-visible,
   width: 100%;
   display: grid;
   place-items: center;
-  min-height: clamp(170px, 44vw, 230px);
+  min-height: clamp(11rem, 42vw, 14rem);
 }
 /* "Escenario": disco neutro y sutil detrás de la mascota. Foco limpio y formal
    (tono, no color/glow), que la separa del fondo sin recargar. */
@@ -3754,9 +4159,9 @@ select:focus-visible,
   z-index: 0;
   top: 50%;
   left: 50%;
-  width: clamp(190px, 52vw, 260px);
-  height: clamp(190px, 52vw, 260px);
-  transform: translate(-50%, -56%);
+  width: clamp(13rem, 52vw, 17rem);
+  height: clamp(13rem, 52vw, 17rem);
+  transform: translate(-50%, -54%);
   border-radius: 50%;
   background: radial-gradient(
     circle,
@@ -3818,8 +4223,8 @@ select:focus-visible,
 .pet-sprite {
   position: relative;
   z-index: 1;
-  max-height: clamp(170px, 44vw, 230px);
-  max-width: 88%;
+  max-height: clamp(11rem, 42vw, 14rem);
+  max-width: 90%;
   width: auto;
   height: auto;
   object-fit: contain;
@@ -3830,7 +4235,92 @@ select:focus-visible,
 /* El huevo va más chico que el gecko: el set "jump" agranda el huevo en varios
    frames (squash del salto); con un tope menor no se ve desproporcionado. */
 .pet-sprite--egg {
-  max-height: clamp(156px, 40vw, 208px);
+  max-height: clamp(11rem, 42vw, 14rem);
+}
+
+/* GECKO NACIDO: el PNG trae mucho "cielo" transparente arriba (~45%) y un pie de
+   imagen constante (23.1% en los 3 tipos). Para que el personaje domine y la
+   card sea compacta: contenedor de alto fijo con overflow:hidden, sprite
+   agrandado anclado por los pies (translateY ≈ ese 23.1%) y el lienzo
+   transparente sobrante se recorta. */
+.pet-stage--gecko {
+  min-height: 0;
+  height: clamp(13rem, 52vw, 15rem);
+  overflow: hidden;
+}
+.pet-sprite--gecko {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  /* MISMO alto de lienzo para las 3 fases → el personaje crece solo por su
+     encuadre (fase 1 ocupa ~31% del lienzo, fase 3 ~63%): TAMAÑOS RELATIVOS.
+     El lienzo es más alto que el escenario; el cielo transparente se recorta. */
+  height: clamp(17rem, 68vw, 21rem);
+  width: auto;
+  max-height: none;
+  max-width: none;
+  /* Default fase 2/3: pies a ~87% del PNG → translate 13% los ancla al piso. */
+  transform: translate(-50%, 13%);
+}
+/* Fase 1: personaje chico, pies más arriba (77%) → más translate para el piso. */
+.pet-sprite--gecko.pet-gecko-f1 {
+  transform: translate(-50%, 23%);
+}
+/* Fase bloqueada (vista con el switch ‹ ›) → silueta. */
+.pet-sprite--gecko.pet-sprite--silueta {
+  filter: brightness(0);
+  opacity: 0.5;
+}
+.pet-sprite--gecko.pet-sprite--silueta-dark {
+  filter: brightness(0) invert(1);
+  opacity: 0.4;
+}
+
+/* Fila del switch de fases: ‹ [gecko] › */
+.pet-phase-nav {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.pet-phase-nav .pet-stage--gecko {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.pet-phase-arrow {
+  flex: 0 0 auto;
+  z-index: 2;
+  width: 2.2rem;
+  height: 2.2rem;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  transition: transform 0.1s;
+}
+.pet-phase-arrow:active {
+  transform: scale(0.9);
+}
+.pet-phase-arrow:disabled {
+  opacity: 0.3;
+  pointer-events: none;
+}
+.pet-phase-label {
+  position: relative;
+  z-index: 1;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-faint);
+}
+/* Spotlight proporcional, recentrado sobre el personaje (que ahora va abajo). */
+.pet-stage--gecko::before {
+  width: clamp(16rem, 64vw, 21rem);
+  height: clamp(16rem, 64vw, 21rem);
+  transform: translate(-50%, -42%);
 }
 
 /* ---- Pie de la zona (incubación / racha) ---- */

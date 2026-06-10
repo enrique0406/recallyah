@@ -1,7 +1,7 @@
-import { resolveTagColor, toTagColor, tagInk } from '@/domain/tags';
-import { useTagColors } from '@/data/tagColors';
+import { toTagColor, tagInk } from '@/domain/tags';
+import { useTags } from '@/data/tagStore';
 
-// Chip de #hashtag coloreado. El color sale del mapa global de tags (reactivo);
+// Chip de #hashtag coloreado. El color sale del store de tags (useTags, reactivo);
 // con `color` (hex) se fuerza uno —útil para previsualizar en el formulario—.
 export default function TagChip({
   tag,
@@ -14,8 +14,8 @@ export default function TagChip({
   active?: boolean;
   color?: string;
 }) {
-  const colors = useTagColors((s) => s.colors);
-  const c = color ? toTagColor(color) : resolveTagColor(colors, tag);
+  const colorOf = useTags((s) => s.colorOf);
+  const c = color ? toTagColor(color) : colorOf(tag);
   const ink = tagInk(c.rgb);
   // Pastel sólido con texto del mismo tono oscurecido (se lee en claro y oscuro);
   // seleccionado = invertido (relleno oscuro, texto claro).

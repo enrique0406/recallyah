@@ -299,16 +299,16 @@ function PolicyModal({ onClose }: { onClose: () => void }) {
           <div className="auth-policy-modal__card">
             <h4>Almacenamiento</h4>
             <p>
-              Tu información se guarda en el servidor y, además, una copia local en este dispositivo
-              para que la app funcione sin conexión.
+              Tu información se guarda en tu cuenta en el servidor. Recallyah necesita conexión a
+              internet para funcionar.
             </p>
           </div>
           <h3 className="auth-policy-modal__section-title">Términos de uso</h3>
           <div className="auth-policy-modal__card">
             <h4>Cuenta</h4>
             <p>
-              Sos responsable de tu cuenta y del contenido que creás. Recallyah es una app personal
-              de organización, sin garantías.
+              Sos responsable de tu cuenta y del contenido que creás. Recallyah es una herramienta
+              personal de organización, sin garantías.
             </p>
           </div>
         </div>

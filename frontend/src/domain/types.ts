@@ -21,8 +21,10 @@ export interface Item {
   text: string; // "Ir al gym"
   startTime?: Time; // hora de inicio; si está → entra en la lente Horario
   endTime?: Time; // hora de fin (opcional)
+  reminderTime?: Time; // hora a la que recordar/avisar (opcional)
   days?: Weekday[]; // si está → entra en la lente Semanal
-  tag?: string; // "salud" (sin el #). Primitivo de organización.
+  tag?: string; // "salud" (sin el #). Primitivo de organización (LEGADO).
+  tags?: string[]; // nombres de tag adjuntos (vía item_tags). Fuente nueva.
   isHabit: boolean; // ascendido a hábito (rastrea racha)
   target?: HabitTarget; // solo si isHabit
   order: number; // orden manual (drag)
@@ -45,6 +47,14 @@ export interface Note {
   pinned: boolean;
   createdAt: ISODate;
   updatedAt: ISODate;
+}
+
+// Etiqueta del PLAN GRATIS: nombre + color. Fuente de verdad en el server
+// (tabla tags); el id lo genera el cliente (local-first, igual que Item).
+export interface Tag {
+  id: ID;
+  name: string; // sin '#', minúsculas
+  color: string; // hex de la paleta
 }
 
 // ---------------------------------------------------------------------------

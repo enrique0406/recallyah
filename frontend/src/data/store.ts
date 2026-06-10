@@ -1,15 +1,10 @@
 import { create } from 'zustand';
 import type { Completion, Gender, Item, Note } from '../domain/types';
-import {
-  type DataSnapshot,
-  type Repository,
-  localCache,
-} from './repository';
-import { ApiRepository } from './apiRepository';
+import { type DataSnapshot } from './repository';
+import { repository } from './repositoryInstance';
+import { useTags } from './tagStore';
 import { todayKey } from '../domain/dates';
-
-// Fuente de verdad: backend (vía ApiRepository); localCache = fallback offline.
-const repository: Repository = new ApiRepository(localCache);
+import { toast } from '../shared/ui/toast';
 
 function newId(): string {
   return crypto.randomUUID();
@@ -19,14 +14,32 @@ function nowISO(): string {
   return new Date().toISOString();
 }
 
-// Reporta fallos de sincronización sin romper la UI (el estado optimista queda).
+// Resincroniza con el server (debounced): trae la verdad del backend y revierte
+// los cambios optimistas que NO llegaron a persistir. Evita el estado fantasma
+// "guardado" que desaparecía al recargar.
+let resyncTimer: number | null = null;
+function scheduleResync(): void {
+  if (resyncTimer != null) return;
+  resyncTimer = window.setTimeout(() => {
+    resyncTimer = null;
+    void useStore.getState().hydrate().catch(() => undefined);
+  }, 1000);
+}
+
+// Sincroniza una mutación optimista: ante fallo NO se pierde en silencio, avisa
+// al usuario y reconcilia con el servidor.
 function sync(p: Promise<unknown>): void {
-  void p.catch((e) => console.warn('[recallyah] sync falló:', e));
+  void p.catch((e) => {
+    console.warn('[recallyah] sync falló:', e);
+    toast.error('No se pudo guardar el cambio. Resincronizando…');
+    scheduleResync();
+  });
 }
 
 type ItemInput = Omit<Item, 'id' | 'createdAt'>;
 
-interface State extends DataSnapshot {
+// Los `tags` del snapshot viven en useTags (store aparte), no acá.
+interface State extends Omit<DataSnapshot, 'tags'> {
   hydrated: boolean;
   hydrate: () => Promise<void>;
   reset: () => void;
@@ -36,6 +49,7 @@ interface State extends DataSnapshot {
   updateItem: (id: string, patch: Partial<Item>) => void;
   archiveItem: (id: string) => void;
   reorderItems: (orderedIds: string[]) => void;
+  setItemTags: (itemId: string, tagNames: string[]) => void;
 
   toggleCompletion: (itemId: string, day?: string) => void;
 
@@ -45,12 +59,6 @@ interface State extends DataSnapshot {
   togglePin: (id: string) => void;
 
   hatchPet: (gender?: Gender) => void;
-}
-
-// Escribe el snapshot actual en la cache local (offline).
-function cacheNow(get: () => State): void {
-  const { items, completions, notes, pet, appDays } = get();
-  localCache.save({ items, completions, notes, pet, appDays });
 }
 
 export const useStore = create<State>((set, get) => ({
@@ -63,25 +71,23 @@ export const useStore = create<State>((set, get) => ({
 
   hydrate: async () => {
     const snap = await repository.load();
-    set({ ...snap, hydrated: true });
+    const { tags, ...rest } = snap;
+    set({ ...rest, hydrated: true });
+    useTags.getState().hydrate(tags); // tags viven en su propio store
 
     // Día de conexión (racha de uso). Optimista local + sync server.
     const today = todayKey();
     if (!get().appDays.includes(today)) {
       set((s) => ({ appDays: [...s.appDays, today] }));
-    }
-    cacheNow(get);
-    repository
+    }    repository
       .touchAppDay(today)
       .then((appDays) => {
-        set({ appDays });
-        cacheNow(get);
-      })
+        set({ appDays });      })
       .catch(() => undefined);
   },
 
   reset: () => {
-    localCache.clear();
+    useTags.getState().clear(); // tags viven aparte: limpiarlos también
     set({
       items: [],
       completions: [],
@@ -94,9 +100,17 @@ export const useStore = create<State>((set, get) => ({
 
   addItem: (input) => {
     const item: Item = { ...input, id: newId(), createdAt: nowISO() };
-    set((s) => ({ items: [...s.items, item] }));
-    cacheNow(get);
-    sync(repository.createItem(item));
+    set((s) => ({ items: [...s.items, item] }));    const tagNames = item.tags ?? [];
+    if (tagNames.length) {
+      const tagIds = tagNames
+        .map((n) => useTags.getState().find(n)?.id)
+        .filter((id): id is string => !!id);
+      // Crear el item y, SOLO cuando ya existe en el server, setear sus tags.
+      // Evita la carrera POST /items vs PUT /items/:id/tags (que daría 404).
+      sync(repository.createItem(item).then(() => repository.setItemTags(item.id, tagIds)));
+    } else {
+      sync(repository.createItem(item));
+    }
     return item;
   },
 
@@ -106,25 +120,19 @@ export const useStore = create<State>((set, get) => ({
       id: newId(),
       createdAt: nowISO(),
     }));
-    set((s) => ({ items: [...s.items, ...created] }));
-    cacheNow(get);
-    sync(repository.createItems(created));
+    set((s) => ({ items: [...s.items, ...created] }));    sync(repository.createItems(created));
   },
 
   updateItem: (id, patch) => {
     set((s) => ({
       items: s.items.map((it) => (it.id === id ? { ...it, ...patch } : it)),
-    }));
-    cacheNow(get);
-    sync(repository.updateItem(id, patch));
+    }));    sync(repository.updateItem(id, patch));
   },
 
   archiveItem: (id) => {
     set((s) => ({
       items: s.items.map((it) => (it.id === id ? { ...it, archived: true } : it)),
-    }));
-    cacheNow(get);
-    sync(repository.archiveItem(id));
+    }));    sync(repository.archiveItem(id));
   },
 
   reorderItems: (orderedIds) => {
@@ -133,9 +141,18 @@ export const useStore = create<State>((set, get) => ({
       items: s.items.map((it) =>
         orderMap.has(it.id) ? { ...it, order: orderMap.get(it.id)! } : it,
       ),
-    }));
-    cacheNow(get);
-    sync(repository.reorderItems(orderedIds));
+    }));    sync(repository.reorderItems(orderedIds));
+  },
+
+  // Reemplaza los tags de un item. Recibe NOMBRES (UI-friendly); resuelve a
+  // tagIds vía useTags para la relación item_tags del backend.
+  setItemTags: (itemId, tagNames) => {
+    set((s) => ({
+      items: s.items.map((it) => (it.id === itemId ? { ...it, tags: tagNames } : it)),
+    }));    const tagIds = tagNames
+      .map((n) => useTags.getState().find(n)?.id)
+      .filter((id): id is string => !!id);
+    sync(repository.setItemTags(itemId, tagIds));
   },
 
   toggleCompletion: (itemId, day = todayKey()) => {
@@ -145,9 +162,7 @@ export const useStore = create<State>((set, get) => ({
     } else {
       const c: Completion = { id: newId(), itemId, day };
       set((s) => ({ completions: [...s.completions, c] }));
-    }
-    cacheNow(get);
-    sync(repository.toggleCompletion(itemId, day));
+    }    sync(repository.toggleCompletion(itemId, day));
   },
 
   addNote: (body) => {
@@ -159,9 +174,7 @@ export const useStore = create<State>((set, get) => ({
       createdAt: ts,
       updatedAt: ts,
     };
-    set((s) => ({ notes: [note, ...s.notes] }));
-    cacheNow(get);
-    sync(repository.createNote(note));
+    set((s) => ({ notes: [note, ...s.notes] }));    sync(repository.createNote(note));
     return note;
   },
 
@@ -170,23 +183,17 @@ export const useStore = create<State>((set, get) => ({
       notes: s.notes.map((n) =>
         n.id === id ? { ...n, ...patch, updatedAt: nowISO() } : n,
       ),
-    }));
-    cacheNow(get);
-    sync(repository.updateNote(id, patch));
+    }));    sync(repository.updateNote(id, patch));
   },
 
   deleteNote: (id) => {
-    set((s) => ({ notes: s.notes.filter((n) => n.id !== id) }));
-    cacheNow(get);
-    sync(repository.deleteNote(id));
+    set((s) => ({ notes: s.notes.filter((n) => n.id !== id) }));    sync(repository.deleteNote(id));
   },
 
   togglePin: (id) => {
     set((s) => ({
       notes: s.notes.map((n) => (n.id === id ? { ...n, pinned: !n.pinned } : n)),
-    }));
-    cacheNow(get);
-    sync(repository.togglePin(id));
+    }));    sync(repository.togglePin(id));
   },
 
   // Eclosión server-authoritative: el backend decide el tipo (latch idempotente).
@@ -195,9 +202,7 @@ export const useStore = create<State>((set, get) => ({
     repository
       .hatchPet(gender)
       .then((pet) => {
-        set({ pet });
-        cacheNow(get);
-      })
+        set({ pet });      })
       .catch((e) => console.warn('[recallyah] hatch falló:', e));
   },
 }));

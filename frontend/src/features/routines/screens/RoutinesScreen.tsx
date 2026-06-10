@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { Reorder } from 'framer-motion';
 import { useStore } from '@/data/store';
+import { useTags } from '@/data/tagStore';
+import { tagInk } from '@/domain/tags';
 import type { Item, RoutineFilter } from '@/domain/types';
 import { isScheduledOn } from '@/domain/lens';
 import { weekdayOf } from '@/domain/dates';
@@ -19,11 +21,13 @@ const TPL_ICONS: Record<string, typeof Sparkles> = {
   gym: Dumbbell,
 };
 
-const FILTERS: { key: RoutineFilter; label: string }[] = [
+type Lens = RoutineFilter | 'tags';
+const FILTERS: { key: Lens; label: string }[] = [
   { key: 'hoy', label: 'Hoy' },
   { key: 'semana', label: 'Semana' },
   { key: 'horario', label: 'Horario' },
   { key: 'libre', label: 'Libre' },
+  { key: 'tags', label: '#tags' },
 ];
 
 function byTime(a: Item, b: Item) {
@@ -42,7 +46,11 @@ export default function RoutinesScreen() {
   const toggleCompletion = useStore((s) => s.toggleCompletion);
   const reorderItems = useStore((s) => s.reorderItems);
 
-  const [filter, setFilter] = useState<RoutineFilter>('hoy');
+  const tags = useTags((s) => s.tags);
+  const colorOf = useTags((s) => s.colorOf);
+
+  const [filter, setFilter] = useState<Lens>('hoy');
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const wd = weekdayOf(new Date());
@@ -50,8 +58,21 @@ export default function RoutinesScreen() {
 
   const active = useMemo(() => items.filter((it) => !it.archived), [items]);
 
+  // Progreso de HOY por etiqueta: de los ítems con ese tag programados hoy,
+  // cuántos están hechos. Alimenta los cuadros de la sección de tags.
+  const tagStats = useMemo(() => {
+    const today = active.filter((it) => isScheduledOn(it, wd));
+    return tags.map((t) => {
+      const c = colorOf(t.name);
+      const its = today.filter((it) => (it.tags ?? []).includes(t.name));
+      const done = its.filter((it) => doneToday.has(it.id)).length;
+      return { name: t.name, color: c.value, ink: tagInk(c.rgb), done, total: its.length };
+    });
+  }, [tags, active, wd, doneToday, colorOf]);
+
   // Las 4 lentes son consultas de solo lectura sobre la misma tabla Item (§4).
   const visible = useMemo(() => {
+    if (filter === 'tags') return [] as Item[];
     let list: Item[];
     switch (filter) {
       case 'hoy':
@@ -67,8 +88,9 @@ export default function RoutinesScreen() {
         list = active.filter((it) => !it.startTime && (!it.days || it.days.length === 0));
         break;
     }
+    if (tagFilter) list = list.filter((it) => (it.tags ?? []).includes(tagFilter));
     return [...list].sort(filter === 'libre' ? (a, b) => a.order - b.order : byTime);
-  }, [active, filter, wd]);
+  }, [active, filter, wd, tagFilter]);
 
   const nextOrder = active.length;
   const showEmpty = active.length === 0;
@@ -89,14 +111,48 @@ export default function RoutinesScreen() {
           <button
             key={f.key}
             className={`pill ${filter === f.key ? 'active' : ''}`}
-            onClick={() => setFilter(f.key)}
+            onClick={() => {
+              setFilter(f.key);
+              setTagFilter(null); // cambiar de lente limpia el filtro por tag
+            }}
           >
             {f.label}
           </button>
         ))}
       </div>
 
-      {showEmpty ? (
+      {filter === 'tags' ? (
+        // Sección #tags: un cuadro grande por etiqueta (fondo del color del tag)
+        // con su progreso de hoy. Tocar uno muestra sus ítems en la lente "Hoy".
+        tagStats.length === 0 ? (
+          <EmptyMini>Todavía no tenés etiquetas.</EmptyMini>
+        ) : (
+          <div className="tag-grid">
+            {tagStats.map((s) => {
+              const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
+              return (
+                <button
+                  key={s.name}
+                  className="tag-bigcard"
+                  style={{ background: s.color, color: s.ink } as CSSProperties}
+                  onClick={() => {
+                    setTagFilter(s.name);
+                    setFilter('hoy');
+                  }}
+                >
+                  <span className="tag-bigcard__name">#{s.name}</span>
+                  <span className="tag-bigcard__count">
+                    {s.done}/{s.total}
+                  </span>
+                  <span className="tag-bigcard__bar">
+                    <span style={{ width: `${pct}%`, background: s.ink }} />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )
+      ) : showEmpty ? (
         <EmptyTemplates
           onPick={(blocks) => addItems(blocksToItems(blocks, nextOrder))}
         />

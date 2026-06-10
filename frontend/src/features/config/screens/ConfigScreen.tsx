@@ -2,7 +2,19 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ACCENTS, useTheme, type ThemeMode } from '@/data/theme';
 import { isSoundMuted, setSoundMuted } from '@/data/sound';
-import { Back, Check, Globe, Moon, Shield, Sun, SunMoon, Trash, User } from '@/shared/ui/icons';
+import {
+  Back,
+  Check,
+  ChevronRight,
+  FileText,
+  Globe,
+  Lock,
+  Moon,
+  Shield,
+  Sun,
+  SunMoon,
+  User,
+} from '@/shared/ui/icons';
 import lagartoPerfil from '@/assets/lagarto-perfil.png';
 import { getUser, signOut } from '@/data/auth';
 import { useStore } from '@/data/store';
@@ -15,18 +27,11 @@ const MODES: { id: ThemeMode; label: string; Icon: typeof Sun }[] = [
 
 export default function ConfigScreen() {
   const navigate = useNavigate();
-  const { accentId, mode, name, setAccent, setMode, setName } = useTheme();
+  const { accentId, mode, name, gender, setAccent, setMode, setName, setGender } = useTheme();
   const current = ACCENTS.find((a) => a.id === accentId) ?? ACCENTS[0];
   const [soundOn, setSoundOn] = useState(!isSoundMuted());
   const reset = useStore((s) => s.reset);
   const user = getUser();
-
-  const borrarCache = () => {
-    if (window.confirm('¿Limpiar la copia local de este dispositivo? Tus datos siguen en tu cuenta.')) {
-      reset();
-      window.location.reload();
-    }
-  };
 
   const cerrarSesion = () => {
     void signOut();
@@ -58,6 +63,23 @@ export default function ConfigScreen() {
             onChange={(e) => setName(e.target.value)}
           />
         </div>
+
+        <div className="cfg-sub">Género</div>
+        <div className="cfg-seg">
+          <button
+            className={`cfg-seg__btn ${gender === 'f' ? 'on' : ''}`}
+            onClick={() => setGender(gender === 'f' ? null : 'f')}
+          >
+            Mujer
+          </button>
+          <button
+            className={`cfg-seg__btn ${gender === 'm' ? 'on' : ''}`}
+            onClick={() => setGender(gender === 'm' ? null : 'm')}
+          >
+            Hombre
+          </button>
+        </div>
+        <div className="cfg-hint">Influye en qué gecko es más probable al nacer.</div>
       </div>
 
       {/* Tema */}
@@ -119,7 +141,7 @@ export default function ConfigScreen() {
       <div className="section">
         <h4>Cuenta</h4>
         <p className="cfg-text">
-          <User size={16} /> Sesión iniciada como <b>{user?.email ?? '—'}</b>.
+          <User size={16} /> <span>Sesión iniciada como <b>{user?.email ?? '—'}</b>.</span>
         </p>
         <button className="btn-ghost" onClick={cerrarSesion}>
           Cerrar sesión
@@ -130,26 +152,30 @@ export default function ConfigScreen() {
       <div className="section">
         <h4>Privacidad</h4>
         <p className="cfg-text">
-          <Shield size={16} /> Tus rutinas, hábitos y notas se guardan en <b>tu cuenta</b> y se
-          sincronizan con el servidor. Este dispositivo guarda además una copia local para
-          funcionar sin conexión.
+          <Shield size={16} />{' '}
+          <span>
+            Tus rutinas, hábitos y notas se guardan en <b>tu cuenta</b> y se sincronizan con el
+            servidor. Recallyah necesita conexión a internet para funcionar.
+          </span>
         </p>
         <p className="cfg-text">
           <Globe size={16} /> No se comparten datos con terceros. Sin analítica ni publicidad.
         </p>
-        <button className="btn-ghost danger-text" onClick={borrarCache}>
-          <Trash size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />
-          Limpiar copia local
-        </button>
       </div>
 
       {/* Políticas */}
       <div className="section">
         <h4>Políticas</h4>
-        <p className="cfg-text">
-          <User size={16} /> Términos de uso: app personal de organización, sin garantías. Vos sos
-          dueño de tu contenido.
-        </p>
+        <button className="cfg-link" onClick={() => navigate('/legal/privacidad')}>
+          <Lock size={16} />
+          <span>Política de Privacidad</span>
+          <ChevronRight size={16} className="cfg-link__chev" />
+        </button>
+        <button className="cfg-link" onClick={() => navigate('/legal/terminos')}>
+          <FileText size={16} />
+          <span>Términos y Condiciones</span>
+          <ChevronRight size={16} className="cfg-link__chev" />
+        </button>
         <p className="cfg-text cfg-muted">Recallyah · versión 1.0 · hecho local-first.</p>
       </div>
     </div>

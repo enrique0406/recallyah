@@ -2,62 +2,119 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@/data/store';
 import {
   connectionStreak,
-  fulfilledDayCount,
   geckoName,
+  geckoOrder,
+  geckoPhase,
+  GECKO_SPAN,
+  incubationDayCount,
   INCUBATION_DAYS,
+  MAX_POINTS,
   petPoints,
-  POINTS_PER_LEVEL,
+  phaseProgress,
+  phaseTarget,
+  unlockedGeckoCount,
+  withinGeckoPoints,
 } from '@/domain/pet';
+import type { GeckoType } from '@/domain/types';
 import { eggFrames, geckoFrames, type EggKind, type PetTheme } from '@/data/petFrames';
-import { useIsDark } from '@/data/theme';
+import { useIsDark, useTheme } from '@/data/theme';
 import { usePetFrames } from '@/features/habits/hooks/usePetFrames';
-import { Flame } from '@/shared/ui/icons';
+import { Back, ChevronRight, Flame, LayoutGrid } from '@/shared/ui/icons';
 import GeckoPlayer from '@/features/habits/components/GeckoPlayer';
+import GeckoCollectionSheet from '@/features/habits/components/GeckoCollectionSheet';
 
 // FPS como en PR: idle más lento, interacción más viva.
 const IDLE_FPS = 7;
 const INTER_FPS = 11;
 const EGG_PLAY_FPS = 9;
-const EGG_BREAK_FPS = 8;
 
-// Huevo por día de incubación: día 1 → nido, día 2 → jump. (Día 3 = break/nace.)
-function eggKindForDays(fulfilled: number): EggKind {
-  return fulfilled >= 2 ? 'idle' : 'nest';
+// El huevo se ve igual el día 1 y el día 2: huevo en el nido. El día 3 NO hay
+// huevo: nace directo el gecko (sin animación de ruptura).
+function eggKindForDays(): EggKind {
+  return 'nest';
 }
 
 // Zona protagonista de la mascota, arriba de la pantalla de Hábitos.
 export default function PetZone() {
-  const items = useStore((s) => s.items);
   const completions = useStore((s) => s.completions);
   const appDays = useStore((s) => s.appDays);
   const pet = useStore((s) => s.pet);
   const hatchPet = useStore((s) => s.hatchPet);
+  const gender = useTheme((s) => s.gender);
 
   const isDark = useIsDark();
   const theme: PetTheme = isDark ? 'dark' : 'light';
 
-  // Días cumplidos acumulados (a prueba de fallos) = contador de incubación.
-  const fulfilled = useMemo(
-    () => fulfilledDayCount(items, completions),
-    [items, completions],
-  );
+  // Incubación = días distintos con la app abierta (2 días incuba; al 3.º nace).
+  const incubated = useMemo(() => incubationDayCount(appDays), [appDays]);
   // Racha de CONEXIÓN (días seguidos abriendo la app).
   const connStreak = useMemo(() => connectionStreak(appDays), [appDays]);
-  // Puntos de progreso (placeholder: hábitos completados).
-  const points = useMemo(() => petPoints(items, completions), [items, completions]);
-  const level = Math.floor(points / POINTS_PER_LEVEL) + 1;
-  const levelPct = Math.round(((points % POINTS_PER_LEVEL) / POINTS_PER_LEVEL) * 100);
+  // Puntos de progreso: 1 por cada evento completado → evolucionan al gecko.
+  const points = useMemo(() => petPoints(completions), [completions]);
+  // Progresión: gecko actual = el último desbloqueado; su fase depende de los
+  // puntos DENTRO de ese gecko (cada 270 pts se completa uno y se abre el next).
+  const order = useMemo(() => geckoOrder(pet.tipo), [pet.tipo]);
+  const unlocked = unlockedGeckoCount(points); // 1..3
+  const currentIdx = unlocked - 1; // índice del gecko ACTIVO (el que progresa)
+  const currentType = order[currentIdx] ?? pet.tipo;
+  const within = withinGeckoPoints(points);
+  // Puntos acumulados por gecko (para la barrita de cada cuadro): los anteriores
+  // están completos (270), el actual lleva `within`.
+  const progressByType = useMemo(() => {
+    const map: Partial<Record<GeckoType, number>> = {};
+    order.forEach((t, i) => {
+      if (i < unlocked - 1) map[t] = GECKO_SPAN;
+      else if (i === unlocked - 1) map[t] = Math.min(within, GECKO_SPAN);
+    });
+    return map;
+  }, [order, unlocked, within]);
 
-  // Fase de UI, DERIVADA. Al terminar el egg-break, hatchPet() → 'born'.
-  const phase: 'egg' | 'breaking' | 'born' = pet.eclosionado
+  // Fase de UI, DERIVADA. Días 1-2 = huevo; al 3.º día (incubated >= 3) nace
+  // directo el gecko: disparamos la eclosión y mostramos 'hatching' un instante.
+  const phase: 'egg' | 'hatching' | 'born' = pet.eclosionado
     ? 'born'
-    : fulfilled >= INCUBATION_DAYS
-      ? 'breaking'
+    : incubated >= INCUBATION_DAYS
+      ? 'hatching'
       : 'egg';
+
+  // Dispara la eclosión (server-authoritative, con sesgo por género) cuando el
+  // huevo cumple los días, sin animación de huevo. Reintenta al revisitar si el
+  // server no respondió (sigue sin estar eclosionado).
+  const hatching = phase === 'hatching';
+  useEffect(() => {
+    if (hatching) hatchPet(gender ?? undefined);
+  }, [hatching, gender, hatchPet]);
 
   // Estado del gecko nacido + flechas de "subió de progreso".
   const [estado, setEstado] = useState<'idle' | 'inter'>('idle');
   const [gain, setGain] = useState(false);
+  const [collOpen, setCollOpen] = useState(false); // colección de geckos
+
+  // Gecko que se está MIRANDO en el display. Por defecto el activo; podés
+  // seleccionar otro (desde la colección) para verlo, pero al SUMAR PUNTOS el
+  // display VUELVE al activo (ajuste en render, no effect).
+  const [viewType, setViewType] = useState(currentType);
+  const [seenPoints, setSeenPoints] = useState(points);
+  if (points !== seenPoints) {
+    setSeenPoints(points);
+    setViewType(currentType);
+  }
+  // Puntos/fase del gecko que se MIRA: los anteriores al activo están completos.
+  const viewIdx = order.indexOf(viewType);
+  const viewedWithin = viewIdx >= 0 && viewIdx < currentIdx ? GECKO_SPAN : within;
+  const viewedPhase = geckoPhase(viewedWithin); // 1..3 del gecko mirado
+  const viewedPct = Math.round(phaseProgress(viewedWithin) * 100);
+
+  // Fase que se está MIRANDO (switch ‹ ›). Se resetea a la fase del gecko mirado
+  // al cambiar de gecko o cuando ese gecko evoluciona (ajuste en render).
+  const [viewPhase, setViewPhase] = useState(viewedPhase);
+  const viewKey = `${viewType}:${viewedPhase}`;
+  const [seenViewKey, setSeenViewKey] = useState(viewKey);
+  if (viewKey !== seenViewKey) {
+    setSeenViewKey(viewKey);
+    setViewPhase(viewedPhase);
+  }
+
   const prevPoints = useRef<number | null>(null);
   const gainTimer = useRef<number | null>(null);
   useEffect(() => {
@@ -77,99 +134,151 @@ export default function PetZone() {
   // El huevo se reproduce SOLO al hacer clic (idle = primer frame quieto).
   const [eggPlaying, setEggPlaying] = useState(false);
   const [eggPlayToken, setEggPlayToken] = useState(0);
-  const eggKind = eggKindForDays(fulfilled);
+  const eggKind = eggKindForDays();
 
   // Loaders memoizados.
   const eggLoaders = useMemo(() => eggFrames(eggKind), [eggKind]);
-  const eggBreakLoaders = useMemo(() => eggFrames('break'), []);
-  const idleLoaders = useMemo(
-    () => geckoFrames(pet.tipo, 1, 'idle', theme),
-    [pet.tipo, theme],
-  );
-  const interLoaders = useMemo(
-    () => geckoFrames(pet.tipo, 1, 'inter', theme),
-    [pet.tipo, theme],
-  );
+  // Frames de la fase que se está mirando; si no hay arte, cae a fase 1.
+  const idleLoaders = useMemo(() => {
+    const f = geckoFrames(viewType, viewPhase, 'idle', theme);
+    return f.length ? f : geckoFrames(viewType, 1, 'idle', theme);
+  }, [viewType, viewPhase, theme]);
+  const interLoaders = useMemo(() => {
+    const f = geckoFrames(viewType, viewPhase, 'inter', theme);
+    return f.length ? f : geckoFrames(viewType, 1, 'inter', theme);
+  }, [viewType, viewPhase, theme]);
 
   // URLs: SOLO se carga el set activo (gating). Interacción se precarga al nacer.
   const eggUrls = usePetFrames(eggLoaders, phase === 'egg');
-  const eggBreakUrls = usePetFrames(eggBreakLoaders, phase === 'breaking');
   const idleUrls = usePetFrames(idleLoaders, phase === 'born');
   const interUrls = usePetFrames(interLoaders, phase === 'born');
 
   // Texto del encabezado (arriba): nombre del gecko, o "Incubando"/"¡Naciendo!".
   const header =
-    phase === 'born' ? geckoName(pet.tipo) : phase === 'breaking' ? '¡Naciendo!' : 'Incubando';
+    phase === 'born' ? geckoName(viewType) : phase === 'hatching' ? '¡Naciendo!' : 'Incubando';
   const headerClass = phase === 'born' ? 'pet-name' : 'pet-name pet-name--label';
 
   // --------------------------------------------------------------- NACIDO
   if (phase === 'born' && pet.tipo) {
-    const showInter = estado === 'inter' && interUrls.length > 0;
+    const lockedView = viewPhase > viewedPhase; // fase aún no desbloqueada → silueta
+    // Cualquier fase YA desbloqueada (la actual o una anterior) tiene idle e
+    // interacción; las bloqueadas solo muestran silueta.
+    const canInteract = !lockedView;
+    const showInter = canInteract && estado === 'inter' && interUrls.length > 0;
     const frames = showInter ? interUrls : idleUrls;
+    const siluetaClass = lockedView
+      ? theme === 'dark'
+        ? ' pet-sprite--silueta-dark'
+        : ' pet-sprite--silueta'
+      : '';
     return (
-      <section className="pet-zone" aria-label={`Tu gecko ${geckoName(pet.tipo)}`}>
-        <div className={headerClass}>{header}</div>
+      <section className="pet-zone" aria-label={`Tu gecko ${geckoName(viewType)}`}>
         <button
           type="button"
-          className="pet-stage pet-interactive"
-          onClick={() => setEstado('inter')}
-          aria-label="Interactuar con tu gecko"
+          className="pet-collection-btn"
+          onClick={() => setCollOpen(true)}
+          aria-label="Ver tus geckos"
+          title="Tus geckos"
         >
-          <GeckoPlayer
-            key={`${theme}-${showInter ? 'inter' : 'idle'}`}
-            frames={frames}
-            fps={showInter ? INTER_FPS : IDLE_FPS}
-            loop={!showInter}
-            onEnd={showInter ? () => setEstado('idle') : undefined}
-            alt={`Tu gecko ${pet.tipo}`}
-            className="pet-sprite"
-          />
+          <LayoutGrid size={18} />
         </button>
+        <div className={headerClass}>{header}</div>
+        <div className="pet-phase-nav">
+          <button
+            type="button"
+            className="pet-phase-arrow"
+            onClick={() => setViewPhase((p) => Math.max(1, p - 1))}
+            disabled={viewPhase <= 1}
+            aria-label="Fase anterior"
+          >
+            <Back size={20} />
+          </button>
+          <button
+            type="button"
+            className="pet-stage pet-stage--gecko pet-interactive"
+            onClick={() => canInteract && setEstado('inter')}
+            aria-label={canInteract ? 'Interactuar con tu gecko' : `Fase ${viewPhase}`}
+          >
+            <GeckoPlayer
+              key={`${theme}-${viewPhase}-${lockedView ? 'lock' : showInter ? 'inter' : 'idle'}`}
+              frames={frames}
+              fps={showInter ? INTER_FPS : IDLE_FPS}
+              loop={!showInter}
+              onEnd={showInter ? () => setEstado('idle') : undefined}
+              alt={lockedView ? `Fase ${viewPhase} bloqueada` : `Tu gecko ${viewType}`}
+              className={`pet-sprite pet-sprite--gecko pet-gecko-f${viewPhase}${siluetaClass}`}
+            />
+          </button>
+          <button
+            type="button"
+            className="pet-phase-arrow"
+            onClick={() => setViewPhase((p) => Math.min(3, p + 1))}
+            disabled={viewPhase >= 3}
+            aria-label="Fase siguiente"
+          >
+            <ChevronRight size={20} />
+          </button>
+        </div>
+        <div className="pet-phase-label">
+          Gecko {viewIdx + 1}/3 · Fase {viewPhase}
+          {lockedView
+            ? ' · bloqueada'
+            : viewType === currentType && viewPhase === viewedPhase
+              ? ' · actual'
+              : ''}
+        </div>
         <div className="pet-caption">
           <div className="pet-streak">
             <Flame style={{ width: 16, height: 16 }} />
-            {connStreak} {connStreak === 1 ? 'día' : 'días'} en la app
+            {connStreak} {connStreak === 1 ? 'día' : 'días'} en Recallyah
           </div>
           {/* Barra de progreso (solo nacido) + flechas al sumar puntos. */}
           <div className="pet-progress">
             <div className="pet-progress__top">
-              <span className="pet-progress__lvl">Nivel {level}</span>
+              <span className="pet-progress__lvl">
+                Fase {viewedPhase} · {Math.min(viewedWithin, MAX_POINTS)}/{phaseTarget(viewedWithin)}{' '}
+                pts
+              </span>
               <span className={`pet-progress__arrows ${gain ? 'show' : ''}`} aria-hidden="true">
                 ▲▲▲
               </span>
             </div>
             <div className="pet-progress__track">
-              <span className="pet-progress__fill" style={{ width: `${levelPct}%` }} />
+              <span className="pet-progress__fill" style={{ width: `${viewedPct}%` }} />
             </div>
           </div>
           {/* Reservado capa 2: fases (silueta + flechas ‹ ›) y cambio de tipo. */}
         </div>
+        <GeckoCollectionSheet
+          open={collOpen}
+          onClose={() => setCollOpen(false)}
+          unlocked={order.slice(0, unlocked)}
+          progress={progressByType}
+          selected={viewType}
+          onSelect={(t) => {
+            setViewType(t);
+            setCollOpen(false);
+          }}
+          theme={theme}
+        />
       </section>
     );
   }
 
-  // ------------------------------------------------------- BREAKING (nace)
-  if (phase === 'breaking') {
+  // ------------------------------------------------------- HATCHING (nace)
+  // El día 3 NO muestra huevo: solo un instante de "Naciendo…" mientras el
+  // server asigna el tipo (la eclosión se disparó en el efecto de arriba).
+  if (phase === 'hatching') {
     return (
-      <section className="pet-zone" aria-label="El huevo está eclosionando">
+      <section className="pet-zone" aria-label="Tu gecko está naciendo">
         <div className={headerClass}>{header}</div>
-        <div className="pet-stage">
-          <GeckoPlayer
-            key="egg-break"
-            frames={eggBreakUrls}
-            fps={EGG_BREAK_FPS}
-            loop={false}
-            onEnd={() => hatchPet()}
-            alt="El huevo se rompe"
-            className="pet-sprite pet-sprite--egg"
-          />
-        </div>
+        <div className="pet-stage" />
       </section>
     );
   }
 
   // ----------------------------------------------------------- HUEVO (incuba)
-  const dias = Math.min(fulfilled, INCUBATION_DAYS);
+  const dias = Math.min(incubated, INCUBATION_DAYS);
   return (
     <section className="pet-zone" aria-label="Huevo en incubación">
       <div className={headerClass}>{header}</div>

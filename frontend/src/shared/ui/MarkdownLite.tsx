@@ -26,6 +26,7 @@ function inline(text: string) {
   });
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- helper junto al componente
 export function toggleCheckboxLine(body: string, lineIndex: number): string {
   const lines = body.split('\n');
   const line = lines[lineIndex];

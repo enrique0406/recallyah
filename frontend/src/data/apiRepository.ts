@@ -1,30 +1,12 @@
-import type { Gender, Item, Note, PetState } from '../domain/types';
-import { apiFetch, ApiError } from './http';
-import {
-  type DataSnapshot,
-  type Repository,
-  LocalCache,
-} from './repository';
+import type { Gender, Item, Note, PetState, Tag } from '../domain/types';
+import { apiFetch } from './http';
+import { type DataSnapshot, type Repository } from './repository';
 
-// Adaptador del puerto Repository contra la API REST. Hidrata desde el backend
-// (fuente de verdad) y usa LocalCache como fallback offline.
+// Adaptador del puerto Repository contra la API REST. El backend es la ÚNICA
+// fuente de verdad: la app requiere internet (sin cache local ni modo offline).
 export class ApiRepository implements Repository {
-  private readonly cache: LocalCache;
-
-  constructor(cache: LocalCache) {
-    this.cache = cache;
-  }
-
-  async load(): Promise<DataSnapshot> {
-    try {
-      const snap = await apiFetch<DataSnapshot>('/data');
-      this.cache.save(snap);
-      return snap;
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 401) throw e; // sin sesión
-      // Backend caído / sin red → último snapshot conocido.
-      return this.cache.load();
-    }
+  load(): Promise<DataSnapshot> {
+    return apiFetch<DataSnapshot>('/data');
   }
 
   createItem(item: Item): Promise<void> {
@@ -89,5 +71,26 @@ export class ApiRepository implements Repository {
       body: { day },
     });
     return res.appDays;
+  }
+
+  createTag(tag: Tag): Promise<void> {
+    return apiFetch('/tags', { method: 'POST', body: tag }).then(() => undefined);
+  }
+
+  updateTagColor(id: string, color: string): Promise<void> {
+    return apiFetch(`/tags/${id}`, { method: 'PATCH', body: { color } }).then(
+      () => undefined,
+    );
+  }
+
+  deleteTag(id: string): Promise<void> {
+    return apiFetch(`/tags/${id}`, { method: 'DELETE' }).then(() => undefined);
+  }
+
+  setItemTags(itemId: string, tagIds: string[]): Promise<void> {
+    return apiFetch(`/items/${itemId}/tags`, {
+      method: 'PUT',
+      body: { tagIds },
+    }).then(() => undefined);
   }
 }

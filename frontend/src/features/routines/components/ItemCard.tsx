@@ -1,12 +1,18 @@
-import { memo, useState, type CSSProperties } from 'react';
+import { memo, useState } from 'react';
 import type { Item } from '@/domain/types';
 import { LENS_LABEL, lensOf } from '@/domain/lens';
-import { WEEKDAY_LABELS, WEEKDAY_ORDER, timeRange } from '@/domain/dates';
-import { Clock, Flame } from '@/shared/ui/icons';
-import { resolveTagColor } from '@/domain/tags';
-import { useTagColors } from '@/data/tagColors';
+import { WEEKDAY_LABELS, WEEKDAY_ORDER, timeRange, fmtTime } from '@/domain/dates';
+import { Bell, Check, Clock, Flame } from '@/shared/ui/icons';
+import { stripTags } from '@/domain/tags';
 import TagChip from '@/shared/ui/TagChip';
 import CheckBox from '@/shared/ui/CheckBox';
+import TimePicker from '@/shared/ui/TimePicker';
+import ReminderField from '@/shared/ui/ReminderField';
+import {
+  deriveReminderMode,
+  resolveReminderTime,
+  type ReminderMode,
+} from '@/domain/reminder';
 
 interface Props {
   item: Item;
@@ -16,34 +22,57 @@ interface Props {
   showLens?: boolean;
 }
 
-// Tarjeta de rutina: check + texto + hora/#tag. Tap en el cuerpo = editar inline.
+// Tarjeta de rutina: check + texto + meta (hora / días / #tags). Estilo neutro
+// y consistente con la de Hábitos; el color va en los chips de #tag, no en un
+// tinte de toda la card. Tap en el cuerpo = editar inline.
 // memo: en una lista, togglear un item no re-renderiza las demás tarjetas.
 function ItemCard({ item, done, onToggle, onUpdate, showLens }: Props) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(item.text);
   const [startTime, setStartTime] = useState(item.startTime ?? '');
-  const tagColors = useTagColors((s) => s.colors);
+  const [endTime, setEndTime] = useState(item.endTime ?? '');
+  const [reminderMode, setReminderMode] = useState<ReminderMode>(
+    () => deriveReminderMode(item.reminderTime, item.startTime).mode,
+  );
+  const [reminderExact, setReminderExact] = useState(
+    () => deriveReminderMode(item.reminderTime, item.startTime).exact,
+  );
 
-  // Tinte de la card según el color del #tag. El cómo (mezcla opaca por modo)
-  // vive en CSS (.card.tagged) vía color-mix; aquí solo se pasa el color base.
-  const tc = item.tag ? resolveTagColor(tagColors, item.tag) : null;
-  const cardStyle = tc ? ({ ['--tag-color']: tc.value } as CSSProperties) : undefined;
+  // Tags adjuntos al evento (item_tags). El color de cada chip lo resuelve
+  // TagChip vía useTags.colorOf. El nombre se muestra sin los #hashtags del texto.
+  const tags = item.tags ?? [];
+  const displayText = stripTags(item.text) || item.text;
 
   const commit = () => {
     const trimmed = text.trim();
+    const start = startTime === '' ? undefined : startTime;
+    // El fin solo se guarda si hay inicio y es posterior.
+    const end = endTime !== '' && (!start || endTime > start) ? endTime : undefined;
     onUpdate({
       text: trimmed === '' ? item.text : trimmed,
-      startTime: startTime === '' ? undefined : startTime,
+      startTime: start,
+      endTime: end,
+      reminderTime: resolveReminderTime(reminderMode, reminderExact, start),
     });
     setEditing(false);
   };
 
+  const openEdit = () => {
+    setText(item.text);
+    setStartTime(item.startTime ?? '');
+    setEndTime(item.endTime ?? '');
+    const r = deriveReminderMode(item.reminderTime, item.startTime);
+    setReminderMode(r.mode);
+    setReminderExact(r.exact);
+    setEditing(true);
+  };
+
   return (
-    <div className={`card ${tc ? 'tagged' : ''}`} style={cardStyle}>
+    <div className="card">
       <CheckBox done={done} onToggle={onToggle} />
 
       {editing ? (
-        <div className="card-body">
+        <div className="card-body card-edit">
           <input
             className="inline-edit"
             value={text}
@@ -53,33 +82,65 @@ function ItemCard({ item, done, onToggle, onUpdate, showLens }: Props) {
               if (e.key === 'Enter') commit();
               if (e.key === 'Escape') setEditing(false);
             }}
-            onBlur={commit}
           />
-          <div className="card-meta" style={{ marginTop: 8 }}>
-            <input
-              type="time"
-              className="tag-input"
-              style={{ width: 'auto', padding: '6px 10px' }}
-              value={startTime}
-              onChange={(e) => setStartTime(e.target.value)}
-              onBlur={commit}
+
+          <div className="field" style={{ marginTop: 10 }}>
+            <span className="field-label">
+              <Clock size={14} /> Hora
+            </span>
+            <div className="time-range">
+              <TimePicker
+                value={startTime}
+                onChange={setStartTime}
+                label="Hora de inicio"
+                placeholder="Empieza"
+              />
+              <span className="time-range__sep">–</span>
+              <TimePicker
+                value={endTime}
+                onChange={setEndTime}
+                label="Hora de fin"
+                placeholder="Termina"
+                min={startTime || undefined}
+              />
+              <span className="time-range__hint">fin opcional</span>
+            </div>
+          </div>
+
+          <div className="field">
+            <span className="field-label">
+              <Bell size={14} /> Recordatorio
+            </span>
+            <ReminderField
+              mode={reminderMode}
+              exact={reminderExact}
+              hasStart={!!startTime}
+              onModeChange={setReminderMode}
+              onExactChange={setReminderExact}
             />
+          </div>
+
+          <div className="card-edit__actions">
+            <button className="tpk-btn tpk-btn--cancel" onClick={() => setEditing(false)}>
+              Cancelar
+            </button>
+            <button className="tpk-btn tpk-btn--confirm" onClick={commit}>
+              <Check size={16} /> Listo
+            </button>
           </div>
         </div>
       ) : (
-        <div
-          className="card-body"
-          onClick={() => {
-            setText(item.text);
-            setStartTime(item.startTime ?? '');
-            setEditing(true);
-          }}
-        >
-          <div className={`card-text ${done ? 'done' : ''}`}>{item.text}</div>
+        <div className="card-body" onClick={openEdit}>
+          <div className={`card-text ${done ? 'done' : ''}`}>{displayText}</div>
           <div className="card-meta">
             {item.startTime && (
               <span className="meta-chip time">
                 <Clock style={{ width: 13, height: 13 }} /> {timeRange(item.startTime, item.endTime)}
+              </span>
+            )}
+            {item.reminderTime && (
+              <span className="meta-chip">
+                <Bell style={{ width: 13, height: 13 }} /> {fmtTime(item.reminderTime)}
               </span>
             )}
             {item.days && item.days.length > 0 && (
@@ -89,7 +150,9 @@ function ItemCard({ item, done, onToggle, onUpdate, showLens }: Props) {
                   .join(' ')}
               </span>
             )}
-            {item.tag && <TagChip tag={item.tag} />}
+            {tags.map((tag) => (
+              <TagChip key={tag} tag={tag} />
+            ))}
             {item.isHabit && (
               <span className="habit-dot">
                 <Flame style={{ width: 13, height: 13 }} /> hábito

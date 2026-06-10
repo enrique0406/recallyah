@@ -34,6 +34,7 @@ export function useItemMetrics(item: Item | undefined): ItemMetrics {
     : 0;
   const targetKey = item ? JSON.stringify(item.target ?? null) : '';
 
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (!item) {
       setRemote(null);
@@ -57,6 +58,7 @@ export function useItemMetrics(item: Item | undefined): ItemMetrics {
     };
     // Refetch cuando cambian las completions del item o su objetivo.
   }, [item?.id, compCount, targetKey]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   return remote ?? local;
 }
@@ -68,17 +70,16 @@ export interface PetMetrics {
 }
 
 export function usePetMetrics(): PetMetrics {
-  const items = useStore((s) => s.items);
   const completions = useStore((s) => s.completions);
   const appDays = useStore((s) => s.appDays);
 
   const local = useMemo<PetMetrics>(
     () => ({
-      fulfilledDayCount: fulfilledDayCount(items, completions),
+      fulfilledDayCount: fulfilledDayCount(completions),
       connectionStreak: connectionStreak(appDays),
-      points: petPoints(items, completions),
+      points: petPoints(completions),
     }),
-    [items, completions, appDays],
+    [completions, appDays],
   );
 
   const [remote, setRemote] = useState<PetMetrics | null>(null);
@@ -95,7 +96,7 @@ export function usePetMetrics(): PetMetrics {
     return () => {
       alive = false;
     };
-  }, [completions.length, items.length, appDays.length]);
+  }, [completions.length, appDays.length]);
 
   return remote ?? local;
 }

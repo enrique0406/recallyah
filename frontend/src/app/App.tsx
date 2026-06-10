@@ -1,4 +1,7 @@
-import { Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
+import { useStore } from '@/data/store';
+import { useReminders } from '@/data/reminders';
 import TabBar from '@/app/shell/TabBar';
 import DesktopShell from '@/app/shell/DesktopShell';
 import ChatSheet from '@/features/assistant/components/ChatSheet';
@@ -9,8 +12,24 @@ import NotesScreen from '@/features/notes/screens/NotesScreen';
 import NoteDetailScreen from '@/features/notes/screens/NoteDetailScreen';
 import CalendarScreen from '@/features/calendar/screens/CalendarScreen';
 import ConfigScreen from '@/features/config/screens/ConfigScreen';
+import PrivacyScreen from '@/features/legal/screens/PrivacyScreen';
+import TermsScreen from '@/features/legal/screens/TermsScreen';
+import Toaster from '@/shared/ui/Toaster';
 
 export default function App() {
+  const { pathname } = useLocation();
+  const items = useStore((s) => s.items);
+
+  // Cada cambio de ruta vuelve el scroll arriba: el contenedor `.screen` se
+  // reutiliza entre rutas y conservaba la posición anterior (p. ej. entrar a una
+  // política y aparecer al fondo).
+  useEffect(() => {
+    document.querySelector<HTMLElement>('.app-shell .screen')?.scrollTo(0, 0);
+  }, [pathname]);
+
+  // Recordatorios de los eventos con hora de aviso (mientras la app esté abierta).
+  useReminders(items);
+
   return (
     <div className="app-shell">
       <DesktopShell />
@@ -22,9 +41,12 @@ export default function App() {
         <Route path="/notas/:id" element={<NoteDetailScreen />} />
         <Route path="/calendario" element={<CalendarScreen />} />
         <Route path="/config" element={<ConfigScreen />} />
+        <Route path="/legal/privacidad" element={<PrivacyScreen />} />
+        <Route path="/legal/terminos" element={<TermsScreen />} />
       </Routes>
       <ChatSheet />
       <TabBar />
+      <Toaster />
     </div>
   );
 }

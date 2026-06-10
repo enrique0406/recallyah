@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useStore } from '@/data/store';
 import type { Item, Note, Weekday } from '@/domain/types';
-import { extractTags, resolveTagColor } from '@/domain/tags';
-import { useTagColors } from '@/data/tagColors';
+import { extractTags, stripTags } from '@/domain/tags';
+import { useTags } from '@/data/tagStore';
 import TagChip from '@/shared/ui/TagChip';
 import EmptyMini from '@/shared/ui/EmptyMini';
 import {
@@ -20,7 +20,7 @@ import {
   timeRange,
   fmtTime,
 } from '@/domain/dates';
-import { Back, Clock, Flame, Repeat } from '@/shared/ui/icons';
+import { Back, Bell, Clock, Flame, Repeat } from '@/shared/ui/icons';
 import CheckBox from '@/shared/ui/CheckBox';
 
 // Escritorio amplio (3 zonas) para el calendario: necesita ancho cómodo.
@@ -74,6 +74,12 @@ function eventsForDate(items: Item[], date: Date): Item[] {
   });
 }
 
+// Se puede marcar HOY (aunque aún no llegue la hora) y todo el PASADO; solo se
+// bloquea el FUTURO (mañana en adelante). Aplica a rutinas y hábitos por igual.
+function isLockedDay(selectedKey: string, todayKey: string): boolean {
+  return selectedKey > todayKey; // futuro → bloqueado; hoy/pasado → libre
+}
+
 function byTime(a: Item, b: Item): number {
   const ta = a.startTime ?? '99:99';
   const tb = b.startTime ?? '99:99';
@@ -115,7 +121,7 @@ export default function CalendarScreen() {
   const notes = useStore((s) => s.notes);
   const toggleCompletion = useStore((s) => s.toggleCompletion);
   const navigate = useNavigate();
-  const tagColors = useTagColors((s) => s.colors);
+  const colorOf = useTags((s) => s.colorOf);
   const [activeTag, setActiveTag] = useState<string | null>(null);
 
   const today = todayKey();
@@ -124,6 +130,7 @@ export default function CalendarScreen() {
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
   const [selected, setSelected] = useState<string>(today);
+  const lockedDay = isLockedDay(selected, today);
 
   const active = useMemo(() => items.filter((it) => !it.archived), [items]);
   const habitIds = useMemo(
@@ -182,7 +189,7 @@ export default function CalendarScreen() {
   };
   const allTags = useMemo(() => {
     const s = new Set<string>();
-    active.forEach((it) => it.tag && s.add(it.tag.toLowerCase()));
+    active.forEach((it) => (it.tags ?? []).forEach((t) => s.add(t)));
     notes.forEach((n) => tagsOfNote(n).forEach((t) => s.add(t)));
     return [...s].sort();
   }, [active, notes]);
@@ -191,7 +198,7 @@ export default function CalendarScreen() {
   const dayEvents = useMemo(
     () =>
       activeTag
-        ? selectedEvents.filter((it) => (it.tag ?? '').toLowerCase() === activeTag)
+        ? selectedEvents.filter((it) => (it.tags ?? []).includes(activeTag))
         : selectedEvents,
     [selectedEvents, activeTag],
   );
@@ -332,7 +339,7 @@ export default function CalendarScreen() {
           className={`cal-filter__item ${activeTag === t ? 'active' : ''}`}
           onClick={() => setActiveTag((cur) => (cur === t ? null : t))}
         >
-          <span className="cal-filter__dot" style={{ background: resolveTagColor(tagColors, t).value }} /> {t}
+          <span className="cal-filter__dot" style={{ background: colorOf(t).value }} /> {t}
         </button>
       ))}
     </div>
@@ -361,7 +368,8 @@ export default function CalendarScreen() {
             <h3 className="cal-fr__head">{g.label}</h3>
             {g.items.map((it) => {
               const done = doneOnSelected.has(it.id);
-              const tc = it.tag ? resolveTagColor(tagColors, it.tag) : null;
+              const primary = (it.tags ?? [])[0];
+              const tc = primary ? colorOf(primary) : null;
               return (
                 <div
                   className={`cal-ev ${tc ? 'tagged' : ''}`}
@@ -369,18 +377,30 @@ export default function CalendarScreen() {
                   key={it.id}
                 >
                   <div className="cal-ev__time">{it.startTime ? fmtTime(it.startTime) : '—'}</div>
-                  <CheckBox done={done} onToggle={() => toggleCompletion(it.id, selected)} />
+                  <CheckBox
+                    done={done}
+                    disabled={lockedDay}
+                    onToggle={() => toggleCompletion(it.id, selected)}
+                  />
                   <div className="cal-ev__body">
-                    <div className={`cal-ev__name ${done ? 'done' : ''}`}>{it.text}</div>
+                    <div className={`cal-ev__name ${done ? 'done' : ''}`}>
+                      {stripTags(it.text) || it.text}
+                    </div>
                     <div className="cal-ev__meta">
                       {it.startTime && it.endTime && (
                         <span className="cal-ev__range">{timeRange(it.startTime, it.endTime)}</span>
                       )}
-                      {it.tag && tc && (
-                        <span className="cal-ev__tag">
-                          <span className="cal-ev__dot" style={{ background: tc.value }} />#{it.tag}
+                      {it.reminderTime && (
+                        <span className="cal-ev__range">
+                          <Bell style={{ width: 12, height: 12, verticalAlign: '-2px' }} />{' '}
+                          {fmtTime(it.reminderTime)}
                         </span>
                       )}
+                      {(it.tags ?? []).map((tag) => (
+                        <span className="cal-ev__tag" key={tag}>
+                          <span className="cal-ev__dot" style={{ background: colorOf(tag).value }} />#{tag}
+                        </span>
+                      ))}
                       {hasDays(it) && (
                         <span
                           className="cal-ev__repeat"
@@ -464,20 +484,32 @@ export default function CalendarScreen() {
             <div className="cal-events">
               {dayEvents.map((it) => {
                 const done = doneOnSelected.has(it.id);
-                const tc = it.tag ? resolveTagColor(tagColors, it.tag) : null;
+                const primary = (it.tags ?? [])[0];
+                const tc = primary ? colorOf(primary) : null;
                 return (
                   <div
                     key={it.id}
                     className={`card ${tc ? 'tagged' : ''}`}
                     style={tc ? ({ ['--tag-color']: tc.value } as CSSProperties) : undefined}
                   >
-                    <CheckBox done={done} onToggle={() => toggleCompletion(it.id, selected)} />
+                    <CheckBox
+                      done={done}
+                      disabled={lockedDay}
+                      onToggle={() => toggleCompletion(it.id, selected)}
+                    />
                     <div className="card-body">
-                      <div className={`card-text ${done ? 'done' : ''}`}>{it.text}</div>
+                      <div className={`card-text ${done ? 'done' : ''}`}>
+                        {stripTags(it.text) || it.text}
+                      </div>
                       <div className="card-meta">
                         {it.startTime && (
                           <span className="meta-chip time">
                             <Clock style={{ width: 13, height: 13 }} /> {timeRange(it.startTime, it.endTime)}
+                          </span>
+                        )}
+                        {it.reminderTime && (
+                          <span className="meta-chip">
+                            <Bell style={{ width: 13, height: 13 }} /> {fmtTime(it.reminderTime)}
                           </span>
                         )}
                         {it.isHabit && (
@@ -485,7 +517,9 @@ export default function CalendarScreen() {
                             <Flame style={{ width: 13, height: 13 }} /> hábito
                           </span>
                         )}
-                        {it.tag && <TagChip tag={it.tag} />}
+                        {(it.tags ?? []).map((tag) => (
+                          <TagChip key={tag} tag={tag} />
+                        ))}
                       </div>
                       {hasDays(it) && (
                         <div className="cal-recur">se repite {recurrenceLabel(it.days!)}</div>

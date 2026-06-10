@@ -2,17 +2,18 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { HabitTarget, HabitTargetType, Item, Weekday } from '@/domain/types';
 import { liveLabel } from '@/domain/lens';
-import { TAG_PALETTE, resolveTagColor } from '@/domain/tags';
-import { useTagColors } from '@/data/tagColors';
-import { Clock, Calendar, TagIco, Flame, X } from '@/shared/ui/icons';
+import { Clock, Calendar, Flame, X, Bell } from '@/shared/ui/icons';
 import DayPicker from '@/shared/ui/DayPicker';
 import TimePicker from '@/shared/ui/TimePicker';
-import TagChip from '@/shared/ui/TagChip';
+import ReminderField from '@/shared/ui/ReminderField';
+import { resolveReminderTime, type ReminderMode } from '@/domain/reminder';
+import TagPicker from '@/features/routines/components/TagPicker';
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  onCreate: (input: Omit<Item, 'id' | 'createdAt'>) => void;
+  // Devuelve el Item creado para poder setear sus tags (item_tags) al guardar.
+  onCreate: (input: Omit<Item, 'id' | 'createdAt'>) => Item;
   nextOrder: number;
 }
 
@@ -29,32 +30,34 @@ export default function CreateSheet({ open, onClose, onCreate, nextOrder }: Prop
   const [timeMode, setTimeMode] = useState<TimeMode>('none');
   const [exactTime, setExactTime] = useState('07:00');
   const [exactEnd, setExactEnd] = useState(''); // hora fin (opcional)
+  const [reminderMode, setReminderMode] = useState<ReminderMode>('none');
+  const [reminderExact, setReminderExact] = useState('07:00');
   const [days, setDays] = useState<Weekday[]>([]);
-  const [tag, setTag] = useState('');
-  const [tagColorValue, setTagColorValue] = useState(''); // '' = color por defecto del tag
+  const [selectedTags, setSelectedTags] = useState<string[]>([]); // nombres adjuntos
   const [isHabit, setIsHabit] = useState(false);
-  const tagColors = useTagColors((s) => s.colors);
-  const setTagColor = useTagColors((s) => s.setColor);
   const [targetType, setTargetType] = useState<HabitTargetType>('daily');
   const [perWeek, setPerWeek] = useState(3);
   const [targetDays, setTargetDays] = useState<Weekday[]>([]);
 
-  // Resetear al abrir.
+  // Resetear los campos al abrir el sheet (patrón intencional de form-reset).
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (open) {
       setText('');
       setTimeMode('none');
       setExactTime('07:00');
       setExactEnd('');
+      setReminderMode('none');
+      setReminderExact('07:00');
       setDays([]);
-      setTag('');
-      setTagColorValue('');
+      setSelectedTags([]);
       setIsHabit(false);
       setTargetType('daily');
       setPerWeek(3);
       setTargetDays([]);
     }
   }, [open]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const resolvedTime = (): string | undefined => {
     switch (timeMode) {
@@ -76,11 +79,6 @@ export default function CreateSheet({ open, onClose, onCreate, nextOrder }: Prop
     timeMode === 'exact' && exactEnd && exactEnd > exactTime ? exactEnd : undefined;
   const hasDays = days.length > 0;
 
-  const tagName = tag.trim().replace(/^#/, '');
-  // Color seleccionado: el override del usuario, si no el color actual del tag.
-  const selectedTagColor =
-    tagColorValue || (tagName ? resolveTagColor(tagColors, tagName).value : TAG_PALETTE[0].value);
-
   const buildTarget = (): HabitTarget | undefined => {
     if (!isHabit) return undefined;
     if (targetType === 'days_per_week') return { type: 'days_per_week', count: perWeek };
@@ -91,18 +89,19 @@ export default function CreateSheet({ open, onClose, onCreate, nextOrder }: Prop
   const save = () => {
     const trimmed = text.trim();
     if (!trimmed) return;
-    // Guardar el color del tag globalmente (mismo color en toda la app).
-    if (tagName) setTagColor(tagName, selectedTagColor);
+    // Las etiquetas van en el payload: addItem crea el item y encadena la
+    // relación item_tags cuando el item ya existe en el server (sin carrera).
     onCreate({
       text: trimmed,
       startTime: time,
       endTime,
+      reminderTime: resolveReminderTime(reminderMode, reminderExact, time),
       days: hasDays ? days : undefined,
-      tag: tagName || undefined,
       isHabit,
       target: buildTarget(),
       order: nextOrder,
       archived: false,
+      tags: selectedTags.length ? selectedTags : undefined,
     });
     onClose();
   };
@@ -197,38 +196,18 @@ export default function CreateSheet({ open, onClose, onCreate, nextOrder }: Prop
 
             <div className="field">
               <span className="field-label">
-                <TagIco size={14} /> Etiqueta
+                <Bell size={14} /> Recordatorio
               </span>
-              <input
-                className="tag-input"
-                placeholder="salud, foco, casa…"
-                value={tag}
-                onChange={(e) => setTag(e.target.value)}
+              <ReminderField
+                mode={reminderMode}
+                exact={reminderExact}
+                hasStart={hasTime}
+                onModeChange={setReminderMode}
+                onExactChange={setReminderExact}
               />
-              {tagName && (
-                <div className="tag-color">
-                  <div
-                    className="tag-color__swatches"
-                    role="radiogroup"
-                    aria-label="Color del tag"
-                  >
-                    {TAG_PALETTE.map((c) => (
-                      <button
-                        key={c.value}
-                        type="button"
-                        role="radio"
-                        aria-checked={selectedTagColor === c.value}
-                        aria-label={`Color ${c.value}`}
-                        className={`tag-color__dot ${selectedTagColor === c.value ? 'on' : ''}`}
-                        style={{ background: c.value }}
-                        onClick={() => setTagColorValue(c.value)}
-                      />
-                    ))}
-                  </div>
-                  <TagChip tag={tagName} color={selectedTagColor} />
-                </div>
-              )}
             </div>
+
+            <TagPicker selected={selectedTags} onChange={setSelectedTags} />
 
             <div className="field toggle-row">
               <span className="lbl">

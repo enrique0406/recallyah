@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { useEffect, useState } from 'react';
+import type { Gender } from '@/domain/types';
 
 // Sistema de tema: modo (claro/oscuro/sistema) + color de acento + perfil.
 // Setea data-theme en <html> y variables --accent* inline (override de los tokens).
@@ -66,9 +67,10 @@ function applyVars(accent: Accent, mode: ThemeMode) {
   const dark = mode === 'dark' || (mode === 'system' && systemDark());
 
   // En oscuro el navy por defecto se ve "azul marino"; lo cambiamos por un
-  // grafito claramente distinto del fondo (#18191c) Y del relleno de chips
-  // (--surface-2 #23272f), para que el botón activo se note.
-  const value = dark && accent.id === 'azul' ? '#3d3f48' : accent.value;
+  // grafito claramente distinto del fondo (#18191c), del relleno de chips
+  // (--surface-2 #23272f) Y del borde --line (#444), para que el estado activo
+  // (ej. el check lleno) se note: debe ser MÁS CLARO que el aro, no más oscuro.
+  const value = dark && accent.id === 'azul' ? '#565a66' : accent.value;
   const [r, g, b] = hexToRgb(value);
   const rgb = `${r}, ${g}, ${b}`;
 
@@ -93,13 +95,15 @@ interface ThemeState {
   accentId: string;
   mode: ThemeMode;
   name: string;
+  gender: Gender | null;
   init: () => void;
   setAccent: (id: string) => void;
   setMode: (m: ThemeMode) => void;
   setName: (n: string) => void;
+  setGender: (g: Gender | null) => void;
 }
 
-function persist(s: { accentId: string; mode: ThemeMode; name: string }) {
+function persist(s: { accentId: string; mode: ThemeMode; name: string; gender: Gender | null }) {
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
   } catch {
@@ -114,12 +118,18 @@ export const useTheme = create<ThemeState>((set, get) => ({
   accentId: 'azul',
   mode: 'system',
   name: '',
+  gender: null,
   init: () => {
     try {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const p = JSON.parse(raw);
-        set({ accentId: p.accentId ?? 'azul', mode: p.mode ?? 'system', name: p.name ?? '' });
+        set({
+          accentId: p.accentId ?? 'azul',
+          mode: p.mode ?? 'system',
+          name: p.name ?? '',
+          gender: p.gender ?? null,
+        });
       }
     } catch {
       /* ignore */
@@ -143,6 +153,10 @@ export const useTheme = create<ThemeState>((set, get) => ({
   },
   setName: (n) => {
     set({ name: n });
+    persist(get());
+  },
+  setGender: (g) => {
+    set({ gender: g });
     persist(get());
   },
 }));

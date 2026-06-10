@@ -1,6 +1,6 @@
 // Lógica de dominio de la mascota (gecko de racha) — versión SIMPLE.
 // Copy en español; identificadores en inglés (igual que el resto del dominio).
-import type { Completion, DayKey, Gender, GeckoType, Item, PetState } from './types';
+import type { Completion, DayKey, Gender, GeckoType, PetState } from './types';
 import { addDays, toDayKey } from './dates';
 
 // Días cumplidos necesarios para que el huevo eclosione.
@@ -16,36 +16,37 @@ export const EMPTY_PET: PetState = {
 };
 
 // ---------------------------------------------------------------------------
-// Días cumplidos ACUMULADOS = cantidad de días distintos con al menos un
-// hábito completado. Es el contador de incubación Y, tras nacer, la racha de
-// la mascota. Es a prueba de fallos: contar días DISTINTOS implica que un día
-// fallado simplemente no suma (no reinicia). Cumplir día 1, fallar día 2 →
-// queda en 1 y vuelve a subir el próximo día cumplido. Nunca baja.
+// Incubación del huevo = cantidad de DÍAS distintos en que se abrió la app.
+// El huevo se incuba 2 días; al 3.º día que se abre la app, nace el gecko.
+// Depende SOLO de los días (no de eventos ni hábitos). Nunca baja.
 // ---------------------------------------------------------------------------
-export function fulfilledDayCount(items: Item[], completions: Completion[]): number {
-  // Solo cuentan los hábitos (isHabit). Incluimos archivados: un día cumplido
-  // en el pasado sigue contando aunque luego pauses/archives el hábito.
-  const habitIds = new Set(items.filter((it) => it.isHabit).map((it) => it.id));
+export function incubationDayCount(appDays: DayKey[]): number {
+  return appDays.length; // appDays ya son días distintos
+}
+
+// Métrica genérica (no incuba): días distintos con al menos un evento cumplido.
+export function fulfilledDayCount(completions: Completion[]): number {
   const days = new Set<string>();
-  for (const c of completions) {
-    if (habitIds.has(c.itemId)) days.add(c.day);
-  }
+  for (const c of completions) days.add(c.day);
   return days.size;
 }
 
 // ---------------------------------------------------------------------------
-// Selección del tipo al nacer, con SESGO por género del perfil:
-//   - femenino → ~60% princesa, 40% repartido (20/20) entre mago y ninja.
-//   - masculino o SIN dato → reparto parejo 1/3 entre los tres.
-// Ajustá los umbrales acá si cambia el balance deseado.
+// Selección del tipo al nacer, con SESGO por género (espejo del backend, que
+// es la fuente de verdad):
+//   - f (mujer)  → lo ideal es princesa (80%); chance menor de mago/ninja.
+//   - m (hombre) → los otros dos (mago/ninja, 50/50); nunca princesa.
+//   - sin dato   → reparto parejo 1/3 entre los tres.
 // ---------------------------------------------------------------------------
 export function pickGeckoType(gender?: Gender): GeckoType {
   const r = Math.random();
   if (gender === 'f') {
-    if (r < 0.6) return 'princesa';
-    return r < 0.8 ? 'mago' : 'ninja';
+    if (r < 0.8) return 'princesa';
+    return r < 0.9 ? 'mago' : 'ninja';
   }
-  // Parejo: tres tercios.
+  if (gender === 'm') {
+    return r < 0.5 ? 'mago' : 'ninja';
+  }
   if (r < 1 / 3) return 'princesa';
   return r < 2 / 3 ? 'mago' : 'ninja';
 }
@@ -58,6 +59,32 @@ const GECKO_NAMES: Record<GeckoType, string> = {
 };
 export function geckoName(tipo: GeckoType | null): string {
   return tipo ? GECKO_NAMES[tipo] : '';
+}
+
+// ---------------------------------------------------------------------------
+// COLECCIÓN / PROGRESIÓN de geckos:
+// Tenés un gecko a la vez; al COMPLETARLO (llegar al tope de fase 3, 270 pts) se
+// desbloquea el SIGUIENTE y así con los 3. El orden arranca con el tipo nacido
+// (pet.tipo) y sigue una secuencia fija; los desbloqueos se derivan de los
+// puntos (no se guardan en DB). 270 puntos = un gecko completo.
+// ---------------------------------------------------------------------------
+const GECKO_SEQUENCE: GeckoType[] = ['princesa', 'mago', 'ninja'];
+export const GECKO_SPAN = 270; // = MAX_POINTS: puntos para completar un gecko
+
+// Orden de desbloqueo para este usuario: su tipo nacido primero, luego el resto.
+export function geckoOrder(first: GeckoType | null): GeckoType[] {
+  if (!first) return [];
+  return [first, ...GECKO_SEQUENCE.filter((g) => g !== first)];
+}
+
+// Cuántos geckos están desbloqueados según los puntos (1..3).
+export function unlockedGeckoCount(points: number): number {
+  return Math.min(GECKO_SEQUENCE.length, Math.floor(points / GECKO_SPAN) + 1);
+}
+
+// Puntos DENTRO del gecko actual (el último desbloqueado), 0..270.
+export function withinGeckoPoints(points: number): number {
+  return points - (unlockedGeckoCount(points) - 1) * GECKO_SPAN;
 }
 
 // ---------------------------------------------------------------------------
@@ -78,13 +105,35 @@ export function connectionStreak(appDays: DayKey[]): number {
 }
 
 // ---------------------------------------------------------------------------
-// Puntos de progreso del gecko (PLACEHOLDER capa 1): 1 punto por cada hábito
-// completado. La capa 2 redefinirá la fórmula y los umbrales reales de fase.
+// Puntos de progreso del gecko: 1 punto por CADA evento completado (cualquier
+// ítem). Los puntos hacen evolucionar al gecko por FASES.
 // ---------------------------------------------------------------------------
-export const POINTS_PER_LEVEL = 10;
-export function petPoints(items: Item[], completions: Completion[]): number {
-  const habitIds = new Set(items.filter((it) => it.isHabit).map((it) => it.id));
-  let n = 0;
-  for (const c of completions) if (habitIds.has(c.itemId)) n++;
-  return n;
+export function petPoints(completions: Completion[]): number {
+  return completions.length;
+}
+
+// Umbrales de puntos por fase (acumulados):
+//   Fase 1: 0–80 · Fase 2: 80–160 · Fase 3: 160–270 (tope).
+export const PHASE_BOUNDS = [0, 80, 160, 270] as const;
+export const MAX_POINTS = PHASE_BOUNDS[3]; // 270
+
+// Fase actual (1, 2 o 3) según los puntos acumulados.
+export function geckoPhase(points: number): number {
+  if (points >= PHASE_BOUNDS[2]) return 3;
+  if (points >= PHASE_BOUNDS[1]) return 2;
+  return 1;
+}
+
+// Puntos en que TERMINA la fase actual (80 / 160 / 270) — meta de la barra.
+export function phaseTarget(points: number): number {
+  return PHASE_BOUNDS[geckoPhase(points)];
+}
+
+// Progreso 0..1 dentro de la fase actual (para la barra).
+export function phaseProgress(points: number): number {
+  const phase = geckoPhase(points);
+  const start = PHASE_BOUNDS[phase - 1];
+  const end = PHASE_BOUNDS[phase];
+  const p = Math.min(points, MAX_POINTS);
+  return Math.max(0, Math.min(1, (p - start) / (end - start)));
 }

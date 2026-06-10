@@ -34,6 +34,7 @@ function buildValue({ h12, min, ampm }: Parts): string {
 }
 
 // Etiqueta legible para el trigger: "1:30pm".
+// eslint-disable-next-line react-refresh/only-export-components -- helper junto al componente
 export function formatHora(value: string): string | null {
   const p = parseValue(value);
   if (!p) return null;

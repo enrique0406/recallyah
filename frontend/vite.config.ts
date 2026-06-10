@@ -14,8 +14,22 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
-  server: { proxy: apiProxy },
-  preview: { proxy: apiProxy },
+  // host: true => escucha en 0.0.0.0 para acceder desde otros equipos de la LAN
+  // (ej. el celular en la misma red). allowedHosts permite los nombres DNS internos.
+  server: {
+    host: true,
+    port: 5173,
+    strictPort: true,
+    proxy: apiProxy,
+    allowedHosts: ['localhost', 'desktop-l7ipgbo.local', 'recallyah.local', '.local'],
+  },
+  preview: {
+    host: true,
+    port: 5173,
+    strictPort: true,
+    proxy: apiProxy,
+    allowedHosts: ['localhost', 'desktop-l7ipgbo.local', 'recallyah.local', '.local'],
+  },
   plugins: [
     react(),
     VitePWA({

@@ -47,4 +47,9 @@ export {
   Files as IconNotes, // Notas
   BarChartBig as IconHabits, // Hábitos
   UserRound as User,
+  FileText,
+  Lock,
+  ChevronRight,
+  Bell,
+  LayoutGrid,
 } from 'lucide-react';

@@ -1,14 +1,15 @@
-import type { Gender, Item, Note, PetState } from '../domain/types';
+import type { Gender, Item, Note, PetState, Tag } from '../domain/types';
 import { EMPTY_PET } from '../domain/pet';
 
-// Snapshot completo del dominio. La fuente de verdad es el backend; localStorage
-// queda como cache/fallback offline.
+// Snapshot completo del dominio. La fuente de verdad (y la ÚNICA) es el backend:
+// la app requiere internet para funcionar; no hay cache local.
 export interface DataSnapshot {
   items: Item[];
   completions: { id: string; itemId: string; day: string }[];
   notes: Note[];
   pet: PetState;
   appDays: string[];
+  tags: Tag[];
 }
 
 export const EMPTY_SNAPSHOT: DataSnapshot = {
@@ -17,6 +18,7 @@ export const EMPTY_SNAPSHOT: DataSnapshot = {
   notes: [],
   pet: { ...EMPTY_PET },
   appDays: [],
+  tags: [],
 };
 
 // ---------------------------------------------------------------------------
@@ -38,38 +40,10 @@ export interface Repository {
   togglePin(id: string): Promise<void>;
   hatchPet(gender?: Gender): Promise<PetState>;
   touchAppDay(day: string): Promise<string[]>;
+  // Tags (PLAN GRATIS): granular, un método por operación (como items).
+  createTag(tag: Tag): Promise<void>;
+  updateTagColor(id: string, color: string): Promise<void>;
+  deleteTag(id: string): Promise<void>;
+  // Reemplaza el set de tags de un item (filas item_tags) por estos tagIds.
+  setItemTags(itemId: string, tagIds: string[]): Promise<void>;
 }
-
-// ---------------------------------------------------------------------------
-// Cache local (offline). Guarda el último snapshot conocido.
-// ---------------------------------------------------------------------------
-const CACHE_KEY = 'recallyah:cache:v1';
-
-export class LocalCache {
-  load(): DataSnapshot {
-    try {
-      const raw = localStorage.getItem(CACHE_KEY);
-      if (!raw) return { ...EMPTY_SNAPSHOT };
-      const parsed = JSON.parse(raw) as Partial<DataSnapshot>;
-      return {
-        items: parsed.items ?? [],
-        completions: parsed.completions ?? [],
-        notes: parsed.notes ?? [],
-        pet: { ...EMPTY_PET, ...(parsed.pet ?? {}) },
-        appDays: parsed.appDays ?? [],
-      };
-    } catch {
-      return { ...EMPTY_SNAPSHOT };
-    }
-  }
-
-  save(snapshot: DataSnapshot): void {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(snapshot));
-  }
-
-  clear(): void {
-    localStorage.removeItem(CACHE_KEY);
-  }
-}
-
-export const localCache = new LocalCache();
