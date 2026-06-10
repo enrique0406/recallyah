@@ -7,6 +7,7 @@ export interface ItemEntity {
   text: string;
   startTime: Time | null;
   endTime: Time | null;
+  reminderTime: Time | null;
   days: Weekday[] | null;
   tag: string | null;
   isHabit: boolean;
@@ -14,6 +15,7 @@ export interface ItemEntity {
   archived: boolean;
   createdAt: Date;
   target: HabitTarget | null;
+  tags: string[]; // nombres de tag adjuntos (vía item_tags); [] si ninguno
 }
 
 // Datos para crear/editar (sin id/userId/createdAt). En PATCH todos son
@@ -24,6 +26,7 @@ export interface ItemData {
   text?: string;
   startTime?: string | null;
   endTime?: string | null;
+  reminderTime?: string | null;
   days?: Weekday[] | null;
   tag?: string | null;
   isHabit?: boolean;

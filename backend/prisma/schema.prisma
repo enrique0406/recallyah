@@ -23,6 +23,28 @@ enum HabitTargetType {
   specific_days
 }
 
+// Estado de un correo en la whitelist de la beta.
+enum WhitelistStatus {
+  pending // registrado, esperando invitación
+  invited // ya se le envió invitación a la beta
+}
+
+// Whitelist de la beta: correos que se anotaron para acceder. Independiente de
+// User (alguien puede anotarse sin tener cuenta todavía).
+model WhitelistEntry {
+  id              String          @id @default(uuid())
+  email           String          @unique
+  status          WhitelistStatus @default(pending)
+  source          String? // de dónde se anotó (ej. "landing")
+  confirmationSent Boolean        @default(false) // se envió el correo de confirmación
+  invitedAt       DateTime? // cuándo se le envió la invitación
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([status])
+  @@map("whitelist_entries")
+}
+
 model User {
   id           String   @id @default(uuid())
   email        String   @unique
@@ -35,6 +57,7 @@ model User {
   notes       Note[]
   appDays     AppDay[]
   pet         PetState?
+  tags        Tag[]
 
   @@map("users")
 }
@@ -43,9 +66,10 @@ model Item {
   id        String   @id @default(uuid())
   userId    String
   text      String
-  startTime String? // "HH:mm"
-  endTime   String?
-  days      Json? // Weekday[] (0=domingo..6=sábado)
+  startTime    String? // "HH:mm"
+  endTime      String?
+  reminderTime String? // "HH:mm" — hora del recordatorio (opcional)
+  days         Json? // Weekday[] (0=domingo..6=sábado)
   tag       String?
   isHabit   Boolean  @default(false)
   order     Int      @default(0)
@@ -59,6 +83,7 @@ model Item {
 
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   completions Completion[]
+  itemTags    ItemTag[]
 
   @@index([userId, archived, order])
   @@map("items")
@@ -117,4 +142,39 @@ model AppDay {
   @@unique([userId, day])
   @@index([userId])
   @@map("app_days")
+}
+
+// Etiqueta del PLAN GRATIS. FUENTE DE VERDAD del color (ya no por hash).
+// Por usuario: nombre único (sin '#', minúsculas) y color único (unicidad de
+// color forzada en DB). Tope de 5 lo aplica la lógica de negocio, no el schema.
+model Tag {
+  id     String @id @default(uuid())
+  userId String
+  name   String // sin '#', minúsculas
+  color  String // hex de la paleta
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itemTags ItemTag[]
+
+  @@unique([userId, name]) // no se repite el mismo nombre por usuario
+  @@unique([userId, color]) // un color = un tag (unicidad en DB)
+  @@index([userId])
+  @@map("tags")
+}
+
+// Relación N:N evento (Item) <-> Tag. Tabla intermedia (no Json) para que:
+//   - borrar un tag de todos los eventos = DELETE WHERE tagId = X
+//   - contar uso / avance "5/8" = COUNT/JOIN barato (sin parsear Items)
+// Cascada por ambos lados: borrar el Item o el Tag limpia sus filas acá.
+model ItemTag {
+  itemId String
+  tagId  String
+
+  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([itemId, tagId])
+  @@index([tagId])
+  @@index([itemId])
+  @@map("item_tags")
 }

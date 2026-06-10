@@ -8,6 +8,8 @@ export interface ItemRepository {
   findById(userId: string, id: string): Promise<ItemEntity | null>;
   findAllByUser(userId: string): Promise<ItemEntity[]>;
   reorder(userId: string, orderedIds: string[]): Promise<void>;
+  // Reemplaza el set de tags del item (filas item_tags) por los tagIds dados.
+  setTags(userId: string, itemId: string, tagIds: string[]): Promise<void>;
 }
 
 export const ITEM_REPOSITORY = Symbol('ITEM_REPOSITORY');

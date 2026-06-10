@@ -2,14 +2,20 @@ import { Prisma, type Item as PrismaItem, type HabitTargetType } from '@prisma/c
 import type { ItemData, ItemEntity } from '../../domain/item.entity';
 import type { Weekday } from '../../../../core/domain/types';
 
+// Fila con la relación item_tags incluida (cuando se pide con `include`).
+type ItemRow = PrismaItem & { itemTags?: { tag: { name: string } }[] };
+
 // Prisma row -> entidad de dominio (reconstituye days[] y HabitTarget aplanado).
-export function toDomain(row: PrismaItem): ItemEntity {
+// `tags` solo viene poblado cuando la consulta incluyó item_tags (listados);
+// en create/update sale [] (los tags se setean por el endpoint dedicado).
+export function toDomain(row: ItemRow): ItemEntity {
   return {
     id: row.id,
     userId: row.userId,
     text: row.text,
     startTime: row.startTime,
     endTime: row.endTime,
+    reminderTime: row.reminderTime,
     days: (row.days as Weekday[] | null) ?? null,
     tag: row.tag,
     isHabit: row.isHabit,
@@ -23,6 +29,7 @@ export function toDomain(row: PrismaItem): ItemEntity {
           days: (row.targetDays as Weekday[] | null) ?? undefined,
         }
       : null,
+    tags: row.itemTags?.map((it) => it.tag.name) ?? [],
   };
 }
 
@@ -43,6 +50,7 @@ export function toPrismaCreate(
     text: data.text ?? '', // create siempre trae text (validado por el DTO)
     startTime: data.startTime ?? null,
     endTime: data.endTime ?? null,
+    reminderTime: data.reminderTime ?? null,
     days: jsonOrNull(data.days),
     tag: data.tag ?? null,
     isHabit: data.isHabit ?? false,
@@ -60,6 +68,7 @@ export function toPrismaUpdate(patch: ItemData): Prisma.ItemUncheckedUpdateInput
   if (patch.text !== undefined) data.text = patch.text;
   if (patch.startTime !== undefined) data.startTime = patch.startTime;
   if (patch.endTime !== undefined) data.endTime = patch.endTime;
+  if (patch.reminderTime !== undefined) data.reminderTime = patch.reminderTime;
   if (patch.days !== undefined) data.days = jsonOrNull(patch.days);
   if (patch.tag !== undefined) data.tag = patch.tag;
   if (patch.isHabit !== undefined) data.isHabit = patch.isHabit;

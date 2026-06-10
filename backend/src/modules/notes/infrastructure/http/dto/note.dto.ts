@@ -1,4 +1,4 @@
-import { IsBoolean, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class CreateNoteDto {
   @IsOptional()
@@ -6,6 +6,7 @@ export class CreateNoteDto {
   id?: string;
 
   @IsString()
+  @MaxLength(50000)
   body!: string;
 
   @IsOptional()
@@ -28,6 +29,7 @@ export class CreateNoteDto {
 export class UpdateNoteDto {
   @IsOptional()
   @IsString()
+  @MaxLength(50000)
   body?: string;
 
   @IsOptional()

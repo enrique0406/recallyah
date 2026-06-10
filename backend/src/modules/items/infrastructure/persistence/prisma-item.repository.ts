@@ -39,8 +39,35 @@ export class PrismaItemRepository implements ItemRepository {
     const rows = await this.prisma.item.findMany({
       where: { userId },
       orderBy: { order: 'asc' },
+      // Trae los nombres de tag adjuntos (item_tags → tag) para el snapshot.
+      include: { itemTags: { include: { tag: { select: { name: true } } } } },
     });
     return rows.map(toDomain);
+  }
+
+  // Reemplaza el set de tags del item: borra sus filas item_tags y reinserta las
+  // de los tagIds que REALMENTE pertenecen al usuario (defensivo: ignora ids
+  // ajenos o aún no sincronizados, evitando un 500 por FK). Todo en transacción.
+  async setTags(userId: string, itemId: string, tagIds: string[]): Promise<void> {
+    await this.ensureOwned(userId, itemId);
+    const validIds = tagIds.length
+      ? (
+          await this.prisma.tag.findMany({
+            where: { userId, id: { in: tagIds } },
+            select: { id: true },
+          })
+        ).map((t) => t.id)
+      : [];
+    await this.prisma.$transaction([
+      this.prisma.itemTag.deleteMany({ where: { itemId } }),
+      ...(validIds.length
+        ? [
+            this.prisma.itemTag.createMany({
+              data: validIds.map((tagId) => ({ itemId, tagId })),
+            }),
+          ]
+        : []),
+    ]);
   }
 
   async reorder(userId: string, orderedIds: string[]): Promise<void> {

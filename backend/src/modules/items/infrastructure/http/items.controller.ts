@@ -4,6 +4,7 @@
   Param,
   Patch,
   Post,
+  Put,
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../../shared/auth/jwt-auth.guard';
@@ -13,6 +14,7 @@ import {
   CreateItemDto,
   CreateItemsDto,
   ReorderDto,
+  SetItemTagsDto,
   UpdateItemDto,
 } from './dto/item.dto';
 import {
@@ -20,6 +22,7 @@ import {
   CreateItemUseCase,
   CreateItemsUseCase,
   ReorderItemsUseCase,
+  SetItemTagsUseCase,
   UpdateItemUseCase,
 } from '../../application/use-cases/item.use-cases';
 import type { ItemData } from '../../domain/item.entity';
@@ -33,6 +36,7 @@ function toItemData(dto: CreateItemDto | UpdateItemDto): ItemData {
     text: dto.text as string,
     startTime: dto.startTime,
     endTime: dto.endTime,
+    reminderTime: dto.reminderTime,
     days: dto.days as Weekday[] | undefined,
     tag: dto.tag,
     isHabit: dto.isHabit,
@@ -53,6 +57,7 @@ export class ItemsController {
     private readonly updateUC: UpdateItemUseCase,
     private readonly archiveUC: ArchiveItemUseCase,
     private readonly reorderUC: ReorderItemsUseCase,
+    private readonly setTagsUC: SetItemTagsUseCase,
   ) {}
 
   @Post()
@@ -74,6 +79,17 @@ export class ItemsController {
   @Patch(':id/archive')
   archive(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.archiveUC.execute(user.userId, id);
+  }
+
+  // Reemplaza el set de tags del item (item_tags). Idempotente.
+  @Put(':id/tags')
+  async setTags(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: SetItemTagsDto,
+  ) {
+    await this.setTagsUC.execute(user.userId, id, dto.tagIds);
+    return { ok: true };
   }
 
   @Patch(':id')

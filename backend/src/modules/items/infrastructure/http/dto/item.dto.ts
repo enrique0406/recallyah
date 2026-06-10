@@ -9,6 +9,7 @@ import {
   IsString,
   Matches,
   Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -43,6 +44,7 @@ export class CreateItemDto {
   createdAt?: string;
 
   @IsString()
+  @MaxLength(2000)
   text!: string;
 
   @IsOptional()
@@ -52,6 +54,10 @@ export class CreateItemDto {
   @IsOptional()
   @Matches(TIME_RE, { message: 'endTime debe ser HH:mm' })
   endTime?: string;
+
+  @IsOptional()
+  @Matches(TIME_RE, { message: 'reminderTime debe ser HH:mm' })
+  reminderTime?: string;
 
   @IsOptional()
   @IsArray()
@@ -98,6 +104,10 @@ export class UpdateItemDto {
   endTime?: string;
 
   @IsOptional()
+  @Matches(TIME_RE, { message: 'reminderTime debe ser HH:mm' })
+  reminderTime?: string;
+
+  @IsOptional()
   @IsArray()
   @ArrayMaxSize(7)
   @IsInt({ each: true })
@@ -129,6 +139,7 @@ export class UpdateItemDto {
 
 export class CreateItemsDto {
   @IsArray()
+  @ArrayMaxSize(200)
   @ValidateNested({ each: true })
   @Type(() => CreateItemDto)
   items!: CreateItemDto[];
@@ -136,6 +147,16 @@ export class CreateItemsDto {
 
 export class ReorderDto {
   @IsArray()
+  @ArrayMaxSize(2000)
   @IsString({ each: true })
   orderedIds!: string[];
+}
+
+// Reemplaza el set de tags del item (los nombres seleccionados se resuelven a
+// ids en el cliente; acá llegan como tagIds).
+export class SetItemTagsDto {
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  tagIds!: string[];
 }

@@ -50,3 +50,12 @@ export class ListItemsUseCase {
     return this.repo.findAllByUser(userId);
   }
 }
+
+@Injectable()
+export class SetItemTagsUseCase {
+  constructor(@Inject(ITEM_REPOSITORY) private readonly repo: ItemRepository) {}
+  // Reemplaza el set de tags del item por los tagIds dados (vía item_tags).
+  execute(userId: string, itemId: string, tagIds: string[]): Promise<void> {
+    return this.repo.setTags(userId, itemId, tagIds);
+  }
+}

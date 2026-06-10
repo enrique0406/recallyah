@@ -1,5 +1,9 @@
 import { Module } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { HealthController } from './core/health.controller';
+import { AllExceptionsFilter } from './core/all-exceptions.filter';
 import { PrismaModule } from './shared/prisma/prisma.module';
 import { SharedAuthModule } from './shared/auth/shared-auth.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -8,13 +12,17 @@ import { CompletionsModule } from './modules/completions/completions.module';
 import { NotesModule } from './modules/notes/notes.module';
 import { PetModule } from './modules/pet/pet.module';
 import { AppDaysModule } from './modules/app-days/app-days.module';
+import { TagsModule } from './modules/tags/tags.module';
 import { DataModule } from './modules/data/data.module';
 import { MetricsModule } from './modules/metrics/metrics.module';
-import { AssistantModule } from './modules/assistant/assistant.module';
+import { AiModule } from './modules/ai/ai.module';
+import { WhitelistModule } from './modules/whitelist/whitelist.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    // Rate limit general: 200 req / 60s por IP (las rutas de auth lo bajan).
+    ThrottlerModule.forRoot([{ ttl: 60000, limit: 200 }]),
     PrismaModule,
     SharedAuthModule,
     AuthModule,
@@ -23,9 +31,16 @@ import { AssistantModule } from './modules/assistant/assistant.module';
     NotesModule,
     PetModule,
     AppDaysModule,
+    TagsModule,
     DataModule,
     MetricsModule,
-    AssistantModule,
+    AiModule,
+    WhitelistModule,
+  ],
+  controllers: [HealthController],
+  providers: [
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],
 })
 export class AppModule {}

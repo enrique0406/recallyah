@@ -8,6 +8,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Throttle } from '@nestjs/throttler';
 import type { CookieOptions, Response } from 'express';
 import { AuthService } from '../../application/auth.service';
 import type { PublicUser } from '../../application/auth.service';
@@ -19,6 +20,8 @@ import { CurrentUser } from '../../../../shared/auth/current-user.decorator';
 const COOKIE_NAME = 'session';
 const COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 días
 
+// Rate limit estricto en auth: máx 10 intentos / 60s por IP (anti fuerza bruta).
+@Throttle({ default: { ttl: 60000, limit: 10 } })
 @Controller('auth')
 export class AuthController {
   constructor(

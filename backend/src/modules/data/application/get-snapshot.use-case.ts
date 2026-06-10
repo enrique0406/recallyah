@@ -4,10 +4,12 @@ import { ListCompletionsUseCase } from '../../completions/application/use-cases/
 import { ListNotesUseCase } from '../../notes/application/use-cases/note.use-cases';
 import { GetPetUseCase } from '../../pet/application/use-cases/pet.use-cases';
 import { ListAppDaysUseCase } from '../../app-days/application/use-cases/app-day.use-cases';
+import { ListTagsUseCase } from '../../tags/application/use-cases/tag.use-cases';
 import type { ItemEntity } from '../../items/domain/item.entity';
 import type { NoteEntity } from '../../notes/domain/note.entity';
 import type { PetStateEntity } from '../../pet/domain/pet.entity';
 import type { CompletionEntity } from '../../completions/domain/completion.entity';
+import type { TagEntity } from '../../tags/domain/tag.entity';
 
 // Snapshot en la MISMA forma que DataSnapshot del frontend (sin userId,
 // fechas en ISO, opcionales ausentes en vez de null donde aplica).
@@ -17,6 +19,7 @@ export interface SnapshotDto {
   notes: ReturnType<typeof toNoteDto>[];
   pet: ReturnType<typeof toPetDto>;
   appDays: string[];
+  tags: ReturnType<typeof toTagDto>[];
 }
 
 function toItemDto(it: ItemEntity) {
@@ -25,6 +28,7 @@ function toItemDto(it: ItemEntity) {
     text: it.text,
     startTime: it.startTime ?? undefined,
     endTime: it.endTime ?? undefined,
+    reminderTime: it.reminderTime ?? undefined,
     days: it.days ?? undefined,
     tag: it.tag ?? undefined,
     isHabit: it.isHabit,
@@ -32,6 +36,7 @@ function toItemDto(it: ItemEntity) {
     archived: it.archived,
     createdAt: it.createdAt.toISOString(),
     target: it.target ?? undefined,
+    tags: it.tags, // nombres de tag adjuntos (vía item_tags)
   };
 }
 
@@ -44,6 +49,10 @@ function toNoteDto(n: NoteEntity) {
     createdAt: n.createdAt.toISOString(),
     updatedAt: n.updatedAt.toISOString(),
   };
+}
+
+function toTagDto(t: TagEntity) {
+  return { id: t.id, name: t.name, color: t.color };
 }
 
 function toPetDto(p: PetStateEntity) {
@@ -64,15 +73,17 @@ export class GetSnapshotUseCase {
     private readonly listNotes: ListNotesUseCase,
     private readonly getPet: GetPetUseCase,
     private readonly listAppDays: ListAppDaysUseCase,
+    private readonly listTags: ListTagsUseCase,
   ) {}
 
   async execute(userId: string): Promise<SnapshotDto> {
-    const [items, completions, notes, pet, appDays] = await Promise.all([
+    const [items, completions, notes, pet, appDays, tags] = await Promise.all([
       this.listItems.execute(userId),
       this.listCompletions.execute(userId),
       this.listNotes.execute(userId),
       this.getPet.execute(userId),
       this.listAppDays.execute(userId),
+      this.listTags.execute(userId),
     ]);
 
     return {
@@ -85,6 +96,7 @@ export class GetSnapshotUseCase {
       notes: notes.map(toNoteDto),
       pet: toPetDto(pet),
       appDays,
+      tags: tags.map(toTagDto),
     };
   }
 }

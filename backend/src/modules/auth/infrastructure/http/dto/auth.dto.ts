@@ -1,23 +1,29 @@
-import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class RegisterDto {
   @IsEmail({}, { message: 'Correo inválido.' })
+  @MaxLength(254)
   email!: string;
 
+  // bcrypt trunca a 72 bytes; acotamos arriba para evitar abuso/DoS.
   @IsString()
-  @MinLength(6, { message: 'La contraseña debe tener al menos 6 caracteres.' })
+  @MinLength(8, { message: 'La contraseña debe tener al menos 8 caracteres.' })
+  @MaxLength(72, { message: 'La contraseña es demasiado larga.' })
   password!: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(80)
   name?: string;
 }
 
 export class LoginDto {
   @IsEmail({}, { message: 'Correo inválido.' })
+  @MaxLength(254)
   email!: string;
 
   @IsString()
+  @MaxLength(72)
   password!: string;
 }
 

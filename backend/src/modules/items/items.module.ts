@@ -8,6 +8,7 @@ import {
   CreateItemsUseCase,
   ListItemsUseCase,
   ReorderItemsUseCase,
+  SetItemTagsUseCase,
   UpdateItemUseCase,
 } from './application/use-cases/item.use-cases';
 
@@ -22,6 +23,7 @@ const repoProvider = { provide: ITEM_REPOSITORY, useClass: PrismaItemRepository 
     UpdateItemUseCase,
     ArchiveItemUseCase,
     ReorderItemsUseCase,
+    SetItemTagsUseCase,
     ListItemsUseCase,
   ],
   // Exporta el puerto y el caso de listar para los módulos data/metrics.
