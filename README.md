@@ -1,102 +1,72 @@
 # Recallyah
 
-App de **rutinas, hábitos y notas** (MVP móvil). Lazy-first: crear cualquier cosa es
-1 tap + 1 línea de texto; la estructura emerge de campos opcionales y #tags.
+Rutinas, hábitos y notas en un solo sistema. Captura rápido (incluso por voz con IA),
+organiza tu semana en el calendario, mantené tus hábitos con una **mascota de racha**
+(un gecko que nace y evoluciona) y mirá tu progreso real.
 
-Construida según `SPEC.md` como **PWA web** (corre en el navegador hoy, instalable como
-app después). Local-first, sin backend, sin IA.
+Monorepo:
 
-## Correr
+- **`frontend/`** — React 19 + Vite + TypeScript, Zustand, framer-motion, PWA instalable.
+- **`backend/`** — NestJS 11 (arquitectura hexagonal) + Prisma + MySQL, auth nativo (cookie
+  httpOnly), IA vía OpenAI.
+
+> La app **requiere internet**: el backend es la única fuente de verdad (no hay modo offline de datos).
+
+## Desarrollo
+
+Requisitos: Node 20+, MySQL (o `docker compose` para levantarlo).
 
 ```bash
+# 1) Backend
+cd backend
+cp .env.example .env          # completá DATABASE_URL, JWT_SECRET, etc. (ver abajo)
+npm install                   # corre `prisma generate` (postinstall)
+npm run db:up                 # opcional: MySQL en Docker
+npm run prisma:migrate        # aplica migraciones (dev)
+npm run start:dev             # API en http://0.0.0.0:8787/api
+
+# 2) Frontend (otra terminal)
+cd frontend
 npm install
-npm run dev          # abre http://localhost:5173 (o el puerto libre que indique)
+npm run dev                   # http://localhost:5173
 ```
 
-Otros comandos:
+Desde otro dispositivo de la **misma red** (celular), entrá a `http://<IP-del-equipo>:5173`.
+El frontend detecta el host y apunta el API a `http://<IP>:8787/api` automáticamente
+(el backend escucha en `0.0.0.0` y su CORS acepta la LAN privada). Si no carga, abrí los
+puertos 5173 y 8787 en el firewall.
+
+### Variables de entorno
+
+**Backend** (`backend/.env`): `DATABASE_URL`, `JWT_SECRET` (largo y aleatorio),
+`JWT_EXPIRES_IN`, `PORT` (8787), `CORS_ORIGIN`, `GOOGLE_CLIENT_ID`, `OPENAI_API_KEY`,
+`OPENAI_MODEL`, `NODE_ENV` (`production` activa cookies `secure`).
+
+**Frontend** (`frontend/.env`): `VITE_GOOGLE_CLIENT_ID`, y opcional `VITE_API_URL`
+(fuerza la base del API; si no, se deriva del host).
+
+## Build / Producción
 
 ```bash
-npm run build        # type-check + build de producción (genera PWA en dist/)
-npm run preview      # sirve el build de producción
-node smoke.mjs       # smoke test E2E con Playwright (requiere el dev server arriba)
+# Backend
+cd backend && npm run deploy:prod   # prisma migrate deploy + nest build + node dist/main.js
+# Frontend
+cd frontend && npm run build        # genera dist/ (SPA estática + service worker PWA)
 ```
 
-> El `smoke.mjs` asume el dev server en el puerto `5180`. Ajustá la URL si usás otro.
+Serví `frontend/dist/` como estático (nginx/host) y proxeá `/api` al backend, **o** serví
+front y back bajo el mismo dominio. Health check del backend: `GET /api/health`.
 
-## Responsive
+## Seguridad (resumen)
 
-- **Móvil (< 768px):** layout mobile-first del SPEC — tab bar inferior, una mano.
-- **Tablet (≥ 768px):** la tab bar pasa a **barra lateral** (íconos + label) y el
-  contenido se centra en una columna legible en vez de estirarse.
-- **Escritorio (≥ 1024px):** barra lateral ancha con etiquetas, ventana enmarcada
-  centrada, grid de notas a 3 columnas.
+- Auth nativo con bcrypt + JWT en cookie `httpOnly`/`sameSite`; Google Sign-In verificado en server.
+- Aislamiento por usuario en todas las consultas; guards JWT en todos los controllers.
+- Rate limiting (`@nestjs/throttler`): general 200/60s, auth 10/60s, IA 20/60s.
+- `helmet`, `ValidationPipe` con whitelist + límites de tamaño, filtro global de excepciones,
+  CORS restringido a los orígenes configurados + LAN privada.
 
-Todo vía media queries en `index.css`; no hay JS de layout. Modo claro/oscuro automático
-según el sistema (`prefers-color-scheme`).
+## Estado y pendientes
 
-## Stack
-
-- **Vite + React + TypeScript** — PWA mobile-first.
-- **Zustand** — estado en memoria.
-- **Framer Motion** — swipe, long-press + drag para reordenar, animaciones.
-- **react-router-dom** — navegación entre tabs y detalles.
-- **vite-plugin-pwa** — manifest + service worker (instalable / offline).
-
-## Arquitectura
-
-```
-src/
-  domain/         Lógica pura, sin React. El cerebro del SPEC.
-    types.ts        Item, Note, Completion, HabitTarget (§4)
-    dates.ts        Utilidades de fecha local (DayKey, weekdays)
-    lens.ts         Las 4 lentes emergen de time/days (§4)
-    metrics.ts      Racha, mejor racha, consistencia 30d, cumplimiento, heatmap (§5)
-    templates.ts    Plantillas del empty state (§6.1)
-  data/
-    repository.ts   <- PUNTO DE CAMBIO PARA EL BACKEND (ver abajo)
-    store.ts        Store Zustand que delega persistencia al repository
-  components/     UI reutilizable (tarjetas, sheet, heatmap, anillo, gestos...)
-  screens/        Una pantalla por archivo (Rutinas, Habitos, Notas + detalles)
-```
-
-### Modelo de datos clave (§4)
-
-`Item` unifica bloques de rutina **y** hábitos. El "tipo" de rutina **no es un campo**:
-emerge de `time`/`days` (ver `domain/lens.ts`). Un mismo `Item` con `isHabit: true`
-aparece en Rutinas (bloque del día) y en Hábitos (con su racha). No se duplica el dato.
-
-`Completion` = un registro por `(item, día)`; sirve tanto para palomear el bloque de hoy
-como para calcular rachas.
-
-## Persistencia y migración a MySQL
-
-Hoy todo es **local-first**: `data/repository.ts` implementa `LocalRepository` sobre
-`localStorage`. Toda lectura/escritura de datos pasa por la interfaz `Repository`.
-
-Para conectar un backend con MySQL más adelante **no se toca la UI**:
-
-1. Creás un `ApiRepository implements Repository` que hable con tu API REST
-   (que a su vez persiste en MySQL).
-2. Cambiás **una línea** al final de `repository.ts`:
-
-   ```ts
-   export const repository: Repository = new ApiRepository('https://api.tu-dominio.com');
-   ```
-
-> Nota: MySQL es una base de datos de servidor, no corre en el navegador. Necesita una
-> API intermedia. El demo actual no la requiere.
-
-## Cobertura del SPEC
-
-- [x] Crear item en <= 2 taps (FAB + texto + Guardar).
-- [x] 4 lentes (Hoy/Semana/Horario/Libre) sobre la misma tabla `Item`.
-- [x] El "tipo" se deriva de `time`/`days`; no hay campo `type` editable.
-- [x] Swipe derecha palomea (animación + haptic) y persiste `Completion`.
-- [x] Toggle "Seguir como hábito" -> aparece en Hábitos con racha.
-- [x] Racha, mejor racha, consistencia 30d y cumplimiento de hoy (§5).
-- [x] Heatmap refleja `Completion` y permite corregir días pasados (tap en celda).
-- [x] Notas: captura sin título, markdown-lite, filtro por #tag, búsqueda.
-- [x] Persistencia local entre sesiones (`localStorage`).
-- [x] Empty states con plantillas / caja de captura, nunca formulario vacío.
-
-Fuera de alcance (§9): cuentas/sync, IA, social, calendario externo, notificaciones push.
+Ver **[`PRODUCCION.md`](./PRODUCCION.md)** para la auditoría completa y lo que falta antes de
+producción (entre lo pendiente: cola/reintento de mutaciones offline, tests + CI, logging/monitoreo,
+unificar el etiquetado de IA/notas con el sistema de tags nuevo).
