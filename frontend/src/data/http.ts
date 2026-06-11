@@ -1,5 +1,10 @@
-// Cliente HTTP del backend. La sesión viaja en una cookie httpOnly que setea el
-// backend, así que cada request va con `credentials: 'include'`.
+import { IS_NATIVE, getAuthToken } from './native';
+
+// Cliente HTTP del backend.
+//   - WEB: la sesión viaja en una cookie httpOnly del backend (`credentials: 'include'`).
+//   - MÓVIL (Capacitor): la cookie no viaja cross-origin desde el WebView, así que
+//     se usa `Authorization: Bearer <token>` (ver native.ts). El build móvil DEBE
+//     definir VITE_API_URL con el backend público (ver CAPACITOR.md).
 //
 // Base del API, en orden de prioridad:
 //   1) VITE_API_URL (si se define al construir).
@@ -10,6 +15,13 @@
 function resolveBase(): string {
   const fromEnv = (import.meta.env as Record<string, string | undefined>).VITE_API_URL;
   if (fromEnv && fromEnv.trim()) return fromEnv.trim().replace(/\/+$/, '');
+  // En nativo el origen es https://localhost (WebView): sin VITE_API_URL no hay
+  // a dónde pegarle. Avisamos fuerte en vez de fallar en silencio.
+  if (IS_NATIVE) {
+    console.error(
+      '[recallyah] Falta VITE_API_URL: el build móvil necesita el backend público absoluto.',
+    );
+  }
   if (typeof window !== 'undefined') {
     const { protocol, hostname } = window.location;
     if (hostname !== 'localhost' && hostname !== '127.0.0.1') {
@@ -50,9 +62,18 @@ function messageOf(data: unknown): string {
 }
 
 export async function apiFetch<T>(path: string, options: Options = {}): Promise<T> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  // Solo en móvil: pide al backend el token en el body (login/register/google) y
+  // adjunta el Bearer si ya hay sesión. En web estas líneas no corren (IS_NATIVE
+  // es false) y todo sigue por cookie.
+  if (IS_NATIVE) {
+    headers['X-Auth-Mode'] = 'token';
+    const token = getAuthToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+  }
   const res = await fetch(BASE + path, {
     method: options.method ?? 'GET',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     credentials: 'include',
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
   });

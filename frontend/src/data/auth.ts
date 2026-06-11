@@ -1,4 +1,5 @@
 import { apiFetch, UNAUTHORIZED_EVENT } from './http';
+import { IS_NATIVE, setAuthToken } from './native';
 
 // Identidad nativa: nuestro backend emite la sesión (cookie httpOnly). Acá no
 // guardamos tokens; la sesión actual se consulta con /auth/me y se cachea para
@@ -30,12 +31,21 @@ export async function fetchSession(): Promise<AuthUser | null> {
   }
 }
 
+// En móvil, el backend incluye `token` en el body (auth por Bearer): lo
+// guardamos y lo separamos del usuario. En web no viene y esto es no-op.
+type AuthResponse = AuthUser & { token?: string };
+
+function persistFromAuth({ token, ...user }: AuthResponse): AuthUser {
+  if (IS_NATIVE && token) setAuthToken(token);
+  return setUser(user)!;
+}
+
 export async function signInEmail(email: string, password: string): Promise<AuthUser> {
-  const u = await apiFetch<AuthUser>('/auth/login', {
+  const res = await apiFetch<AuthResponse>('/auth/login', {
     method: 'POST',
     body: { email, password },
   });
-  return setUser(u)!;
+  return persistFromAuth(res);
 }
 
 export async function signUpEmail(
@@ -43,20 +53,36 @@ export async function signUpEmail(
   password: string,
   name?: string,
 ): Promise<AuthUser> {
-  const u = await apiFetch<AuthUser>('/auth/register', {
+  const res = await apiFetch<AuthResponse>('/auth/register', {
     method: 'POST',
     body: { email, password, name },
   });
-  return setUser(u)!;
+  return persistFromAuth(res);
 }
 
 // Recibe el ID token de Google Identity Services y lo canjea por nuestra sesión.
 export async function signInGoogle(idToken: string): Promise<AuthUser> {
-  const u = await apiFetch<AuthUser>('/auth/google', {
+  const res = await apiFetch<AuthResponse>('/auth/google', {
     method: 'POST',
     body: { idToken },
   });
-  return setUser(u)!;
+  return persistFromAuth(res);
+}
+
+// Pide el correo de restablecimiento. El backend responde igual exista o no la
+// cuenta (anti-enumeración), así que acá nunca falla por "no existe".
+export async function requestPasswordReset(email: string): Promise<void> {
+  await apiFetch('/auth/forgot-password', { method: 'POST', body: { email }, silent401: true });
+}
+
+// Aplica la nueva contraseña con el token del enlace del correo.
+export async function resetPassword(token: string, password: string): Promise<void> {
+  await apiFetch('/auth/reset-password', { method: 'POST', body: { token, password }, silent401: true });
+}
+
+// Marca el correo como verificado con el token del enlace del correo.
+export async function verifyEmailToken(token: string): Promise<void> {
+  await apiFetch('/auth/verify-email', { method: 'POST', body: { token }, silent401: true });
 }
 
 export async function signOut(): Promise<void> {
@@ -64,8 +90,19 @@ export async function signOut(): Promise<void> {
     await apiFetch('/auth/logout', { method: 'POST', silent401: true });
   } finally {
     setUser(null);
+    setAuthToken(null); // móvil: olvida el Bearer (no-op en web)
     window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
   }
+}
+
+// Cierra TODAS las demás sesiones (otros dispositivos / token comprometido). El
+// backend sube tokenVersion y devuelve una cookie nueva para ESTE dispositivo,
+// así seguimos logueados acá y los demás caen al próximo request (401).
+export async function signOutOtherSessions(): Promise<void> {
+  // El backend rota el token; en móvil recibimos el NUEVO en el body y lo
+  // guardamos (si no, este dispositivo quedaría con un Bearer ya inválido).
+  const res = await apiFetch<{ ok: true; token?: string }>('/auth/logout-all', { method: 'POST' });
+  if (IS_NATIVE && res?.token) setAuthToken(res.token);
 }
 
 export { UNAUTHORIZED_EVENT };

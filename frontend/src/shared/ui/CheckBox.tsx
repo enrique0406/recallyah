@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { playToggle } from '@/data/sound';
+import { tapHaptic } from '@/data/haptics';
 
 // Checkbox CIRCULAR: vacío = aro; hecho = círculo lleno con un check que se
 // dibuja. Mantiene la animación de "explosión" + sonido. Misma lógica de toggle.
@@ -25,9 +26,9 @@ export default function CheckBox({
     onToggle();
     playToggle(next);
     if (next) {
-      // Golpe de dopamina al completar: vibración corta (si el dispositivo la
-      // soporta) sincronizada con el sonido y la explosión. Solo al palomear.
-      if ('vibrate' in navigator) navigator.vibrate(20);
+      // Golpe de dopamina al completar: vibración corta sincronizada con el
+      // sonido y la explosión (háptica nativa en móvil, vibrate en web). Solo al palomear.
+      tapHaptic();
       setBoom(true);
       if (timer.current) window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => setBoom(false), 520);

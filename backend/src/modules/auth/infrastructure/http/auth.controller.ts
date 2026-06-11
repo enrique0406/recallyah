@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   Post,
   Res,
@@ -12,7 +13,14 @@ import { Throttle } from '@nestjs/throttler';
 import type { CookieOptions, Response } from 'express';
 import { AuthService } from '../../application/auth.service';
 import type { PublicUser } from '../../application/auth.service';
-import { GoogleDto, LoginDto, RegisterDto } from './dto/auth.dto';
+import {
+  ForgotPasswordDto,
+  GoogleDto,
+  LoginDto,
+  RegisterDto,
+  ResetPasswordDto,
+  VerifyEmailDto,
+} from './dto/auth.dto';
 import { JwtAuthGuard } from '../../../../shared/auth/jwt-auth.guard';
 import type { AuthUser } from '../../../../shared/auth/jwt-auth.guard';
 import { CurrentUser } from '../../../../shared/auth/current-user.decorator';
@@ -33,10 +41,11 @@ export class AuthController {
   async register(
     @Body() dto: RegisterDto,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<PublicUser> {
+    @Headers('x-auth-mode') authMode?: string,
+  ): Promise<PublicUser & { token?: string }> {
     const { user, token } = await this.auth.register(dto.email, dto.password, dto.name);
     this.setSessionCookie(res, token);
-    return user;
+    return this.maybeWithToken(user, token, authMode);
   }
 
   @Post('login')
@@ -44,10 +53,11 @@ export class AuthController {
   async login(
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<PublicUser> {
+    @Headers('x-auth-mode') authMode?: string,
+  ): Promise<PublicUser & { token?: string }> {
     const { user, token } = await this.auth.login(dto.email, dto.password);
     this.setSessionCookie(res, token);
-    return user;
+    return this.maybeWithToken(user, token, authMode);
   }
 
   @Post('google')
@@ -55,10 +65,36 @@ export class AuthController {
   async google(
     @Body() dto: GoogleDto,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<PublicUser> {
+    @Headers('x-auth-mode') authMode?: string,
+  ): Promise<PublicUser & { token?: string }> {
     const { user, token } = await this.auth.loginWithGoogle(dto.idToken);
     this.setSessionCookie(res, token);
-    return user;
+    return this.maybeWithToken(user, token, authMode);
+  }
+
+  // Olvidé mi contraseña: dispara el correo con el enlace de reset. Responde
+  // siempre 200 (no revela si el correo existe).
+  @Post('forgot-password')
+  @HttpCode(200)
+  async forgotPassword(@Body() dto: ForgotPasswordDto): Promise<{ ok: true }> {
+    await this.auth.requestPasswordReset(dto.email);
+    return { ok: true };
+  }
+
+  // Aplica la nueva contraseña usando el token del correo.
+  @Post('reset-password')
+  @HttpCode(200)
+  async resetPassword(@Body() dto: ResetPasswordDto): Promise<{ ok: true }> {
+    await this.auth.resetPassword(dto.token, dto.password);
+    return { ok: true };
+  }
+
+  // Marca el correo como verificado usando el token del correo.
+  @Post('verify-email')
+  @HttpCode(200)
+  async verifyEmail(@Body() dto: VerifyEmailDto): Promise<{ ok: true }> {
+    await this.auth.verifyEmail(dto.token);
+    return { ok: true };
   }
 
   @Post('logout')
@@ -72,6 +108,35 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: AuthUser): Promise<PublicUser | null> {
     return this.auth.me(user.userId);
+  }
+
+  // Cierra TODAS las sesiones (otros dispositivos / token comprometido) y deja
+  // logueado SOLO este dispositivo con una cookie nueva (tv actualizado).
+  @UseGuards(JwtAuthGuard)
+  @Post('logout-all')
+  @HttpCode(200)
+  async logoutAll(
+    @CurrentUser() user: AuthUser,
+    @Res({ passthrough: true }) res: Response,
+    @Headers('x-auth-mode') authMode?: string,
+  ): Promise<{ ok: true; token?: string }> {
+    // Rota tokenVersion: invalida los demás tokens/cookies. El nativo necesita el
+    // token NUEVO (su Bearer viejo queda inválido); la web recibe la cookie nueva.
+    const { token } = await this.auth.revokeOtherSessions(user.userId);
+    this.setSessionCookie(res, token);
+    return authMode === 'token' ? { ok: true, token } : { ok: true };
+  }
+
+  // Clientes nativos (Capacitor) mandan 'X-Auth-Mode: token' y reciben el JWT en
+  // el body para auth por header (Bearer): la cookie httpOnly no viaja cross-origin
+  // desde el WebView. La web NO manda ese header → respuesta igual que siempre
+  // (solo cookie, sin exponer el token a JS).
+  private maybeWithToken(
+    user: PublicUser,
+    token: string,
+    authMode?: string,
+  ): PublicUser & { token?: string } {
+    return authMode === 'token' ? { ...user, token } : user;
   }
 
   private setSessionCookie(res: Response, token: string): void {
