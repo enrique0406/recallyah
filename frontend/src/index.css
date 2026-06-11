@@ -2859,11 +2859,12 @@ select:focus-visible,
     color: var(--text);
   }
 
-  /* Contenido en columna centrada y legible */
+  /* Contenido en columna centrada y legible (un poco más ancha en tablet para
+     no dejar gutters tan grandes dentro del shell de 940px). */
   .screen {
     padding-bottom: 40px;
-    padding-left: max(20px, calc((100% - 600px) / 2));
-    padding-right: max(20px, calc((100% - 600px) / 2));
+    padding-left: max(20px, calc((100% - 680px) / 2));
+    padding-right: max(20px, calc((100% - 680px) / 2));
   }
 
   /* Sin barra inferior: el FAB flota en la esquina del contenido */
@@ -2981,6 +2982,24 @@ select:focus-visible,
   .section,
   .stat-grid,
   .note-editor {
+    max-width: 720px;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  /* #tags: tarjetas de tamaño acotado en grid auto-fill (antes eran 2 columnas
+     que se estiraban enormes en pantallas anchas). */
+  .tag-grid {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  /* PetZone y barra de progreso (Hábitos): no estirarse a todo el ancho —
+     quedaban tarjetas casi vacías con el gecko/anillo chiquitos. Columna cómoda
+     alineada a la izquierda, por encima del grid de hábitos. */
+  .pet-zone,
+  .progress-card {
     max-width: 720px;
     margin-left: 0;
     margin-right: 0;
