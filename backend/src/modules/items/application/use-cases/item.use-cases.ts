@@ -1,21 +1,27 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { ITEM_REPOSITORY, type ItemRepository } from '../../domain/item.repository.port';
 import type { ItemData, ItemEntity } from '../../domain/item.entity';
+
+// Cupo del plan gratis: máximo de items (rutinas/hábitos) ACTIVOS por usuario.
+// El frontend también lo chequea, pero el server es la autoridad.
+export const FREE_ITEM_LIMIT = 15;
 
 // Casos de uso de Item. Dependen del PUERTO ItemRepository, no de Prisma.
 @Injectable()
 export class CreateItemUseCase {
   constructor(@Inject(ITEM_REPOSITORY) private readonly repo: ItemRepository) {}
-  execute(userId: string, data: ItemData): Promise<ItemEntity> {
+  async execute(userId: string, data: ItemData): Promise<ItemEntity> {
+    // Solo cuenta para items NUEVOS (no para re-crear uno archivado). El cliente
+    // genera ids únicos, así que un retry con el mismo id colisiona por PK, no acá.
+    if (!data.archived) {
+      const active = await this.repo.countActiveByUser(userId);
+      if (active >= FREE_ITEM_LIMIT) {
+        throw new ForbiddenException(
+          `Llegaste al límite del plan gratis (${FREE_ITEM_LIMIT} elementos activos). Archivá alguno o pasá a Pro.`,
+        );
+      }
+    }
     return this.repo.create(userId, data);
-  }
-}
-
-@Injectable()
-export class CreateItemsUseCase {
-  constructor(@Inject(ITEM_REPOSITORY) private readonly repo: ItemRepository) {}
-  execute(userId: string, data: ItemData[]): Promise<ItemEntity[]> {
-    return this.repo.createMany(userId, data);
   }
 }
 

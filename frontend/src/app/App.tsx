@@ -15,6 +15,7 @@ import ConfigScreen from '@/features/config/screens/ConfigScreen';
 import PrivacyScreen from '@/features/legal/screens/PrivacyScreen';
 import TermsScreen from '@/features/legal/screens/TermsScreen';
 import Toaster from '@/shared/ui/Toaster';
+import ProUpgradeButton from '@/shared/ui/ProUpgradeButton';
 
 export default function App() {
   const { pathname } = useLocation();
@@ -33,6 +34,7 @@ export default function App() {
   return (
     <div className="app-shell">
       <DesktopShell />
+      <ProUpgradeButton />
       <Routes>
         <Route path="/" element={<RoutinesScreen />} />
         <Route path="/habitos" element={<HabitsScreen />} />

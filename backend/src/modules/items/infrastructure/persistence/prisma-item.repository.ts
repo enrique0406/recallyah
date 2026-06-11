@@ -13,14 +13,6 @@ export class PrismaItemRepository implements ItemRepository {
     return toDomain(row);
   }
 
-  async createMany(userId: string, data: ItemData[]): Promise<ItemEntity[]> {
-    // createMany no devuelve filas en MySQL; usamos una transacción de creates.
-    const rows = await this.prisma.$transaction(
-      data.map((d) => this.prisma.item.create({ data: toPrismaCreate(userId, d) })),
-    );
-    return rows.map(toDomain);
-  }
-
   async update(userId: string, id: string, patch: ItemData): Promise<ItemEntity> {
     await this.ensureOwned(userId, id);
     const row = await this.prisma.item.update({
@@ -33,6 +25,10 @@ export class PrismaItemRepository implements ItemRepository {
   async findById(userId: string, id: string): Promise<ItemEntity | null> {
     const row = await this.prisma.item.findFirst({ where: { id, userId } });
     return row ? toDomain(row) : null;
+  }
+
+  countActiveByUser(userId: string): Promise<number> {
+    return this.prisma.item.count({ where: { userId, archived: false } });
   }
 
   async findAllByUser(userId: string): Promise<ItemEntity[]> {

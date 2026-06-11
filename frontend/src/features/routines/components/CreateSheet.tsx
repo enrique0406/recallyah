@@ -12,8 +12,8 @@ import TagPicker from '@/features/routines/components/TagPicker';
 interface Props {
   open: boolean;
   onClose: () => void;
-  // Devuelve el Item creado para poder setear sus tags (item_tags) al guardar.
-  onCreate: (input: Omit<Item, 'id' | 'createdAt'>) => Item;
+  // Devuelve el Item creado, o null si el alta se bloqueó (cupo del plan gratis).
+  onCreate: (input: Omit<Item, 'id' | 'createdAt'>) => Item | null;
   nextOrder: number;
 }
 
@@ -196,7 +196,7 @@ export default function CreateSheet({ open, onClose, onCreate, nextOrder }: Prop
 
             <div className="field">
               <span className="field-label">
-                <Bell size={14} /> Recordatorio
+                <Bell size={14} /> Recordatorio <em className="field-soon">· pronto en la app</em>
               </span>
               <ReminderField
                 mode={reminderMode}

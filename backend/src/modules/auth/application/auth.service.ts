@@ -1,6 +1,8 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -9,6 +11,19 @@ import { OAuth2Client } from 'google-auth-library';
 import * as bcrypt from 'bcryptjs';
 import type { User } from '@prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
+import { EmailService } from '../../../email/email.service';
+
+// Coste de bcrypt. 12 rondas es el mínimo recomendado para 2026 (más lento de
+// forzar por fuerza bruta sin penalizar de forma perceptible el login).
+const BCRYPT_ROUNDS = 12;
+
+// Claims de los tokens de un solo propósito (reset / verificación de correo).
+interface PurposeToken {
+  sub: string;
+  purpose: 'pwd-reset' | 'email-verify';
+  tv?: number;
+  email?: string;
+}
 
 export interface PublicUser {
   id: string;
@@ -26,6 +41,7 @@ export interface AuthResult {
 // JWT propio que el controller mete en una cookie httpOnly.
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger('Auth');
   private readonly googleClientId: string;
   private readonly google: OAuth2Client;
 
@@ -33,6 +49,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
+    private readonly email: EmailService,
   ) {
     this.googleClientId = this.config.get<string>('GOOGLE_CLIENT_ID') ?? '';
     this.google = new OAuth2Client(this.googleClientId);
@@ -43,11 +60,111 @@ export class AuthService {
     const existing = await this.prisma.user.findUnique({ where: { email: e } });
     if (existing) throw new ConflictException('Ya existe una cuenta con ese correo.');
 
-    const passwordHash = await bcrypt.hash(password, 10);
+    const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
     const user = await this.prisma.user.create({
       data: { email: e, passwordHash, name: name?.trim() || null },
     });
+
+    // Correos best-effort: no bloquean ni revierten el alta si Brevo falla.
+    void this.sendWelcomeEmail(user).catch((err) =>
+      this.logger.warn(`No se envió el correo de bienvenida a ${user.email}: ${err}`),
+    );
+    void this.sendVerificationEmail(user).catch((err) =>
+      this.logger.warn(`No se envió la verificación a ${user.email}: ${err}`),
+    );
+
     return this.result(user);
+  }
+
+  // --- Correos transaccionales de auth -------------------------------------
+
+  async sendWelcomeEmail(user: User): Promise<void> {
+    await this.email.sendTemplate('welcome', user.email, {
+      NOMBRE: user.name?.trim() ?? '',
+      APP_URL: this.appUrl(),
+    });
+  }
+
+  // Verificación de correo: token de 24h. El enlace abre el front, que postea
+  // el token a POST /auth/verify-email.
+  async sendVerificationEmail(user: User): Promise<void> {
+    const token = this.jwt.sign(
+      { sub: user.id, purpose: 'email-verify', email: user.email },
+      { expiresIn: '24h' },
+    );
+    const verifyUrl = `${this.appUrl()}/verificar-correo?token=${encodeURIComponent(token)}`;
+    await this.email.sendTemplate('verify-email', user.email, {
+      NOMBRE: user.name?.trim() ?? '',
+      VERIFY_URL: verifyUrl,
+    });
+  }
+
+  async verifyEmail(token: string): Promise<void> {
+    const payload = this.verifyPurposeToken(token, 'email-verify');
+    const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
+    if (!user || user.email !== payload.email) {
+      throw new BadRequestException('El enlace de verificación no es válido.');
+    }
+    if (user.emailVerified) return; // idempotente: ya verificado
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { emailVerified: true, emailVerifiedAt: new Date() },
+    });
+  }
+
+  // --- Restablecer contraseña ----------------------------------------------
+
+  // Genera el token de reset (1h) y manda el correo. No revela si el correo
+  // existe (anti-enumeración): siempre se responde igual desde el controller.
+  async requestPasswordReset(email: string): Promise<void> {
+    const e = this.normalizeEmail(email);
+    const user = await this.prisma.user.findUnique({ where: { email: e } });
+    if (!user?.passwordHash) return; // sin cuenta con contraseña → no se manda nada
+    const token = this.jwt.sign(
+      { sub: user.id, purpose: 'pwd-reset', tv: user.tokenVersion },
+      { expiresIn: '1h' },
+    );
+    const resetUrl = `${this.appUrl()}/restablecer-contrasena?token=${encodeURIComponent(token)}`;
+    await this.email.sendTemplate('reset-password', user.email, {
+      NOMBRE: user.name?.trim() ?? '',
+      RESET_URL: resetUrl,
+    });
+  }
+
+  async resetPassword(token: string, password: string): Promise<void> {
+    const payload = this.verifyPurposeToken(token, 'pwd-reset');
+    const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
+    if (!user) throw new BadRequestException('El enlace de restablecimiento no es válido.');
+    // tokenVersion debe coincidir: si cambió (otro reset o "cerrar sesiones"),
+    // el enlace ya no sirve. Esto da uso único.
+    if ((payload.tv ?? 0) !== user.tokenVersion) {
+      throw new BadRequestException('El enlace ya fue usado o expiró. Pedí uno nuevo.');
+    }
+    const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    // Sube tokenVersion: invalida ESTE token (un solo uso) y cierra las demás
+    // sesiones por seguridad.
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash, tokenVersion: { increment: 1 } },
+    });
+  }
+
+  // Verifica firma + expiración + propósito de un token de un solo uso.
+  private verifyPurposeToken(token: string, purpose: PurposeToken['purpose']): PurposeToken {
+    let payload: PurposeToken;
+    try {
+      payload = this.jwt.verify<PurposeToken>(token);
+    } catch {
+      throw new BadRequestException('El enlace expiró o no es válido.');
+    }
+    if (payload.purpose !== purpose) {
+      throw new BadRequestException('El enlace no es válido.');
+    }
+    return payload;
+  }
+
+  private appUrl(): string {
+    return (this.config.get<string>('APP_URL') ?? 'http://localhost:5173').replace(/\/+$/, '');
   }
 
   async login(email: string, password: string): Promise<AuthResult> {
@@ -95,12 +212,24 @@ export class AuthService {
     return user ? this.toPublic(user) : null;
   }
 
+  // "Cerrar todas las demás sesiones": sube tokenVersion → los JWT viejos (con
+  // el tv anterior) quedan inválidos en el guard. Re-firma para el dispositivo
+  // actual con el tv nuevo, así este sigue logueado y los demás caen.
+  async revokeOtherSessions(userId: string): Promise<{ token: string }> {
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: { tokenVersion: { increment: 1 } },
+    });
+    return { token: this.sign(user) };
+  }
+
   private result(user: User): AuthResult {
     return { user: this.toPublic(user), token: this.sign(user) };
   }
 
   private sign(user: User): string {
-    return this.jwt.sign({ sub: user.id, email: user.email });
+    // `tv` (tokenVersion) viaja en el token para poder revocar todas las sesiones.
+    return this.jwt.sign({ sub: user.id, email: user.email, tv: user.tokenVersion });
   }
 
   private toPublic(user: User): PublicUser {

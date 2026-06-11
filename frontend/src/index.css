@@ -462,54 +462,111 @@ select:focus-visible,
 .check:active {
   transform: scale(0.9);
 }
+/* Completado = VERDE de logro (--done), desacoplado del acento de marca: el
+   momento de palomear se lee como "lo lograste", no como un botón cualquiera.
+   El check va en blanco sobre el verde (patrón universal de "hecho"). */
 .check.on {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
+  background: var(--done);
+  border-color: var(--done);
+  color: #fff;
 }
-/* Toasts (avisos no bloqueantes) */
-.toaster {
+/* Toasts (portado de Recallyah 1) — arriba-centro, tokens del tema. */
+.rc-toast-host {
   position: fixed;
+  top: 1.4rem;
   left: 50%;
-  bottom: calc(var(--tabbar-h) + 1rem);
   transform: translateX(-50%);
-  z-index: 60;
+  z-index: 100000;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
-  width: min(26rem, 92vw);
+  gap: 0.6rem;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
   pointer-events: none;
 }
-.toast {
+.rc-toast {
   pointer-events: auto;
-  width: 100%;
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.7rem 0.9rem;
-  border-radius: var(--radius);
+  gap: 0.7rem;
+  min-width: min(26rem, calc(100vw - 2rem));
+  max-width: min(38rem, calc(100vw - 2rem));
+  padding: 0.6rem 1.1rem;
+  border-radius: 0.95rem;
   background: var(--surface);
   border: 1px solid var(--line);
   box-shadow: var(--shadow-pop);
-  font-size: 0.9rem;
   color: var(--ink);
+  animation: rcToastIn 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.toast--error {
-  border-color: var(--danger);
-  color: var(--danger-text);
-  background: var(--danger-soft);
+.rc-toast__icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  color: var(--rc-accent, var(--done));
+  background: color-mix(in srgb, var(--rc-accent, var(--done)) 16%, transparent);
 }
-.toast__msg {
-  flex: 1 1 auto;
+.rc-toast__msg {
+  flex: 1;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  word-break: break-word;
 }
-.toast__x {
-  flex: 0 0 auto;
-  color: inherit;
-  opacity: 0.6;
+.rc-toast__close {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--ink-faint);
+  opacity: 0.7;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background 0.15s ease;
 }
-.toast__x:hover {
+.rc-toast__close:hover {
   opacity: 1;
+  background: var(--surface-2);
+}
+.rc-toast--leaving {
+  animation: rcToastOut 0.28s ease forwards;
+}
+@keyframes rcToastIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-1rem) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes rcToastOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-0.75rem) scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rc-toast,
+  .rc-toast--leaving {
+    animation-duration: 0.01ms;
+  }
 }
 
 /* Acciones del editor inline de una tarjeta (Cancelar / Listo) */
@@ -571,12 +628,12 @@ select:focus-visible,
 @keyframes check-burst {
   40% {
     box-shadow:
-      0 -16px 0 -6px var(--accent),
-      14px -7px 0 -6px var(--accent),
-      14px 7px 0 -6px var(--accent),
-      0 16px 0 -6px var(--accent),
-      -14px 7px 0 -6px var(--accent),
-      -14px -7px 0 -6px var(--accent);
+      0 -16px 0 -6px var(--done),
+      14px -7px 0 -6px var(--done),
+      14px 7px 0 -6px var(--done),
+      0 16px 0 -6px var(--done),
+      -14px 7px 0 -6px var(--done),
+      -14px -7px 0 -6px var(--done);
   }
   100% {
     box-shadow:
@@ -802,6 +859,16 @@ select:focus-visible,
   width: 14px;
   height: 14px;
   color: var(--ink-faint);
+}
+/* Badge "pronto": marca un campo cuya función todavía no está activa en web
+   (ej. los avisos de recordatorio, que llegan con la app). No promete de más. */
+.field-soon {
+  font-style: normal;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink-faint);
+  opacity: 0.85;
 }
 .field--sub {
   border-top: none;
@@ -3050,6 +3117,65 @@ select:focus-visible,
   flex: 1 1 auto;
 }
 
+/* Plan / Mejorar a Pro */
+.cfg-plan {
+  border: 1px solid var(--accent-soft);
+  border-radius: var(--radius);
+  padding: 0.875rem;
+  background: var(--surface-2);
+}
+.cfg-plan__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.cfg-plan__badge {
+  font-weight: 800;
+  font-size: 0.6875rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.cfg-plan__now {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+.cfg-plan__text {
+  margin: 0.625rem 0 0;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+/* Mismo borde de colores girando que el botón "Pro" del top bar
+   (@property --pro-angle + keyframes pro-rotate definidos más abajo). */
+.cfg-pro-btn {
+  margin-top: 0.875rem;
+  width: 100%;
+  height: 2.875rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2px solid transparent;
+  border-radius: 0.85rem;
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: var(--ink);
+  --pro-angle: 0deg;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    conic-gradient(from var(--pro-angle), #f6c453, #ff7eb3, #7afcff, #9e5dff, #f6c453) border-box;
+  animation: pro-rotate 4s linear infinite;
+  transition: transform 0.1s;
+}
+.cfg-pro-btn:active {
+  transform: scale(0.99);
+}
+
 /* Documentos legales (Privacidad / Términos) */
 .legal {
   padding: 0 0.25rem 2.5rem;
@@ -3203,6 +3329,60 @@ select:focus-visible,
 /* ===========================================================================
    ChatSheet — chat minimalista como bottom sheet (UI). Solo tokens existentes.
    =========================================================================== */
+/* Borde animado de colores girando, compartido por los botones "Pro".
+   Técnica: relleno (según el tema) en padding-box + gradiente cónico giratorio
+   en border-box. El @property permite animar el ángulo de forma fluida. */
+@property --pro-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes pro-rotate {
+  to {
+    --pro-angle: 360deg;
+  }
+}
+
+/* Mini botón "Pro" de la barra superior — fijo, a la izquierda del asistente.
+   Rectángulo redondeado, borde de colores girando, relleno blanco/negro según
+   el tema (--surface) y texto en --ink. */
+.pro-fab {
+  position: fixed;
+  z-index: 35;
+  right: 64px; /* deja lugar al .chat-trigger (42px @ right:14px) + gap */
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 16px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  --pro-angle: 0deg;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    conic-gradient(from var(--pro-angle), #f6c453, #ff7eb3, #7afcff, #9e5dff, #f6c453) border-box;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: var(--shadow-1);
+  animation: pro-rotate 4s linear infinite;
+  transition: box-shadow 0.15s ease, transform 0.1s ease;
+}
+.pro-fab:hover {
+  box-shadow: var(--shadow-2);
+}
+.pro-fab:active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pro-fab,
+  .cfg-pro-btn {
+    animation: none;
+  }
+}
+
 .chat-trigger {
   position: fixed;
   right: 14px;

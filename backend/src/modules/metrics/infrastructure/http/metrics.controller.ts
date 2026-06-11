@@ -10,18 +10,16 @@
 import { JwtAuthGuard } from '../../../../shared/auth/jwt-auth.guard';
 import { CurrentUser } from '../../../../shared/auth/current-user.decorator';
 import type { AuthUser } from '../../../../shared/auth/jwt-auth.guard';
-import {
-  ItemMetricsUseCase,
-  PetMetricsUseCase,
-} from '../../application/metrics.use-cases';
+import { ItemMetricsUseCase } from '../../application/metrics.use-cases';
+
+// Tope del rango del heatmap: evita que un ?span gigante fuerce un loop
+// desmedido (DoS). 730 días = 2 años, de sobra para cualquier vista.
+const MAX_SPAN = 730;
 
 @UseGuards(JwtAuthGuard)
 @Controller('metrics')
 export class MetricsController {
-  constructor(
-    private readonly itemUC: ItemMetricsUseCase,
-    private readonly petUC: PetMetricsUseCase,
-  ) {}
+  constructor(private readonly itemUC: ItemMetricsUseCase) {}
 
   @Get('item/:id')
   item(
@@ -29,11 +27,7 @@ export class MetricsController {
     @Param('id') id: string,
     @Query('span', new DefaultValuePipe(90), ParseIntPipe) span: number,
   ) {
-    return this.itemUC.execute(user.userId, id, span);
-  }
-
-  @Get('pet')
-  pet(@CurrentUser() user: AuthUser) {
-    return this.petUC.execute(user.userId);
+    const safeSpan = Math.min(Math.max(span, 1), MAX_SPAN);
+    return this.itemUC.execute(user.userId, id, safeSpan);
   }
 }

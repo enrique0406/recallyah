@@ -37,10 +37,12 @@ export class CreateItemDto {
   // El cliente (local-first) genera el id y createdAt; el server los respeta.
   @IsOptional()
   @IsString()
+  @MaxLength(64)
   id?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(40)
   createdAt?: string;
 
   @IsString()
@@ -69,7 +71,18 @@ export class CreateItemDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(40)
   tag?: string;
+
+  // Nombres de tags adjuntos (fuente nueva). El cliente manda el Item completo,
+  // pero los tags se persisten por el endpoint dedicado PUT /items/:id/tags; acá
+  // se acepta para no rechazar el payload (forbidNonWhitelisted) y el mapper lo ignora.
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  @MaxLength(40, { each: true })
+  tags?: string[];
 
   @IsOptional()
   @IsBoolean()
@@ -117,7 +130,17 @@ export class UpdateItemDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(40)
   tag?: string;
+
+  // Ver nota en CreateItemDto: aceptado pero ignorado por el mapper (los tags se
+  // setean por PUT /items/:id/tags). Está acá porque el cliente manda el Item completo.
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  @MaxLength(40, { each: true })
+  tags?: string[];
 
   @IsOptional()
   @IsBoolean()
@@ -135,14 +158,6 @@ export class UpdateItemDto {
   @ValidateNested()
   @Type(() => HabitTargetDto)
   target?: HabitTargetDto | null;
-}
-
-export class CreateItemsDto {
-  @IsArray()
-  @ArrayMaxSize(200)
-  @ValidateNested({ each: true })
-  @Type(() => CreateItemDto)
-  items!: CreateItemDto[];
 }
 
 export class ReorderDto {

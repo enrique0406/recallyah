@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, useReducedMotion, type Variants } from 'framer-motion';
+import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useMotionValueEvent,
+  AnimatePresence,
+  type Variants,
+} from 'framer-motion';
 import {
   Sprout,
   BarChartBig,
@@ -9,144 +16,130 @@ import {
   Mic,
   Bell,
   ChevronRight,
+  ChevronLeft,
   Check,
   Sparkles,
   Flame,
+  Clock,
+  Settings,
+  Pin,
+  Bold,
+  Italic,
+  Underline,
+  List,
+  Highlighter,
 } from 'lucide-react';
 import { joinWhitelist } from '@/data/whitelist';
-import geckoImg from '@/assets/pet/gecko/princesa/fase3/idle/light/1.png';
+import geckoImg from '@/assets/pet/gecko/ninja/fase3/idle/light/1.png';
 import './landing.css';
 
 // Asset de public/ → se referencia por URL (no se importa como módulo).
 const logoUrl = '/logo.png';
 
-// Frases que rotan en el hero (dorado).
-const PHRASES = ['Más claridad.', 'Más enfoque.', 'Más progreso.', 'Más control.'];
-
 const NAV = [
   { id: 'sistema', label: '¿Cómo funciona?' },
   { id: 'beneficios', label: 'Beneficios' },
-  { id: 'precios', label: 'Precios y planes' },
+  { id: 'precios', label: 'Precios' },
   { id: 'preguntas', label: 'Preguntas' },
 ];
 
-// Pasos de "No es una lista, es un sistema".
+// Pasos de "No es otra lista de tareas" — timeline numerado, sin cajas.
 const STEPS = [
   {
     accent: '#f6c453',
-    eyebrow: 'Captura',
-    title: 'Todo en un solo lugar',
-    text: 'Rutinas, hábitos y notas siempre a mano. Hablás y la IA lo crea por vos — sin abrir mil apps.',
+    title: 'Tirá todo acá',
+    text: 'Rutinas, hábitos y notas en un solo lugar. O decilo en voz alta y la IA lo ordena por vos.',
   },
   {
     accent: '#3d95ff',
-    eyebrow: 'Organiza',
-    title: 'Calendario y recordatorios',
-    text: 'Tus rutinas se acomodan solas en la semana y los recordatorios te avisan a tiempo.',
+    title: 'Que se acomode solo',
+    text: 'Tus rutinas caen solas en la semana, ordenadas por hora y día. No tenés que pensarlo.',
   },
   {
     accent: '#22c55e',
-    eyebrow: 'Constancia',
-    title: 'Hábitos con tu mascota de racha',
-    text: 'Un gecko nace y evoluciona con tu constancia. Ver tu racha viva te mantiene en el impulso.',
+    title: 'Sé constante',
+    text: 'Palomeás tu día y tu gecko crece. Ver la racha viva engancha más que cualquier alarma.',
   },
   {
     accent: '#9e5dff',
-    eyebrow: 'En la nube',
-    title: 'Tu cuenta, en todos lados',
-    text: 'Tus datos se sincronizan con tu cuenta y aparecen igual en el celular y en la compu.',
+    title: 'Llevalo a todos lados',
+    text: 'Tu cuenta sincroniza todo: lo que hacés en el celu aparece igual en la compu.',
   },
 ];
 
 const FEATURES = [
-  { Icon: Sprout, title: 'Rutinas', text: 'Convierte acciones pequeñas en progreso constante.' },
-  { Icon: BarChartBig, title: 'Hábitos', text: 'Mide tu avance real y mantené tu racha viva.' },
-  { Icon: Files, title: 'Notas rápidas', text: 'Captura ideas al instante antes de olvidarlas.' },
-  { Icon: CalendarRange, title: 'Calendario', text: 'Visualiza tu semana y prioriza lo importante.' },
-  { Icon: Mic, title: 'IA por voz', text: 'Decí qué hacer y la IA crea la rutina por vos.' },
-  { Icon: Bell, title: 'Recordatorios', text: 'Avisos a tu hora para que nada se te escape.' },
+  { Icon: Sprout, title: 'Rutinas', text: 'Lo que repetís, casi en piloto automático.' },
+  { Icon: BarChartBig, title: 'Hábitos', text: 'Marcás el día y ves tu racha crecer.' },
+  { Icon: Files, title: 'Notas', text: 'Anotá la idea antes de que se te escape.' },
+  { Icon: CalendarRange, title: 'Calendario', text: 'Tu semana de un vistazo, sin lío.' },
+  { Icon: Mic, title: 'IA por voz', text: 'Decilo y listo: la IA lo crea por vos.' },
+  { Icon: Bell, title: 'Recordatorios', text: 'Un toque a tu hora para no olvidarte.' },
 ];
 
 const FAQ = [
   {
-    q: '¿Recallyah es solo otra app de tareas?',
-    a: 'No. Recallyah conecta rutinas, hábitos, calendario y notas en un flujo diario unificado. En lugar de listas aisladas, trabajás con un sistema que ordena tu día con claridad.',
+    q: '¿Es otra app de tareas más?',
+    a: 'No. Junta rutinas, hábitos, calendario y notas en un solo flujo. En vez de mil listas sueltas, un sistema simple que ordena tu día.',
   },
   {
     q: '¿Qué diferencia hay entre rutinas y hábitos?',
-    a: 'Las rutinas son bloques de acción (un plan de estudio o entrenamiento). Los hábitos son acciones pequeñas y repetidas que sostienen tu constancia — y hacen crecer tu mascota de racha.',
+    a: 'Las rutinas son bloques de acción (estudiar, entrenar). Los hábitos son acciones chicas que repetís — y son las que hacen crecer a tu gecko.',
   },
   {
-    q: '¿De verdad puedo crear cosas hablando?',
-    a: 'Sí. Tocás el micrófono, decís qué hábito o rutina querés y la IA lo arma por vos. Vos revisás y guardás.',
+    q: '¿De verdad creo cosas hablando?',
+    a: 'Sí. Tocás el micrófono, decís qué querés y la IA lo arma. Vos revisás y guardás. Listo.',
+  },
+  {
+    q: '¿Qué es lo del gecko?',
+    a: 'Tu mascota de racha. Nace de un huevo y evoluciona cuando sos constante. Si aflojás, te espera — sin dramas.',
   },
   {
     q: '¿Funciona en varios dispositivos?',
-    a: 'Sí. Tu cuenta sincroniza todo en la nube, así que tus rutinas, hábitos y notas aparecen igual en el celular y en la computadora.',
-  },
-  {
-    q: '¿Es complicado de usar?',
-    a: 'No. Está diseñado para ser claro y minimalista desde el primer uso. Empezás con lo esencial y sumás estructura a tu ritmo.',
+    a: 'Sí. Tu cuenta sincroniza todo en la nube: celular y compu siempre igual.',
   },
   {
     q: '¿Mis datos están seguros?',
-    a: 'Sí. Tu información se guarda en tu cuenta de forma privada; no se comparte con terceros y no usamos analítica ni publicidad.',
+    a: 'Sí. Se guardan en tu cuenta, de forma privada. No los compartimos ni usamos publicidad.',
   },
 ];
 
+// Solo DOS planes: Free y Pro. Pro ($3.99) es EL plan, no algo futuro.
 const PLANS = [
   {
     tier: 'free',
     name: 'Gratis',
     price: '$0',
-    summary: 'Para empezar a organizar tu día.',
+    summary: 'Para arrancar y ordenar tu día.',
     features: [
       'Workspace diario',
-      'Hasta 3 rutinas activas',
-      'Hasta 10 hábitos',
-      'Calendario y recordatorios',
+      'Hasta 15 elementos (rutinas y hábitos)',
+      'Calendario integrado',
+      'IA por voz para crear',
       'Notas rápidas',
     ],
     cta: 'Empezar gratis',
-    disabled: false,
-  },
-  {
-    tier: 'basic',
-    name: 'Básico',
-    price: '$0.99',
-    badge: 'Precio especial para los primeros 100 usuarios',
-    summary: 'Para quienes quieren crear más sistemas.',
-    features: [
-      'Todo lo del plan Gratis',
-      'Hasta 10 rutinas activas',
-      'Hasta 20 hábitos',
-      'IA por voz sin límites',
-      'Mejor organización de rutinas',
-    ],
-    cta: 'Obtener Básico',
-    featured: true,
-    disabled: false,
+    featured: false,
   },
   {
     tier: 'pro',
     name: 'Pro',
     price: '$3.99',
-    badge: 'Próximamente',
-    summary: 'Para usar Recallyah sin límites.',
+    badge: 'Precio especial para los primeros 100',
+    summary: 'Recallyah sin límites.',
     features: [
-      'Todo lo del plan Básico',
-      'Rutinas ilimitadas',
-      'Hábitos ilimitados',
-      'Acceso anticipado a funciones nuevas',
-      'IA de organización avanzada',
+      'Todo lo del plan Gratis',
+      'Rutinas y hábitos ilimitados',
+      'IA por voz sin límites',
+      'Tu gecko a tope',
+      'Acceso anticipado a lo nuevo',
     ],
-    cta: 'Próximamente',
-    disabled: true,
+    cta: 'Obtener Pro',
+    featured: true,
   },
 ];
 
 const fadeUp: Variants = {
-  hidden: { opacity: 0, y: 34, filter: 'blur(8px)' },
+  hidden: { opacity: 0, y: 28, filter: 'blur(6px)' },
   show: {
     opacity: 1,
     y: 0,
@@ -214,79 +207,511 @@ function WaitlistForm() {
   );
 }
 
-// Mockup del app (recreado en CSS, sin captura): pantalla de Hábitos con el
-// gecko y un par de tarjetas. Da el "wow" visual del hero.
-function PhoneMockup() {
+/* ============================================================================
+   Pantallas de la app recreadas en CSS (fieles a las capturas reales) — se
+   muestran dentro del teléfono del hero, una por cada paso del scroll. Cada
+   una lleva su barra de tabs inferior, como en la app.
+   ========================================================================== */
+const TABS = [
+  ['rutinas', Sprout, 'Rutinas'],
+  ['habitos', BarChartBig, 'Hábitos'],
+  ['notas', Files, 'Notas'],
+  ['calendario', CalendarRange, 'Calendario'],
+  ['ajustes', Settings, 'Ajustes'],
+] as const;
+
+function TabBar({ active }: { active: string }) {
   return (
-    <motion.div
-      className="lp-phone"
-      aria-hidden="true"
-      initial={{ opacity: 0, y: 40, rotate: -2 }}
-      animate={{ opacity: 1, y: 0, rotate: 0 }}
-      transition={{ duration: 0.9, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-    >
-      <div className="lp-phone__screen">
-        <div className="lp-phone__notch" />
-        <div className="lp-mock__h">Hábitos</div>
-        <div className="lp-mock__pet">
-          <img src={geckoImg} alt="" />
-          <div className="lp-mock__petbar">
-            <span style={{ width: '100%' }} />
-          </div>
-          <div className="lp-mock__petlabel">Princesa · Gecko 3/3 · Fase 3</div>
+    <div className="lp-tabbar">
+      {TABS.map(([key, Icon, label]) => (
+        <span key={key} className={`lp-tab ${active === key ? 'on' : ''}`}>
+          <Icon size={15} />
+          <i>{label}</i>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function RutinasScreen() {
+  return (
+    <div className="appscr">
+      <div className="appscr__scroll">
+        <div className="appscr__head">
+          <div className="appscr__h">Hoy</div>
+          <div className="appscr__sub">miércoles, 10 de junio</div>
         </div>
-        <div className="lp-mock__card">
-          <span className="lp-mock__check on">
-            <Check size={13} />
-          </span>
-          <div className="lp-mock__cardbody">
-            <div className="lp-mock__title done">Meditar 10 min</div>
-            <span className="lp-mock__tag" style={{ background: '#d8cef0', color: '#564487' }}>
-              #mente
-            </span>
-          </div>
-          <span className="lp-mock__flame">
-            <Flame size={12} /> 8
-          </span>
+        <div className="appscr__filters">
+          <span className="ascr-fchip on">Hoy</span>
+          <span className="ascr-fchip">Semana</span>
+          <span className="ascr-fchip">Horario</span>
+          <span className="ascr-fchip">Libre</span>
         </div>
-        <div className="lp-mock__card">
-          <span className="lp-mock__check" />
-          <div className="lp-mock__cardbody">
-            <div className="lp-mock__title">Correr al amanecer</div>
-            <span className="lp-mock__tag" style={{ background: '#bfe3c8', color: '#2f6b46' }}>
-              #salud
+        <RoutineRow title="Tomar agua" time="8:00" tag={['#salud', '#f4a6b6', '#6e4b52']} habit />
+        <RoutineRow title="Comer almuerzo" time="13:00" habit />
+        <RoutineRow title="Comer sano" time="13:45" reminder="13:40" habit />
+        <RoutineRow title="brazo al fallo" time="16:00" days="L M S" habit done />
+      </div>
+      <TabBar active="rutinas" />
+    </div>
+  );
+}
+
+function RoutineRow({
+  title,
+  time,
+  reminder,
+  tag,
+  days,
+  habit,
+  done,
+}: {
+  title: string;
+  time?: string;
+  reminder?: string;
+  tag?: [string, string, string];
+  days?: string;
+  habit?: boolean;
+  done?: boolean;
+}) {
+  return (
+    <div className="ascr-card">
+      <span className={`ascr-check ${done ? 'on' : ''}`}>{done && <Check size={11} />}</span>
+      <div className="ascr-cardbody">
+        <div className={`ascr-title ${done ? 'done' : ''}`}>{title}</div>
+        <div className="ascr-meta">
+          {time && (
+            <span className="ascr-time">
+              <Clock size={10} /> {time}
             </span>
-          </div>
-          <span className="lp-mock__flame">
-            <Flame size={12} /> 5
-          </span>
+          )}
+          {reminder && (
+            <span className="ascr-time">
+              <Bell size={10} /> {reminder}
+            </span>
+          )}
+          {days && <span className="ascr-days">{days}</span>}
+          {tag && (
+            <span className="ascr-tag" style={{ background: tag[1], color: tag[2] }}>
+              {tag[0]}
+            </span>
+          )}
+          {habit && (
+            <span className="ascr-habit">
+              <Flame size={10} /> hábito
+            </span>
+          )}
         </div>
       </div>
-    </motion.div>
+    </div>
+  );
+}
+
+function HabitosScreen() {
+  return (
+    <div className="appscr">
+      <div className="appscr__scroll">
+        <div className="appscr__head">
+          <div className="appscr__h">Hábitos</div>
+          <div className="appscr__sub">Lo que importa es la constancia.</div>
+        </div>
+        <div className="hb-pet">
+          <span className="hb-petnav hb-petnav--l">
+            <ChevronLeft size={13} />
+          </span>
+          <span className="hb-petnav hb-petnav--r">
+            <ChevronRight size={13} />
+          </span>
+          <span className="hb-grid">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+          <div className="hb-petname">Ninja</div>
+          <img className="hb-petimg" src={geckoImg} alt="" />
+          <div className="hb-petmeta">Gecko 3/3 · Fase 3 · actual</div>
+          <div className="hb-streak">
+            <Flame size={11} /> 2 días en Recallyah
+          </div>
+          <div className="hb-phasebar">
+            <span style={{ width: '100%' }} />
+          </div>
+          <div className="hb-phaselabel">FASE 3 · 270/270 PTS</div>
+        </div>
+        <div className="hb-progress">
+          <span className="hb-ring">17%</span>
+          <div className="hb-pinfo">
+            <div className="hb-plabel">PROGRESO DE HOY</div>
+            <div className="hb-pbig">1 de 6 hábitos</div>
+            <div className="hb-prow">
+              <Flame size={10} /> 6 rachas activas
+            </div>
+          </div>
+        </div>
+        <div className="ascr-card">
+          <span className="ascr-check" />
+          <div className="ascr-cardbody">
+            <div className="ascr-title">Tomar agua</div>
+            <div className="ascr-meta">
+              <span className="ascr-habit">
+                <Flame size={10} /> 130 días
+              </span>
+              <span className="ascr-tag" style={{ background: '#f4a6b6', color: '#6e4b52' }}>
+                #salud
+              </span>
+            </div>
+            <Heat />
+          </div>
+        </div>
+      </div>
+      <TabBar active="habitos" />
+    </div>
+  );
+}
+
+function Heat() {
+  return (
+    <div className="hb-heat">
+      {Array.from({ length: 14 }).map((_, i) => (
+        <span key={i} className={`hb-cell ${i < 12 ? 'on' : ''}`} />
+      ))}
+    </div>
+  );
+}
+
+// Junio 2026 (el 1 cae lunes). La racha se dibuja como un "río" naranja
+// continuo que une los días seguidos (1–7 y 8–10); el 13 queda como círculo
+// solo. Hoy = 10 (chip blanco sobre el río). Eventos = puntito naranja en los
+// días fuera del río.
+type CalCell = { d: number; out?: boolean; today?: boolean; solo?: boolean; dot?: boolean };
+type CalWeek = { river?: [number, number]; days: CalCell[] };
+const CAL_WEEKS: CalWeek[] = [
+  {
+    river: [1, 7],
+    days: [{ d: 1 }, { d: 2 }, { d: 3 }, { d: 4 }, { d: 5 }, { d: 6 }, { d: 7 }],
+  },
+  {
+    river: [1, 3],
+    days: [{ d: 8 }, { d: 9 }, { d: 10, today: true }, { d: 11 }, { d: 12 }, { d: 13, solo: true }, { d: 14 }],
+  },
+  { days: [{ d: 15, dot: true }, { d: 16 }, { d: 17, dot: true }, { d: 18 }, { d: 19 }, { d: 20, dot: true }, { d: 21 }] },
+  { days: [{ d: 22, dot: true }, { d: 23 }, { d: 24, dot: true }, { d: 25 }, { d: 26 }, { d: 27, dot: true }, { d: 28 }] },
+  {
+    days: [
+      { d: 29, dot: true },
+      { d: 30 },
+      { d: 1, out: true, dot: true },
+      { d: 2, out: true },
+      { d: 3, out: true },
+      { d: 4, out: true, dot: true },
+      { d: 5, out: true },
+    ],
+  },
+];
+
+function CalendarioScreen() {
+  return (
+    <div className="appscr">
+      <div className="appscr__scroll">
+        <div className="appscr__head">
+          <div className="appscr__h">Calendario</div>
+        </div>
+        <div className="mc-nav">
+          <ChevronLeft size={13} /> <span>Junio de 2026</span> <ChevronRight size={13} />
+        </div>
+        <div className="mc-wd">
+          {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => (
+            <span key={i}>{d}</span>
+          ))}
+        </div>
+        <div className="mc-grid">
+          {CAL_WEEKS.map((w, wi) => (
+            <div className="mc-week" key={wi}>
+              {w.river && (
+                <div
+                  className="mc-river"
+                  style={{
+                    gridRow: 1,
+                    gridColumn: `${w.river[0]} / span ${w.river[1]}`,
+                    alignSelf: 'center',
+                    height: '1.3rem',
+                    background: '#f59e42',
+                    borderRadius: '999px',
+                  }}
+                />
+              )}
+              {w.days.map((c, ci) => {
+                const onRiver = !!w.river && ci < w.river[0] - 1 + w.river[1] && ci >= w.river[0] - 1;
+                return (
+                  <span
+                    key={ci}
+                    className={`mc-cell ${onRiver ? 'mc-river-day' : ''} ${c.out ? 'mc-out' : ''}`}
+                    style={{ gridRow: 1, gridColumn: ci + 1, position: 'relative', zIndex: 1 }}
+                  >
+                    <span
+                      className={`mc-num ${c.today ? 'mc-today-chip' : ''} ${c.solo ? 'mc-river-solo' : ''}`}
+                      style={
+                        c.today
+                          ? { background: '#fff', color: '#b4670f' }
+                          : c.solo
+                            ? { background: '#f59e42', color: '#fff' }
+                            : onRiver
+                              ? { color: '#fff' }
+                              : undefined
+                      }
+                    >
+                      {c.d}
+                    </span>
+                    {c.dot && (
+                      <span className="mc-marks">
+                        <span className="mc-dot" />
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+        <div className="mc-tags">
+          <span className="ascr-fchip on">Todos</span>
+          <span className="mc-tag" style={{ background: '#f4a6b6', color: '#6e4b52' }}>
+            #salud
+          </span>
+          <span className="mc-tag" style={{ background: '#9fd9bf', color: '#486256' }}>
+            #trabajo
+          </span>
+        </div>
+        <div className="appscr__h2">miércoles, 10 de junio</div>
+        <div className="ascr-card">
+          <span className="ascr-check on">
+            <Check size={11} />
+          </span>
+          <div className="ascr-cardbody">
+            <div className="ascr-title done">brazo al fallo</div>
+            <div className="ascr-meta">
+              <span className="ascr-time">
+                <Clock size={10} /> 16:00
+              </span>
+              <span className="ascr-habit">
+                <Flame size={10} /> hábito
+              </span>
+            </div>
+            <div className="ascr-repeat">se repite lun, mié y sáb</div>
+          </div>
+        </div>
+      </div>
+      <TabBar active="calendario" />
+    </div>
+  );
+}
+
+const NOTE_COLORS = ['#ef4444', '#22c55e', '#3b82f6', '#f6c453', '#9e5dff'];
+
+function NotasScreen() {
+  return (
+    <div className="appscr">
+      <div className="appscr__scroll">
+        <div className="note-top">
+          <ChevronLeft size={15} />
+          <Pin size={13} />
+        </div>
+        <div className="note-ago">Ahora</div>
+        <div className="note-toolbar">
+          <span className="note-h1btn">H1</span>
+          <Bold size={11} />
+          <Italic size={11} />
+          <Underline size={11} />
+          <List size={11} />
+          <Highlighter size={11} />
+          <span className="note-tdiv" />
+          {NOTE_COLORS.map((c) => (
+            <span key={c} className="note-color" style={{ background: c }} />
+          ))}
+          <span className="note-color note-color--a">A</span>
+        </div>
+        <div className="note-h1">
+          haz la vida más simple con <span className="note-brand">Recallyah</span>
+        </div>
+        <div className="note-tagchip">#simple</div>
+      </div>
+      <TabBar active="notas" />
+    </div>
+  );
+}
+
+// Los 4 momentos del scroll: pantalla + copy que la explica.
+const SCREENS = [
+  {
+    key: 'rutinas',
+    eyebrow: 'Rutinas',
+    title: 'Tu día, claro.',
+    text: 'Todo lo de hoy en una lista simple. Lo decís y la IA lo arma; vos palomeás y listo.',
+    Screen: RutinasScreen,
+  },
+  {
+    key: 'habitos',
+    eyebrow: 'Hábitos',
+    title: 'Sé constante.',
+    text: 'Marcá tus hábitos y mirá tu racha crecer. Un gecko evoluciona con tu constancia.',
+    Screen: HabitosScreen,
+  },
+  {
+    key: 'calendario',
+    eyebrow: 'Calendario',
+    title: 'Tu semana, de un vistazo.',
+    text: 'Mirá qué se viene y qué ya cumpliste. Tu mes entero, sin perderte.',
+    Screen: CalendarioScreen,
+  },
+  {
+    key: 'notas',
+    eyebrow: 'Notas',
+    title: 'Anotá antes de olvidarlo.',
+    text: 'Capturá ideas al instante, con markdown si querés. Antes de que se te escapen.',
+    Screen: NotasScreen,
+  },
+];
+
+// Marco del teléfono con TODAS las pantallas superpuestas; se hace crossfade a
+// la activa. `floating` activa el leve flote 3D (solo en modo sticky).
+function PhoneFrame({ active, floating }: { active: number; floating?: boolean }) {
+  return (
+    <div className="lp-stage">
+      <div className={`lp-phone ${floating ? 'lp-phone--float' : ''}`}>
+        <div className="lp-phone__screen">
+          <div className="lp-phone__notch" />
+          {SCREENS.map((s, i) => (
+            <div key={s.key} className={`lp-screen ${active === i ? 'is-active' : ''}`}>
+              <s.Screen />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ESCRITORIO: teléfono sticky mientras el copy + la pantalla cambian con el
+// scroll (estilo Apple). El badge y el formulario quedan fijos como ancla.
+function StickyShowcase({ reduce, goAuth }: { reduce: boolean | null; goAuth: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
+  const [active, setActive] = useState(0);
+  useMotionValueEvent(scrollYProgress, 'change', (v) => {
+    const i = Math.min(SCREENS.length - 1, Math.max(0, Math.floor(v * SCREENS.length)));
+    setActive(i);
+  });
+  const step = SCREENS[active];
+
+  return (
+    <section className="landing-hero landing-hero--sticky" ref={ref}>
+      <div className="lp-show__track">
+        <div className="lp-show__sticky">
+          <div className="landing-hero__copy">
+            <motion.div
+              className="landing-hero__badge"
+              initial={reduce ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+            >
+              <Sparkles size={14} /> Beta privada · entrás por la whitelist
+            </motion.div>
+
+            <div className="lp-show__textwrap">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={step.key}
+                  initial={reduce ? false : { opacity: 0, y: 16, filter: 'blur(6px)' }}
+                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                  exit={reduce ? undefined : { opacity: 0, y: -12, filter: 'blur(6px)' }}
+                  transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <span className="lp-show__eyebrow gold">{step.eyebrow}</span>
+                  <h1 className="landing-hero__title">{step.title}</h1>
+                  <p className="landing-hero__sub">{step.text}</p>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            <WaitlistForm />
+            <div className="lp-show__bottom">
+              <button className="landing-hero__signin-link" onClick={goAuth}>
+                ¿Ya tenés cuenta? Iniciá sesión
+              </button>
+              <div className="lp-show__dots">
+                {SCREENS.map((s, i) => (
+                  <span key={s.key} className={`lp-show__dot ${active === i ? 'on' : ''}`} />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <PhoneFrame active={active} floating={!reduce} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// MÓVIL / reduced-motion: pantallas apiladas, cada una con su copy. Sin sticky.
+function StackedShowcase({ goAuth }: { goAuth: () => void }) {
+  return (
+    <section className="landing-hero landing-hero--stacked">
+      <div className="lp-lead">
+        <div className="landing-hero__badge">
+          <Sparkles size={14} /> Beta privada · entrás por la whitelist
+        </div>
+        <h1 className="landing-hero__title">Hacé simple tu día.</h1>
+        <p className="landing-hero__sub">
+          Rutinas, hábitos y notas en una sola app — sin abrir mil pestañas. Lo decís y la IA lo
+          arma, y un gecko crece cuando sos constante.
+        </p>
+        <WaitlistForm />
+        <button className="landing-hero__signin-link" onClick={goAuth}>
+          ¿Ya tenés cuenta? Iniciá sesión
+        </button>
+      </div>
+
+      <div className="lp-stack">
+        {SCREENS.map((s, i) => (
+          <Reveal key={s.key} className="lp-stack__item">
+            <div className="lp-stack__copy">
+              <span className="lp-show__eyebrow gold">{s.eyebrow}</span>
+              <h2 className="lp-stack__title">{s.title}</h2>
+              <p className="lp-stack__text">{s.text}</p>
+            </div>
+            <PhoneFrame active={i} />
+          </Reveal>
+        ))}
+      </div>
+    </section>
   );
 }
 
 export default function LandingPage() {
   const navigate = useNavigate();
   const reduce = useReducedMotion();
-  const [phrase, setPhrase] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  // Modo sticky solo en escritorio y sin reduced-motion; si no, apilado.
+  // Init síncrono para no parpadear apilado→sticky en la primera carga.
+  const [desktop, setDesktop] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 901px)').matches,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 901px)');
+    const sync = () => setDesktop(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+  const sticky = desktop && !reduce;
 
   // Tema de scroll del landing (oculta scrollbar, fondo oscuro).
   useEffect(() => {
     document.body.classList.add('landing-scroll-theme');
     return () => document.body.classList.remove('landing-scroll-theme');
-  }, []);
-
-  // Rotación de la frase del hero.
-  const phraseTimer = useRef<number | null>(null);
-  useEffect(() => {
-    phraseTimer.current = window.setInterval(() => {
-      setPhrase((p) => (p + 1) % PHRASES.length);
-    }, 3500);
-    return () => {
-      if (phraseTimer.current) window.clearInterval(phraseTimer.current);
-    };
   }, []);
 
   const goAuth = () => navigate('/auth');
@@ -313,81 +738,36 @@ export default function LandingPage() {
             Iniciar sesión
           </button>
           <button className="landing-topbar__cta" onClick={goAuth}>
-            Obtén Recallyah gratis
+            Empezar gratis
           </button>
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="landing-hero">
-        <div className="landing-hero__copy">
-          <motion.div
-            className="landing-hero__badge"
-            initial={reduce ? false : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-          >
-            <Sparkles size={14} /> Beta privada · sumate a la whitelist
-          </motion.div>
-          <motion.h1
-            className="landing-hero__title"
-            initial={reduce ? false : { opacity: 0, y: 30, filter: 'blur(8px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-          >
-            Menos ruido mental.
-          </motion.h1>
-          <div className="landing-hero__dynamic-wrap">
-            <motion.span
-              key={phrase}
-              className="landing-hero__dynamic"
-              initial={reduce ? false : { opacity: 0, y: 18, filter: 'blur(6px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            >
-              {PHRASES[phrase]}
-            </motion.span>
-          </div>
-          <motion.p
-            className="landing-hero__sub"
-            initial={reduce ? false : { opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.15 }}
-          >
-            Rutinas, hábitos y notas en un solo sistema. Capturá en segundos —incluso hablando— y
-            mirá tu progreso real. Dejanos tu correo y entrás cuando abramos.
-          </motion.p>
-          <motion.div
-            initial={reduce ? false : { opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.25 }}
-          >
-            <WaitlistForm />
-            <button className="landing-hero__signin-link" onClick={goAuth}>
-              ¿Ya tenés cuenta? Iniciá sesión
-            </button>
-          </motion.div>
-        </div>
-        <PhoneMockup />
-      </section>
+      {/* Hero (showcase de pantallas: sticky en escritorio, apilado en móvil) */}
+      {sticky ? (
+        <StickyShowcase reduce={reduce} goAuth={goAuth} />
+      ) : (
+        <StackedShowcase goAuth={goAuth} />
+      )}
 
       {/* Sistema */}
       <section id="landing-sistema" className="landing-section landing-system">
         <Reveal className="landing-section__head">
           <h2>
-            No es una lista, es un <span className="gold">sistema</span>.
+            No es otra <span className="gold">lista de tareas</span>.
           </h2>
-          <p>Recallyah conecta lo que repetís con lo que hacés hoy.</p>
+          <p>Es un sistema simple que conecta lo que repetís con lo que hacés hoy.</p>
         </Reveal>
         <div className="landing-steps">
-          {STEPS.map((s) => (
-            <Reveal key={s.eyebrow} className="landing-step">
-              <span className="landing-step__eyebrow" style={{ color: s.accent }}>
-                {s.eyebrow}
+          {STEPS.map((s, i) => (
+            <Reveal key={s.title} className="landing-step">
+              <span className="landing-step__num" style={{ color: s.accent }}>
+                {String(i + 1).padStart(2, '0')}
               </span>
-              <h3>{s.title}</h3>
-              <p>{s.text}</p>
-              <span className="landing-step__bar" style={{ background: s.accent }} />
+              <div className="landing-step__body">
+                <h3>{s.title}</h3>
+                <p>{s.text}</p>
+              </div>
             </Reveal>
           ))}
         </div>
@@ -397,9 +777,9 @@ export default function LandingPage() {
       <section id="landing-beneficios" className="landing-section landing-features">
         <Reveal className="landing-section__head">
           <h2>
-            Cuando tu <span className="gold">sistema trabaja por vos</span>
+            Todo lo que necesitás. <span className="gold">Nada que estorbe.</span>
           </h2>
-          <p>Automatizá tu organización y enfocate en ejecutar.</p>
+          <p>Seis cosas simples que hacen el trabajo pesado por vos.</p>
         </Reveal>
         <div className="landing-features__grid">
           {FEATURES.map(({ Icon, title, text }, i) => (
@@ -410,14 +790,15 @@ export default function LandingPage() {
               initial={reduce ? false : 'hidden'}
               whileInView="show"
               viewport={{ once: true, amount: 0.3 }}
-              transition={{ delay: i * 0.06 }}
-              whileHover={reduce ? undefined : { y: -8, scale: 1.02 }}
+              transition={{ delay: i * 0.05 }}
             >
               <span className="landing-feature__icon">
-                <Icon size={22} />
+                <Icon size={20} />
               </span>
-              <h3>{title}</h3>
-              <p>{text}</p>
+              <div>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </div>
             </motion.div>
           ))}
         </div>
@@ -452,7 +833,10 @@ export default function LandingPage() {
       {/* Precios */}
       <section id="landing-precios" className="landing-section landing-pricing">
         <Reveal className="landing-section__head">
-          <h2>Planes de Recallyah</h2>
+          <h2>
+            Un plan simple. <span className="gold">Sin sorpresas.</span>
+          </h2>
+          <p>Empezá gratis. Subí a Pro cuando quieras todo sin límites.</p>
         </Reveal>
         <div className="landing-pricing__grid">
           {PLANS.map((p) => (
@@ -467,7 +851,6 @@ export default function LandingPage() {
                   {p.price} <span>/ mes</span>
                 </div>
                 <p className="landing-plan__summary">{p.summary}</p>
-                <div className="landing-plan__includes">Incluye:</div>
                 <ul className="landing-plan__features">
                   {p.features.map((f) => (
                     <li key={f}>
@@ -478,7 +861,6 @@ export default function LandingPage() {
                 <button
                   className={`landing-btn ${p.featured ? 'landing-btn--gold' : 'landing-btn--ghost'}`}
                   onClick={goAuth}
-                  disabled={p.disabled}
                 >
                   {p.cta}
                 </button>
@@ -494,7 +876,7 @@ export default function LandingPage() {
           <h2>
             Sé de los <span className="gold">primeros</span> en entrar.
           </h2>
-          <p>Dejanos tu correo y te avisamos apenas abramos la beta. Sin spam.</p>
+          <p>Dejanos tu correo y te avisamos apenas abramos la beta. Cero spam.</p>
           <div className="landing-cta__form">
             <WaitlistForm />
           </div>
@@ -509,14 +891,14 @@ export default function LandingPage() {
               <img src={logoUrl} alt="" />
               <span>Recallyah</span>
             </div>
-            <p>Un sistema claro para organizar tu día, reducir el ruido mental y ejecutar con enfoque.</p>
+            <p>Una app simple para ordenar tu día, ser constante y hacer crecer tu gecko.</p>
           </div>
           <div className="landing-footer__cols">
             <div>
               <h4>Producto</h4>
               <button onClick={() => scrollTo('sistema')}>¿Cómo funciona?</button>
               <button onClick={() => scrollTo('beneficios')}>Beneficios</button>
-              <button onClick={() => scrollTo('precios')}>Planes</button>
+              <button onClick={() => scrollTo('precios')}>Precios</button>
               <button onClick={() => scrollTo('preguntas')}>Preguntas</button>
             </div>
             <div>
@@ -531,9 +913,7 @@ export default function LandingPage() {
             </div>
           </div>
         </div>
-        <div className="landing-footer__bottom">
-          © 2026 Recallyah. Todos los derechos reservados.
-        </div>
+        <div className="landing-footer__bottom">© 2026 Recallyah. Todos los derechos reservados.</div>
       </footer>
     </div>
   );

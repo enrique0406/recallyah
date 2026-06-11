@@ -19,24 +19,15 @@ const SR: any =
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
 
-function timeGreeting(): string {
-  const h = new Date().getHours();
-  if (h >= 5 && h < 12) return 'Buenos días';
-  if (h >= 12 && h < 19) return 'Buenas tardes';
-  if (h >= 19) return 'Buenas noches';
-  return 'Trasnochando, ¿eh?';
-}
-
+// Captura, no conversación: el copy deja claro que esto crea hábitos/rutinas a
+// partir de voz o texto, no que sea un chat que responde.
 function pickGreeting(name?: string): string {
   const n = name?.trim();
-  const t = timeGreeting();
-  const tWithName = n && t.startsWith('Buen') ? `${t}, ${n}` : t;
   const pool = [
-    n ? `Hola, ${n}` : '¡Hola!',
-    tWithName,
     '¿Qué hábito o rutina creamos?',
-    n ? `Decime, ${n}` : 'Decime qué organizar',
-    'Dictá o escribí y lo creo',
+    n ? `Decime qué organizar, ${n}` : 'Decime qué organizar y lo creo',
+    'Dictá o escribí y lo agrego',
+    'Capturá un hábito por voz o texto',
   ];
   return pool[Math.floor(Math.random() * pool.length)];
 }
@@ -102,6 +93,9 @@ export default function ChatSheet() {
   // Limpieza al desmontar (corre solo una vez).
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => () => stopListening(), []);
+
+  // El asistente NO se auto-abre: se invoca con el botón flotante (.chat-trigger).
+  // Así la home respira y el momento de palomear es el protagonista al entrar.
 
   const startListening = () => {
     if (!SR || listening) return;
@@ -200,7 +194,7 @@ export default function ChatSheet() {
 
   return (
     <>
-      <button className="chat-trigger" onClick={openChat} aria-label="Abrir asistente">
+      <button className="chat-trigger" onClick={openChat} aria-label="Crear por voz o texto">
         <img src="/chatbot-icon.png" alt="" />
       </button>
 

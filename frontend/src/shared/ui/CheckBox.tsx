@@ -25,6 +25,9 @@ export default function CheckBox({
     onToggle();
     playToggle(next);
     if (next) {
+      // Golpe de dopamina al completar: vibración corta (si el dispositivo la
+      // soporta) sincronizada con el sonido y la explosión. Solo al palomear.
+      if ('vibrate' in navigator) navigator.vibrate(20);
       setBoom(true);
       if (timer.current) window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => setBoom(false), 520);

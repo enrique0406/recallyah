@@ -4,7 +4,12 @@ import { type DataSnapshot } from './repository';
 import { repository } from './repositoryInstance';
 import { useTags } from './tagStore';
 import { todayKey } from '../domain/dates';
-import { toast } from '../shared/ui/toast';
+import { notifyError } from '../shared/ui/toast';
+
+// Cupo del plan gratis: máximo de items (rutinas/hábitos) ACTIVOS. El server lo
+// vuelve a validar (es la autoridad); acá se chequea antes del alta optimista
+// para no "parpadear" un item que el backend rechazaría.
+export const FREE_ITEM_LIMIT = 15;
 
 function newId(): string {
   return crypto.randomUUID();
@@ -31,7 +36,7 @@ function scheduleResync(): void {
 function sync(p: Promise<unknown>): void {
   void p.catch((e) => {
     console.warn('[recallyah] sync falló:', e);
-    toast.error('No se pudo guardar el cambio. Resincronizando…');
+    notifyError('No se pudo guardar el cambio. Resincronizando…');
     scheduleResync();
   });
 }
@@ -44,8 +49,7 @@ interface State extends Omit<DataSnapshot, 'tags'> {
   hydrate: () => Promise<void>;
   reset: () => void;
 
-  addItem: (input: ItemInput) => Item;
-  addItems: (inputs: ItemInput[]) => void;
+  addItem: (input: ItemInput) => Item | null;
   updateItem: (id: string, patch: Partial<Item>) => void;
   archiveItem: (id: string) => void;
   reorderItems: (orderedIds: string[]) => void;
@@ -99,28 +103,38 @@ export const useStore = create<State>((set, get) => ({
   },
 
   addItem: (input) => {
+    // Cupo del plan gratis: bloquea el alta si ya hay 15 items activos.
+    if (!input.archived) {
+      const active = get().items.filter((it) => !it.archived).length;
+      if (active >= FREE_ITEM_LIMIT) {
+        notifyError(
+          `Llegaste al límite del plan gratis (${FREE_ITEM_LIMIT} elementos). Archivá alguno o pasá a Pro.`,
+        );
+        return null;
+      }
+    }
     const item: Item = { ...input, id: newId(), createdAt: nowISO() };
-    set((s) => ({ items: [...s.items, item] }));    const tagNames = item.tags ?? [];
+    set((s) => ({ items: [...s.items, item] }));
+    const tagNames = item.tags ?? [];
     if (tagNames.length) {
-      const tagIds = tagNames
-        .map((n) => useTags.getState().find(n)?.id)
-        .filter((id): id is string => !!id);
-      // Crear el item y, SOLO cuando ya existe en el server, setear sus tags.
-      // Evita la carrera POST /items vs PUT /items/:id/tags (que daría 404).
-      sync(repository.createItem(item).then(() => repository.setItemTags(item.id, tagIds)));
+      // Enlaza item_tags SOLO cuando (a) el item existe en el server (evita la
+      // carrera POST /items vs PUT /items/:id/tags) y (b) las creaciones de tags
+      // en vuelo terminaron (whenSettled): si el tag recién creado aún no
+      // aterrizó, el server descartaría el link en silencio. Los ids se
+      // re-resuelven en ese momento, así un tag cuya creación falló (y se
+      // revirtió) simplemente no se enlaza, en vez de perderse calladamente.
+      sync(
+        Promise.all([repository.createItem(item), useTags.getState().whenSettled()]).then(() => {
+          const tagIds = tagNames
+            .map((n) => useTags.getState().find(n)?.id)
+            .filter((id): id is string => !!id);
+          return tagIds.length ? repository.setItemTags(item.id, tagIds) : undefined;
+        }),
+      );
     } else {
       sync(repository.createItem(item));
     }
     return item;
-  },
-
-  addItems: (inputs) => {
-    const created = inputs.map((input) => ({
-      ...input,
-      id: newId(),
-      createdAt: nowISO(),
-    }));
-    set((s) => ({ items: [...s.items, ...created] }));    sync(repository.createItems(created));
   },
 
   updateItem: (id, patch) => {
@@ -149,10 +163,20 @@ export const useStore = create<State>((set, get) => ({
   setItemTags: (itemId, tagNames) => {
     set((s) => ({
       items: s.items.map((it) => (it.id === itemId ? { ...it, tags: tagNames } : it)),
-    }));    const tagIds = tagNames
-      .map((n) => useTags.getState().find(n)?.id)
-      .filter((id): id is string => !!id);
-    sync(repository.setItemTags(itemId, tagIds));
+    }));
+    // Igual que addItem: espera las creaciones de tags en vuelo y re-resuelve
+    // ids al enlazar, para no perder links por la carrera create→link.
+    sync(
+      useTags
+        .getState()
+        .whenSettled()
+        .then(() => {
+          const tagIds = tagNames
+            .map((n) => useTags.getState().find(n)?.id)
+            .filter((id): id is string => !!id);
+          return repository.setItemTags(itemId, tagIds);
+        }),
+    );
   },
 
   toggleCompletion: (itemId, day = todayKey()) => {
