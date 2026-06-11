@@ -4,9 +4,9 @@ import { useStore } from '@/data/store';
 import { useTags } from '@/data/tagStore';
 import { tagInk } from '@/domain/tags';
 import type { Item, RoutineFilter } from '@/domain/types';
-import { isScheduledOn } from '@/domain/lens';
+import { byTime, isScheduledOn } from '@/domain/lens';
 import { weekdayOf } from '@/domain/dates';
-import { TEMPLATES, blocksToItems } from '@/domain/templates';
+import { TEMPLATES, type TemplateBlock } from '@/domain/templates';
 import RoutineRow from '@/features/routines/components/RoutineRow';
 import CreateSheet from '@/features/routines/components/CreateSheet';
 import EmptyMini from '@/shared/ui/EmptyMini';
@@ -30,18 +30,11 @@ const FILTERS: { key: Lens; label: string }[] = [
   { key: 'tags', label: '#tags' },
 ];
 
-function byTime(a: Item, b: Item) {
-  const ta = a.startTime ?? '99:99';
-  const tb = b.startTime ?? '99:99';
-  if (ta !== tb) return ta < tb ? -1 : 1;
-  return a.order - b.order;
-}
-
 export default function RoutinesScreen() {
   const items = useStore((s) => s.items);
   const addItem = useStore((s) => s.addItem);
-  const addItems = useStore((s) => s.addItems);
   const updateItem = useStore((s) => s.updateItem);
+  const setItemTags = useStore((s) => s.setItemTags);
   const archiveItem = useStore((s) => s.archiveItem);
   const toggleCompletion = useStore((s) => s.toggleCompletion);
   const reorderItems = useStore((s) => s.reorderItems);
@@ -99,6 +92,28 @@ export default function RoutinesScreen() {
     reorderItems(reordered.map((it) => it.id));
   };
 
+  // Aplica una plantilla: rutea los tags al sistema NUEVO (crea el tag si hay
+  // cupo y lo adjunta vía item.tags), en vez del campo `tag` legado. Cada bloque
+  // va por addItem (camino resiliente que enlaza item_tags sin carrera).
+  const applyTemplate = (blocks: TemplateBlock[]) => {
+    const tagsApi = useTags.getState();
+    [...new Set(blocks.map((b) => b.tag).filter((t): t is string => !!t))].forEach(
+      (name) => tagsApi.createTag(name),
+    );
+    blocks.forEach((b, i) => {
+      const tags = b.tag && tagsApi.find(b.tag) ? [b.tag] : undefined;
+      addItem({
+        text: b.text,
+        startTime: b.startTime,
+        days: b.days,
+        isHabit: false,
+        order: nextOrder + i,
+        archived: false,
+        tags,
+      });
+    });
+  };
+
   return (
     <div className="screen">
       <header className="screen-header">
@@ -153,9 +168,7 @@ export default function RoutinesScreen() {
           </div>
         )
       ) : showEmpty ? (
-        <EmptyTemplates
-          onPick={(blocks) => addItems(blocksToItems(blocks, nextOrder))}
-        />
+        <EmptyTemplates onPick={applyTemplate} />
       ) : visible.length === 0 ? (
         <EmptyMini>Nada en esta lente todavía.</EmptyMini>
       ) : (
@@ -176,6 +189,7 @@ export default function RoutinesScreen() {
               onToggle={() => toggleCompletion(item.id)}
               onArchive={() => archiveItem(item.id)}
               onUpdate={(patch) => updateItem(item.id, patch)}
+              onSetTags={(names) => setItemTags(item.id, names)}
             />
           ))}
         </Reorder.Group>

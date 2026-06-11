@@ -16,8 +16,10 @@ import {
   User,
 } from '@/shared/ui/icons';
 import lagartoPerfil from '@/assets/lagarto-perfil.png';
-import { getUser, signOut } from '@/data/auth';
+import { getUser, signOut, signOutOtherSessions } from '@/data/auth';
 import { useStore } from '@/data/store';
+import { notifyError, notifySuccess } from '@/shared/ui/toast';
+import { openProCheckout } from '@/shared/pro';
 
 const MODES: { id: ThemeMode; label: string; Icon: typeof Sun }[] = [
   { id: 'light', label: 'Claro', Icon: Sun },
@@ -32,10 +34,21 @@ export default function ConfigScreen() {
   const [soundOn, setSoundOn] = useState(!isSoundMuted());
   const reset = useStore((s) => s.reset);
   const user = getUser();
+  const [revoking, setRevoking] = useState(false);
 
   const cerrarSesion = () => {
     void signOut();
     reset();
+  };
+
+  // Cierra las sesiones de los OTROS dispositivos; este queda activo.
+  const cerrarOtrasSesiones = () => {
+    if (revoking) return;
+    setRevoking(true);
+    signOutOtherSessions()
+      .then(() => notifySuccess('Cerramos las sesiones de otros dispositivos.'))
+      .catch(() => notifyError('No se pudo cerrar las otras sesiones.'))
+      .finally(() => setRevoking(false));
   };
 
   return (
@@ -137,6 +150,24 @@ export default function ConfigScreen() {
         </div>
       </div>
 
+      {/* Plan */}
+      <div className="section">
+        <h4>Plan</h4>
+        <div className="cfg-plan">
+          <div className="cfg-plan__head">
+            <span className="cfg-plan__badge">Gratis</span>
+            <span className="cfg-plan__now">Tu plan actual</span>
+          </div>
+          <p className="cfg-plan__text">
+            Con <b>Pro</b>: rutinas y hábitos ilimitados, IA por voz sin límites, tu gecko a tope y
+            acceso anticipado a lo nuevo.
+          </p>
+          <button className="cfg-pro-btn" onClick={openProCheckout}>
+            Mejorar a Pro · $3.99 / mes
+          </button>
+        </div>
+      </div>
+
       {/* Cuenta */}
       <div className="section">
         <h4>Cuenta</h4>
@@ -145,6 +176,9 @@ export default function ConfigScreen() {
         </p>
         <button className="btn-ghost" onClick={cerrarSesion}>
           Cerrar sesión
+        </button>
+        <button className="btn-ghost" onClick={cerrarOtrasSesiones} disabled={revoking}>
+          {revoking ? 'Cerrando…' : 'Cerrar sesión en otros dispositivos'}
         </button>
       </div>
 
@@ -176,7 +210,7 @@ export default function ConfigScreen() {
           <span>Términos y Condiciones</span>
           <ChevronRight size={16} className="cfg-link__chev" />
         </button>
-        <p className="cfg-text cfg-muted">Recallyah · versión 1.0 · hecho local-first.</p>
+        <p className="cfg-text cfg-muted">Recallyah · versión 1.0</p>
       </div>
     </div>
   );

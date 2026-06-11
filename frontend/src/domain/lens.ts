@@ -34,6 +34,15 @@ export function liveLabel(hasTime: boolean, hasDays: boolean, isHabit: boolean):
   return isHabit ? `${base}, seguida como hábito` : base;
 }
 
+// Orden por hora de inicio (los items sin hora van al final, '99:99');
+// desempata por el orden manual. Usado en Rutinas y Calendario.
+export function byTime(a: Item, b: Item): number {
+  const ta = a.startTime ?? '99:99';
+  const tb = b.startTime ?? '99:99';
+  if (ta !== tb) return ta < tb ? -1 : 1;
+  return a.order - b.order;
+}
+
 // ¿El item está programado para este día de la semana?
 // Sin days = aplica todos los días.
 export function isScheduledOn(item: Item, weekday: Weekday): boolean {

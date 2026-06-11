@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { useStore } from '@/data/store';
 import type { Item, Note, Weekday } from '@/domain/types';
 import { extractTags, stripTags } from '@/domain/tags';
+import { byTime } from '@/domain/lens';
 import { useTags } from '@/data/tagStore';
 import TagChip from '@/shared/ui/TagChip';
 import EmptyMini from '@/shared/ui/EmptyMini';
@@ -78,13 +79,6 @@ function eventsForDate(items: Item[], date: Date): Item[] {
 // bloquea el FUTURO (mañana en adelante). Aplica a rutinas y hábitos por igual.
 function isLockedDay(selectedKey: string, todayKey: string): boolean {
   return selectedKey > todayKey; // futuro → bloqueado; hoy/pasado → libre
-}
-
-function byTime(a: Item, b: Item): number {
-  const ta = a.startTime ?? '99:99';
-  const tb = b.startTime ?? '99:99';
-  if (ta !== tb) return ta < tb ? -1 : 1;
-  return a.order - b.order;
 }
 
 // "se repite mar y jue"
@@ -181,12 +175,10 @@ export default function CalendarScreen() {
     [completions, selected],
   );
 
-  // Tags de toda la app (rutinas + notas), para el filtro del calendario.
-  const tagsOfNote = (n: Note): string[] => {
-    const s = new Set(extractTags(n.body));
-    if (n.tag) s.add(n.tag.toLowerCase());
-    return [...s];
-  };
+  // Tags de toda la app (rutinas + notas), para el filtro del calendario. Las
+  // notas se etiquetan con #hashtags en el cuerpo (el campo `tag` legado ya no
+  // se usa: migrado y sin escritores).
+  const tagsOfNote = (n: Note): string[] => extractTags(n.body);
   const allTags = useMemo(() => {
     const s = new Set<string>();
     active.forEach((it) => (it.tags ?? []).forEach((t) => s.add(t)));
