@@ -599,7 +599,7 @@ function PhoneFrame({ active, floating }: { active: number; floating?: boolean }
 
 // ESCRITORIO: teléfono sticky mientras el copy + la pantalla cambian con el
 // scroll (estilo Apple). El badge y el formulario quedan fijos como ancla.
-function StickyShowcase({ reduce, goAuth }: { reduce: boolean | null; goAuth: () => void }) {
+function StickyShowcase({ reduce }: { reduce: boolean | null }) {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
   const [active, setActive] = useState(0);
@@ -641,9 +641,6 @@ function StickyShowcase({ reduce, goAuth }: { reduce: boolean | null; goAuth: ()
 
             <WaitlistForm />
             <div className="lp-show__bottom">
-              <button className="landing-hero__signin-link" onClick={goAuth}>
-                ¿Ya tenés cuenta? Iniciá sesión
-              </button>
               <div className="lp-show__dots">
                 {SCREENS.map((s, i) => (
                   <span key={s.key} className={`lp-show__dot ${active === i ? 'on' : ''}`} />
@@ -661,7 +658,7 @@ function StickyShowcase({ reduce, goAuth }: { reduce: boolean | null; goAuth: ()
 
 // MÓVIL / reduced-motion: UN solo teléfono + selector para recorrer las
 // pantallas (antes había 4 mockups apilados, que en móvil se veían cargados).
-function StackedShowcase({ reduce, goAuth }: { reduce: boolean | null; goAuth: () => void }) {
+function StackedShowcase({ reduce }: { reduce: boolean | null }) {
   const [active, setActive] = useState(0);
   const step = SCREENS[active];
 
@@ -686,9 +683,6 @@ function StackedShowcase({ reduce, goAuth }: { reduce: boolean | null; goAuth: (
           arma, y un gecko crece cuando sos constante.
         </p>
         <WaitlistForm />
-        <button className="landing-hero__signin-link" onClick={goAuth}>
-          ¿Ya tenés cuenta? Iniciá sesión
-        </button>
       </div>
 
       <div className="lp-msShow">
@@ -776,9 +770,10 @@ export default function LandingPage() {
     return () => document.body.classList.remove('landing-scroll-theme');
   }, []);
 
-  const goAuth = () => navigate('/auth');
   const scrollTo = (id: string) =>
     document.getElementById(`landing-${id}`)?.scrollIntoView({ behavior: 'smooth' });
+  // Sin login en el landing público: los CTA llevan al formulario de waitlist.
+  const goWaitlist = () => scrollTo('waitlist');
 
   return (
     <div className="landing-page">
@@ -796,20 +791,17 @@ export default function LandingPage() {
           ))}
         </nav>
         <div className="landing-topbar__actions">
-          <button className="landing-topbar__signin" onClick={goAuth}>
-            Iniciar sesión
-          </button>
-          <button className="landing-topbar__cta" onClick={goAuth}>
-            Empezar gratis
+          <button className="landing-topbar__cta" onClick={goWaitlist}>
+            Unirme a la lista
           </button>
         </div>
       </header>
 
       {/* Hero (showcase de pantallas: sticky en escritorio, apilado en móvil) */}
       {sticky ? (
-        <StickyShowcase reduce={reduce} goAuth={goAuth} />
+        <StickyShowcase reduce={reduce} />
       ) : (
-        <StackedShowcase reduce={reduce} goAuth={goAuth} />
+        <StackedShowcase reduce={reduce} />
       )}
 
       {/* Sistema */}
@@ -942,7 +934,7 @@ export default function LandingPage() {
                 </ul>
                 <button
                   className={`landing-btn ${p.featured ? 'landing-btn--gold' : 'landing-btn--ghost'}`}
-                  onClick={goAuth}
+                  onClick={goWaitlist}
                 >
                   {p.cta}
                 </button>
@@ -953,7 +945,7 @@ export default function LandingPage() {
       </section>
 
       {/* CTA final */}
-      <section className="landing-section landing-cta">
+      <section id="landing-waitlist" className="landing-section landing-cta">
         <Reveal className="landing-cta__inner">
           <h2>
             Sé de los <span className="gold">primeros</span> en entrar.
@@ -988,11 +980,6 @@ export default function LandingPage() {
               <button onClick={() => navigate('/legal/terminos')}>Términos</button>
               <button onClick={() => navigate('/legal/privacidad')}>Privacidad</button>
               <button onClick={() => navigate('/legal/reembolsos')}>Reembolsos</button>
-            </div>
-            <div>
-              <h4>Cuenta</h4>
-              <button onClick={goAuth}>Iniciar sesión</button>
-              <button onClick={goAuth}>Empezar gratis</button>
             </div>
           </div>
         </div>
