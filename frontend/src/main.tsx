@@ -1,17 +1,21 @@
 /* eslint-disable react-refresh/only-export-components -- archivo de entrada, sin HMR de componentes */
 import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import '@/index.css';
 import App from '@/app/App';
 import AuthScreen from '@/features/auth/screens/AuthScreen';
+import ResetPasswordScreen from '@/features/auth/screens/ResetPasswordScreen';
+import VerifyEmailScreen from '@/features/auth/screens/VerifyEmailScreen';
 import LandingPage from '@/features/landing/LandingPage';
 import PrivacyScreen from '@/features/legal/screens/PrivacyScreen';
 import TermsScreen from '@/features/legal/screens/TermsScreen';
+import RefundScreen from '@/features/legal/screens/RefundScreen';
 import { useStore } from '@/data/store';
 import { useTheme } from '@/data/theme';
 import { fetchSession, UNAUTHORIZED_EVENT, type AuthUser } from '@/data/auth';
 import ErrorBoundary from '@/shared/ui/ErrorBoundary';
+import AppSkeleton from '@/shared/ui/AppSkeleton';
 
 function OfflineScreen({ onRetry }: { onRetry: () => void }) {
   return (
@@ -40,6 +44,7 @@ function OfflineScreen({ onRetry }: { onRetry: () => void }) {
 
 function Root() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const hydrate = useStore((s) => s.hydrate);
   const hydrated = useStore((s) => s.hydrated);
   const reset = useStore((s) => s.reset);
@@ -50,6 +55,9 @@ function Root() {
   const [ready, setReady] = useState(false);
   // La app REQUIERE internet: si la carga del backend falla, mostramos error.
   const [offline, setOffline] = useState(false);
+  // La consulta de sesión (/auth/me) falló por algo TRANSITORIO (red/429/5xx),
+  // no por falta de sesión. No es logout: ofrecemos reintentar, no el landing.
+  const [sessionFailed, setSessionFailed] = useState(false);
 
   useEffect(() => {
     initTheme();
@@ -65,8 +73,17 @@ function Root() {
 
   // Sesión nativa: consulta la cookie httpOnly al arrancar. El logout (manual o
   // por 401) dispara UNAUTHORIZED_EVENT y vuelve al login.
+  // Consulta la sesión. Solo un 401 explícito (sin sesión) cae en `null` y va al
+  // landing; un fallo transitorio marca sessionFailed → pantalla de reintento.
+  const checkSession = useCallback(() => {
+    setSessionFailed(false);
+    void fetchSession()
+      .then(setUser)
+      .catch(() => setSessionFailed(true));
+  }, []);
+
   useEffect(() => {
-    void fetchSession().then(setUser);
+    checkSession();
     const onUnauth = () => {
       setUser(null);
       setReady(false);
@@ -76,7 +93,7 @@ function Root() {
     };
     window.addEventListener(UNAUTHORIZED_EVENT, onUnauth);
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauth);
-  }, [reset, navigate]);
+  }, [reset, navigate, checkSession]);
 
   // Hidrata desde el backend al autenticar. Sin cache local: si falla la red,
   // la app no puede funcionar → estado "sin conexión" con reintento.
@@ -108,6 +125,23 @@ function Root() {
     navigate('/', { replace: true });
   };
 
+  // Páginas de acción por token (enlaces de los correos). Son standalone y NO
+  // dependen del estado de sesión: van ANTES del gating para que no las redirija
+  // (App fuerza Rutinas al entrar) ni queden tapadas por el landing.
+  if (pathname === '/restablecer-contrasena' || pathname === '/verificar-correo') {
+    return (
+      <Routes>
+        <Route path="/restablecer-contrasena" element={<ResetPasswordScreen />} />
+        <Route path="/verificar-correo" element={<VerifyEmailScreen />} />
+      </Routes>
+    );
+  }
+
+  // Aún no sabemos si hay sesión y la consulta falló por red/429/5xx: NO es
+  // logout. Reintentar en vez de expulsar al landing ("nada que ver").
+  if (user === undefined && sessionFailed) {
+    return <OfflineScreen onRetry={checkSession} />;
+  }
   if (user === undefined) return null;
   // Sin sesión: landing público + auth + legales.
   if (!user) {
@@ -116,12 +150,15 @@ function Root() {
         <Route path="/auth" element={<AuthScreen onAuthed={handleAuthed} />} />
         <Route path="/legal/privacidad" element={<PrivacyScreen />} />
         <Route path="/legal/terminos" element={<TermsScreen />} />
+        <Route path="/legal/reembolsos" element={<RefundScreen />} />
         <Route path="*" element={<LandingPage />} />
       </Routes>
     );
   }
   if (offline) return <OfflineScreen onRetry={retry} />;
-  if (!ready || !hydrated) return null;
+  // Logueado y trayendo los datos del backend: skeleton (en vez de pantalla en
+  // blanco) para que se sienta rápido y enmarque la app que viene.
+  if (!ready || !hydrated) return <AppSkeleton />;
 
   return <App />;
 }

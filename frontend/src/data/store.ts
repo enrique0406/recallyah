@@ -4,6 +4,7 @@ import { type DataSnapshot } from './repository';
 import { repository } from './repositoryInstance';
 import { useTags } from './tagStore';
 import { todayKey } from '../domain/dates';
+import { timesPerDayOf } from '../domain/lens';
 import { notifyError } from '../shared/ui/toast';
 
 // Cupo del plan gratis: máximo de items (rutinas/hábitos) ACTIVOS. El server lo
@@ -56,6 +57,7 @@ interface State extends Omit<DataSnapshot, 'tags'> {
   setItemTags: (itemId: string, tagNames: string[]) => void;
 
   toggleCompletion: (itemId: string, day?: string) => void;
+  setCompletionCount: (itemId: string, count: number, day?: string) => void;
 
   addNote: (body: string) => Note;
   updateNote: (id: string, patch: Partial<Note>) => void;
@@ -179,14 +181,29 @@ export const useStore = create<State>((set, get) => ({
     );
   },
 
+  // Marca/desmarca COMPLETO: si ya hay algo, lo borra; si no, lo deja en N/N
+  // (objetivo del hábito; rutinas y hábitos normales = 1). El ajuste fino por
+  // veces lo hace setCompletionCount (medio-modal con + / −).
   toggleCompletion: (itemId, day = todayKey()) => {
+    const item = get().items.find((i) => i.id === itemId);
+    const target = item ? timesPerDayOf(item) : 1;
     const existing = get().completions.find((c) => c.itemId === itemId && c.day === day);
-    if (existing) {
-      set((s) => ({ completions: s.completions.filter((c) => c.id !== existing.id) }));
-    } else {
-      const c: Completion = { id: newId(), itemId, day };
-      set((s) => ({ completions: [...s.completions, c] }));
-    }    sync(repository.toggleCompletion(itemId, day));
+    get().setCompletionCount(itemId, existing ? 0 : target, day);
+  },
+
+  // Fija las veces hechas ese día (0 = borra). Optimista local + sync server.
+  setCompletionCount: (itemId, count, day = todayKey()) => {
+    const next = Math.max(0, Math.round(count));
+    set((s) => {
+      const others = s.completions.filter((c) => !(c.itemId === itemId && c.day === day));
+      if (next <= 0) return { completions: others };
+      const existing = s.completions.find((c) => c.itemId === itemId && c.day === day);
+      const c: Completion = existing
+        ? { ...existing, count: next }
+        : { id: newId(), itemId, day, count: next };
+      return { completions: [...others, c] };
+    });
+    sync(repository.setCompletionCount(itemId, day, next));
   },
 
   addNote: (body) => {

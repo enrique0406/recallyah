@@ -50,6 +50,13 @@ model User {
   email        String   @unique
   passwordHash String? // null para usuarios de Supabase (identidad externa)
   name         String?
+  // Revocación de sesiones: el JWT lleva `tv`; si no coincide con este valor, el
+  // token queda inválido. Incrementar = cerrar TODAS las sesiones (otros
+  // dispositivos / token robado). Se incrementa en "cerrar todo".
+  tokenVersion Int      @default(0)
+  // Verificación de correo (no bloquea el login; informativa por ahora).
+  emailVerified   Boolean   @default(false)
+  emailVerifiedAt DateTime?
   createdAt    DateTime @default(now())
 
   items       Item[]
@@ -93,7 +100,8 @@ model Completion {
   id     String @id @default(uuid())
   userId String
   itemId String
-  day    String // "YYYY-MM-DD" — máx 1 por (item, día)
+  day    String // "YYYY-MM-DD" — 1 fila por (item, día)
+  count  Int    @default(1) // veces hechas ese día (hábitos con varias/día)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)

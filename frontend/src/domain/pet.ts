@@ -24,13 +24,6 @@ export function incubationDayCount(appDays: DayKey[]): number {
   return appDays.length; // appDays ya son días distintos
 }
 
-// Métrica genérica (no incuba): días distintos con al menos un evento cumplido.
-export function fulfilledDayCount(completions: Completion[]): number {
-  const days = new Set<string>();
-  for (const c of completions) days.add(c.day);
-  return days.size;
-}
-
 // ---------------------------------------------------------------------------
 // Selección del tipo al nacer, con SESGO por género (espejo del backend, que
 // es la fuente de verdad):
@@ -106,7 +99,11 @@ export function connectionStreak(appDays: DayKey[]): number {
 
 // ---------------------------------------------------------------------------
 // Puntos de progreso del gecko: 1 punto por CADA evento completado (cualquier
-// ítem). Los puntos hacen evolucionar al gecko por FASES.
+// ítem — rutinas Y hábitos). Los puntos hacen evolucionar al gecko por FASES.
+// Decisión de negocio: la mascota crece con TODO lo que completás, no solo con
+// hábitos. Esta es la ÚNICA fuente de verdad de los puntos: se derivan en vivo
+// del store del cliente (que ya tiene todas las completions del snapshot), sin
+// round-trip al server.
 // ---------------------------------------------------------------------------
 export function petPoints(completions: Completion[]): number {
   return completions.length;

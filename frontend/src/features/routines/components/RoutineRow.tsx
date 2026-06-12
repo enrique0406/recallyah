@@ -12,6 +12,7 @@ interface Props {
   onToggle: () => void;
   onArchive: () => void;
   onUpdate: (patch: Partial<Item>) => void;
+  onSetTags: (names: string[]) => void;
 }
 
 const LONG_PRESS_MS = 240;
@@ -27,6 +28,7 @@ function RoutineRow({
   onToggle,
   onArchive,
   onUpdate,
+  onSetTags,
 }: Props) {
   const controls = useDragControls();
   const [dragging, setDragging] = useState(false);
@@ -68,6 +70,7 @@ function RoutineRow({
           done={done}
           onToggle={onToggle}
           onUpdate={onUpdate}
+          onSetTags={onSetTags}
           showLens={showLens}
         />
       </SwipeRow>

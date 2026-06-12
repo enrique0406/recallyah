@@ -181,35 +181,3 @@ export function heatmap(
   }
   return cells;
 }
-
-// --- Métricas de la mascota ---
-
-export function fulfilledDayCount(
-  items: ItemEntity[],
-  completions: CompletionLike[],
-): number {
-  const habitIds = new Set(items.filter((it) => it.isHabit).map((it) => it.id));
-  const days = new Set<string>();
-  for (const c of completions) if (habitIds.has(c.itemId)) days.add(c.day);
-  return days.size;
-}
-
-export function petPoints(items: ItemEntity[], completions: CompletionLike[]): number {
-  const habitIds = new Set(items.filter((it) => it.isHabit).map((it) => it.id));
-  let n = 0;
-  for (const c of completions) if (habitIds.has(c.itemId)) n++;
-  return n;
-}
-
-export function connectionStreak(appDays: string[]): number {
-  const set = new Set(appDays);
-  let cursor = new Date();
-  if (!set.has(toDayKey(cursor))) cursor = addDays(cursor, -1);
-  let streak = 0;
-  for (let i = 0; i < 3650; i++) {
-    if (!set.has(toDayKey(cursor))) break;
-    streak++;
-    cursor = addDays(cursor, -1);
-  }
-  return streak;
-}

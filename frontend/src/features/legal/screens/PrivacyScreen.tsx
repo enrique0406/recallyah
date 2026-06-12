@@ -62,7 +62,7 @@ export default function PrivacyScreen() {
           </li>
           <li>
             Si querés eliminar tu cuenta y todo su contenido del servidor, escribinos a{' '}
-            <a href="mailto:dehanose@gmail.com">dehanose@gmail.com</a>.
+            <a href="mailto:recalliaofficial@gmail.com">recalliaofficial@gmail.com</a>.
           </li>
         </ul>
 

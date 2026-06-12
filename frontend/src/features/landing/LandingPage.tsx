@@ -30,7 +30,12 @@ import {
   Highlighter,
 } from 'lucide-react';
 import { joinWhitelist } from '@/data/whitelist';
-import geckoImg from '@/assets/pet/gecko/ninja/fase3/idle/light/1.png';
+// Ilustraciones del landing (WebP optimizados). El gecko de la medalla vive en
+// la sección de Logro; el mockup del teléfono reusa la fase 3 en WebP liviano.
+import geckoMedalla from '@/assets/landing/gecko-medalla.webp';
+import geckoImg from '@/assets/landing/evo-fase3.webp';
+// Gecko azul (lee) que asoma en la esquina inferior derecha de "Beneficios".
+import geckoFeature from '@/assets/landing/gecko-feature.webp';
 import './landing.css';
 
 // Asset de public/ → se referencia por URL (no se importa como módulo).
@@ -654,8 +659,21 @@ function StickyShowcase({ reduce, goAuth }: { reduce: boolean | null; goAuth: ()
   );
 }
 
-// MÓVIL / reduced-motion: pantallas apiladas, cada una con su copy. Sin sticky.
-function StackedShowcase({ goAuth }: { goAuth: () => void }) {
+// MÓVIL / reduced-motion: UN solo teléfono + selector para recorrer las
+// pantallas (antes había 4 mockups apilados, que en móvil se veían cargados).
+function StackedShowcase({ reduce, goAuth }: { reduce: boolean | null; goAuth: () => void }) {
+  const [active, setActive] = useState(0);
+  const step = SCREENS[active];
+
+  // El mockup avanza solo cada ~3.5 s. Al tocar una pestaña, `active` cambia y
+  // el timer se reinicia (timeout keyed por `active`), así el manual manda y se
+  // toma su tiempo. Respeta reduced-motion (ahí no auto-avanza).
+  useEffect(() => {
+    if (reduce) return;
+    const id = setTimeout(() => setActive((a) => (a + 1) % SCREENS.length), 3500);
+    return () => clearTimeout(id);
+  }, [active, reduce]);
+
   return (
     <section className="landing-hero landing-hero--stacked">
       <div className="lp-lead">
@@ -673,18 +691,62 @@ function StackedShowcase({ goAuth }: { goAuth: () => void }) {
         </button>
       </div>
 
-      <div className="lp-stack">
-        {SCREENS.map((s, i) => (
-          <Reveal key={s.key} className="lp-stack__item">
-            <div className="lp-stack__copy">
-              <span className="lp-show__eyebrow gold">{s.eyebrow}</span>
-              <h2 className="lp-stack__title">{s.title}</h2>
-              <p className="lp-stack__text">{s.text}</p>
-            </div>
-            <PhoneFrame active={i} />
-          </Reveal>
-        ))}
+      <div className="lp-msShow">
+        {/* En celular las frases van ANTES del mockup: selector + copy y luego el teléfono. */}
+        <div className="lp-msShow__seg" role="tablist" aria-label="Pantallas de la app">
+          {SCREENS.map((s, i) => (
+            <button
+              key={s.key}
+              role="tab"
+              aria-selected={active === i}
+              className={`lp-msShow__tab ${active === i ? 'on' : ''}`}
+              onClick={() => setActive(i)}
+            >
+              {s.eyebrow}
+            </button>
+          ))}
+        </div>
+
+        <div className="lp-msShow__copy">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={step.key}
+              initial={reduce ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduce ? undefined : { opacity: 0, y: -8 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <h2 className="lp-stack__title">{step.title}</h2>
+              <p className="lp-stack__text">{step.text}</p>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        <PhoneFrame active={active} />
       </div>
+    </section>
+  );
+}
+
+// Logro / constancia: el gecko de la medalla de oro.
+function Logro() {
+  return (
+    <section className="landing-section landing-logro">
+      <Reveal className="landing-logro__inner">
+        <div className="landing-logro__art">
+          <img src={geckoMedalla} alt="Gecko de Recallyah con una medalla de oro" loading="lazy" />
+        </div>
+        <div className="landing-logro__copy">
+          <span className="lp-show__eyebrow gold">Constancia</span>
+          <h2>
+            Cada día cuenta. <span className="gold">Y se siente.</span>
+          </h2>
+          <p>
+            Palomeás, suena el check verde, un golpecito de dopamina y tu gecko festeja. Lo justo para
+            tener ganas de volver mañana — sin presión ni culpa.
+          </p>
+        </div>
+      </Reveal>
     </section>
   );
 }
@@ -747,7 +809,7 @@ export default function LandingPage() {
       {sticky ? (
         <StickyShowcase reduce={reduce} goAuth={goAuth} />
       ) : (
-        <StackedShowcase goAuth={goAuth} />
+        <StackedShowcase reduce={reduce} goAuth={goAuth} />
       )}
 
       {/* Sistema */}
@@ -782,6 +844,23 @@ export default function LandingPage() {
           <p>Seis cosas simples que hacen el trabajo pesado por vos.</p>
         </Reveal>
         <div className="landing-features__grid">
+          {/* Tarjeta protagonista: el gecko azul, grande. */}
+          <motion.div
+            className="landing-features__gecko-card"
+            variants={fadeUp}
+            initial={reduce ? false : 'hidden'}
+            whileInView="show"
+            viewport={{ once: true, amount: 0.3 }}
+          >
+            <span className="landing-features__gecko-tag">Tu compañero de hábitos</span>
+            <img
+              className="landing-features__gecko"
+              src={geckoFeature}
+              alt="El gecko de Recallyah"
+              draggable={false}
+              loading="lazy"
+            />
+          </motion.div>
           {FEATURES.map(({ Icon, title, text }, i) => (
             <motion.div
               key={title}
@@ -803,6 +882,9 @@ export default function LandingPage() {
           ))}
         </div>
       </section>
+
+      {/* Logro / constancia (gecko de la medalla) */}
+      <Logro />
 
       {/* FAQ */}
       <section id="landing-preguntas" className="landing-section landing-faq">
@@ -905,6 +987,7 @@ export default function LandingPage() {
               <h4>Legal</h4>
               <button onClick={() => navigate('/legal/terminos')}>Términos</button>
               <button onClick={() => navigate('/legal/privacidad')}>Privacidad</button>
+              <button onClick={() => navigate('/legal/reembolsos')}>Reembolsos</button>
             </div>
             <div>
               <h4>Cuenta</h4>

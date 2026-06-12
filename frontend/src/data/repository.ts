@@ -5,7 +5,7 @@ import { EMPTY_PET } from '../domain/pet';
 // la app requiere internet para funcionar; no hay cache local.
 export interface DataSnapshot {
   items: Item[];
-  completions: { id: string; itemId: string; day: string }[];
+  completions: { id: string; itemId: string; day: string; count: number }[];
   notes: Note[];
   pet: PetState;
   appDays: string[];
@@ -29,11 +29,12 @@ export const EMPTY_SNAPSHOT: DataSnapshot = {
 export interface Repository {
   load(): Promise<DataSnapshot>;
   createItem(item: Item): Promise<void>;
-  createItems(items: Item[]): Promise<void>;
   updateItem(id: string, patch: Partial<Item>): Promise<void>;
   archiveItem(id: string): Promise<void>;
   reorderItems(orderedIds: string[]): Promise<void>;
   toggleCompletion(itemId: string, day: string): Promise<void>;
+  // Fija las veces hechas ese día (hábitos con varias/día). count=0 borra.
+  setCompletionCount(itemId: string, day: string, count: number): Promise<void>;
   createNote(note: Note): Promise<void>;
   updateNote(id: string, patch: Partial<Note>): Promise<void>;
   deleteNote(id: string): Promise<void>;

@@ -27,6 +27,31 @@ export class PrismaCompletionRepository implements CompletionRepository {
     return { status: 'on', completion: created };
   }
 
+  // Fija el contador del día. count<=0 → borra la fila (status 'off').
+  async setCount(
+    userId: string,
+    itemId: string,
+    day: string,
+    count: number,
+  ): Promise<ToggleResult> {
+    const item = await this.prisma.item.findFirst({
+      where: { id: itemId, userId },
+      select: { id: true },
+    });
+    if (!item) throw new NotFoundException('Item no encontrado');
+
+    if (count <= 0) {
+      await this.prisma.completion.deleteMany({ where: { itemId, day } });
+      return { status: 'off', completion: null };
+    }
+    const saved = await this.prisma.completion.upsert({
+      where: { itemId_day: { itemId, day } },
+      create: { userId, itemId, day, count },
+      update: { count },
+    });
+    return { status: 'on', completion: saved };
+  }
+
   findAllByUser(userId: string): Promise<CompletionEntity[]> {
     return this.prisma.completion.findMany({ where: { userId } });
   }

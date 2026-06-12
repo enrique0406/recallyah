@@ -38,6 +38,7 @@ export interface Completion {
   id: ID;
   itemId: ID;
   day: DayKey;
+  count: number; // veces hechas ese día (hábitos con varias veces/día; normal = 1)
 }
 
 export interface Note {

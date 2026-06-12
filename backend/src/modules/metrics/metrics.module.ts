@@ -1,17 +1,13 @@
 import { Module } from '@nestjs/common';
 import { MetricsController } from './infrastructure/http/metrics.controller';
-import {
-  ItemMetricsUseCase,
-  PetMetricsUseCase,
-} from './application/metrics.use-cases';
+import { ItemMetricsUseCase } from './application/metrics.use-cases';
 import { ItemsModule } from '../items/items.module';
 import { CompletionsModule } from '../completions/completions.module';
-import { AppDaysModule } from '../app-days/app-days.module';
 
 // Importa los módulos que EXPORTAN los puertos (repos) que estas métricas usan.
 @Module({
-  imports: [ItemsModule, CompletionsModule, AppDaysModule],
+  imports: [ItemsModule, CompletionsModule],
   controllers: [MetricsController],
-  providers: [ItemMetricsUseCase, PetMetricsUseCase],
+  providers: [ItemMetricsUseCase],
 })
 export class MetricsModule {}

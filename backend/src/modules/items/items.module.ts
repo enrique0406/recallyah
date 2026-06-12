@@ -5,7 +5,6 @@ import { ITEM_REPOSITORY } from './domain/item.repository.port';
 import {
   ArchiveItemUseCase,
   CreateItemUseCase,
-  CreateItemsUseCase,
   ListItemsUseCase,
   ReorderItemsUseCase,
   SetItemTagsUseCase,
@@ -19,7 +18,6 @@ const repoProvider = { provide: ITEM_REPOSITORY, useClass: PrismaItemRepository 
   providers: [
     repoProvider,
     CreateItemUseCase,
-    CreateItemsUseCase,
     UpdateItemUseCase,
     ArchiveItemUseCase,
     ReorderItemsUseCase,

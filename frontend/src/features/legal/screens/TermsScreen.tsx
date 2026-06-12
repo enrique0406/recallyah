@@ -66,13 +66,13 @@ export default function TermsScreen() {
         <p>
           Podemos actualizar estos términos; reflejaremos la fecha arriba. Podés dejar de usar la
           app y eliminar tu cuenta cuando quieras escribiéndonos a{' '}
-          <a href="mailto:dehanose@gmail.com">dehanose@gmail.com</a>.
+          <a href="mailto:recalliaofficial@gmail.com">recalliaofficial@gmail.com</a>.
         </p>
 
         <h3>Contacto</h3>
         <p>
           ¿Dudas sobre estos términos? Escribinos a{' '}
-          <a href="mailto:dehanose@gmail.com">dehanose@gmail.com</a>.
+          <a href="mailto:recalliaofficial@gmail.com">recalliaofficial@gmail.com</a>.
         </p>
 
         <p className="legal-meta">

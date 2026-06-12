@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Item } from '../domain/types';
 import { useStore } from './store';
 import { bestStreak, consistency30d, currentStreak } from '../domain/metrics';
-import { connectionStreak, fulfilledDayCount, petPoints } from '../domain/pet';
 import { apiFetch } from './http';
 
 // Métricas calculadas en el BACKEND (/metrics/*), con fallback al cálculo local
@@ -59,44 +58,6 @@ export function useItemMetrics(item: Item | undefined): ItemMetrics {
     // Refetch cuando cambian las completions del item o su objetivo.
   }, [item?.id, compCount, targetKey]);
   /* eslint-enable react-hooks/set-state-in-effect */
-
-  return remote ?? local;
-}
-
-export interface PetMetrics {
-  fulfilledDayCount: number;
-  connectionStreak: number;
-  points: number;
-}
-
-export function usePetMetrics(): PetMetrics {
-  const completions = useStore((s) => s.completions);
-  const appDays = useStore((s) => s.appDays);
-
-  const local = useMemo<PetMetrics>(
-    () => ({
-      fulfilledDayCount: fulfilledDayCount(completions),
-      connectionStreak: connectionStreak(appDays),
-      points: petPoints(completions),
-    }),
-    [completions, appDays],
-  );
-
-  const [remote, setRemote] = useState<PetMetrics | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    apiFetch<PetMetrics>('/metrics/pet')
-      .then((m) => {
-        if (alive) setRemote(m);
-      })
-      .catch(() => {
-        if (alive) setRemote(null);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [completions.length, appDays.length]);
 
   return remote ?? local;
 }

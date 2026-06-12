@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useStore } from '@/data/store';
 import type { Item, Note, Weekday } from '@/domain/types';
 import { extractTags, stripTags } from '@/domain/tags';
-import { byTime } from '@/domain/lens';
+import { byTime, isScheduledOn, timesPerDayOf } from '@/domain/lens';
+import { completionCountOf } from '@/domain/metrics';
+import { useCompleteCheck } from '@/shared/hooks/useCompleteCheck';
 import { useTags } from '@/data/tagStore';
 import TagChip from '@/shared/ui/TagChip';
 import EmptyMini from '@/shared/ui/EmptyMini';
@@ -22,7 +24,9 @@ import {
   fmtTime,
 } from '@/domain/dates';
 import { Back, Bell, Clock, Flame, Repeat } from '@/shared/ui/icons';
-import CheckBox from '@/shared/ui/CheckBox';
+import { tagBackgroundStyle } from '@/shared/tagBg';
+import { groupByDaypart } from '@/domain/dayparts';
+import CountCheck from '@/shared/ui/CountCheck';
 
 // Escritorio amplio (3 zonas) para el calendario: necesita ancho cómodo.
 function useWideCalendar(): boolean {
@@ -38,28 +42,16 @@ function useWideCalendar(): boolean {
   return wide;
 }
 
-// Franja del día según hora de inicio (sin hora → al final).
-function franjaKey(it: Item): 'manana' | 'tarde' | 'noche' | 'sinhora' {
-  if (!it.startTime) return 'sinhora';
-  const h = parseInt(it.startTime.slice(0, 2), 10);
-  if (h < 12) return 'manana';
-  if (h < 19) return 'tarde';
-  return 'noche';
-}
-const FRANJAS: { key: ReturnType<typeof franjaKey>; label: string }[] = [
-  { key: 'manana', label: 'Mañana' },
-  { key: 'tarde', label: 'Tarde' },
-  { key: 'noche', label: 'Noche' },
-  { key: 'sinhora', label: 'Sin hora' },
-];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // ---------------------------------------------------------------------------
-// Lógica de PROYECCIÓN (clave): no se guarda un evento por fecha.
-//   - Rutina recurrente (tiene days): aparece en cada fecha cuyo weekday esté
-//     en days. Editar/borrar la rutina se refleja en todas las fechas.
-//   - Evento de fecha fija (sin days): anclado a su día de creación (createdAt).
-//     Es la única fecha "fija" del modelo Item; no se duplica nada.
+// Lógica de PROYECCIÓN (clave): no se guarda un evento por fecha. Usa EL MISMO
+// criterio que Rutinas "Hoy" (isScheduledOn) para que ambos coincidan:
+//   - Con days: aparece en cada fecha cuyo weekday esté en days.
+//   - Sin days: aplica TODOS los días (tarea/rutina diaria).
+// Antes, el calendario anclaba los ítems sin days a su createdAt, así que un
+// evento diario creado otro día NO salía hoy → de ahí el bug "tengo 5 eventos
+// y el calendario no me muestra ninguno".
 // ---------------------------------------------------------------------------
 function hasDays(item: Item): boolean {
   return !!item.days && item.days.length > 0;
@@ -67,12 +59,7 @@ function hasDays(item: Item): boolean {
 
 function eventsForDate(items: Item[], date: Date): Item[] {
   const wd = weekdayOf(date);
-  const key = toDayKey(date);
-  return items.filter((it) => {
-    if (it.archived) return false;
-    if (hasDays(it)) return it.days!.includes(wd); // recurrente
-    return toDayKey(new Date(it.createdAt)) === key; // fija (createdAt)
-  });
+  return items.filter((it) => !it.archived && isScheduledOn(it, wd));
 }
 
 // Se puede marcar HOY (aunque aún no llegue la hora) y todo el PASADO; solo se
@@ -113,10 +100,12 @@ export default function CalendarScreen() {
   const items = useStore((s) => s.items);
   const completions = useStore((s) => s.completions);
   const notes = useStore((s) => s.notes);
-  const toggleCompletion = useStore((s) => s.toggleCompletion);
   const navigate = useNavigate();
   const colorOf = useTags((s) => s.colorOf);
+  const completeCheck = useCompleteCheck();
   const [activeTag, setActiveTag] = useState<string | null>(null);
+  // Filtro por TIPO: todos / solo rutinas / solo hábitos.
+  const [typeFilter, setTypeFilter] = useState<'all' | 'rutinas' | 'habitos'>('all');
 
   const today = todayKey();
   const [viewMonth, setViewMonth] = useState(() => {
@@ -170,10 +159,6 @@ export default function CalendarScreen() {
     () => eventsForDate(active, selectedDate).sort(byTime),
     [active, selected], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const doneOnSelected = useMemo(
-    () => new Set(completions.filter((c) => c.day === selected).map((c) => c.itemId)),
-    [completions, selected],
-  );
 
   // Tags de toda la app (rutinas + notas), para el filtro del calendario. Las
   // notas se etiquetan con #hashtags en el cuerpo (el campo `tag` legado ya no
@@ -186,14 +171,14 @@ export default function CalendarScreen() {
     return [...s].sort();
   }, [active, notes]);
 
-  // Eventos del día, filtrados por tag si hay uno activo.
-  const dayEvents = useMemo(
-    () =>
-      activeTag
-        ? selectedEvents.filter((it) => (it.tags ?? []).includes(activeTag))
-        : selectedEvents,
-    [selectedEvents, activeTag],
-  );
+  // Eventos del día, filtrados por TIPO (rutinas/hábitos) y por tag si hay uno.
+  const dayEvents = useMemo(() => {
+    let list = selectedEvents;
+    if (typeFilter === 'rutinas') list = list.filter((it) => !it.isHabit);
+    else if (typeFilter === 'habitos') list = list.filter((it) => it.isHabit);
+    if (activeTag) list = list.filter((it) => (it.tags ?? []).includes(activeTag));
+    return list;
+  }, [selectedEvents, activeTag, typeFilter]);
   // Notas que coinciden con el tag activo (filtrables desde el calendario).
   const taggedNotes = useMemo(
     () => (activeTag ? notes.filter((n) => tagsOfNote(n).includes(activeTag)) : []),
@@ -216,14 +201,13 @@ export default function CalendarScreen() {
   const wide = useWideCalendar();
 
   // Agenda de escritorio: progreso del día + agrupación por franja.
-  const dayDone = dayEvents.filter((e) => doneOnSelected.has(e.id)).length;
+  const dayDone = dayEvents.filter(
+    (e) => completionCountOf(e.id, selected, completions) >= timesPerDayOf(e),
+  ).length;
   const dayTotal = dayEvents.length;
   const dayPct = dayTotal ? Math.round((dayDone / dayTotal) * 100) : 0;
   const dayTitle = `${cap(selectedDate.toLocaleDateString('es-CR', { weekday: 'long' }))} ${selectedDate.getDate()}`;
-  const groups = FRANJAS.map((f) => ({
-    label: f.label,
-    items: dayEvents.filter((it) => franjaKey(it) === f.key),
-  })).filter((g) => g.items.length > 0);
+  const groups = groupByDaypart(dayEvents);
 
   // Calendario del mes — se reutiliza IGUAL en móvil y escritorio.
   const calendarEl = (
@@ -315,16 +299,32 @@ export default function CalendarScreen() {
     </>
   );
 
+  // Filtro por TIPO (rutinas / hábitos): segmento de pills. Va en móvil y
+  // escritorio, además del filtro por tags.
+  const typeFilterEl = (
+    <div className="cal-typefilter">
+      {(
+        [
+          ['all', 'Todos'],
+          ['rutinas', 'Rutinas'],
+          ['habitos', 'Hábitos'],
+        ] as const
+      ).map(([k, label]) => (
+        <button
+          key={k}
+          className={`pill ${typeFilter === k ? 'active' : ''}`}
+          onClick={() => setTypeFilter(k)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
   // Filtro (escritorio): tags como PUNTO de color + nombre, clicables.
   const filterDesktop = allTags.length > 0 && (
     <div className="cal-filter">
       <h3 className="cal-filter__head">Filtrar</h3>
-      <button
-        className={`cal-filter__item ${activeTag === null ? 'active' : ''}`}
-        onClick={() => setActiveTag(null)}
-      >
-        <span className="cal-filter__dot cal-filter__dot--all" /> Todos
-      </button>
       {allTags.map((t) => (
         <button
           key={t}
@@ -359,20 +359,23 @@ export default function CalendarScreen() {
           <section className="cal-fr" key={g.label}>
             <h3 className="cal-fr__head">{g.label}</h3>
             {g.items.map((it) => {
-              const done = doneOnSelected.has(it.id);
-              const primary = (it.tags ?? [])[0];
-              const tc = primary ? colorOf(primary) : null;
+              const tgt = timesPerDayOf(it);
+              const cnt = completionCountOf(it.id, selected, completions);
+              const done = cnt >= tgt;
+              const tagColors = (it.tags ?? []).map((t) => colorOf(t).value);
+              const bg = tagBackgroundStyle(tagColors);
               return (
                 <div
-                  className={`cal-ev ${tc ? 'tagged' : ''}`}
-                  style={tc ? ({ ['--tag-color']: tc.value } as CSSProperties) : undefined}
+                  className={`cal-ev ${tagColors.length ? 'tagged' : ''}`}
+                  style={bg}
                   key={it.id}
                 >
                   <div className="cal-ev__time">{it.startTime ? fmtTime(it.startTime) : '—'}</div>
-                  <CheckBox
-                    done={done}
+                  <CountCheck
+                    count={cnt}
+                    target={tgt}
                     disabled={lockedDay}
-                    onToggle={() => toggleCompletion(it.id, selected)}
+                    onOpen={() => completeCheck(it, selected)}
                   />
                   <div className="cal-ev__body">
                     <div className={`cal-ev__name ${done ? 'done' : ''}`}>
@@ -435,6 +438,7 @@ export default function CalendarScreen() {
         <div className="cal-desktop">
           <div className="cal-col">
             {calendarEl}
+            {typeFilterEl}
             {filterDesktop}
           </div>
           <div className="cal-mainzone">{agendaDesktop}</div>
@@ -447,14 +451,10 @@ export default function CalendarScreen() {
 
           {calendarEl}
 
+          {typeFilterEl}
+
           {allTags.length > 0 && (
             <div className="tagrow">
-              <button
-                className={`pill ${activeTag === null ? 'active' : ''}`}
-                onClick={() => setActiveTag(null)}
-              >
-                Todos
-              </button>
               {allTags.map((t) => (
                 <TagChip
                   key={t}
@@ -473,21 +473,26 @@ export default function CalendarScreen() {
               {activeTag ? `Nada con #${activeTag} este día.` : 'Nada agendado este día.'}
             </EmptyMini>
           ) : (
-            <div className="cal-events">
-              {dayEvents.map((it) => {
-                const done = doneOnSelected.has(it.id);
-                const primary = (it.tags ?? [])[0];
-                const tc = primary ? colorOf(primary) : null;
+            groupByDaypart(dayEvents).map((g) => (
+            <section className="daypart" key={g.label}>
+              <h3 className="daypart-head">{g.label}</h3>
+              <div className="cal-events">
+              {g.items.map((it) => {
+                const tgt = timesPerDayOf(it);
+                const cnt = completionCountOf(it.id, selected, completions);
+                const done = cnt >= tgt;
+                const bg = tagBackgroundStyle((it.tags ?? []).map((t) => colorOf(t).value));
                 return (
                   <div
                     key={it.id}
-                    className={`card ${tc ? 'tagged' : ''}`}
-                    style={tc ? ({ ['--tag-color']: tc.value } as CSSProperties) : undefined}
+                    className={`card ${bg ? 'is-tagged' : ''}`}
+                    style={bg}
                   >
-                    <CheckBox
-                      done={done}
+                    <CountCheck
+                      count={cnt}
+                      target={tgt}
                       disabled={lockedDay}
-                      onToggle={() => toggleCompletion(it.id, selected)}
+                      onOpen={() => completeCheck(it, selected)}
                     />
                     <div className="card-body">
                       <div className={`card-text ${done ? 'done' : ''}`}>
@@ -520,7 +525,9 @@ export default function CalendarScreen() {
                   </div>
                 );
               })}
-            </div>
+              </div>
+            </section>
+            ))
           )}
 
           {activeTag && taggedNotes.length > 0 && (

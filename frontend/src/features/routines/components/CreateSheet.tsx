@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { HabitTarget, HabitTargetType, Item, Weekday } from '@/domain/types';
 import { liveLabel } from '@/domain/lens';
-import { Clock, Calendar, Flame, X, Bell } from '@/shared/ui/icons';
+import { Clock, Calendar, Flame, X, Bell, Plus, Minus } from '@/shared/ui/icons';
 import DayPicker from '@/shared/ui/DayPicker';
 import TimePicker from '@/shared/ui/TimePicker';
 import ReminderField from '@/shared/ui/ReminderField';
@@ -37,6 +37,7 @@ export default function CreateSheet({ open, onClose, onCreate, nextOrder }: Prop
   const [isHabit, setIsHabit] = useState(false);
   const [targetType, setTargetType] = useState<HabitTargetType>('daily');
   const [perWeek, setPerWeek] = useState(3);
+  const [perDay, setPerDay] = useState(1); // veces por día (target diario)
   const [targetDays, setTargetDays] = useState<Weekday[]>([]);
 
   // Resetear los campos al abrir el sheet (patrón intencional de form-reset).
@@ -54,6 +55,7 @@ export default function CreateSheet({ open, onClose, onCreate, nextOrder }: Prop
       setIsHabit(false);
       setTargetType('daily');
       setPerWeek(3);
+      setPerDay(1);
       setTargetDays([]);
     }
   }, [open]);
@@ -83,7 +85,12 @@ export default function CreateSheet({ open, onClose, onCreate, nextOrder }: Prop
     if (!isHabit) return undefined;
     if (targetType === 'days_per_week') return { type: 'days_per_week', count: perWeek };
     if (targetType === 'specific_days') return { type: 'specific_days', days: targetDays };
-    return { type: 'daily' };
+    return { type: 'daily', count: perDay }; // count = veces por día
+  };
+
+  // Stepper de veces por día (1–10).
+  const stepPerDay = (delta: number) => {
+    setPerDay((n) => Math.min(10, Math.max(1, n + delta)));
   };
 
   const save = () => {
@@ -235,6 +242,32 @@ export default function CreateSheet({ open, onClose, onCreate, nextOrder }: Prop
                     </button>
                   ))}
                 </div>
+                {targetType === 'daily' && (
+                  <div className="perday-row" style={{ marginTop: 8 }}>
+                    <span className="perday-label">Veces por día</span>
+                    <div className="perday-stepper">
+                      <button
+                        type="button"
+                        className="perday-btn"
+                        onClick={() => stepPerDay(-1)}
+                        disabled={perDay <= 1}
+                        aria-label="Menos"
+                      >
+                        <Minus size={16} />
+                      </button>
+                      <span className="perday-value">{perDay}</span>
+                      <button
+                        type="button"
+                        className="perday-btn"
+                        onClick={() => stepPerDay(1)}
+                        disabled={perDay >= 10}
+                        aria-label="Más"
+                      >
+                        <Plus size={16} />
+                      </button>
+                    </div>
+                  </div>
+                )}
                 {targetType === 'days_per_week' && (
                   <div className="chip-row" style={{ marginTop: 8 }}>
                     {[1, 2, 3, 4, 5, 6, 7].map((n) => (

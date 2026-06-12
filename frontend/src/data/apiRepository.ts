@@ -13,12 +13,6 @@ export class ApiRepository implements Repository {
     return apiFetch('/items', { method: 'POST', body: item }).then(() => undefined);
   }
 
-  createItems(items: Item[]): Promise<void> {
-    return apiFetch('/items/batch', { method: 'POST', body: { items } }).then(
-      () => undefined,
-    );
-  }
-
   updateItem(id: string, patch: Partial<Item>): Promise<void> {
     return apiFetch(`/items/${id}`, { method: 'PATCH', body: patch }).then(
       () => undefined,
@@ -40,6 +34,13 @@ export class ApiRepository implements Repository {
     return apiFetch('/completions/toggle', {
       method: 'POST',
       body: { itemId, day },
+    }).then(() => undefined);
+  }
+
+  setCompletionCount(itemId: string, day: string, count: number): Promise<void> {
+    return apiFetch('/completions/set', {
+      method: 'POST',
+      body: { itemId, day, count },
     }).then(() => undefined);
   }
 

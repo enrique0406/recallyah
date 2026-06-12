@@ -1,8 +1,9 @@
 # Recallyah
 
 Rutinas, hábitos y notas en un solo sistema. Captura rápido (incluso por voz con IA),
-organiza tu semana en el calendario, mantené tus hábitos con una **mascota de racha**
-(un gecko que nace y evoluciona) y mirá tu progreso real.
+organiza tu semana en el calendario y hacé crecer una **mascota de racha** (un gecko
+que nace y evoluciona) con **todo lo que completás** —rutinas y hábitos por igual—,
+mientras mirás tu progreso real.
 
 Monorepo:
 

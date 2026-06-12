@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { TAG_PALETTE, tagInk, toTagColor } from '@/domain/tags';
 import { useTags } from '@/data/tagStore';
 import { Check, TagIco } from '@/shared/ui/icons';
@@ -24,6 +24,14 @@ export default function TagPicker({ selected, onChange }: Props) {
   const [input, setInput] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const [recolor, setRecolor] = useState<string | null>(null); // tag en modo color
+  const recolorRef = useRef<HTMLDivElement>(null);
+  const newColorRef = useRef<HTMLDivElement>(null);
+
+  // El footer del sheet es sticky y tapa la paleta si queda abajo: al abrirla
+  // (recolorear) la traemos a la vista.
+  useEffect(() => {
+    if (recolor) recolorRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [recolor]);
 
   const isAttached = (name: string) => selected.includes(name);
 
@@ -36,21 +44,30 @@ export default function TagPicker({ selected, onChange }: Props) {
     if (!isAttached(name)) onChange([...selected, name]);
   };
 
-  // Enter en el input: existe → adjunta; no existe y hay cupo → crea + adjunta;
-  // sin cupo → aviso 'cap'. Un '#' suelto (vacío) se ignora.
-  const submit = () => {
-    const norm = input.trim().replace(/^#+/, '').trim().toLowerCase();
-    if (!norm) {
+  // Nombre normalizado que se está escribiendo, y si sería un tag NUEVO con cupo.
+  const pending = input.trim().replace(/^#+/, '').trim().toLowerCase();
+  const isNewPending = !!pending && !tags.some((t) => t.name === pending) && tags.length < 5;
+
+  // Al empezar a escribir un tag nuevo, traemos los swatches a la vista (footer
+  // sticky). Solo dispara cuando cambia de oculto↔visible, no en cada tecla.
+  useEffect(() => {
+    if (isNewPending) newColorRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [isNewPending]);
+
+  // Crear el tag pendiente con un color elegido (o el primero libre si no se
+  // elige). Existe → adjunta. Sin cupo → aviso.
+  const createWith = (color?: string) => {
+    if (!pending) {
       setInput('');
       return;
     }
-    if (tags.some((t) => t.name === norm)) {
-      attach(norm);
+    if (tags.some((t) => t.name === pending)) {
+      attach(pending);
       setInput('');
       setNotice(null);
       return;
     }
-    const res = createTag(norm);
+    const res = createTag(pending, color);
     if (res.ok) {
       attach(res.tag.name);
       setInput('');
@@ -58,7 +75,7 @@ export default function TagPicker({ selected, onChange }: Props) {
     } else if (res.reason === 'cap') {
       setNotice('Llegaste al máximo de 5 etiquetas del plan gratis');
     } else {
-      setInput(''); // 'empty'/'exists' ya cubiertos arriba
+      setInput('');
     }
   };
 
@@ -119,15 +136,43 @@ export default function TagPicker({ selected, onChange }: Props) {
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
-            submit();
+            createWith();
           }
         }}
       />
 
+      {/* Al escribir un tag NUEVO: elegí su color abajo (clic = crear con ese
+          color). Enter crea con el primer color libre. */}
+      {isNewPending && (
+        <div className="tagpick__newcolor" ref={newColorRef}>
+          <span className="tagpick__recolor-label">
+            Elegí el color de <b>#{pending}</b>
+          </span>
+          <div className="tag-color__swatches" role="radiogroup" aria-label={`Color de ${pending}`}>
+            {TAG_PALETTE.map((c) => {
+              const usedByOther = takenColors.has(c.value);
+              return (
+                <button
+                  key={c.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={false}
+                  disabled={usedByOther}
+                  className={`tag-color__dot ${usedByOther ? 'is-taken' : ''}`}
+                  style={{ background: c.value }}
+                  onClick={() => createWith(c.value)}
+                  aria-label={usedByOther ? 'Color ya en uso' : `Crear con color ${c.value}`}
+                />
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {notice && <p className="tagpick__notice">{notice}</p>}
 
       {recolor && (
-        <div className="tagpick__recolor">
+        <div className="tagpick__recolor" ref={recolorRef}>
           <span className="tagpick__recolor-label">
             Color de <b>#{recolor}</b>
           </span>

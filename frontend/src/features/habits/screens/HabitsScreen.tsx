@@ -1,22 +1,27 @@
 import { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useStore } from '@/data/store';
+import { useHabitDrawer } from '@/data/habitDrawer';
 import type { Item } from '@/domain/types';
 import {
+  completionCountOf,
   currentStreak,
   heatmap,
   todayProgress,
   weeklyTrend,
 } from '@/domain/metrics';
+import { timesPerDayOf } from '@/domain/lens';
+import { todayKey } from '@/domain/dates';
+import { useTags } from '@/data/tagStore';
+import { tagBackgroundStyle } from '@/shared/tagBg';
+import { useCompleteCheck } from '@/shared/hooks/useCompleteCheck';
 import ProgressRing from '@/shared/ui/ProgressRing';
 import { Flame } from '@/shared/ui/icons';
-import CheckBox from '@/shared/ui/CheckBox';
+import CountCheck from '@/shared/ui/CountCheck';
 import TagChip from '@/shared/ui/TagChip';
 import { stripTags } from '@/domain/tags';
 import SwipeRow from '@/shared/ui/SwipeRow';
 import PetZone from '@/features/habits/components/PetZone';
 import EmptyMini from '@/shared/ui/EmptyMini';
-import { useDoneToday } from '@/shared/hooks/useDoneToday';
 import lagarto1 from '@/assets/habitsHeader/lagarto1.png';
 import lagarto2 from '@/assets/habitsHeader/lagarto2.png';
 import lagarto3 from '@/assets/habitsHeader/lagarto3.png';
@@ -39,7 +44,9 @@ export default function HabitsScreen() {
   const completions = useStore((s) => s.completions);
   const toggleCompletion = useStore((s) => s.toggleCompletion);
   const archiveItem = useStore((s) => s.archiveItem);
-  const navigate = useNavigate();
+  const colorOf = useTags((s) => s.colorOf);
+  const completeCheck = useCompleteCheck();
+  const openDrawer = useHabitDrawer((s) => s.open);
 
   const habits = useMemo(
     () => items.filter((it) => it.isHabit && !it.archived),
@@ -49,7 +56,7 @@ export default function HabitsScreen() {
   // Progreso y tendencia SOLO de hábitos (no de rutinas).
   const progress = useMemo(() => todayProgress(habits, completions), [habits, completions]);
   const trend = useMemo(() => weeklyTrend(habits, completions), [habits, completions]);
-  const doneToday = useDoneToday();
+  const today = todayKey();
 
   const activeStreaks = habits.filter((h) => currentStreak(h, completions) > 0).length;
 
@@ -60,6 +67,11 @@ export default function HabitsScreen() {
         <div className="screen-sub">Lo que importa es la constancia.</div>
       </header>
 
+      {/* Escritorio/tablet ancho: 2 columnas — IZQUIERDA el gecko + la tarjeta de
+          progreso apilados; DERECHA los eventos (hábitos). En móvil se apila
+          todo en orden: gecko, progreso y lista. */}
+      <div className="habit-desktop">
+      <div className="habit-side">
       {/* Zona PROTAGONISTA de la mascota (huevo → incubación → gecko idle). */}
       <PetZone />
 
@@ -91,7 +103,9 @@ export default function HabitsScreen() {
           draggable={false}
         />
       </div>
+      </div>
 
+      <div className="habit-main">
       {habits.length === 0 ? (
         <EmptyMini>
           Todavía no seguís ningún hábito.
@@ -100,24 +114,33 @@ export default function HabitsScreen() {
         </EmptyMini>
       ) : (
         <div className="habit-list">
-          {habits.map((h) => (
-            <SwipeRow
-              key={h.id}
-              onSwipeRight={() => toggleCompletion(h.id)}
-              onSwipeLeft={() => archiveItem(h.id)}
-            >
-              <HabitRow
-                item={h}
-                done={doneToday.has(h.id)}
-                streak={currentStreak(h, completions)}
-                cells={heatmap(h, completions, 14)}
-                onToday={() => toggleCompletion(h.id)}
-                onOpen={() => navigate(`/habitos/${h.id}`)}
-              />
-            </SwipeRow>
-          ))}
+          {habits.map((h) => {
+            const target = timesPerDayOf(h);
+            const count = completionCountOf(h.id, today, completions);
+            return (
+              <SwipeRow
+                key={h.id}
+                onSwipeRight={() => toggleCompletion(h.id)}
+                onSwipeLeft={() => archiveItem(h.id)}
+              >
+                <HabitRow
+                  item={h}
+                  done={count >= target}
+                  streak={currentStreak(h, completions)}
+                  cells={heatmap(h, completions, 14)}
+                  count={count}
+                  target={target}
+                  tagColors={(h.tags ?? []).map((t) => colorOf(t).value)}
+                  onOpen={() => openDrawer(h.id)}
+                  onCheck={() => completeCheck(h)}
+                />
+              </SwipeRow>
+            );
+          })}
         </div>
       )}
+      </div>
+      </div>
     </div>
   );
 }
@@ -133,25 +156,31 @@ interface RowProps {
   done: boolean;
   streak: number;
   cells: ReturnType<typeof heatmap>;
-  onToday: () => void;
+  count: number;
+  target: number;
+  tagColors: string[];
   onOpen: () => void;
+  onCheck: () => void;
 }
 
-function HabitRow({ item, done, streak, cells, onToday, onOpen }: RowProps) {
-  // Mismo estilo que las tarjetas de la agenda: check a la izquierda + cuerpo
-  // con texto y meta-chips. La racha y el heatmap son extras propios de hábitos.
+function HabitRow({ item, done, streak, cells, count, target, tagColors, onOpen, onCheck }: RowProps) {
+  // Check a la izquierda + cuerpo con texto y meta-chips. El CHECK abre el
+  // medio-modal de completado (registra la 1ª vez + sonido); el cuerpo abre el
+  // detalle con los avances. El check es el mismo para 1 o varias veces/día.
   const tags = item.tags ?? [];
   const displayText = stripTags(item.text) || item.text;
+  const cardStyle = tagBackgroundStyle(tagColors);
   return (
-    <div className="card">
-      <CheckBox
-        done={done}
-        onToggle={onToday}
-        label={done ? 'Desmarcar hoy' : 'Palomear hoy'}
-      />
+    <div className={`card ${cardStyle ? 'is-tagged' : ''}`} style={cardStyle}>
+      <CountCheck count={count} target={target} onOpen={onCheck} />
       <div className="card-body" onClick={onOpen}>
         <div className={`card-text ${done ? 'done' : ''}`}>{displayText}</div>
         <div className="card-meta">
+          {target > 1 && (
+            <span className={`habit-times ${done ? 'is-done' : ''}`}>
+              {count}/{target}
+            </span>
+          )}
           <span className="habit-dot">
             <Flame style={{ width: 13, height: 13 }} /> {streak} {streak === 1 ? 'día' : 'días'}
           </span>
@@ -164,7 +193,7 @@ function HabitRow({ item, done, streak, cells, onToday, onOpen }: RowProps) {
             <span
               key={c.day}
               className={`mini-cell ${c.isTarget ? '' : 'off-target'}`}
-              style={{ background: c.done ? 'var(--heat-3)' : undefined }}
+              style={{ background: c.level ? `var(--heat-${c.level})` : undefined }}
             />
           ))}
         </div>

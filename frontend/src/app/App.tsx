@@ -5,6 +5,8 @@ import { useReminders } from '@/data/reminders';
 import TabBar from '@/app/shell/TabBar';
 import DesktopShell from '@/app/shell/DesktopShell';
 import ChatSheet from '@/features/assistant/components/ChatSheet';
+import HabitCounterSheet from '@/features/habits/components/HabitCounterSheet';
+import HabitDrawer from '@/features/habits/components/HabitDrawer';
 import RoutinesScreen from '@/features/routines/screens/RoutinesScreen';
 import HabitsScreen from '@/features/habits/screens/HabitsScreen';
 import HabitDetailScreen from '@/features/habits/screens/HabitDetailScreen';
@@ -14,6 +16,7 @@ import CalendarScreen from '@/features/calendar/screens/CalendarScreen';
 import ConfigScreen from '@/features/config/screens/ConfigScreen';
 import PrivacyScreen from '@/features/legal/screens/PrivacyScreen';
 import TermsScreen from '@/features/legal/screens/TermsScreen';
+import RefundScreen from '@/features/legal/screens/RefundScreen';
 import Toaster from '@/shared/ui/Toaster';
 import ProUpgradeButton from '@/shared/ui/ProUpgradeButton';
 
@@ -45,8 +48,11 @@ export default function App() {
         <Route path="/config" element={<ConfigScreen />} />
         <Route path="/legal/privacidad" element={<PrivacyScreen />} />
         <Route path="/legal/terminos" element={<TermsScreen />} />
+        <Route path="/legal/reembolsos" element={<RefundScreen />} />
       </Routes>
       <ChatSheet />
+      <HabitCounterSheet />
+      <HabitDrawer />
       <TabBar />
       <Toaster />
     </div>

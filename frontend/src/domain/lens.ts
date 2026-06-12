@@ -49,3 +49,11 @@ export function isScheduledOn(item: Item, weekday: Weekday): boolean {
   if (!item.days || item.days.length === 0) return true;
   return item.days.includes(weekday);
 }
+
+// Veces que hay que hacer el hábito por día. Se modela con el target diario:
+// { type: 'daily', count: N }. Cualquier otra cosa = 1 vez/día.
+export function timesPerDayOf(item: Item): number {
+  const t = item.target;
+  if (t && t.type === 'daily' && t.count && t.count > 1) return t.count;
+  return 1;
+}

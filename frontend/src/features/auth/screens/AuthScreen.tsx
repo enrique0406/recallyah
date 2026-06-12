@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { signInEmail, signInGoogle, signUpEmail, type AuthUser } from '@/data/auth';
+import {
+  requestPasswordReset,
+  signInEmail,
+  signInGoogle,
+  signUpEmail,
+  type AuthUser,
+} from '@/data/auth';
 import {
   GOOGLE_CLIENT_ID,
   loadGoogleIdentity,
@@ -27,6 +33,7 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
   const [lastName, setLastName] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [showPolicy, setShowPolicy] = useState(false);
+  const [showForgot, setShowForgot] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -261,6 +268,16 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
             <button className="auth-submit" type="submit" disabled={loading}>
               {loading ? 'Procesando…' : mode === 'signup' ? 'Crear cuenta' : 'Entrar'}
             </button>
+
+            {mode === 'login' && (
+              <button
+                type="button"
+                className="auth-forgot-link"
+                onClick={() => setShowForgot(true)}
+              >
+                ¿Olvidaste tu contraseña?
+              </button>
+            )}
           </form>
 
           {error ? <p className="auth-error">{error}</p> : null}
@@ -268,7 +285,82 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
       </section>
 
       {showPolicy && <PolicyModal onClose={() => setShowPolicy(false)} />}
+      {showForgot && <ForgotPasswordModal onClose={() => setShowForgot(false)} />}
     </main>
+  );
+}
+
+// Modal de "¿Olvidaste tu contraseña?": pide el correo y dispara el envío del
+// enlace (POST /api/auth/forgot-password). El backend responde igual exista o
+// no la cuenta, así que siempre mostramos el mismo mensaje de éxito.
+function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
+  const [email, setEmail] = useState('');
+  const [state, setState] = useState<'idle' | 'loading' | 'done'>('idle');
+  const [error, setError] = useState('');
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setError('');
+    if (!email.trim()) {
+      setError('Ingresá tu correo.');
+      return;
+    }
+    setState('loading');
+    try {
+      await requestPasswordReset(email.trim());
+      setState('done');
+    } catch (err) {
+      setError(errorMessage(err));
+      setState('idle');
+    }
+  }
+
+  return (
+    <div className="auth-policy-modal" role="dialog" aria-modal="true" onClick={onClose}>
+      <div className="auth-policy-modal__shell" onClick={(e) => e.stopPropagation()}>
+        <header className="auth-policy-modal__header">
+          <h2 className="auth-policy-modal__title">Restablecer contraseña</h2>
+          <button
+            type="button"
+            className="auth-policy-modal__close"
+            onClick={onClose}
+            aria-label="Cerrar"
+          >
+            ✕
+          </button>
+        </header>
+        <div className="auth-policy-modal__body">
+          {state === 'done' ? (
+            <p className="auth-subtitle" style={{ margin: 0 }}>
+              Si hay una cuenta con ese correo, te enviamos un enlace para restablecer la
+              contraseña. Revisá tu bandeja de entrada (y la carpeta de spam).
+            </p>
+          ) : (
+            <form className="auth-form" onSubmit={submit} style={{ marginTop: 0 }}>
+              <p className="auth-subtitle" style={{ margin: '0 0 4px' }}>
+                Ingresá tu correo y te enviamos un enlace para elegir una nueva.
+              </p>
+              <label className="auth-label" htmlFor="fp-email">
+                Correo
+              </label>
+              <input
+                id="fp-email"
+                className="auth-input"
+                type="email"
+                autoComplete="email"
+                placeholder="vos@correo.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+              {error ? <p className="auth-error">{error}</p> : null}
+              <button className="auth-submit" type="submit" disabled={state === 'loading'}>
+                {state === 'loading' ? 'Enviando…' : 'Enviar enlace'}
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 

@@ -1,4 +1,4 @@
-import type { Item, Weekday } from './types';
+import type { Weekday } from './types';
 
 // Plantillas de un toque para el empty state de Rutinas (§6.1).
 // Sueltan bloques ya armados y editables; NUNCA un formulario vacío.
@@ -51,18 +51,3 @@ export const TEMPLATES: Template[] = [
     ],
   },
 ];
-
-export function blocksToItems(
-  blocks: TemplateBlock[],
-  startOrder: number,
-): Omit<Item, 'id' | 'createdAt'>[] {
-  return blocks.map((b, i) => ({
-    text: b.text,
-    startTime: b.startTime,
-    days: b.days,
-    tag: b.tag,
-    isHabit: false,
-    order: startOrder + i,
-    archived: false,
-  }));
-}

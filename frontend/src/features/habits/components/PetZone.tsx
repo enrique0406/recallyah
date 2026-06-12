@@ -28,12 +28,6 @@ const IDLE_FPS = 7;
 const INTER_FPS = 11;
 const EGG_PLAY_FPS = 9;
 
-// El huevo se ve igual el día 1 y el día 2: huevo en el nido. El día 3 NO hay
-// huevo: nace directo el gecko (sin animación de ruptura).
-function eggKindForDays(): EggKind {
-  return 'nest';
-}
-
 // Zona protagonista de la mascota, arriba de la pantalla de Hábitos.
 export default function PetZone() {
   const completions = useStore((s) => s.completions);
@@ -134,7 +128,8 @@ export default function PetZone() {
   // El huevo se reproduce SOLO al hacer clic (idle = primer frame quieto).
   const [eggPlaying, setEggPlaying] = useState(false);
   const [eggPlayToken, setEggPlayToken] = useState(0);
-  const eggKind = eggKindForDays();
+  // Días 1-2 = huevo en el nido; el día 3 nace directo (sin ruptura).
+  const eggKind: EggKind = 'nest';
 
   // Loaders memoizados.
   const eggLoaders = useMemo(() => eggFrames(eggKind), [eggKind]);

@@ -104,6 +104,12 @@ export class AuthController {
     return { ok: true };
   }
 
+  // /auth/me se consulta en CADA carga de la app (y dos veces bajo StrictMode +
+  // en cada recarga de HMR en dev). El límite estricto de 10/60s del controlador
+  // lo agotaría enseguida y devolvería 429, que el front lee como "sin sesión" y
+  // te bota al landing. Es una lectura barata y autenticada: le damos un cupo
+  // amplio propio (anula el del controlador solo para esta ruta).
+  @Throttle({ default: { ttl: 60000, limit: 120 } })
   @UseGuards(JwtAuthGuard)
   @Get('me')
   me(@CurrentUser() user: AuthUser): Promise<PublicUser | null> {

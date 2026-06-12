@@ -16,6 +16,16 @@ export class ToggleCompletionUseCase {
 }
 
 @Injectable()
+export class SetCompletionCountUseCase {
+  constructor(
+    @Inject(COMPLETION_REPOSITORY) private readonly repo: CompletionRepository,
+  ) {}
+  execute(userId: string, itemId: string, day: string, count: number): Promise<ToggleResult> {
+    return this.repo.setCount(userId, itemId, day, count);
+  }
+}
+
+@Injectable()
 export class ListCompletionsUseCase {
   constructor(
     @Inject(COMPLETION_REPOSITORY) private readonly repo: CompletionRepository,

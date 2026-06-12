@@ -15,7 +15,7 @@ import type { TagEntity } from '../../tags/domain/tag.entity';
 // fechas en ISO, opcionales ausentes en vez de null donde aplica).
 export interface SnapshotDto {
   items: ReturnType<typeof toItemDto>[];
-  completions: { id: string; itemId: string; day: string }[];
+  completions: { id: string; itemId: string; day: string; count: number }[];
   notes: ReturnType<typeof toNoteDto>[];
   pet: ReturnType<typeof toPetDto>;
   appDays: string[];
@@ -92,6 +92,7 @@ export class GetSnapshotUseCase {
         id: c.id,
         itemId: c.itemId,
         day: c.day,
+        count: c.count,
       })),
       notes: notes.map(toNoteDto),
       pet: toPetDto(pet),

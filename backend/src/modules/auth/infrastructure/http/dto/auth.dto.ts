@@ -32,3 +32,26 @@ export class GoogleDto {
   @IsString()
   idToken!: string;
 }
+
+export class ForgotPasswordDto {
+  @IsEmail({}, { message: 'Correo inválido.' })
+  @MaxLength(254)
+  email!: string;
+}
+
+export class ResetPasswordDto {
+  // Token del enlace del correo (JWT con purpose 'pwd-reset', expira en 1h).
+  @IsString()
+  token!: string;
+
+  @IsString()
+  @MinLength(8, { message: 'La contraseña debe tener al menos 8 caracteres.' })
+  @MaxLength(72, { message: 'La contraseña es demasiado larga.' })
+  password!: string;
+}
+
+export class VerifyEmailDto {
+  // Token del enlace del correo (JWT con purpose 'email-verify', expira en 24h).
+  @IsString()
+  token!: string;
+}

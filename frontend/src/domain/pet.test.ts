@@ -10,7 +10,12 @@ import {
 } from './pet';
 import type { Completion } from './types';
 
-const comp = (itemId: string, day: string): Completion => ({ id: `${itemId}-${day}`, itemId, day });
+const comp = (itemId: string, day: string): Completion => ({
+  id: `${itemId}-${day}`,
+  itemId,
+  day,
+  count: 1,
+});
 
 describe('geckoPhase', () => {
   it('asigna fase según los umbrales', () => {

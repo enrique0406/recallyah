@@ -17,6 +17,7 @@ import { DataModule } from './modules/data/data.module';
 import { MetricsModule } from './modules/metrics/metrics.module';
 import { AiModule } from './modules/ai/ai.module';
 import { WhitelistModule } from './modules/whitelist/whitelist.module';
+import { EmailModule } from './email/email.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { WhitelistModule } from './modules/whitelist/whitelist.module';
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 200 }]),
     PrismaModule,
     SharedAuthModule,
+    EmailModule,
     AuthModule,
     ItemsModule,
     CompletionsModule,

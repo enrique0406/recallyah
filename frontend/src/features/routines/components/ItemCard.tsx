@@ -1,11 +1,17 @@
 import { memo, useState } from 'react';
 import type { Item } from '@/domain/types';
-import { LENS_LABEL, lensOf } from '@/domain/lens';
-import { WEEKDAY_LABELS, WEEKDAY_ORDER, timeRange, fmtTime } from '@/domain/dates';
+import { LENS_LABEL, lensOf, timesPerDayOf } from '@/domain/lens';
+import { WEEKDAY_LABELS, WEEKDAY_ORDER, timeRange, fmtTime, todayKey } from '@/domain/dates';
 import { Bell, Check, Clock, Flame } from '@/shared/ui/icons';
 import { stripTags } from '@/domain/tags';
+import { useTags } from '@/data/tagStore';
+import { useStore } from '@/data/store';
+import { completionCountOf } from '@/domain/metrics';
+import { tagBackgroundStyle } from '@/shared/tagBg';
+import { useCompleteCheck } from '@/shared/hooks/useCompleteCheck';
 import TagChip from '@/shared/ui/TagChip';
-import CheckBox from '@/shared/ui/CheckBox';
+import TagPicker from '@/features/routines/components/TagPicker';
+import CountCheck from '@/shared/ui/CountCheck';
 import TimePicker from '@/shared/ui/TimePicker';
 import ReminderField from '@/shared/ui/ReminderField';
 import {
@@ -19,6 +25,8 @@ interface Props {
   done: boolean;
   onToggle: () => void;
   onUpdate: (patch: Partial<Item>) => void;
+  // Reemplaza el set de tags del evento (item_tags) al confirmar la edición.
+  onSetTags: (names: string[]) => void;
   showLens?: boolean;
 }
 
@@ -26,11 +34,12 @@ interface Props {
 // y consistente con la de Hábitos; el color va en los chips de #tag, no en un
 // tinte de toda la card. Tap en el cuerpo = editar inline.
 // memo: en una lista, togglear un item no re-renderiza las demás tarjetas.
-function ItemCard({ item, done, onToggle, onUpdate, showLens }: Props) {
+function ItemCard({ item, onUpdate, onSetTags, showLens }: Props) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(item.text);
   const [startTime, setStartTime] = useState(item.startTime ?? '');
   const [endTime, setEndTime] = useState(item.endTime ?? '');
+  const [editTags, setEditTags] = useState<string[]>(item.tags ?? []);
   const [reminderMode, setReminderMode] = useState<ReminderMode>(
     () => deriveReminderMode(item.reminderTime, item.startTime).mode,
   );
@@ -40,8 +49,20 @@ function ItemCard({ item, done, onToggle, onUpdate, showLens }: Props) {
 
   // Tags adjuntos al evento (item_tags). El color de cada chip lo resuelve
   // TagChip vía useTags.colorOf. El nombre se muestra sin los #hashtags del texto.
+  const colorOf = useTags((s) => s.colorOf);
   const tags = item.tags ?? [];
   const displayText = stripTags(item.text) || item.text;
+  // Fondo con el/los color(es) de los tags (mismo criterio en toda la app).
+  const cardStyle = editing
+    ? undefined
+    : tagBackgroundStyle(tags.map((t) => colorOf(t).value));
+
+  // El CHECK abre el medio-modal de completado (registra la 1ª vez + sonido).
+  // Igual para 1 o varias veces/día.
+  const target = timesPerDayOf(item);
+  const count = useStore((s) => completionCountOf(item.id, todayKey(), s.completions));
+  const completeCheck = useCompleteCheck();
+  const isDone = count >= target;
 
   const commit = () => {
     const trimmed = text.trim();
@@ -54,6 +75,13 @@ function ItemCard({ item, done, onToggle, onUpdate, showLens }: Props) {
       endTime: end,
       reminderTime: resolveReminderTime(reminderMode, reminderExact, start),
     });
+    // Tags: persistir SOLO si cambió el set (setItemTags reemplaza el set
+    // completo; quitar un tag deja el evento sin ese link). Camino resiliente:
+    // el item ya existe en el server, el PUT no tiene carrera.
+    const prev = item.tags ?? [];
+    const changed =
+      editTags.length !== prev.length || editTags.some((t) => !prev.includes(t));
+    if (changed) onSetTags(editTags);
     setEditing(false);
   };
 
@@ -61,6 +89,7 @@ function ItemCard({ item, done, onToggle, onUpdate, showLens }: Props) {
     setText(item.text);
     setStartTime(item.startTime ?? '');
     setEndTime(item.endTime ?? '');
+    setEditTags(item.tags ?? []);
     const r = deriveReminderMode(item.reminderTime, item.startTime);
     setReminderMode(r.mode);
     setReminderExact(r.exact);
@@ -68,8 +97,8 @@ function ItemCard({ item, done, onToggle, onUpdate, showLens }: Props) {
   };
 
   return (
-    <div className="card">
-      <CheckBox done={done} onToggle={onToggle} />
+    <div className={`card ${cardStyle ? 'is-tagged' : ''}`} style={cardStyle}>
+      <CountCheck count={count} target={target} onOpen={() => completeCheck(item)} />
 
       {editing ? (
         <div className="card-body card-edit">
@@ -120,6 +149,8 @@ function ItemCard({ item, done, onToggle, onUpdate, showLens }: Props) {
             />
           </div>
 
+          <TagPicker selected={editTags} onChange={setEditTags} />
+
           <div className="card-edit__actions">
             <button className="tpk-btn tpk-btn--cancel" onClick={() => setEditing(false)}>
               Cancelar
@@ -131,7 +162,7 @@ function ItemCard({ item, done, onToggle, onUpdate, showLens }: Props) {
         </div>
       ) : (
         <div className="card-body" onClick={openEdit}>
-          <div className={`card-text ${done ? 'done' : ''}`}>{displayText}</div>
+          <div className={`card-text ${isDone ? 'done' : ''}`}>{displayText}</div>
           <div className="card-meta">
             {item.startTime && (
               <span className="meta-chip time">

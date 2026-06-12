@@ -12,12 +12,21 @@ export interface TagColor {
 // familia para que sean bien distinguibles: fresa, menta, durazno, cielo,
 // lavanda. El orden importa: el store asigna "el primer color libre" en esta
 // secuencia. (Plan PRO: ampliar esta lista para más tags/colores.)
+// Paleta variada de pasteles para los tags. El cupo de tags sigue siendo 5,
+// pero hay muchos colores para elegir (un color por tag, único).
 export const TAG_PALETTE: TagColor[] = [
   { value: '#f4a6b6', rgb: '244,166,182' }, // fresa
-  { value: '#9fd9bf', rgb: '159,217,191' }, // menta
+  { value: '#f59e8e', rgb: '245,158,142' }, // coral
   { value: '#f7c293', rgb: '247,194,147' }, // durazno
+  { value: '#f3d27a', rgb: '243,210,122' }, // amarillo
+  { value: '#a8e0a0', rgb: '168,224,160' }, // verde
+  { value: '#9fd9bf', rgb: '159,217,191' }, // menta
+  { value: '#8fd9d0', rgb: '143,217,208' }, // turquesa
   { value: '#a8cdf0', rgb: '168,205,240' }, // cielo
+  { value: '#93b4f0', rgb: '147,180,240' }, // azul
   { value: '#c4b3ee', rgb: '196,179,238' }, // lavanda
+  { value: '#f0a6dd', rgb: '240,166,221' }, // rosa
+  { value: '#cdd2dc', rgb: '205,210,220' }, // gris
 ];
 
 // Texto legible para un chip pastel: el mismo tono, oscurecido ~55%.

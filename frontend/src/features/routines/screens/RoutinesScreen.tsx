@@ -6,11 +6,14 @@ import { tagInk } from '@/domain/tags';
 import type { Item, RoutineFilter } from '@/domain/types';
 import { byTime, isScheduledOn } from '@/domain/lens';
 import { weekdayOf } from '@/domain/dates';
+import { groupByDaypart } from '@/domain/dayparts';
 import { TEMPLATES, type TemplateBlock } from '@/domain/templates';
 import RoutineRow from '@/features/routines/components/RoutineRow';
+import ItemCard from '@/features/routines/components/ItemCard';
+import SwipeRow from '@/shared/ui/SwipeRow';
 import CreateSheet from '@/features/routines/components/CreateSheet';
 import EmptyMini from '@/shared/ui/EmptyMini';
-import { Plus, Sparkles, Sunrise, Sunset, Dumbbell } from '@/shared/ui/icons';
+import { Plus, Sparkles, Sunrise, Sunset, Dumbbell, Trash } from '@/shared/ui/icons';
 import { useDoneToday } from '@/shared/hooks/useDoneToday';
 import { formatToday } from '@/shared/utils/dateFormatters';
 
@@ -41,6 +44,23 @@ export default function RoutinesScreen() {
 
   const tags = useTags((s) => s.tags);
   const colorOf = useTags((s) => s.colorOf);
+  const deleteTag = useTags((s) => s.deleteTag);
+
+  // Borra una etiqueta. Si hay eventos con ese tag, PREGUNTA aparte si también
+  // querés borrarlos (Aceptar) o solo quitarles la etiqueta (Cancelar).
+  const removeTag = (name: string) => {
+    if (!window.confirm(`¿Eliminar la etiqueta #${name}?`)) return;
+    const tagged = items.filter((it) => !it.archived && (it.tags ?? []).includes(name));
+    if (tagged.length > 0) {
+      const alsoDelete = window.confirm(
+        `${tagged.length} ${tagged.length === 1 ? 'evento tiene' : 'eventos tienen'} #${name}.\n\n` +
+          `Aceptar: borrar también ${tagged.length === 1 ? 'ese evento' : 'esos eventos'}.\n` +
+          `Cancelar: mantenerlos (solo se les quita la etiqueta).`,
+      );
+      if (alsoDelete) tagged.forEach((it) => archiveItem(it.id));
+    }
+    deleteTag(name);
+  };
 
   const [filter, setFilter] = useState<Lens>('hoy');
   const [tagFilter, setTagFilter] = useState<string | null>(null);
@@ -87,10 +107,31 @@ export default function RoutinesScreen() {
 
   const nextOrder = active.length;
   const showEmpty = active.length === 0;
+  // "Hoy" y "Horario" se dividen por franja (Mañana/Tarde/Noche/Sin hora) y van
+  // ordenadas por hora (sin hora al final). Las demás lentes quedan en lista.
+  const grouped = filter === 'hoy' || filter === 'horario';
 
   const handleReorder = (reordered: Item[]) => {
     reorderItems(reordered.map((it) => it.id));
   };
+
+  // Tarjeta de rutina (sin reordenar): se usa en las vistas agrupadas/planas.
+  const renderCard = (item: Item) => (
+    <SwipeRow
+      key={item.id}
+      onSwipeRight={() => toggleCompletion(item.id)}
+      onSwipeLeft={() => archiveItem(item.id)}
+    >
+      <ItemCard
+        item={item}
+        done={doneToday.has(item.id)}
+        onToggle={() => toggleCompletion(item.id)}
+        onUpdate={(patch) => updateItem(item.id, patch)}
+        onSetTags={(names) => setItemTags(item.id, names)}
+        showLens={filter !== 'hoy'}
+      />
+    </SwipeRow>
+  );
 
   // Aplica una plantilla: rutea los tags al sistema NUEVO (crea el tag si hay
   // cupo y lo adjunta vía item.tags), en vez del campo `tag` legado. Cada bloque
@@ -145,16 +186,38 @@ export default function RoutinesScreen() {
           <div className="tag-grid">
             {tagStats.map((s) => {
               const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
+              const goToTag = () => {
+                setTagFilter(s.name);
+                setFilter('hoy');
+              };
               return (
-                <button
+                <div
                   key={s.name}
                   className="tag-bigcard"
                   style={{ background: s.color, color: s.ink } as CSSProperties}
-                  onClick={() => {
-                    setTagFilter(s.name);
-                    setFilter('hoy');
+                  role="button"
+                  tabIndex={0}
+                  onClick={goToTag}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      goToTag();
+                    }
                   }}
                 >
+                  <button
+                    type="button"
+                    className="tag-bigcard__del"
+                    style={{ color: s.ink }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeTag(s.name);
+                    }}
+                    aria-label={`Eliminar #${s.name}`}
+                    title="Eliminar etiqueta"
+                  >
+                    <Trash size={15} />
+                  </button>
                   <span className="tag-bigcard__name">#{s.name}</span>
                   <span className="tag-bigcard__count">
                     {s.done}/{s.total}
@@ -162,7 +225,7 @@ export default function RoutinesScreen() {
                   <span className="tag-bigcard__bar">
                     <span style={{ width: `${pct}%`, background: s.ink }} />
                   </span>
-                </button>
+                </div>
               );
             })}
           </div>
@@ -171,7 +234,8 @@ export default function RoutinesScreen() {
         <EmptyTemplates onPick={applyTemplate} />
       ) : visible.length === 0 ? (
         <EmptyMini>Nada en esta lente todavía.</EmptyMini>
-      ) : (
+      ) : filter === 'libre' ? (
+        // Libre: lista reordenable (drag).
         <Reorder.Group
           axis="y"
           values={visible}
@@ -184,8 +248,8 @@ export default function RoutinesScreen() {
               key={item.id}
               item={item}
               done={doneToday.has(item.id)}
-              showLens={filter !== 'hoy'}
-              reorderable={filter === 'libre'}
+              showLens
+              reorderable
               onToggle={() => toggleCompletion(item.id)}
               onArchive={() => archiveItem(item.id)}
               onUpdate={(patch) => updateItem(item.id, patch)}
@@ -193,6 +257,17 @@ export default function RoutinesScreen() {
             />
           ))}
         </Reorder.Group>
+      ) : grouped ? (
+        // Hoy / Horario: dividido por franja del día.
+        groupByDaypart(visible).map((g) => (
+          <section className="daypart" key={g.label}>
+            <h3 className="daypart-head">{g.label}</h3>
+            <div className="routine-list">{g.items.map(renderCard)}</div>
+          </section>
+        ))
+      ) : (
+        // Semana: lista plana.
+        <div className="routine-list">{visible.map(renderCard)}</div>
       )}
 
       <button className="fab" onClick={() => setSheetOpen(true)} aria-label="Crear">

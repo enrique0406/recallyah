@@ -13,7 +13,9 @@ export default function ProgressRing({ ratio, size = 84, stroke = 9, label }: Pr
   const offset = c * (1 - clamped);
   return (
     <div className="ring-wrap" style={{ width: size, height: size }}>
-      <svg width={size} height={size}>
+      {/* viewBox para que el anillo escale si el CSS agranda .ring-wrap (p. ej.
+          en escritorio). Sin viewBox, el SVG quedaba clavado en `size` px. */}
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <circle
           cx={size / 2}
           cy={size / 2}

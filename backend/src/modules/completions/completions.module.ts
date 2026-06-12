@@ -4,6 +4,7 @@ import { PrismaCompletionRepository } from './infrastructure/persistence/prisma-
 import { COMPLETION_REPOSITORY } from './domain/completion.repository.port';
 import {
   ListCompletionsUseCase,
+  SetCompletionCountUseCase,
   ToggleCompletionUseCase,
 } from './application/use-cases/completion.use-cases';
 
@@ -14,7 +15,12 @@ const repoProvider = {
 
 @Module({
   controllers: [CompletionsController],
-  providers: [repoProvider, ToggleCompletionUseCase, ListCompletionsUseCase],
+  providers: [
+    repoProvider,
+    ToggleCompletionUseCase,
+    SetCompletionCountUseCase,
+    ListCompletionsUseCase,
+  ],
   exports: [repoProvider, ListCompletionsUseCase],
 })
 export class CompletionsModule {}

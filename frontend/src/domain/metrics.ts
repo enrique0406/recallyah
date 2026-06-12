@@ -1,15 +1,36 @@
 import type { Completion, HabitTarget, Item, Weekday } from './types';
 import { addDays, dayKeyToDate, startOfWeek, toDayKey, todayKey, weekdayOf } from './dates';
-import { isScheduledOn } from './lens';
+import { isScheduledOn, timesPerDayOf } from './lens';
 
 // ---------------------------------------------------------------------------
 // Índices auxiliares
 // ---------------------------------------------------------------------------
 
-// Set de DayKeys completados para un item dado.
+// Set de DayKeys con AL MENOS una marca para un item (cualquier count >= 1).
 export function completionDaysOf(itemId: string, completions: Completion[]): Set<string> {
   const s = new Set<string>();
   for (const c of completions) if (c.itemId === itemId) s.add(c.day);
+  return s;
+}
+
+// Veces hechas en un día concreto (0 si no hay marca).
+export function completionCountOf(
+  itemId: string,
+  day: string,
+  completions: Completion[],
+): number {
+  const c = completions.find((x) => x.itemId === itemId && x.day === day);
+  return c ? (c.count ?? 1) : 0;
+}
+
+// Set de DayKeys donde el hábito quedó COMPLETO ese día (count >= veces/día).
+// Esto es lo que cuenta para rachas, heatmap y consistencia.
+export function completedDaysOf(item: Item, completions: Completion[]): Set<string> {
+  const target = timesPerDayOf(item);
+  const s = new Set<string>();
+  for (const c of completions) {
+    if (c.itemId === item.id && (c.count ?? 1) >= target) s.add(c.day);
+  }
   return s;
 }
 
@@ -37,19 +58,33 @@ const MAX_LOOKBACK_DAYS = 400; // tope de seguridad para el escaneo de rachas
 //   items_de_hoy_palomeados / items_de_hoy_programados
 // ---------------------------------------------------------------------------
 export interface TodayProgress {
-  done: number;
-  total: number;
-  ratio: number; // 0..1
+  done: number; // hábitos COMPLETOS hoy (llegaron a N/N)
+  total: number; // hábitos programados hoy
+  ratio: number; // 0..1 por PUNTOS: Σ min(veces, objetivo) / Σ objetivo
 }
 
+// Cada repetición cuenta como un punto: el anillo se llena por puntos, y el
+// "X de Y" muestra hábitos completos (N/N). Así un hábito de 3 veces aporta
+// más al progreso del día y se ve el avance parcial.
 export function todayProgress(items: Item[], completions: Completion[]): TodayProgress {
   const tKey = todayKey();
   const wd = weekdayOf(new Date());
   const scheduled = items.filter((it) => !it.archived && isScheduledOn(it, wd));
-  const doneSet = new Set(completions.filter((c) => c.day === tKey).map((c) => c.itemId));
-  const done = scheduled.filter((it) => doneSet.has(it.id)).length;
-  const total = scheduled.length;
-  return { done, total, ratio: total === 0 ? 0 : done / total };
+  let donePts = 0;
+  let totalPts = 0;
+  let doneHabits = 0;
+  for (const it of scheduled) {
+    const target = timesPerDayOf(it);
+    const c = Math.min(completionCountOf(it.id, tKey, completions), target);
+    donePts += c;
+    totalPts += target;
+    if (c >= target) doneHabits++;
+  }
+  return {
+    done: doneHabits,
+    total: scheduled.length,
+    ratio: totalPts === 0 ? 0 : donePts / totalPts,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -59,7 +94,7 @@ export function todayProgress(items: Item[], completions: Completion[]): TodayPr
 // ---------------------------------------------------------------------------
 export function currentStreak(item: Item, completions: Completion[]): number {
   const target = defaultTarget(item);
-  const days = completionDaysOf(item.id, completions);
+  const days = completedDaysOf(item, completions);
   if (target.type === 'days_per_week') {
     return weeklyStreak(target.count ?? 1, days);
   }
@@ -115,7 +150,7 @@ function completionsInWeek(weekStart: Date, days: Set<string>): number {
 // ---------------------------------------------------------------------------
 export function bestStreak(item: Item, completions: Completion[]): number {
   const target = defaultTarget(item);
-  const days = completionDaysOf(item.id, completions);
+  const days = completedDaysOf(item, completions);
   if (days.size === 0) return 0;
 
   if (target.type === 'days_per_week') {
@@ -168,7 +203,7 @@ function bestWeeklyStreak(count: number, days: Set<string>): number {
 // ---------------------------------------------------------------------------
 export function consistency30d(item: Item, completions: Completion[]): number {
   const target = defaultTarget(item);
-  const days = completionDaysOf(item.id, completions);
+  const days = completedDaysOf(item, completions);
   const today = new Date();
 
   if (target.type === 'days_per_week') {
@@ -196,28 +231,38 @@ export function consistency30d(item: Item, completions: Completion[]): number {
 }
 
 // ---------------------------------------------------------------------------
-// Mapa de calor (§5): últimos N días, cada celda = ¿hubo Completion?
-// Devuelve del más antiguo al más reciente (hoy al final).
+// Mapa de calor (§5): últimos N días. Cada celda lleva la INTENSIDAD del día
+// (nivel 0..3 según veces hechas / objetivo) para mostrar avance parcial en
+// hábitos de varias veces/día. Devuelve del más antiguo al más reciente.
 // ---------------------------------------------------------------------------
 export interface HeatCell {
   day: string;
-  done: boolean;
+  done: boolean; // completó el objetivo del día (count >= veces/día)
+  level: 0 | 1 | 2 | 3; // 0 sin nada · 1 poco · 2 medio · 3 completo
+  count: number; // veces hechas ese día
+  target: number; // veces/día del hábito
   isTarget: boolean;
   weekday: Weekday;
 }
 
 export function heatmap(item: Item, completions: Completion[], span: number): HeatCell[] {
   const target = defaultTarget(item);
-  const days = completionDaysOf(item.id, completions);
+  const perDay = timesPerDayOf(item);
   const today = new Date();
   const cells: HeatCell[] = [];
   for (let i = span - 1; i >= 0; i--) {
     const d = addDays(today, -i);
     const key = toDayKey(d);
     const wd = weekdayOf(d);
+    const count = completionCountOf(item.id, key, completions);
+    const ratio = perDay > 0 ? Math.min(count, perDay) / perDay : 0;
+    const level: HeatCell['level'] = ratio <= 0 ? 0 : ratio >= 1 ? 3 : ratio >= 0.5 ? 2 : 1;
     cells.push({
       day: key,
-      done: days.has(key),
+      done: ratio >= 1,
+      level,
+      count,
+      target: perDay,
       isTarget: isTargetDay(target, wd),
       weekday: wd,
     });
@@ -238,9 +283,10 @@ export function weeklyTrend(items: Item[], completions: Completion[]): Trend {
   let prev = 0;
   for (const c of completions) {
     if (!habitIds.has(c.itemId)) continue;
+    const n = c.count ?? 1; // cada repetición suma
     const d = dayKeyToDate(c.day);
-    if (d >= thisWeek) cur++;
-    else if (d >= lastWeek && d < thisWeek) prev++;
+    if (d >= thisWeek) cur += n;
+    else if (d >= lastWeek && d < thisWeek) prev += n;
   }
   if (cur > prev) return 'up';
   if (cur < prev) return 'down';

@@ -4,6 +4,7 @@
 export {
   Check,
   Plus,
+  Minus,
   Flame,
   Search,
   Pin,
@@ -48,6 +49,7 @@ export {
   BarChartBig as IconHabits, // Hábitos
   UserRound as User,
   FileText,
+  Receipt,
   Lock,
   ChevronRight,
   Bell,

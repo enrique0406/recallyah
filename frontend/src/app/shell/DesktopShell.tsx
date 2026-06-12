@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Calendar, IconHabits, IconNotes, IconRoutines, Settings, Back } from '@/shared/ui/icons';
+import SettingsFlyout from '@/features/config/SettingsFlyout';
 
 // Armazón de ESCRITORIO: barra lateral izquierda fija (estilo Notion/Linear).
 // Solo se ve en >=768px (CSS). En móvil queda oculta y manda el <TabBar/>.
 // Se puede COLAPSAR (solo íconos) / DESPLEGAR (íconos + texto); se recuerda.
+// "Ajustes" ya NO navega a una pantalla: abre un MENÚ FLOTANTE cuyos ítems abren
+// modales (Perfil/Tema/…) o la página legal completa (privacidad/términos/…).
 
 const NAV = [
   { to: '/', label: 'Rutinas', Icon: IconRoutines, end: true },
@@ -22,12 +25,15 @@ function initialCollapsed(): boolean {
   } catch {
     /* ignore */
   }
-  // Por defecto: desplegado en escritorio amplio, colapsado en tablet.
-  return typeof window !== 'undefined' && window.innerWidth < 1100;
+  // Por defecto COLAPSADO (solo íconos); el usuario puede desplegarlo y se
+  // recuerda su preferencia.
+  return true;
 }
 
 export default function DesktopShell() {
   const [collapsed, setCollapsed] = useState(initialCollapsed);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const settingsRef = useRef<HTMLDivElement>(null);
 
   const toggle = () =>
     setCollapsed((c) => {
@@ -39,6 +45,25 @@ export default function DesktopShell() {
       }
       return next;
     });
+
+  // Cierra el menú flotante de Ajustes al hacer clic afuera o con Esc.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (settingsRef.current && !settingsRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
 
   return (
     <aside
@@ -76,14 +101,20 @@ export default function DesktopShell() {
         ))}
       </nav>
 
-      <NavLink
-        to="/config"
-        title="Ajustes"
-        className={({ isActive }) => `dsk-link dsk-link--bottom ${isActive ? 'active' : ''}`}
-      >
-        <Settings className="dsk-ico" aria-hidden />
-        <span className="dsk-label">Ajustes</span>
-      </NavLink>
+      <div className="dsk-settings" ref={settingsRef}>
+        <button
+          type="button"
+          title="Ajustes"
+          className={`dsk-link dsk-link--bottom ${menuOpen ? 'active' : ''}`}
+          onClick={() => setMenuOpen((o) => !o)}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+        >
+          <Settings className="dsk-ico" aria-hidden />
+          <span className="dsk-label">Ajustes</span>
+        </button>
+        <SettingsFlyout menuOpen={menuOpen} onCloseMenu={() => setMenuOpen(false)} />
+      </div>
     </aside>
   );
 }

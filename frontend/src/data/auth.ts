@@ -1,4 +1,4 @@
-import { apiFetch, UNAUTHORIZED_EVENT } from './http';
+import { ApiError, apiFetch, UNAUTHORIZED_EVENT } from './http';
 import { IS_NATIVE, setAuthToken } from './native';
 
 // Identidad nativa: nuestro backend emite la sesión (cookie httpOnly). Acá no
@@ -21,13 +21,20 @@ export function getUser(): AuthUser | null {
   return cachedUser;
 }
 
-// Hidrata la sesión desde la cookie httpOnly. Devuelve el usuario o null.
+// Hidrata la sesión desde la cookie httpOnly.
+//   - AuthUser | null  → respuesta clara del backend (logueado / sin sesión 401).
+//   - lanza            → fallo TRANSITORIO (red, 429, 5xx): NO sabemos si hay
+//                        sesión, así que NO asumimos logout. El caller muestra
+//                        "sin conexión / reintentar" en vez de botar al landing.
+// Antes cualquier error caía en `null` y te expulsaba aunque la sesión siguiera
+// viva (un simple 429 o parpadeo de red te mandaba al landing).
 export async function fetchSession(): Promise<AuthUser | null> {
   try {
     const u = await apiFetch<AuthUser | null>('/auth/me', { silent401: true });
     return setUser(u);
-  } catch {
-    return setUser(null);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) return setUser(null);
+    throw err; // transitorio: que decida el caller (no es "sin sesión").
   }
 }
 

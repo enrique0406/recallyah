@@ -14,8 +14,9 @@ export interface SendEmailResult {
   error?: string;
 }
 
-// Envío transaccional vía la API HTTP de Brevo (NO SMTP, NO plantillas de Brevo:
-// el HTML va en el body). Reutilizable para futuras invitaciones de la beta.
+// Transporte de bajo nivel: envío transaccional vía la API HTTP de Brevo (NO
+// SMTP, NO plantillas de Brevo: el HTML va en el body). El remitente sale de
+// BREVO_SENDER_EMAIL (debe ser verificado en Brevo, en un dominio autenticado).
 @Injectable()
 export class BrevoEmailService {
   private readonly logger = new Logger('Brevo');
@@ -24,7 +25,7 @@ export class BrevoEmailService {
 
   async send({ to, subject, html, text }: SendEmailInput): Promise<SendEmailResult> {
     const apiKey = this.config.get<string>('BREVO_API_KEY');
-    const senderEmail = this.config.get<string>('BREVO_SENDER_EMAIL') ?? 'hola@recallyah.com';
+    const senderEmail = this.config.get<string>('BREVO_SENDER_EMAIL') ?? 'noreply@recallyah.com';
     const senderName = this.config.get<string>('BREVO_SENDER_NAME') ?? 'Recallyah';
 
     if (!apiKey) {

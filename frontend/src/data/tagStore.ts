@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { TAG_PALETTE, toTagColor, type TagColor } from '../domain/tags';
 import type { Tag } from '../domain/types';
 import { repository } from './repositoryInstance';
-import { toast } from '../shared/ui/toast';
+import { notifyError } from '../shared/ui/toast';
 
 // FUENTE DE VERDAD de las etiquetas (PLAN GRATIS) = el SERVER. Este store
 // hidrata desde el snapshot /api/data y sincroniza con patrón optimista (igual
@@ -25,12 +25,24 @@ export type AddResult =
   | { ok: false; reason: 'empty' | 'exists' | 'cap' };
 export type SetColorResult = { ok: true } | { ok: false; reason: 'color-taken' };
 
-// Sincroniza sin romper la UI; ante fallo avisa (mismo patrón que store.ts).
-function sync(p: Promise<unknown>): void {
-  void p.catch((e) => {
-    console.warn('[recallyah] sync tags falló:', e);
-    toast.error('No se pudo guardar la etiqueta.');
-  });
+// Operaciones de tags EN VUELO. addItem/setItemTags esperan a que terminen
+// (whenSettled) ANTES de enlazar item_tags: si el POST /tags del tag recién
+// creado todavía no aterrizó, el server descartaría el link en silencio (la
+// carrera create→link). Ver store.ts.
+const inflight = new Set<Promise<unknown>>();
+
+// Sincroniza una mutación optimista de tags. Ante fallo: avisa y REVIERTE el
+// cambio optimista, para no dejar un tag "fantasma" que el server no tiene (lo
+// que provocaría links item_tags descartados en silencio en el siguiente save).
+function track(p: Promise<unknown>, revert: () => void): void {
+  const pr = p
+    .catch((e) => {
+      console.warn('[recallyah] sync tags falló:', e);
+      notifyError('No se pudo guardar la etiqueta.');
+      revert();
+    })
+    .finally(() => inflight.delete(pr));
+  inflight.add(pr);
 }
 
 interface TagsState {
@@ -40,7 +52,7 @@ interface TagsState {
   clear: () => void;
 
   // --- mutaciones (optimista + sync). Devuelven codes para la UI. ---
-  createTag: (name: string) => AddResult;
+  createTag: (name: string, preferColor?: string) => AddResult;
   updateTagColor: (name: string, color: string) => SetColorResult;
   deleteTag: (name: string) => void;
 
@@ -51,6 +63,10 @@ interface TagsState {
   colorOf: (name: string) => TagColor;
   usedColors: () => Set<string>;
   firstFreeColor: () => string | null;
+
+  // Resuelve cuando TODAS las creaciones/ediciones de tags en vuelo terminaron.
+  // La usa el store de items para enlazar item_tags sin perder el link.
+  whenSettled: () => Promise<void>;
 }
 
 export const useTags = create<TagsState>((set, get) => ({
@@ -59,19 +75,25 @@ export const useTags = create<TagsState>((set, get) => ({
   hydrate: (tags) => set({ tags }),
   clear: () => set({ tags: [] }),
 
-  createTag: (name) => {
+  createTag: (name, preferColor) => {
     const norm = normalizeTagName(name);
     if (!norm) return { ok: false, reason: 'empty' };
-    const { tags, has, firstFreeColor } = get();
+    const { tags, has, firstFreeColor, usedColors } = get();
     if (has(norm)) return { ok: false, reason: 'exists' };
     if (tags.length >= MAX_TAGS) return { ok: false, reason: 'cap' };
-    const color = firstFreeColor();
+    // Color elegido si está libre; si no, el primer color libre de la paleta.
+    const used = usedColors();
+    const color = preferColor && !used.has(preferColor) ? preferColor : firstFreeColor();
     if (!color) return { ok: false, reason: 'cap' };
 
     const tag: Tag = { id: crypto.randomUUID(), name: norm, color };
     const next = [...tags, tag];
     set({ tags: next }); // optimista
-    sync(repository.createTag(tag)); // sync (fire-and-forget, como items)
+    // Si la creación falla, revertimos: el tag NO existe en el server, así no
+    // queda fantasma (que daría un item_tags descartado en silencio).
+    track(repository.createTag(tag), () =>
+      set({ tags: get().tags.filter((t) => t.id !== tag.id) }),
+    );
     return { ok: true, tag };
   },
 
@@ -85,9 +107,12 @@ export const useTags = create<TagsState>((set, get) => ({
     const tag = tags.find((t) => t.name === norm);
     if (!tag) return { ok: true }; // no existe → no-op (no debería pasar)
 
+    const prevColor = tag.color;
     const next = tags.map((t) => (t.name === norm ? { ...t, color } : t));
     set({ tags: next });
-    sync(repository.updateTagColor(tag.id, color));
+    track(repository.updateTagColor(tag.id, color), () =>
+      set({ tags: get().tags.map((t) => (t.id === tag.id ? { ...t, color: prevColor } : t)) }),
+    );
     return { ok: true };
   },
 
@@ -98,7 +123,8 @@ export const useTags = create<TagsState>((set, get) => ({
     const next = get().tags.filter((t) => t.name !== norm);
     set({ tags: next }); // optimista
     // El backend hace el cascade en item_tags (lo quita de todos los eventos).
-    sync(repository.deleteTag(tag.id));
+    // Si falla, revertimos (el tag sigue existiendo en el server).
+    track(repository.deleteTag(tag.id), () => set({ tags: [...get().tags, tag] }));
   },
 
   find: (name) => {
@@ -117,4 +143,5 @@ export const useTags = create<TagsState>((set, get) => ({
     const used = get().usedColors();
     return TAG_PALETTE.find((c) => !used.has(c.value))?.value ?? null;
   },
+  whenSettled: () => Promise.allSettled([...inflight]).then(() => undefined),
 }));

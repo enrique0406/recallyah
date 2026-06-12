@@ -3,6 +3,7 @@ export interface CompletionEntity {
   userId: string;
   itemId: string;
   day: string; // "YYYY-MM-DD"
+  count: number; // veces hechas ese día
 }
 
 export type ToggleStatus = 'on' | 'off';

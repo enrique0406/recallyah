@@ -517,3 +517,74 @@
   0% { opacity: 0; transform: translateY(10px); }
   100% { opacity: 1; transform: translateY(0); }
 }
+
+/* =========================================================
+   Páginas de token (restablecer contraseña / verificar correo)
+   ========================================================= */
+.token-page {
+  /* #root es flex+center en escritorio: sin width:100% el page se encogería a
+     su contenido y dejaría franjas negras a los lados. */
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: linear-gradient(180deg, #0d1016 0%, #07090d 100%);
+  color: #fff;
+  animation: authPageFadeIn 520ms ease;
+}
+.token-card {
+  width: min(440px, 100%);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.03) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  padding: 32px 28px 36px;
+  text-align: center;
+  animation: authShellRise 560ms ease;
+}
+.token-card .auth-brand {
+  justify-content: center;
+}
+.token-card .auth-form {
+  text-align: left;
+  margin-top: 16px;
+}
+.token-icon {
+  font-size: 44px;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+.token-link-btn {
+  margin-top: 20px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: #f6c453;
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.token-link-btn:hover {
+  color: #ffd97a;
+}
+
+/* Link "¿Olvidaste tu contraseña?" en el login */
+.auth-forgot-link {
+  align-self: flex-start;
+  margin-top: 2px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.auth-forgot-link:hover {
+  color: #f6c453;
+}

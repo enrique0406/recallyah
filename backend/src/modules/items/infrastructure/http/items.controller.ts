@@ -12,7 +12,6 @@ import { CurrentUser } from '../../../../shared/auth/current-user.decorator';
 import type { AuthUser } from '../../../../shared/auth/jwt-auth.guard';
 import {
   CreateItemDto,
-  CreateItemsDto,
   ReorderDto,
   SetItemTagsDto,
   UpdateItemDto,
@@ -20,7 +19,6 @@ import {
 import {
   ArchiveItemUseCase,
   CreateItemUseCase,
-  CreateItemsUseCase,
   ReorderItemsUseCase,
   SetItemTagsUseCase,
   UpdateItemUseCase,
@@ -53,7 +51,6 @@ function toItemData(dto: CreateItemDto | UpdateItemDto): ItemData {
 export class ItemsController {
   constructor(
     private readonly createUC: CreateItemUseCase,
-    private readonly createManyUC: CreateItemsUseCase,
     private readonly updateUC: UpdateItemUseCase,
     private readonly archiveUC: ArchiveItemUseCase,
     private readonly reorderUC: ReorderItemsUseCase,
@@ -63,11 +60,6 @@ export class ItemsController {
   @Post()
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateItemDto) {
     return this.createUC.execute(user.userId, toItemData(dto));
-  }
-
-  @Post('batch')
-  createMany(@CurrentUser() user: AuthUser, @Body() dto: CreateItemsDto) {
-    return this.createManyUC.execute(user.userId, dto.items.map(toItemData));
   }
 
   @Patch('reorder')
