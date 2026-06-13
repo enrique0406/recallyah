@@ -10,33 +10,54 @@
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-// Correo de bienvenida (mismo diseño que el del backend; saludo sin nombre).
-const WELCOME_HTML = `
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f3ef;margin:0;padding:32px 0;">
+// Correo de bienvenida con la identidad del landing: cabecera coral con puntos
+// de marca (azul/dorado/crema), tarjeta crema y tipografía de marca. Sin icono.
+const FONT = "'Bricolage Grotesque','Trebuchet MS',Verdana,sans-serif";
+const BODY_FONT = "'Schibsted Grotesk',Helvetica,Arial,sans-serif";
+const dot = (size: number, color: string) =>
+  `<span style="display:inline-block;width:${size}px;height:${size}px;border-radius:50%;background:${color};margin:0 5px;vertical-align:middle;"></span>`;
+const DOTS = `${dot(12, '#53C3F1')}${dot(9, '#F5B53F')}${dot(14, '#FFF1DC')}${dot(9, '#F5B53F')}${dot(12, '#53C3F1')}`;
+
+const WELCOME_HTML = `<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<title>Recallyah</title>
+</head>
+<body style="margin:0;padding:0;background-color:#FFF1DC;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#FFF1DC;margin:0;padding:32px 12px;">
   <tr><td align="center">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background-color:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.06);">
-      <tr><td style="background-color:#1f6f54;padding:32px 40px;text-align:center;">
-        <div style="font-family:Georgia,'Times New Roman',serif;font-size:28px;font-weight:700;letter-spacing:0.01em;color:#ffffff;">Recallyah</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background-color:#ffffff;border-radius:22px;overflow:hidden;box-shadow:0 6px 0 rgba(142,47,75,0.14);">
+
+      <tr><td style="background-color:#EF5A78;padding:32px 40px 28px;text-align:center;">
+        <div style="margin-bottom:14px;line-height:1;">${DOTS}</div>
+        <div style="font-family:${FONT};font-size:32px;font-weight:800;letter-spacing:-0.02em;color:#FFF1DC;">Recallyah</div>
       </td></tr>
-      <tr><td style="padding:36px 40px 16px;">
-        <p style="margin:0 0 18px;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:20px;font-weight:600;color:#1a1a1a;line-height:1.35;">¡Hola! 👋</p>
-        <p style="margin:0 0 18px;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;color:#3a3a3a;line-height:1.6;">Gracias por unirte a la lista de espera de <strong>Recallyah</strong>. Ya tienes tu lugar reservado: serás de los primeros en entrar cuando abramos el acceso.</p>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;"><tr>
-          <td style="background-color:#f0f7f3;border-left:3px solid #1f6f54;border-radius:8px;padding:16px 18px;">
-            <p style="margin:0;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;color:#1f6f54;line-height:1.55;">Recallyah reúne tus hábitos, tareas y calendario en un solo lugar, para que tu día fluya sin que tengas que recordarlo todo.</p>
+
+      <tr><td style="padding:38px 40px 8px;">
+        <h1 style="margin:0 0 16px;font-family:${FONT};font-size:24px;font-weight:800;color:#2A1220;line-height:1.22;letter-spacing:-0.01em;">Tu lugar está reservado.</h1>
+        <p style="margin:0 0 18px;font-family:${BODY_FONT};font-size:16px;color:#3a2630;line-height:1.6;">Gracias por sumarte a la lista de espera de <strong>Recallyah</strong>. Sos de los primeros: cuando abramos el acceso te avisamos por acá, para que entres antes que nadie.</p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 22px;"><tr>
+          <td style="background-color:#FFF1DC;border-left:4px solid #EF5A78;border-radius:10px;padding:16px 18px;">
+            <p style="margin:0;font-family:${BODY_FONT};font-size:15px;color:#8E2F4B;line-height:1.6;">Recallyah junta tus <strong>hábitos, rutinas y notas</strong> en un solo lugar, con una mascota que crece cuando vos cumplís. Menos fricción, más constancia.</p>
           </td>
         </tr></table>
-        <p style="margin:0 0 18px;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;color:#3a3a3a;line-height:1.6;">Te escribiremos en cuanto abramos el acceso. Por ahora no necesitas hacer nada: solo espera el correo que dice <em>"ya puedes entrar"</em>. 🙌</p>
+        <p style="margin:0;font-family:${BODY_FONT};font-size:16px;color:#3a2630;line-height:1.6;">No tenés que hacer nada más. Cuando tu lugar esté listo te llega un correo que dice <em>«ya podés entrar»</em>.</p>
       </td></tr>
-      <tr><td style="padding:0 40px 36px;">
-        <p style="margin:0;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;color:#3a3a3a;line-height:1.6;">Nos vemos pronto,<br><strong>El equipo de Recallyah</strong></p>
+
+      <tr><td style="padding:20px 40px 38px;">
+        <p style="margin:0;font-family:${BODY_FONT};font-size:16px;color:#3a2630;line-height:1.6;">Nos vemos pronto,<br><strong style="color:#2A1220;">El equipo de Recallyah</strong></p>
       </td></tr>
-      <tr><td style="background-color:#faf9f6;padding:20px 40px;text-align:center;border-top:1px solid #eeece6;">
-        <p style="margin:0;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:12px;color:#999999;line-height:1.5;">Recibes este correo porque te uniste a la lista de espera de Recallyah.<br>Si no fuiste tú, puedes ignorarlo sin problema.</p>
+
+      <tr><td style="background-color:#FBF0E2;padding:18px 40px;text-align:center;border-top:1px solid #f0e2cf;">
+        <p style="margin:0;font-family:${BODY_FONT};font-size:12px;color:#a8907e;line-height:1.5;">Recibís este correo porque te sumaste a la lista de espera de Recallyah.<br>Si no fuiste vos, podés ignorarlo.</p>
       </td></tr>
+
     </table>
   </td></tr>
-</table>`;
+</table>
+</body></html>`;
 
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') {
@@ -81,7 +102,7 @@ export default async function handler(req: any, res: any) {
       body: JSON.stringify({
         sender: { email: senderEmail, name: senderName },
         to: [{ email }],
-        subject: '¡Ya estás en la lista! — Recallyah',
+        subject: 'Tu lugar está reservado — Recallyah',
         htmlContent: WELCOME_HTML,
       }),
     });
