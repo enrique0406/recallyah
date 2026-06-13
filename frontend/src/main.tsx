@@ -8,7 +8,6 @@ import AuthScreen from '@/features/auth/screens/AuthScreen';
 import ResetPasswordScreen from '@/features/auth/screens/ResetPasswordScreen';
 import VerifyEmailScreen from '@/features/auth/screens/VerifyEmailScreen';
 import LandingPage from '@/features/landing/LandingPage';
-import DevRyCheckScreen from '@/features/dev/DevRyCheckScreen';
 import PrivacyScreen from '@/features/legal/screens/PrivacyScreen';
 import TermsScreen from '@/features/legal/screens/TermsScreen';
 import RefundScreen from '@/features/legal/screens/RefundScreen';
@@ -125,12 +124,6 @@ function Root() {
     setUser(u);
     navigate('/', { replace: true });
   };
-
-  // Demo aislado del RyCheck, SOLO en desarrollo. Standalone, sin sesión ni
-  // gating. En producción import.meta.env.DEV es false → nunca se renderiza.
-  if (import.meta.env.DEV && pathname === '/dev/rycheck') {
-    return <DevRyCheckScreen />;
-  }
 
   // Páginas de acción por token (enlaces de los correos). Son standalone y NO
   // dependen del estado de sesión: van ANTES del gating para que no las redirija
