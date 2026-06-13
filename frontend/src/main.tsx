@@ -42,6 +42,10 @@ function OfflineScreen({ onRetry }: { onRetry: () => void }) {
   );
 }
 
+// Deploy "solo waitlist" (Vercel sin backend): cuando VITE_WAITLIST_ONLY=true,
+// la app NO consulta sesión ni monta /auth ni la app; solo muestra el landing.
+const WAITLIST_ONLY = import.meta.env.VITE_WAITLIST_ONLY === 'true';
+
 function Root() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -83,6 +87,7 @@ function Root() {
   }, []);
 
   useEffect(() => {
+    if (WAITLIST_ONLY) return; // solo waitlist: no tocamos el backend de sesión
     checkSession();
     const onUnauth = () => {
       setUser(null);
@@ -124,6 +129,19 @@ function Root() {
     setUser(u);
     navigate('/', { replace: true });
   };
+
+  // Deploy "solo waitlist": únicamente el landing (waitlist) + páginas legales.
+  // Sin /auth ni la app, y sin ninguna llamada al backend.
+  if (WAITLIST_ONLY) {
+    return (
+      <Routes>
+        <Route path="/legal/privacidad" element={<PrivacyScreen />} />
+        <Route path="/legal/terminos" element={<TermsScreen />} />
+        <Route path="/legal/reembolsos" element={<RefundScreen />} />
+        <Route path="*" element={<LandingPage />} />
+      </Routes>
+    );
+  }
 
   // Páginas de acción por token (enlaces de los correos). Son standalone y NO
   // dependen del estado de sesión: van ANTES del gating para que no las redirija

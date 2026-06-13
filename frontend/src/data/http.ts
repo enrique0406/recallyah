@@ -13,6 +13,12 @@ import { IS_NATIVE, getAuthToken } from './native';
 //      backend del MISMO equipo. Así funciona desde un dispositivo externo en la
 //      misma red (antes '/api' fijo solo servía en localhost).
 function resolveBase(): string {
+  // Deploy "solo waitlist" (Vercel): el endpoint /whitelist es una función
+  // serverless en el MISMO origen (/api). Forzamos base relativa para no apuntar
+  // a :8787 (que en Vercel no existe).
+  if ((import.meta.env as Record<string, string | undefined>).VITE_WAITLIST_ONLY === 'true') {
+    return '/api';
+  }
   const fromEnv = (import.meta.env as Record<string, string | undefined>).VITE_API_URL;
   if (fromEnv && fromEnv.trim()) return fromEnv.trim().replace(/\/+$/, '');
   // En nativo el origen es https://localhost (WebView): sin VITE_API_URL no hay
