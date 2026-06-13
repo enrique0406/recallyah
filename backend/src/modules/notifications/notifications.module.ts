@@ -1,0 +1,35 @@
+import { Module } from '@nestjs/common';
+import { NotificationsController } from './infrastructure/http/notifications.controller';
+import { PrismaNotificationRepository } from './infrastructure/persistence/prisma-notification.repository';
+import { GeckoNotificationScheduler } from './infrastructure/scheduler/gecko-notification.scheduler';
+import { PushDeliveryService } from './infrastructure/push/push-delivery.service';
+import { NOTIFICATION_REPOSITORY } from './domain/notification.repository.port';
+import { GeckoDeciderService } from './domain/gecko-decider.service';
+import { ContextBuilderService } from './application/context-builder.service';
+import { NotificationsService } from './application/notifications.service';
+import { ItemsModule } from '../items/items.module';
+import { CompletionsModule } from '../completions/completions.module';
+import { PetModule } from '../pet/pet.module';
+import { AppDaysModule } from '../app-days/app-days.module';
+
+const repoProvider = {
+  provide: NOTIFICATION_REPOSITORY,
+  useClass: PrismaNotificationRepository,
+};
+
+// Motor de notificaciones del gecko. Reutiliza los casos de listar de items /
+// completions / pet / app-days para armar el contexto por usuario.
+@Module({
+  imports: [ItemsModule, CompletionsModule, PetModule, AppDaysModule],
+  controllers: [NotificationsController],
+  providers: [
+    repoProvider,
+    GeckoDeciderService,
+    ContextBuilderService,
+    PushDeliveryService,
+    NotificationsService,
+    GeckoNotificationScheduler,
+  ],
+  exports: [NotificationsService],
+})
+export class NotificationsModule {}

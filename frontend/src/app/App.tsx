@@ -18,11 +18,14 @@ import PrivacyScreen from '@/features/legal/screens/PrivacyScreen';
 import TermsScreen from '@/features/legal/screens/TermsScreen';
 import RefundScreen from '@/features/legal/screens/RefundScreen';
 import Toaster from '@/shared/ui/Toaster';
+import GeckoToaster from '@/features/notifications/GeckoToaster';
+import { useGeckoFeed } from '@/features/notifications/useGeckoFeed';
 import ProUpgradeButton from '@/shared/ui/ProUpgradeButton';
 
 export default function App() {
   const { pathname } = useLocation();
   const items = useStore((s) => s.items);
+  const hydrated = useStore((s) => s.hydrated);
 
   // Cada cambio de ruta vuelve el scroll arriba: el contenedor `.screen` se
   // reutiliza entre rutas y conservaba la posición anterior (p. ej. entrar a una
@@ -33,6 +36,10 @@ export default function App() {
 
   // Recordatorios de los eventos con hora de aviso (mientras la app esté abierta).
   useReminders(items);
+
+  // Notificaciones del gecko: al cargar el snapshot, trae las pendientes del
+  // motor backend y las muestra como toasts.
+  useGeckoFeed(hydrated);
 
   return (
     <div className="app-shell">
@@ -55,6 +62,7 @@ export default function App() {
       <HabitDrawer />
       <TabBar />
       <Toaster />
+      <GeckoToaster />
     </div>
   );
 }

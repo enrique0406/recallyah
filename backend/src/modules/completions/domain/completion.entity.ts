@@ -4,6 +4,7 @@ export interface CompletionEntity {
   itemId: string;
   day: string; // "YYYY-MM-DD"
   count: number; // veces hechas ese día
+  completedAt: Date | null; // momento de la primera marca (null en filas viejas)
 }
 
 export type ToggleStatus = 'on' | 'off';

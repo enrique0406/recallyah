@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { HealthController } from './core/health.controller';
 import { AllExceptionsFilter } from './core/all-exceptions.filter';
@@ -17,11 +18,14 @@ import { DataModule } from './modules/data/data.module';
 import { MetricsModule } from './modules/metrics/metrics.module';
 import { AiModule } from './modules/ai/ai.module';
 import { WhitelistModule } from './modules/whitelist/whitelist.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { EmailModule } from './email/email.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    // Tareas programadas (barrido horario de notificaciones del gecko).
+    ScheduleModule.forRoot(),
     // Rate limit general: 200 req / 60s por IP (las rutas de auth lo bajan).
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 200 }]),
     PrismaModule,
@@ -38,6 +42,7 @@ import { EmailModule } from './email/email.module';
     MetricsModule,
     AiModule,
     WhitelistModule,
+    NotificationsModule,
   ],
   controllers: [HealthController],
   providers: [

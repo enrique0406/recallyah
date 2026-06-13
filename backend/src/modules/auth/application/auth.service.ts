@@ -17,6 +17,12 @@ import { EmailService } from '../../../email/email.service';
 // forzar por fuerza bruta sin penalizar de forma perceptible el login).
 const BCRYPT_ROUNDS = 12;
 
+// Personaje (VOZ de las notificaciones del gecko) asignado al azar al registrarse.
+const NOTIF_CHARACTERS = ['blue', 'purple', 'green', 'pink', 'yellow'] as const;
+function randomCharacterId(): string {
+  return NOTIF_CHARACTERS[Math.floor(Math.random() * NOTIF_CHARACTERS.length)];
+}
+
 // Claims de los tokens de un solo propósito (reset / verificación de correo).
 interface PurposeToken {
   sub: string;
@@ -62,7 +68,7 @@ export class AuthService {
 
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
     const user = await this.prisma.user.create({
-      data: { email: e, passwordHash, name: name?.trim() || null },
+      data: { email: e, passwordHash, name: name?.trim() || null, characterId: randomCharacterId() },
     });
 
     // Correos best-effort: no bloquean ni revierten el alta si Brevo falla.
@@ -202,7 +208,7 @@ export class AuthService {
     const user = await this.prisma.user.upsert({
       where: { email: e },
       update: name ? { name } : {},
-      create: { email: e, name: name?.trim() || null },
+      create: { email: e, name: name?.trim() || null, characterId: randomCharacterId() },
     });
     return this.result(user);
   }

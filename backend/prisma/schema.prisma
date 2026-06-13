@@ -59,14 +59,90 @@ model User {
   emailVerifiedAt DateTime?
   createdAt    DateTime @default(now())
 
+  // Notificaciones del gecko.
+  // characterId = VOZ del copy, asignada al azar al registrarse (no es el tipo
+  // del pet). null => se usa el copy 'default'. locale/timezone deciden idioma y
+  // franja horaria local para los slots (mañana/tarde/semanal).
+  characterId String?
+  locale      String  @default("es")
+  timezone    String  @default("America/Costa_Rica")
+
   items       Item[]
   completions Completion[]
   notes       Note[]
   appDays     AppDay[]
   pet         PetState?
   tags        Tag[]
+  notifState  NotificationState?
+  notifEvents NotificationEvent[]
+  skins       UserSkin[]
+  pushSubs    PushSubscription[]
 
   @@map("users")
+}
+
+// Suscripción Web Push de un navegador/dispositivo (PWA). Un usuario puede tener
+// varias (varios navegadores). endpoint es único: identifica la suscripción.
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String
+  endpoint  String   @unique @db.VarChar(500)
+  p256dh    String   @db.VarChar(255)
+  auth      String   @db.VarChar(255)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+// Estado de rotación + cap diario de notificaciones, por usuario.
+// variantCursor: cursor circular por categoría (nunca repetir hasta agotar el
+// pool). pushesSentToday + lastSlotDay: cap duro de 2/día reseteado por día local.
+model NotificationState {
+  userId          String   @id
+  variantCursor   Json     @default("{}") // Partial<Record<NotificationCategory, number>>
+  pushesSentToday Int      @default(0)
+  lastSlotDay     String? // "YYYY-MM-DD" en hora local; al cambiar se resetea el cap
+  updatedAt       DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_states")
+}
+
+// Tracking de cada notificación entregada: para medir CTR por copy (openedAt) y
+// para que el endpoint in-app entregue las pendientes (openedAt = null).
+model NotificationEvent {
+  id          String    @id @default(uuid())
+  userId      String
+  category    String
+  variant     String
+  characterId String?
+  i18nKey     String
+  params      Json?
+  sentAt      DateTime  @default(now())
+  openedAt    DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, openedAt])
+  @@index([userId, sentAt])
+  @@map("notification_events")
+}
+
+// Skins desbloqueados por racha. Regla de negocio: una vez desbloqueado JAMÁS se
+// pierde al romper la racha → fila persistida, nunca se borra.
+model UserSkin {
+  userId     String
+  skin       String // id del skin (umbral): "7","14","30","60","100","365"
+  unlockedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, skin])
+  @@map("user_skins")
 }
 
 model Item {
@@ -102,6 +178,11 @@ model Completion {
   itemId String
   day    String // "YYYY-MM-DD" — 1 fila por (item, día)
   count  Int    @default(1) // veces hechas ese día (hábitos con varias/día)
+  // Momento de la PRIMERA marca del día (para el "silencio inteligente": si se
+  // completó todo antes de mediodía, no se molesta en la tarde). Lo fija el
+  // repositorio en la creación (no un default de DB, para que las filas viejas
+  // queden null y se traten como "no antes de mediodía").
+  completedAt DateTime?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)

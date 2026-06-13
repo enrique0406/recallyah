@@ -4653,6 +4653,11 @@ select:focus-visible,
   height: 36px;
   display: grid;
   place-items: center;
+  /* El check es SIEMPRE verde: redefinimos el acento solo dentro del check
+     (no cambia el tema global; el ✓ blanco se mantiene con --on-accent). */
+  --accent: var(--done);
+  --accent-soft: var(--done-soft);
+  --accent-text: var(--done-text);
   color: var(--accent); /* color del relleno (currentColor) */
   border-radius: var(--radius-full);
   transition: transform 0.12s ease, box-shadow 0.2s ease;
@@ -4730,6 +4735,13 @@ select:focus-visible,
 }
 
 /* Medio-modal contador (reusa .sheet/.sheet-backdrop desde abajo). */
+/* El medio-modal del contador hereda el verde del check (acotado al sheet). */
+.sheet--counter {
+  --accent: var(--done);
+  --accent-soft: var(--done-soft);
+  --accent-text: var(--done-text);
+  --accent-hover: var(--done-text);
+}
 .counter-body {
   display: flex;
   flex-direction: column;

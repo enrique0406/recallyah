@@ -22,7 +22,7 @@ export class PrismaCompletionRepository implements CompletionRepository {
       return { status: 'off', completion: null };
     }
     const created = await this.prisma.completion.create({
-      data: { userId, itemId, day },
+      data: { userId, itemId, day, completedAt: new Date() },
     });
     return { status: 'on', completion: created };
   }
@@ -46,8 +46,8 @@ export class PrismaCompletionRepository implements CompletionRepository {
     }
     const saved = await this.prisma.completion.upsert({
       where: { itemId_day: { itemId, day } },
-      create: { userId, itemId, day, count },
-      update: { count },
+      create: { userId, itemId, day, count, completedAt: new Date() },
+      update: { count }, // no se toca completedAt: marca la PRIMERA del día
     });
     return { status: 'on', completion: saved };
   }

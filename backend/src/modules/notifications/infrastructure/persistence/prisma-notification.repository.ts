@@ -1,0 +1,160 @@
+import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import { PrismaService } from '../../../../shared/prisma/prisma.service';
+import type {
+  NotificationRepository,
+  NotifStateEntity,
+  NotifUserMeta,
+  PendingEvent,
+  WebPushSub,
+} from '../../domain/notification.repository.port';
+import type {
+  CharacterId,
+  GeckoNotification,
+  NotificationCategory,
+} from '../../domain/notification.types';
+
+const EMPTY_STATE: NotifStateEntity = {
+  variantCursor: {},
+  pushesSentToday: 0,
+  lastSlotDay: null,
+};
+
+function coerceCharacter(id: string | null): CharacterId {
+  const ok = ['blue', 'purple', 'green', 'pink', 'yellow'];
+  return id && ok.includes(id) ? (id as CharacterId) : 'default';
+}
+
+@Injectable()
+export class PrismaNotificationRepository implements NotificationRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async allUserIds(): Promise<string[]> {
+    const rows = await this.prisma.user.findMany({ select: { id: true } });
+    return rows.map((r) => r.id);
+  }
+
+  async getUserMeta(userId: string): Promise<NotifUserMeta | null> {
+    const u = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { locale: true, timezone: true, characterId: true },
+    });
+    if (!u) return null;
+    return {
+      locale: u.locale,
+      timezone: u.timezone,
+      characterId: coerceCharacter(u.characterId),
+    };
+  }
+
+  async getState(userId: string): Promise<NotifStateEntity> {
+    const row = await this.prisma.notificationState.findUnique({ where: { userId } });
+    if (!row) return { ...EMPTY_STATE };
+    return {
+      variantCursor:
+        (row.variantCursor as Partial<Record<NotificationCategory, number>>) ?? {},
+      pushesSentToday: row.pushesSentToday,
+      lastSlotDay: row.lastSlotDay,
+    };
+  }
+
+  async saveState(userId: string, state: NotifStateEntity): Promise<void> {
+    const variantCursor = state.variantCursor as Prisma.InputJsonValue;
+    await this.prisma.notificationState.upsert({
+      where: { userId },
+      create: {
+        userId,
+        variantCursor,
+        pushesSentToday: state.pushesSentToday,
+        lastSlotDay: state.lastSlotDay,
+      },
+      update: {
+        variantCursor,
+        pushesSentToday: state.pushesSentToday,
+        lastSlotDay: state.lastSlotDay,
+      },
+    });
+  }
+
+  async recordEvent(
+    userId: string,
+    notif: GeckoNotification,
+    characterId: CharacterId,
+  ): Promise<string> {
+    const variant = notif.i18nKey.split('.').pop() ?? '';
+    const row = await this.prisma.notificationEvent.create({
+      data: {
+        userId,
+        category: notif.category,
+        variant,
+        characterId: characterId === 'default' ? null : characterId,
+        i18nKey: notif.i18nKey,
+        params: notif.params as Prisma.InputJsonValue,
+      },
+      select: { id: true },
+    });
+    return row.id;
+  }
+
+  async listPendingToday(userId: string, day: string): Promise<PendingEvent[]> {
+    const start = new Date(`${day}T00:00:00.000Z`);
+    const rows = await this.prisma.notificationEvent.findMany({
+      where: { userId, openedAt: null, sentAt: { gte: start } },
+      orderBy: { sentAt: 'asc' },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      category: r.category as NotificationCategory,
+      variant: r.variant,
+      characterId: coerceCharacter(r.characterId),
+      i18nKey: r.i18nKey,
+      params: (r.params as Record<string, string | number>) ?? {},
+    }));
+  }
+
+  async markOpened(userId: string, eventId: string): Promise<void> {
+    await this.prisma.notificationEvent.updateMany({
+      where: { id: eventId, userId, openedAt: null },
+      data: { openedAt: new Date() },
+    });
+  }
+
+  async getUnlockedSkins(userId: string): Promise<string[]> {
+    const rows = await this.prisma.userSkin.findMany({
+      where: { userId },
+      select: { skin: true },
+    });
+    return rows.map((r) => r.skin);
+  }
+
+  async unlockSkin(userId: string, skin: string): Promise<void> {
+    // Idempotente: si ya existe no se toca (jamás se pierde ni se duplica).
+    await this.prisma.userSkin.upsert({
+      where: { userId_skin: { userId, skin } },
+      create: { userId, skin },
+      update: {},
+    });
+  }
+
+  async saveSubscription(userId: string, sub: WebPushSub): Promise<void> {
+    // Upsert por endpoint: si el mismo navegador re-suscribe, actualiza claves
+    // y dueño (por si cambió de cuenta en ese navegador).
+    await this.prisma.pushSubscription.upsert({
+      where: { endpoint: sub.endpoint },
+      create: { userId, endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
+      update: { userId, p256dh: sub.p256dh, auth: sub.auth },
+    });
+  }
+
+  async deleteSubscription(endpoint: string): Promise<void> {
+    await this.prisma.pushSubscription.deleteMany({ where: { endpoint } });
+  }
+
+  async getSubscriptions(userId: string): Promise<WebPushSub[]> {
+    const rows = await this.prisma.pushSubscription.findMany({
+      where: { userId },
+      select: { endpoint: true, p256dh: true, auth: true },
+    });
+    return rows;
+  }
+}

@@ -1,0 +1,265 @@
+/* gecko-toast.css — paleta Recallyah. Diseño aprobado del brief de notifs.
+   Unidades relativas (rem, base 16px) por la regla del proyecto. Excepciones:
+   borders 2px y offsets de sombras (box-shadow / drop-shadow) quedan en px. */
+:root {
+  --ry-coral: #ef5a78;
+  --ry-coral-deep: #8e2f4b;
+  --ry-crema: #fff1dc;
+  --ry-azul: #53c3f1;
+  --ry-dorado: #f5b53f;
+  --ry-tinta: #2a1220;
+}
+
+/* Capa fija que apila los toasts. Arriba-centro en móvil y arriba-derecha en
+   escritorio (entran deslizando desde el borde superior). */
+.gecko-toast-host {
+  position: fixed;
+  left: 50%;
+  top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  transform: translateX(-50%);
+  z-index: 100001;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(26.25rem, calc(100vw - 1.5rem));
+  pointer-events: none;
+}
+.gecko-toast-host > * {
+  pointer-events: auto;
+}
+@media (min-width: 768px) {
+  .gecko-toast-host {
+    left: auto;
+    right: 1.5rem;
+    top: 1.5rem;
+    transform: none;
+    align-items: flex-end;
+  }
+}
+
+.gecko-toast {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: #fff;
+  border-radius: 1.125rem;
+  border: 2px solid transparent;
+  padding: 0.6875rem 0.875rem;
+  margin: 0 0 0.75rem;
+  box-shadow: 0 5px 0 rgba(142, 47, 75, 0.14);
+  width: 100%;
+  max-width: 26.25rem;
+  cursor: pointer;
+  opacity: 0;
+  transform-origin: top center;
+  transform: translateY(-1.75rem) scale(0.86) rotate(-2.5deg);
+  /* Entrada con resorte: cae desde arriba, rebota apenas y asienta. */
+  animation: gt-in 0.62s cubic-bezier(0.18, 1.5, 0.4, 1) forwards;
+  animation-delay: var(--d, 0s);
+}
+@keyframes gt-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-1.75rem) scale(0.86) rotate(-2.5deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(0.3rem) scale(1.03) rotate(1deg);
+  }
+  78% {
+    transform: translateY(-0.12rem) scale(0.99) rotate(-0.4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0);
+  }
+}
+/* Salida: se encoge, gira apenas y sale hacia arriba con un pelín de anticipación. */
+.gecko-toast.leaving {
+  animation: gt-out 0.4s cubic-bezier(0.5, -0.3, 0.7, 0.3) forwards;
+  pointer-events: none;
+}
+@keyframes gt-out {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0);
+  }
+  25% {
+    transform: translateY(0.22rem) scale(1.02) rotate(1deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-1.9rem) scale(0.8) rotate(-4deg);
+  }
+}
+
+/* tinte por personaje mensajero */
+.gecko-toast.c-yellow {
+  background: #fff8ea;
+  border-color: rgba(245, 181, 63, 0.45);
+}
+.gecko-toast.c-purple {
+  background: #f7f0fc;
+  border-color: rgba(155, 89, 208, 0.4);
+}
+.gecko-toast.c-green {
+  background: #f0faee;
+  border-color: rgba(88, 194, 74, 0.4);
+}
+.gecko-toast.c-blue {
+  background: #eff4fe;
+  border-color: rgba(83, 134, 241, 0.4);
+}
+.gecko-toast.c-pink {
+  background: #fef0f3;
+  border-color: rgba(239, 90, 120, 0.4);
+}
+.gecko-toast.c-general {
+  background: #eef9fe;
+  border-color: rgba(83, 195, 241, 0.45);
+}
+
+.gt-char {
+  width: 3.25rem;
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  pointer-events: none;
+}
+.gt-char img {
+  max-width: 3.25rem;
+  max-height: 4rem;
+  display: block;
+}
+
+.gt-body {
+  min-width: 0;
+  flex: 1;
+  font-family: 'Schibsted Grotesk', sans-serif;
+}
+.gt-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'Space Grotesk', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: rgba(42, 18, 32, 0.42);
+  margin-bottom: 0.1875rem;
+}
+.gecko-toast h3 {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+  margin: 0 0 0.125rem;
+  letter-spacing: -0.015em;
+  color: var(--ry-tinta);
+}
+.gecko-toast p {
+  font-size: 0.79rem;
+  line-height: 1.35;
+  color: rgba(42, 18, 32, 0.72);
+  margin: 0;
+}
+
+.gt-tag {
+  display: inline-block;
+  font-family: 'Space Grotesk', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  color: var(--ry-coral-deep);
+  background: rgba(239, 90, 120, 0.12);
+  border-radius: 0.3125rem;
+  padding: 0.0625rem 0.4375rem;
+  margin-bottom: 0.375rem;
+}
+.gecko-toast.c-yellow .gt-tag {
+  color: #9a6a12;
+  background: rgba(245, 181, 63, 0.2);
+}
+.gecko-toast.c-purple .gt-tag {
+  color: #6b3a96;
+  background: rgba(155, 89, 208, 0.16);
+}
+.gecko-toast.c-green .gt-tag {
+  color: #2e7d24;
+  background: rgba(88, 194, 74, 0.16);
+}
+.gecko-toast.c-blue .gt-tag {
+  color: #2a4b9e;
+  background: rgba(83, 134, 241, 0.14);
+}
+.gecko-toast.c-pink .gt-tag {
+  color: #a4274a;
+  background: rgba(239, 90, 120, 0.15);
+}
+.gecko-toast.c-general .gt-tag {
+  color: #1d6e94;
+  background: rgba(83, 195, 241, 0.18);
+}
+
+/* variante skins: el 'general' agarrado del borde derecho, cuerpo afuera.
+   El filo que agarra en el dibujo está a ~86% del ancho de la imagen:
+   margin-left:-3.125rem con width:3.625rem lo alinea con el borde de la tarjeta. */
+.gecko-toast.corner {
+  position: relative;
+  margin-right: 0.875rem;
+  padding-right: 3.625rem;
+}
+.gt-corner {
+  position: absolute;
+  top: -1rem;
+  left: 100%;
+  margin-left: -3.125rem;
+  width: 3.625rem;
+  pointer-events: none;
+}
+.gt-corner img {
+  width: 100%;
+  display: block;
+  filter: drop-shadow(0 3px 0 rgba(142, 47, 75, 0.2));
+}
+
+/* móvil */
+@media (max-width: 520px) {
+  .gecko-toast {
+    padding: 0.5625rem 0.75rem;
+    border-radius: 0.875rem;
+  }
+  .gt-char {
+    width: 2.875rem;
+  }
+  .gt-char img {
+    max-width: 2.875rem;
+    max-height: 3.625rem;
+  }
+  .gecko-toast h3 {
+    font-size: 0.86rem;
+  }
+  .gecko-toast p {
+    font-size: 0.8rem;
+  }
+  .gecko-toast.corner {
+    margin-right: 0.5rem;
+    padding-right: 3.125rem;
+  }
+  .gt-corner {
+    width: 3.125rem;
+    margin-left: -2.6875rem;
+    top: -0.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gecko-toast {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .gecko-toast.leaving {
+    animation: none;
+    opacity: 0;
+  }
+}
