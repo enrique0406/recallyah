@@ -15,7 +15,7 @@ const SUBJECTS: Record<EmailTemplate, string> = {
   welcome: '¡Tu cuenta está lista! — Recallyah',
   'reset-password': 'Restablecé tu contraseña — Recallyah',
   'verify-email': 'Verificá tu correo — Recallyah',
-  'waitlist-welcome': '¡Ya estás en la lista! — Recallyah',
+  'waitlist-welcome': 'Tu lugar está reservado — Recallyah',
   'waitlist-access': '¡Ya puedes entrar a Recallyah! 🎉',
 };
 
