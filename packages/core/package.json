@@ -1,0 +1,21 @@
+{
+  "name": "@recallyah/core",
+  "version": "0.0.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "echo \"(@recallyah/core: sin lint configurado todavía)\""
+  },
+  "dependencies": {
+    "@recallyah/schemas": "workspace:*"
+  },
+  "devDependencies": {
+    "@recallyah/config": "workspace:*",
+    "typescript": "^6.0.3"
+  }
+}

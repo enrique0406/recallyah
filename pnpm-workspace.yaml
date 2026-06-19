@@ -1,0 +1,6 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+# Skia descarga binarios nativos en su postinstall: lo permitimos.
+allowBuilds:
+  '@shopify/react-native-skia': true

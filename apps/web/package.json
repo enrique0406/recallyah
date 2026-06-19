@@ -1,0 +1,12 @@
+{
+  "name": "web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Placeholder — la web (React 19 + Vite) se integra en una tarea posterior.",
+  "scripts": {
+    "dev": "echo \"[placeholder] apps/web: la web Vite se migra después\"",
+    "build": "echo \"[placeholder] apps/web: la web Vite se migra después\"",
+    "lint": "echo \"[placeholder] apps/web\"",
+    "typecheck": "echo \"[placeholder] apps/web\""
+  }
+}

@@ -31,3 +31,11 @@ server/.env
 
 # Vite dep cache (stray en raíz)
 .vite
+
+# Monorepo (Turborepo / Expo / TS)
+.turbo
+.expo
+*.tsbuildinfo
+apps/*/dist
+apps/*/.expo
+packages/*/dist

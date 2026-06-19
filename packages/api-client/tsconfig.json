@@ -1,0 +1,8 @@
+{
+  "extends": "@recallyah/config/tsconfig.base.json",
+  "compilerOptions": {
+    // Tipos de `fetch`/`Response`/`Headers` (provistos en runtime por RN y la web).
+    "lib": ["ES2022", "DOM"]
+  },
+  "include": ["src"]
+}

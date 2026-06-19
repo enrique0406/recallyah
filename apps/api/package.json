@@ -1,0 +1,12 @@
+{
+  "name": "api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Placeholder — el backend NestJS se integra en una tarea posterior.",
+  "scripts": {
+    "dev": "echo \"[placeholder] apps/api: el backend NestJS se migra después\"",
+    "build": "echo \"[placeholder] apps/api: el backend NestJS se migra después\"",
+    "lint": "echo \"[placeholder] apps/api\"",
+    "typecheck": "echo \"[placeholder] apps/api\""
+  }
+}

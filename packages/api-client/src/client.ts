@@ -1,0 +1,243 @@
+import {
+  authResponseSchema,
+  logoutAllResponseSchema,
+  loginInputSchema,
+  meResponseSchema,
+  okSchema,
+  registerInputSchema,
+  type AuthResponse,
+  type AuthUser,
+  type LoginInput,
+  type RegisterInput,
+} from "@recallyah/schemas";
+import type { ZodType } from "zod";
+import { ApiError } from "./errors";
+import { createMemoryTokenStorage, type TokenStorage } from "./storage";
+
+// Transporte de la sesión:
+//   - "token"  (mobile): la cookie httpOnly del backend NO viaja desde el cliente
+//              nativo, así que pedimos el JWT en el body (header `X-Auth-Mode:
+//              token`), lo guardamos en `storage` y lo mandamos como
+//              `Authorization: Bearer` en cada request.
+//   - "cookie" (web):    la sesión viaja en la cookie httpOnly; no se toca el token.
+// NOTA: el backend NO usa refresh token. Es un único JWT (7 días) con revocación
+// por `tokenVersion`. Ante un 401 se descarta el token y se reautentica (login).
+export type AuthMode = "token" | "cookie";
+
+export interface ApiClientConfig {
+  /** Base absoluta del backend, incluido el prefijo. P.ej. `http://10.0.0.5:8787/api`. */
+  baseUrl: string;
+  /** Dónde persistir el JWT (mobile: expo-secure-store). Por defecto, en memoria. */
+  storage?: TokenStorage;
+  /** Transporte de sesión. Por defecto `"token"` (mobile). */
+  authMode?: AuthMode;
+  /** Se invoca ante un 401 no silencioso (p.ej. para volver al login). */
+  onUnauthorized?: () => void;
+  /** `fetch` inyectable (tests / polyfills). Por defecto el global. */
+  fetch?: typeof fetch;
+}
+
+export interface RequestOptions {
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  body?: unknown;
+  /** Si es true, un 401 NO dispara `onUnauthorized` (útil para `/auth/me`). */
+  silent401?: boolean;
+  /** Si se pasa, valida (y estrecha el tipo de) la respuesta con este schema. */
+  schema?: ZodType;
+}
+
+function messageOf(data: unknown): string {
+  if (data && typeof data === "object" && "message" in data) {
+    const m = (data as { message: unknown }).message;
+    if (Array.isArray(m)) return m.join(", ");
+    if (typeof m === "string") return m;
+  }
+  return "Error de red";
+}
+
+export function createApiClient(config: ApiClientConfig) {
+  const base = config.baseUrl.replace(/\/+$/, "");
+  const authMode = config.authMode ?? "token";
+  const storage = config.storage ?? createMemoryTokenStorage();
+  const doFetch = config.fetch ?? fetch;
+
+  // Cache en memoria del token para no pegarle a SecureStore (async) en cada
+  // request. Se hidrata una vez (lazy) desde `storage`.
+  let token: string | null = null;
+  let loaded = false;
+
+  async function ensureToken(): Promise<void> {
+    if (loaded || authMode !== "token") return;
+    token = await storage.get();
+    loaded = true;
+  }
+
+  async function setToken(next: string | null): Promise<void> {
+    token = next;
+    loaded = true;
+    if (authMode !== "token") return;
+    if (next) await storage.set(next);
+    else await storage.clear();
+  }
+
+  async function request<T = unknown>(
+    path: string,
+    opts: RequestOptions = {},
+  ): Promise<T> {
+    await ensureToken();
+
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (authMode === "token") {
+      headers["X-Auth-Mode"] = "token";
+      if (token) headers.Authorization = `Bearer ${token}`;
+    }
+
+    const res = await doFetch(base + path, {
+      method: opts.method ?? "GET",
+      headers,
+      credentials: authMode === "cookie" ? "include" : "omit",
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    });
+
+    if (res.status === 401) {
+      // El Bearer murió: lo descartamos para no reintentar con un token inválido.
+      await setToken(null);
+      if (!opts.silent401) config.onUnauthorized?.();
+      throw new ApiError(401, "No autorizado");
+    }
+
+    const text = await res.text();
+    const data: unknown = text ? JSON.parse(text) : null;
+    if (!res.ok) throw new ApiError(res.status, messageOf(data));
+
+    return (opts.schema ? opts.schema.parse(data) : data) as T;
+  }
+
+  // login/register/google: separa el token (modo nativo) del usuario y lo guarda.
+  async function persistAuth(res: AuthResponse): Promise<AuthUser> {
+    const { token: next, ...user } = res;
+    if (authMode === "token" && next) await setToken(next);
+    return user;
+  }
+
+  return {
+    /** Hidrata el token desde el almacenamiento (llamar al arrancar la app). */
+    async restoreSession(): Promise<void> {
+      await ensureToken();
+    },
+    /** ¿Hay un token en memoria? (no garantiza que siga válido en el server). */
+    hasToken(): boolean {
+      return token !== null;
+    },
+
+    async register(input: RegisterInput): Promise<AuthUser> {
+      const body = registerInputSchema.parse(input);
+      const res = await request<AuthResponse>("/auth/register", {
+        method: "POST",
+        body,
+        schema: authResponseSchema,
+      });
+      return persistAuth(res);
+    },
+
+    async login(input: LoginInput): Promise<AuthUser> {
+      const body = loginInputSchema.parse(input);
+      const res = await request<AuthResponse>("/auth/login", {
+        method: "POST",
+        body,
+        schema: authResponseSchema,
+      });
+      return persistAuth(res);
+    },
+
+    // Canjea el ID token de Google Identity Services por nuestra sesión.
+    async loginWithGoogle(idToken: string): Promise<AuthUser> {
+      const res = await request<AuthResponse>("/auth/google", {
+        method: "POST",
+        body: { idToken },
+        schema: authResponseSchema,
+      });
+      return persistAuth(res);
+    },
+
+    // Hidrata la sesión actual. Devuelve null si no hay sesión (401); relanza
+    // ante fallos transitorios (red/5xx) para que el caller no asuma "deslogueado".
+    async me(): Promise<AuthUser | null> {
+      try {
+        return await request<AuthUser | null>("/auth/me", {
+          schema: meResponseSchema,
+          silent401: true,
+        });
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) return null;
+        throw err;
+      }
+    },
+
+    async logout(): Promise<void> {
+      try {
+        await request("/auth/logout", {
+          method: "POST",
+          silent401: true,
+          schema: okSchema,
+        });
+      } finally {
+        await setToken(null);
+      }
+    },
+
+    // Cierra TODAS las demás sesiones. El backend rota `tokenVersion` y, en modo
+    // nativo, devuelve el token NUEVO (el Bearer viejo de este equipo ya cayó).
+    async logoutOtherSessions(): Promise<void> {
+      const res = await request<{ ok: true; token?: string }>(
+        "/auth/logout-all",
+        { method: "POST", schema: logoutAllResponseSchema },
+      );
+      if (authMode === "token" && res.token) await setToken(res.token);
+    },
+
+    // Borra la cuenta y TODO su contenido (irreversible) y olvida la sesión local.
+    async deleteAccount(): Promise<void> {
+      try {
+        await request("/auth/account", { method: "DELETE", schema: okSchema });
+      } finally {
+        await setToken(null);
+      }
+    },
+
+    async requestPasswordReset(email: string): Promise<void> {
+      await request("/auth/forgot-password", {
+        method: "POST",
+        body: { email },
+        silent401: true,
+        schema: okSchema,
+      });
+    },
+
+    async resetPassword(resetToken: string, password: string): Promise<void> {
+      await request("/auth/reset-password", {
+        method: "POST",
+        body: { token: resetToken, password },
+        silent401: true,
+        schema: okSchema,
+      });
+    },
+
+    async verifyEmail(verifyToken: string): Promise<void> {
+      await request("/auth/verify-email", {
+        method: "POST",
+        body: { token: verifyToken },
+        silent401: true,
+        schema: okSchema,
+      });
+    },
+
+    // Escape hatch tipado para endpoints aún no envueltos (items / GET /data en
+    // el próximo pase). Pasale un `schema` para validar la respuesta.
+    request,
+  };
+}
+
+export type ApiClient = ReturnType<typeof createApiClient>;

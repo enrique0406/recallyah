@@ -1,0 +1,4 @@
+{
+  "extends": "@recallyah/config/tsconfig.base.json",
+  "include": ["src"]
+}
