@@ -1,5 +1,6 @@
 import {
   authResponseSchema,
+  dataSnapshotSchema,
   logoutAllResponseSchema,
   loginInputSchema,
   meResponseSchema,
@@ -7,6 +8,7 @@ import {
   registerInputSchema,
   type AuthResponse,
   type AuthUser,
+  type DataSnapshot,
   type LoginInput,
   type RegisterInput,
 } from "@recallyah/schemas";
@@ -234,8 +236,16 @@ export function createApiClient(config: ApiClientConfig) {
       });
     },
 
-    // Escape hatch tipado para endpoints aún no envueltos (items / GET /data en
-    // el próximo pase). Pasale un `schema` para validar la respuesta.
+    // --- Lectura del estado (GET /api/data) ---
+    // Trae el snapshot completo del usuario (items, completions, notes, pet,
+    // appDays, tags), validado contra dataSnapshotSchema. Requiere sesión: un
+    // 401 dispara onUnauthorized (es una lectura principal, no silenciosa).
+    async getSnapshot(): Promise<DataSnapshot> {
+      return request<DataSnapshot>("/data", { schema: dataSnapshotSchema });
+    },
+
+    // Escape hatch tipado para endpoints aún no envueltos (writes de items en el
+    // próximo pase). Pasale un `schema` para validar la respuesta.
     request,
   };
 }

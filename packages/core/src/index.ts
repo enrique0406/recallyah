@@ -1,10 +1,11 @@
-import type { Habit } from "@recallyah/schemas";
+import type { Item } from "@recallyah/schemas";
 
 /**
  * Lógica de dominio (streaks + evolución del gecko) — esqueleto.
- * La implementación real es una tarea posterior; esto sólo prueba el
- * cableado entre paquetes del workspace.
+ * La racha real se derivará de las completions en una tarea posterior; por
+ * ahora esto sólo prueba el cableado entre paquetes del workspace usando el
+ * tipo Item real.
  */
-export function isActiveStreak(habit: Pick<Habit, "streak">): boolean {
-  return habit.streak > 0;
+export function isHabitItem(item: Pick<Item, "isHabit">): boolean {
+  return item.isHabit;
 }

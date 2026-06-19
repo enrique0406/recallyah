@@ -1,15 +1,18 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { habitSchema, type Habit } from "@recallyah/schemas";
+import { itemSchema, type Item } from "@recallyah/schemas";
 import { api } from "../src/lib/api";
 
 // Prueba de resolución del paquete del workspace desde la app mobile:
-// si esto compila y corre, el cableado @recallyah/schemas funciona.
-const demoHabit: Habit = habitSchema.parse({
+// si esto compila y corre, el cableado @recallyah/schemas (dominio real) funciona.
+const demoItem: Item = itemSchema.parse({
   id: "00000000-0000-4000-8000-000000000000",
-  name: "Meditar",
+  text: "Meditar",
+  isHabit: true,
+  order: 0,
+  archived: false,
+  createdAt: "2026-06-18T00:00:00.000Z",
   tags: ["bienestar"],
-  streak: 3,
 });
 
 export default function HomeScreen() {
@@ -26,7 +29,8 @@ export default function HomeScreen() {
     <View style={styles.container}>
       <Text style={styles.title}>Recallyah 🦎</Text>
       <Text style={styles.subtitle}>
-        Hábito de prueba: {demoHabit.name} · racha {demoHabit.streak}
+        Ítem de prueba: {demoItem.text} ·{" "}
+        {demoItem.isHabit ? "hábito" : "rutina"}
       </Text>
       <Text style={styles.subtitle}>
         Sesión:{" "}
