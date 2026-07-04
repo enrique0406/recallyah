@@ -12,6 +12,7 @@ import {
   type GoogleCredentialResponse,
 } from '@/data/googleAuth';
 import { ApiError } from '@/data/http';
+import { useTurnstile } from '@/shared/ui/useTurnstile';
 import authVideo from '@/assets/authVideo/auth.mp4';
 import './auth.css';
 
@@ -36,6 +37,10 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
   const [showForgot, setShowForgot] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Turnstile: solo al registrarse (el login no crea cuenta ni manda correos, y
+  // Google ya va verificado). Inerte si no hay site key configurada.
+  const captcha = useTurnstile(mode === 'signup');
 
   const googleBtnRef = useRef<HTMLDivElement>(null);
   // El callback de Google se dispara fuera de React; estos refs leen el estado
@@ -106,6 +111,10 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
       setError('Completá correo y contraseña.');
       return;
     }
+    if (mode === 'signup' && captcha.required && !captcha.token) {
+      setError('Completá la verificación anti-bot para registrarte.');
+      return;
+    }
     setLoading(true);
     try {
       if (mode === 'login') {
@@ -114,10 +123,11 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
       } else {
         const name =
           [firstName, lastName].map((s) => s.trim()).filter(Boolean).join(' ') || undefined;
-        const u = await signUpEmail(email.trim(), password, name);
+        const u = await signUpEmail(email.trim(), password, name, captcha.token);
         onAuthed(u);
       }
     } catch (err) {
+      captcha.reset(); // el token es de un solo uso; pedí uno nuevo
       setError(errorMessage(err));
       setLoading(false);
     }
@@ -265,6 +275,8 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
               onChange={(e) => setPassword(e.target.value)}
             />
 
+            {captcha.widget}
+
             <button className="auth-submit" type="submit" disabled={loading}>
               {loading ? 'Procesando…' : mode === 'signup' ? 'Crear cuenta' : 'Entrar'}
             </button>
@@ -297,6 +309,7 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState('');
   const [state, setState] = useState<'idle' | 'loading' | 'done'>('idle');
   const [error, setError] = useState('');
+  const captcha = useTurnstile(true);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -305,11 +318,16 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
       setError('Ingresá tu correo.');
       return;
     }
+    if (captcha.required && !captcha.token) {
+      setError('Completá la verificación anti-bot.');
+      return;
+    }
     setState('loading');
     try {
-      await requestPasswordReset(email.trim());
+      await requestPasswordReset(email.trim(), captcha.token);
       setState('done');
     } catch (err) {
+      captcha.reset();
       setError(errorMessage(err));
       setState('idle');
     }
@@ -352,6 +370,7 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
+              {captcha.widget}
               {error ? <p className="auth-error">{error}</p> : null}
               <button className="auth-submit" type="submit" disabled={state === 'loading'}>
                 {state === 'loading' ? 'Enviando…' : 'Enviar enlace'}

@@ -16,6 +16,7 @@ export function toDomain(row: ItemRow): ItemEntity {
     startTime: row.startTime,
     endTime: row.endTime,
     reminderTime: row.reminderTime,
+    date: row.date,
     days: (row.days as Weekday[] | null) ?? null,
     tag: row.tag,
     isHabit: row.isHabit,
@@ -51,6 +52,7 @@ export function toPrismaCreate(
     startTime: data.startTime ?? null,
     endTime: data.endTime ?? null,
     reminderTime: data.reminderTime ?? null,
+    date: data.date ?? null,
     days: jsonOrNull(data.days),
     tag: data.tag ?? null,
     isHabit: data.isHabit ?? false,
@@ -69,6 +71,7 @@ export function toPrismaUpdate(patch: ItemData): Prisma.ItemUncheckedUpdateInput
   if (patch.startTime !== undefined) data.startTime = patch.startTime;
   if (patch.endTime !== undefined) data.endTime = patch.endTime;
   if (patch.reminderTime !== undefined) data.reminderTime = patch.reminderTime;
+  if (patch.date !== undefined) data.date = patch.date;
   if (patch.days !== undefined) data.days = jsonOrNull(patch.days);
   if (patch.tag !== undefined) data.tag = patch.tag;
   if (patch.isHabit !== undefined) data.isHabit = patch.isHabit;

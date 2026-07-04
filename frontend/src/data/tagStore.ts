@@ -3,6 +3,7 @@ import { TAG_PALETTE, toTagColor, type TagColor } from '../domain/tags';
 import type { Tag } from '../domain/types';
 import { repository } from './repositoryInstance';
 import { notifyError } from '../shared/ui/toast';
+import { newUuid } from './uuid';
 
 // FUENTE DE VERDAD de las etiquetas (PLAN GRATIS) = el SERVER. Este store
 // hidrata desde el snapshot /api/data y sincroniza con patrón optimista (igual
@@ -86,7 +87,7 @@ export const useTags = create<TagsState>((set, get) => ({
     const color = preferColor && !used.has(preferColor) ? preferColor : firstFreeColor();
     if (!color) return { ok: false, reason: 'cap' };
 
-    const tag: Tag = { id: crypto.randomUUID(), name: norm, color };
+    const tag: Tag = { id: newUuid(), name: norm, color };
     const next = [...tags, tag];
     set({ tags: next }); // optimista
     // Si la creación falla, revertimos: el tag NO existe en el server, así no

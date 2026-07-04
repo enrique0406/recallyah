@@ -65,7 +65,9 @@ export default function TermsScreen() {
         <h3>Cambios y cierre</h3>
         <p>
           Podemos actualizar estos términos; reflejaremos la fecha arriba. Podés dejar de usar la
-          app y eliminar tu cuenta cuando quieras escribiéndonos a{' '}
+          app y <strong>eliminar tu cuenta y todo su contenido</strong> cuando quieras desde{' '}
+          <strong>Configuración → Cuenta → Eliminar cuenta</strong>; la eliminación es permanente e
+          irreversible. Si lo preferís, también podés escribirnos a{' '}
           <a href="mailto:recalliaofficial@gmail.com">recalliaofficial@gmail.com</a>.
         </p>
 

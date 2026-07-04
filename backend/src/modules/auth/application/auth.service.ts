@@ -218,6 +218,14 @@ export class AuthService {
     return user ? this.toPublic(user) : null;
   }
 
+  // Borra la cuenta y TODO su contenido de forma permanente. Todas las relaciones
+  // del schema cuelgan de User con onDelete: Cascade (items, completions, notas,
+  // tags, pet, skins, app_days, estados/eventos de notificación y push subs), así
+  // que basta con borrar el User: la base limpia el resto en cascada.
+  async deleteAccount(userId: string): Promise<void> {
+    await this.prisma.user.delete({ where: { id: userId } });
+  }
+
   // "Cerrar todas las demás sesiones": sube tokenVersion → los JWT viejos (con
   // el tv anterior) quedan inválidos en el guard. Re-firma para el dispositivo
   // actual con el tv nuevo, así este sigue logueado y los demás caen.

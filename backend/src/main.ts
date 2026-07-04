@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, Logger } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ConfigService } from '@nestjs/config';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
@@ -21,13 +22,31 @@ function validateConfig(config: ConfigService): void {
 }
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const config = app.get(ConfigService);
   validateConfig(config);
+  const isProd = config.get<string>('NODE_ENV') === 'production';
 
-  // Cabeceras de seguridad. crossOriginResourcePolicy off para no romper el
-  // consumo del API desde el frontend en otro puerto/host de la LAN.
-  app.use(helmet({ crossOriginResourcePolicy: false }));
+  // Detrás de un proxy/CDN (Cloudflare, Nginx, el balanceador del hosting) la IP
+  // real llega en X-Forwarded-For. Sin esto el rate limit (ThrottlerGuard) vería
+  // a TODO el mundo como la misma IP (la del proxy) y sería inútil.
+  app.set('trust proxy', 1);
+
+  // Tope de tamaño del body: un JSON gigante puede agotar memoria (DoS barato).
+  // Ningún endpoint legítimo manda más de ~100 KB.
+  app.useBodyParser('json', { limit: '100kb' });
+  app.useBodyParser('urlencoded', { limit: '100kb', extended: true });
+
+  // Cabeceras de seguridad (Helmet: HSTS, X-Content-Type-Options, etc.).
+  // CORP en 'cross-origin' (no desactivado): declara explícitamente que el API
+  // se consume desde el origen del frontend, sin romper la LAN.
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+      // HSTS solo tiene efecto sobre HTTPS; forzamos un año en producción.
+      hsts: isProd ? { maxAge: 31536000, includeSubDomains: true } : false,
+    }),
+  );
   app.use(cookieParser());
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
@@ -39,10 +58,14 @@ async function bootstrap(): Promise<void> {
     }),
   );
 
-  const allowed = (config.get<string>('CORS_ORIGIN') ?? 'http://localhost:5173').split(',');
-  // Permite los orígenes configurados + cualquier equipo de la LAN privada
-  // (localhost y rangos 10/172.16-31/192.168, en cualquier puerto), para acceder
-  // desde un dispositivo externo en la misma red. No abre a la internet pública.
+  const allowed = (config.get<string>('CORS_ORIGIN') ?? 'http://localhost:5173')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  // En desarrollo permitimos además cualquier equipo de la LAN privada (localhost
+  // y rangos 10/172.16-31/192.168, en cualquier puerto), para probar desde el
+  // móvil en la misma red. En PRODUCCIÓN solo valen los orígenes de CORS_ORIGIN:
+  // nada de LAN abierta.
   const lanOrigin =
     /^https?:\/\/(localhost|127\.0\.0\.1|[\w-]+\.local|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|192\.168\.\d+\.\d+)(:\d+)?$/;
   app.enableCors({
@@ -50,11 +73,18 @@ async function bootstrap(): Promise<void> {
       origin: string | undefined,
       cb: (err: Error | null, allow?: boolean) => void,
     ) => {
-      if (!origin || allowed.includes(origin) || lanOrigin.test(origin)) cb(null, true);
-      else cb(new Error(`Origen no permitido por CORS: ${origin}`), false);
+      // Sin Origin = cliente no-navegador (curl, health check, webview) → CORS no
+      // aplica; la autorización real la hace el JWT, no el CORS.
+      if (!origin) return cb(null, true);
+      if (allowed.includes(origin) || (!isProd && lanOrigin.test(origin)))
+        return cb(null, true);
+      cb(new Error(`Origen no permitido por CORS: ${origin}`), false);
     },
     credentials: true,
   });
+
+  // Dispara OnModuleDestroy (cierre del pool de Prisma) en SIGTERM/SIGINT.
+  app.enableShutdownHooks();
 
   const port = Number(config.get<string>('PORT') ?? 8787);
   await app.listen(port, '0.0.0.0');

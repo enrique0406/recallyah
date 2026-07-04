@@ -22,6 +22,7 @@ export interface Item {
   startTime?: Time; // hora de inicio; si está → entra en la lente Horario
   endTime?: Time; // hora de fin (opcional)
   reminderTime?: Time; // hora a la que recordar/avisar (opcional)
+  date?: DayKey; // "2026-06-25" → EVENTO de fecha fija (solo calendario). Sin date = rutina/hábito proyectado por weekday.
   days?: Weekday[]; // si está → entra en la lente Semanal
   tag?: string; // "salud" (sin el #). Primitivo de organización (LEGADO).
   tags?: string[]; // nombres de tag adjuntos (vía item_tags). Fuente nueva.

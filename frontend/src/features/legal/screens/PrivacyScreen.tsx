@@ -61,7 +61,9 @@ export default function PrivacyScreen() {
             Podés <strong>cerrar sesión</strong> en cualquier momento.
           </li>
           <li>
-            Si querés eliminar tu cuenta y todo su contenido del servidor, escribinos a{' '}
+            Podés <strong>eliminar tu cuenta y todo su contenido</strong> del servidor de forma
+            permanente desde <strong>Configuración → Cuenta → Eliminar cuenta</strong>. El borrado
+            es inmediato e irreversible. Si preferís, también podés escribirnos a{' '}
             <a href="mailto:recalliaofficial@gmail.com">recalliaofficial@gmail.com</a>.
           </li>
         </ul>

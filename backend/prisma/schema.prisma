@@ -152,6 +152,7 @@ model Item {
   startTime    String? // "HH:mm"
   endTime      String?
   reminderTime String? // "HH:mm" — hora del recordatorio (opcional)
+  date         String? // "YYYY-MM-DD" — evento de fecha fija (solo calendario). null = rutina/hábito proyectado por weekday
   days         Json? // Weekday[] (0=domingo..6=sábado)
   tag       String?
   isHabit   Boolean  @default(false)

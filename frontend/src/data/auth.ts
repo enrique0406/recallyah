@@ -59,10 +59,12 @@ export async function signUpEmail(
   email: string,
   password: string,
   name?: string,
+  turnstileToken?: string,
 ): Promise<AuthUser> {
   const res = await apiFetch<AuthResponse>('/auth/register', {
     method: 'POST',
     body: { email, password, name },
+    turnstileToken,
   });
   return persistFromAuth(res);
 }
@@ -78,8 +80,16 @@ export async function signInGoogle(idToken: string): Promise<AuthUser> {
 
 // Pide el correo de restablecimiento. El backend responde igual exista o no la
 // cuenta (anti-enumeración), así que acá nunca falla por "no existe".
-export async function requestPasswordReset(email: string): Promise<void> {
-  await apiFetch('/auth/forgot-password', { method: 'POST', body: { email }, silent401: true });
+export async function requestPasswordReset(
+  email: string,
+  turnstileToken?: string,
+): Promise<void> {
+  await apiFetch('/auth/forgot-password', {
+    method: 'POST',
+    body: { email },
+    silent401: true,
+    turnstileToken,
+  });
 }
 
 // Aplica la nueva contraseña con el token del enlace del correo.
@@ -100,6 +110,17 @@ export async function signOut(): Promise<void> {
     setAuthToken(null); // móvil: olvida el Bearer (no-op en web)
     window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
   }
+}
+
+// Elimina la cuenta y TODO su contenido en el servidor de forma permanente
+// (irreversible). Si el backend confirma, olvidamos la sesión local igual que en
+// signOut. Si falla, se propaga el error: NO borramos la sesión local ni
+// simulamos un borrado que no ocurrió.
+export async function deleteAccount(): Promise<void> {
+  await apiFetch('/auth/account', { method: 'DELETE' });
+  setUser(null);
+  setAuthToken(null); // móvil: olvida el Bearer (no-op en web)
+  window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
 }
 
 // Cierra TODAS las demás sesiones (otros dispositivos / token comprometido). El

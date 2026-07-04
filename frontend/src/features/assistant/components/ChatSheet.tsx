@@ -6,6 +6,13 @@ import { extractItems, MAX_INPUT_CHARS, type ExtractedItem } from '@/data/ai';
 import { useStore } from '@/data/store';
 import { useTags } from '@/data/tagStore';
 import { useTheme } from '@/data/theme';
+import { FREE_LIMITS, isPro } from '@/shared/pro';
+import { useProModal } from '@/data/proModal';
+
+// Cuenta palabras (separadas por espacios) del texto del pedido.
+function countWords(text: string): number {
+  return text.split(/\s+/).filter(Boolean).length;
+}
 
 // Captura por voz o texto (≤12s de dictado, ≤500 caracteres). La IA SOLO crea
 // hábitos/rutinas: devuelve JSON, la app los crea (varios a la vez si conviene)
@@ -52,6 +59,7 @@ export default function ChatSheet() {
   const navigate = useNavigate();
   const name = useTheme((s) => s.name);
   const addItem = useStore((s) => s.addItem);
+  const showPro = useProModal((s) => s.show);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const recRef = useRef<any>(null);
@@ -138,6 +146,16 @@ export default function ChatSheet() {
   const submit = async (raw: string) => {
     const text = raw.trim().slice(0, MAX_INPUT_CHARS);
     if (!text || busy) return;
+    // Límite del plan gratis: máx N palabras por pedido. Avisa en el chat y abre
+    // el modal de Pro; conserva el texto para que el usuario lo acorte.
+    if (!isPro() && countWords(text) > FREE_LIMITS.aiWords) {
+      stopListening();
+      setError(
+        `El plan gratis permite ${FREE_LIMITS.aiWords} palabras por pedido. Pasá a Pro para dictar sin límite.`,
+      );
+      showPro();
+      return;
+    }
     stopListening();
     setBusy(true);
     setError(null);

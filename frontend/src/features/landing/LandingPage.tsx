@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { joinWhitelist } from '@/data/whitelist';
+import { useTurnstile } from '@/shared/ui/useTurnstile';
 // Ilustraciones del landing "Apartá tu mascota" (extraídas del diseño original).
 import heroGecko from '@/assets/landing/waitlist/hero-gecko-medalla.png';
 import step1 from '@/assets/landing/waitlist/step-1-anota.png';
@@ -56,6 +57,7 @@ function Ticket({ onReserved }: { onReserved: () => void }) {
   const [email, setEmail] = useState('');
   const [state, setState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
   const [error, setError] = useState('');
+  const captcha = useTurnstile(true);
   const eggNum = `#${fmt(BASE_COUNT + 1)}`;
 
   const submit = async (e: FormEvent) => {
@@ -67,12 +69,18 @@ function Ticket({ onReserved }: { onReserved: () => void }) {
       setError('Ingresá un correo válido.');
       return;
     }
+    if (captcha.required && !captcha.token) {
+      setState('error');
+      setError('Completá la verificación anti-bot.');
+      return;
+    }
     setState('loading');
-    const r = await joinWhitelist(value);
+    const r = await joinWhitelist(value, captcha.token);
     if (r.ok) {
       setState('done');
       onReserved();
     } else {
+      captcha.reset();
       setState('error');
       setError(r.message);
     }
@@ -141,6 +149,7 @@ function Ticket({ onReserved }: { onReserved: () => void }) {
             {state === 'loading' ? 'Apartando…' : 'Apartar mi mascota'}
           </button>
         </div>
+        {captcha.widget}
         <div className="lpw-ticket-meta">
           {state === 'error' ? (
             <span className="lpw-ticket-err">{error}</span>

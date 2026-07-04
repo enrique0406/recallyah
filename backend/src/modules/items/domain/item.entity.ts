@@ -8,6 +8,7 @@ export interface ItemEntity {
   startTime: Time | null;
   endTime: Time | null;
   reminderTime: Time | null;
+  date: string | null; // "YYYY-MM-DD" — evento de fecha fija (solo calendario)
   days: Weekday[] | null;
   tag: string | null;
   isHabit: boolean;
@@ -27,6 +28,7 @@ export interface ItemData {
   startTime?: string | null;
   endTime?: string | null;
   reminderTime?: string | null;
+  date?: string | null;
   days?: Weekday[] | null;
   tag?: string | null;
   isHabit?: boolean;

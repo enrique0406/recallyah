@@ -56,6 +56,9 @@ interface Options {
   body?: unknown;
   // Si es true, un 401 NO dispara el evento de logout (útil para /auth/me).
   silent401?: boolean;
+  // Token de Cloudflare Turnstile (CAPTCHA). Si se pasa, viaja en el header
+  // `cf-turnstile-response` para que el backend lo verifique.
+  turnstileToken?: string;
 }
 
 function messageOf(data: unknown): string {
@@ -77,6 +80,7 @@ export async function apiFetch<T>(path: string, options: Options = {}): Promise<
     const token = getAuthToken();
     if (token) headers.Authorization = `Bearer ${token}`;
   }
+  if (options.turnstileToken) headers['cf-turnstile-response'] = options.turnstileToken;
   const res = await fetch(BASE + path, {
     method: options.method ?? 'GET',
     headers,

@@ -14,7 +14,7 @@ export default function TabBar() {
   return (
     <nav className="tabbar">
       <div className="tabbar-brand">
-        <img src="/logo.png" alt="Recallyah" width={30} height={30} />
+        <img src="/logo.png" alt="Recallyah" width={40} height={40} />
         <span>Recallyah</span>
       </div>
       {TABS.map(({ to, label, Icon, end }) => (

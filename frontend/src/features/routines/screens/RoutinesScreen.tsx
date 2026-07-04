@@ -15,6 +15,8 @@ import CreateSheet from '@/features/routines/components/CreateSheet';
 import EmptyMini from '@/shared/ui/EmptyMini';
 import { Plus, Sparkles, Sunrise, Sunset, Dumbbell, Trash } from '@/shared/ui/icons';
 import { useDoneToday } from '@/shared/hooks/useDoneToday';
+import { useCompleteCheck } from '@/shared/hooks/useCompleteCheck';
+import { playRemove } from '@/data/sound';
 import { formatToday } from '@/shared/utils/dateFormatters';
 
 // Ícono por plantilla (SVG, no emoji). Por id de TEMPLATES.
@@ -39,8 +41,10 @@ export default function RoutinesScreen() {
   const updateItem = useStore((s) => s.updateItem);
   const setItemTags = useStore((s) => s.setItemTags);
   const archiveItem = useStore((s) => s.archiveItem);
-  const toggleCompletion = useStore((s) => s.toggleCompletion);
   const reorderItems = useStore((s) => s.reorderItems);
+  // Mismo gesto que Hábitos y Calendario: swipe a la derecha abre el medio-modal
+  // (suma +1, suena y deja seguir contando); swipe a la izquierda archiva.
+  const completeCheck = useCompleteCheck();
 
   const tags = useTags((s) => s.tags);
   const colorOf = useTags((s) => s.colorOf);
@@ -69,7 +73,9 @@ export default function RoutinesScreen() {
   const wd = weekdayOf(new Date());
   const doneToday = useDoneToday();
 
-  const active = useMemo(() => items.filter((it) => !it.archived), [items]);
+  // Los EVENTOS de fecha fija (it.date) viven SOLO en el calendario: se excluyen
+  // de todas las lentes de Rutinas.
+  const active = useMemo(() => items.filter((it) => !it.archived && !it.date), [items]);
 
   // Progreso de HOY por etiqueta: de los ítems con ese tag programados hoy,
   // cuántos están hechos. Alimenta los cuadros de la sección de tags.
@@ -119,13 +125,15 @@ export default function RoutinesScreen() {
   const renderCard = (item: Item) => (
     <SwipeRow
       key={item.id}
-      onSwipeRight={() => toggleCompletion(item.id)}
-      onSwipeLeft={() => archiveItem(item.id)}
+      onSwipeRight={() => completeCheck(item)}
+      onSwipeLeft={() => {
+        playRemove();
+        archiveItem(item.id);
+      }}
     >
       <ItemCard
         item={item}
         done={doneToday.has(item.id)}
-        onToggle={() => toggleCompletion(item.id)}
         onUpdate={(patch) => updateItem(item.id, patch)}
         onSetTags={(names) => setItemTags(item.id, names)}
         showLens={filter !== 'hoy'}
@@ -250,8 +258,11 @@ export default function RoutinesScreen() {
               done={doneToday.has(item.id)}
               showLens
               reorderable
-              onToggle={() => toggleCompletion(item.id)}
-              onArchive={() => archiveItem(item.id)}
+              onComplete={() => completeCheck(item)}
+              onArchive={() => {
+                playRemove();
+                archiveItem(item.id);
+              }}
               onUpdate={(patch) => updateItem(item.id, patch)}
               onSetTags={(names) => setItemTags(item.id, names)}
             />

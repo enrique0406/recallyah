@@ -15,6 +15,7 @@ import {
 } from 'class-validator';
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export class HabitTargetDto {
   @IsIn(['daily', 'days_per_week', 'specific_days'])
@@ -61,6 +62,11 @@ export class CreateItemDto {
   @Matches(TIME_RE, { message: 'reminderTime debe ser HH:mm' })
   reminderTime?: string;
 
+  // Evento de fecha fija (solo calendario). "YYYY-MM-DD". null = rutina/hábito.
+  @IsOptional()
+  @Matches(DATE_RE, { message: 'date debe ser YYYY-MM-DD' })
+  date?: string;
+
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(7)
@@ -106,6 +112,7 @@ export class CreateItemDto {
 export class UpdateItemDto {
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   text?: string;
 
   @IsOptional()
@@ -119,6 +126,10 @@ export class UpdateItemDto {
   @IsOptional()
   @Matches(TIME_RE, { message: 'reminderTime debe ser HH:mm' })
   reminderTime?: string;
+
+  @IsOptional()
+  @Matches(DATE_RE, { message: 'date debe ser YYYY-MM-DD' })
+  date?: string;
 
   @IsOptional()
   @IsArray()

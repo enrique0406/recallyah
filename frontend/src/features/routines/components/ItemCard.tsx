@@ -23,7 +23,6 @@ import {
 interface Props {
   item: Item;
   done: boolean;
-  onToggle: () => void;
   onUpdate: (patch: Partial<Item>) => void;
   // Reemplaza el set de tags del evento (item_tags) al confirmar la edición.
   onSetTags: (names: string[]) => void;

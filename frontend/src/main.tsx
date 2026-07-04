@@ -15,6 +15,7 @@ import { useStore } from '@/data/store';
 import { useTheme } from '@/data/theme';
 import { fetchSession, UNAUTHORIZED_EVENT, type AuthUser } from '@/data/auth';
 import ErrorBoundary from '@/shared/ui/ErrorBoundary';
+import SplashScreen from '@/shared/ui/SplashScreen';
 import AppSkeleton from '@/shared/ui/AppSkeleton';
 
 function OfflineScreen({ onRetry }: { onRetry: () => void }) {
@@ -45,6 +46,71 @@ function OfflineScreen({ onRetry }: { onRetry: () => void }) {
 // Deploy "solo waitlist" (Vercel sin backend): cuando VITE_WAITLIST_ONLY=true,
 // la app NO consulta sesión ni monta /auth ni la app; solo muestra el landing.
 const WAITLIST_ONLY = import.meta.env.VITE_WAITLIST_ONLY === 'true';
+
+// Secuencia de arranque en 3 fases:
+//   1) SPLASH  — el ícono de marca, ~1s (momento de marca).
+//   2) SKELETON — el armazón de la app mientras se hidratan los datos. Tiene un
+//      mínimo propio para que se VEA aunque el backend responda al instante.
+//   3) APP     — la app real, con fade de entrada.
+const SPLASH_MIN_MS = 1000; // el ícono de inicio: ~1 segundo
+const SPLASH_OUT_MS = 520; // debe coincidir con splash-out/splash-zoom en index.css
+const SKELETON_MIN_MS = 700; // mínimo visible del skeleton (aunque los datos ya estén)
+
+type BootPhase = 'splash' | 'skeleton' | 'app';
+
+// Orquesta las 3 fases. `appReady` = datos listos; `offline` corta a la pantalla
+// de reintento en cualquier momento.
+function Boot({
+  appReady,
+  offline,
+  onRetry,
+}: {
+  appReady: boolean;
+  offline: boolean;
+  onRetry: () => void;
+}) {
+  const [phase, setPhase] = useState<BootPhase>('splash');
+  const [splashLeaving, setSplashLeaving] = useState(false);
+  const [skelMinDone, setSkelMinDone] = useState(false);
+
+  // Fase 1 → 2: el splash dura SPLASH_MIN_MS, hace su "bloom" de salida y cede al
+  // skeleton (que ya está detrás, listo para el reveal).
+  useEffect(() => {
+    // DIAGNÓSTICO TEMPORAL: si NO ves este log al abrir la app, corrés un bundle
+    // viejo (service worker cacheado). Se puede borrar.
+    console.log('[recallyah] arranque v3: splash 1s → skeleton → app');
+    const t1 = setTimeout(() => setSplashLeaving(true), SPLASH_MIN_MS);
+    const t2 = setTimeout(() => setPhase('skeleton'), SPLASH_MIN_MS + SPLASH_OUT_MS);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, []);
+
+  // Fase 2: mínimo visible del skeleton.
+  useEffect(() => {
+    if (phase !== 'skeleton') return;
+    const t = setTimeout(() => setSkelMinDone(true), SKELETON_MIN_MS);
+    return () => clearTimeout(t);
+  }, [phase]);
+
+  // Fase 2 → 3: cuando el skeleton cumplió su mínimo y ya hay datos → app.
+  useEffect(() => {
+    if (phase === 'skeleton' && skelMinDone && appReady) setPhase('app');
+  }, [phase, skelMinDone, appReady]);
+
+  if (offline) return <OfflineScreen onRetry={onRetry} />;
+  if (phase === 'app') return <App />;
+
+  // Splash y skeleton: el skeleton se mantiene montado en ambas fases (no
+  // remonta), y el splash lo cubre encima solo en la fase 1.
+  return (
+    <>
+      <AppSkeleton />
+      {phase === 'splash' && <SplashScreen leaving={splashLeaving} />}
+    </>
+  );
+}
 
 function Root() {
   const navigate = useNavigate();
@@ -155,14 +221,9 @@ function Root() {
     );
   }
 
-  // Aún no sabemos si hay sesión y la consulta falló por red/429/5xx: NO es
-  // logout. Reintentar en vez de expulsar al landing ("nada que ver").
-  if (user === undefined && sessionFailed) {
-    return <OfflineScreen onRetry={checkSession} />;
-  }
-  if (user === undefined) return null;
-  // Sin sesión: landing público + auth + legales.
-  if (!user) {
+  // Sin sesión CONFIRMADA: landing público + auth + legales. Sin splash (no
+  // demorar el landing de visitantes).
+  if (user === null) {
     return (
       <Routes>
         <Route path="/auth" element={<AuthScreen onAuthed={handleAuthed} />} />
@@ -173,12 +234,16 @@ function Root() {
       </Routes>
     );
   }
-  if (offline) return <OfflineScreen onRetry={retry} />;
-  // Logueado y trayendo los datos del backend: skeleton (en vez de pantalla en
-  // blanco) para que se sienta rápido y enmarque la app que viene.
-  if (!ready || !hydrated) return <AppSkeleton />;
+  // Consulta de sesión falló por algo transitorio (red/429/5xx): NO es logout.
+  if (user === undefined && sessionFailed) {
+    return <OfflineScreen onRetry={checkSession} />;
+  }
 
-  return <App />;
+  // Desde acá: chequeando sesión (undefined) o logueado → arranque en 3 fases
+  // (splash 1s → skeleton → app). El skeleton aparece mientras se hidratan los
+  // datos; al estar listos, entra la app.
+  const appReady = !!user && ready && hydrated;
+  return <Boot appReady={appReady} offline={offline} onRetry={retry} />;
 }
 
 createRoot(document.getElementById('root')!).render(

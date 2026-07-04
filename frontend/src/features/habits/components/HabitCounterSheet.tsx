@@ -5,7 +5,7 @@ import { useCounterSheet } from '@/data/counterSheet';
 import { completionCountOf } from '@/domain/metrics';
 import { timesPerDayOf } from '@/domain/lens';
 import { stripTags } from '@/domain/tags';
-import { playToggle } from '@/data/sound';
+import { playToggle, playRemove } from '@/data/sound';
 import { tapHaptic } from '@/data/haptics';
 import ProgressRing from '@/shared/ui/ProgressRing';
 import { Minus, Plus, X } from '@/shared/ui/icons';
@@ -92,6 +92,7 @@ export default function HabitCounterSheet() {
                   onClick={() => {
                     setCount(item.id, count - 1, day);
                     tapHaptic();
+                    playRemove(); // sonido de quitar
                   }}
                   disabled={count <= 0}
                   aria-label="Quitar una vez"

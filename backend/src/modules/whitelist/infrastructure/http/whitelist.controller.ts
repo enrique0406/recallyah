@@ -1,5 +1,6 @@
-import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { TurnstileGuard } from '../../../../shared/security/turnstile.guard';
 import { JoinWhitelistDto } from './dto/join-whitelist.dto';
 import { JoinWhitelistUseCase } from '../../application/join-whitelist.use-case';
 import {
@@ -19,6 +20,9 @@ export class WhitelistController {
   ) {}
 
   // POST /api/whitelist { email, source? }
+  // Turnstile: evita que un bot infle la waitlist y queme correos. Inerte si
+  // TURNSTILE_ENABLED != true.
+  @UseGuards(TurnstileGuard)
   @Post()
   @HttpCode(201)
   join(@Body() dto: JoinWhitelistDto) {

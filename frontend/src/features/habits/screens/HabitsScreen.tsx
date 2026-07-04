@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useStore } from '@/data/store';
 import { useHabitDrawer } from '@/data/habitDrawer';
 import type { Item } from '@/domain/types';
@@ -14,6 +15,7 @@ import { todayKey } from '@/domain/dates';
 import { useTags } from '@/data/tagStore';
 import { tagBackgroundStyle } from '@/shared/tagBg';
 import { useCompleteCheck } from '@/shared/hooks/useCompleteCheck';
+import { playRemove } from '@/data/sound';
 import ProgressRing from '@/shared/ui/ProgressRing';
 import { Flame } from '@/shared/ui/icons';
 import CountCheck from '@/shared/ui/CountCheck';
@@ -42,11 +44,19 @@ function motivationalGecko(ratio: number, total: number): string {
 export default function HabitsScreen() {
   const items = useStore((s) => s.items);
   const completions = useStore((s) => s.completions);
-  const toggleCompletion = useStore((s) => s.toggleCompletion);
   const archiveItem = useStore((s) => s.archiveItem);
   const colorOf = useTags((s) => s.colorOf);
   const completeCheck = useCompleteCheck();
   const openDrawer = useHabitDrawer((s) => s.open);
+  const navigate = useNavigate();
+
+  // Detalle del hábito: en ESCRITORIO (>=768px, igual breakpoint que la barra
+  // lateral) abre el panel lateral; en MÓVIL navega a la pantalla completa
+  // (como antes), en vez de deslizar un sidebar desde la derecha.
+  const openDetail = (id: string) => {
+    if (window.matchMedia('(min-width: 768px)').matches) openDrawer(id);
+    else navigate(`/habitos/${id}`);
+  };
 
   const habits = useMemo(
     () => items.filter((it) => it.isHabit && !it.archived),
@@ -120,8 +130,11 @@ export default function HabitsScreen() {
             return (
               <SwipeRow
                 key={h.id}
-                onSwipeRight={() => toggleCompletion(h.id)}
-                onSwipeLeft={() => archiveItem(h.id)}
+                onSwipeRight={() => completeCheck(h, today)}
+                onSwipeLeft={() => {
+                  playRemove(); // sonido de quitar al archivar/eliminar el evento
+                  archiveItem(h.id);
+                }}
               >
                 <HabitRow
                   item={h}
@@ -131,7 +144,7 @@ export default function HabitsScreen() {
                   count={count}
                   target={target}
                   tagColors={(h.tags ?? []).map((t) => colorOf(t).value)}
-                  onOpen={() => openDrawer(h.id)}
+                  onOpen={() => openDetail(h.id)}
                   onCheck={() => completeCheck(h)}
                 />
               </SwipeRow>

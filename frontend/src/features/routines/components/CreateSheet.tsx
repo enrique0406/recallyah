@@ -61,6 +61,14 @@ export default function CreateSheet({ open, onClose, onCreate, nextOrder }: Prop
   }, [open]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
+  // Mientras el sheet está abierto ocultamos la barra inferior flotante: en iOS
+  // su `backdrop-filter` la pinta por encima del modal y tapa "Guardar".
+  useEffect(() => {
+    if (!open) return;
+    document.body.classList.add('sheet-open');
+    return () => document.body.classList.remove('sheet-open');
+  }, [open]);
+
   const resolvedTime = (): string | undefined => {
     switch (timeMode) {
       case 'morning':
@@ -124,7 +132,7 @@ export default function CreateSheet({ open, onClose, onCreate, nextOrder }: Prop
           onClick={onClose}
         >
           <motion.div
-            className="sheet"
+            className="sheet sheet--form"
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
@@ -140,8 +148,11 @@ export default function CreateSheet({ open, onClose, onCreate, nextOrder }: Prop
               </button>
             </div>
 
-            <input
-              className="big-input"
+            {/* Cuerpo scrolleable: el grip + header quedan fijos arriba y el
+                footer ("Guardar") fijo abajo; solo este bloque scrollea. */}
+            <div className="sheet-scroll">
+              <input
+                className="big-input"
               placeholder="¿Qué querés hacer?"
               value={text}
               autoFocus
@@ -288,6 +299,8 @@ export default function CreateSheet({ open, onClose, onCreate, nextOrder }: Prop
                 )}
               </div>
             )}
+
+            </div>
 
             <div className="sheet-footer">
               <div className="live-label">{liveLabel(hasTime, hasDays, isHabit)}</div>

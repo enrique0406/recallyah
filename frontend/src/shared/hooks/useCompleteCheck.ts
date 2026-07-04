@@ -9,7 +9,8 @@ import type { Item } from '@/domain/types';
 
 // Tocar el check de cualquier evento (rutina o hábito): registra UNA vez (capado
 // al objetivo), suena (dopamina) + háptica, y abre el medio-modal de completado
-// donde el usuario puede seguir sumando si se repite varias veces al día.
+// donde el usuario puede seguir sumando si se repite varias veces al día. Tanto
+// el tap del check como el swipe a la derecha abren el medio-modal.
 export function useCompleteCheck() {
   const setCount = useStore((s) => s.setCompletionCount);
   const open = useCounterSheet((s) => s.open);

@@ -9,7 +9,7 @@ interface Props {
   done: boolean;
   showLens: boolean;
   reorderable: boolean;
-  onToggle: () => void;
+  onComplete: () => void;
   onArchive: () => void;
   onUpdate: (patch: Partial<Item>) => void;
   onSetTags: (names: string[]) => void;
@@ -25,7 +25,7 @@ function RoutineRow({
   done,
   showLens,
   reorderable,
-  onToggle,
+  onComplete,
   onArchive,
   onUpdate,
   onSetTags,
@@ -64,11 +64,10 @@ function RoutineRow({
       style={{ position: 'relative', zIndex: dragging ? 5 : 1 }}
       whileDrag={{ scale: 1.03, boxShadow: 'var(--shadow-pop)' }}
     >
-      <SwipeRow disabled={dragging} onSwipeRight={onToggle} onSwipeLeft={onArchive}>
+      <SwipeRow disabled={dragging} onSwipeRight={onComplete} onSwipeLeft={onArchive}>
         <ItemCard
           item={item}
           done={done}
-          onToggle={onToggle}
           onUpdate={onUpdate}
           onSetTags={onSetTags}
           showLens={showLens}

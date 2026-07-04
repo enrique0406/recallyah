@@ -32,6 +32,9 @@ server/.env
 # Vite dep cache (stray en raíz)
 .vite
 
+# Turborepo — cache de build (regenerable, nunca versionar)
+.turbo
+
 # Capacitor — proyectos nativos (se generan con `cap add android/ios`).
 # Los proyectos se PUEDEN versionar; lo de abajo son artefactos de build,
 # dependencias y assets sincronizados (regenerables) que NO van a git.

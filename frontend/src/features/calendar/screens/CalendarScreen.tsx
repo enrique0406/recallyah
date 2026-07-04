@@ -23,10 +23,13 @@ import {
   timeRange,
   fmtTime,
 } from '@/domain/dates';
-import { Back, Bell, Clock, Flame, Repeat } from '@/shared/ui/icons';
+import { Back, Bell, Calendar, Clock, Flame, Plus, Repeat } from '@/shared/ui/icons';
+import EventSheet from '@/features/calendar/components/EventSheet';
 import { tagBackgroundStyle } from '@/shared/tagBg';
 import { groupByDaypart } from '@/domain/dayparts';
 import CountCheck from '@/shared/ui/CountCheck';
+import SwipeRow from '@/shared/ui/SwipeRow';
+import { playRemove } from '@/data/sound';
 
 // Escritorio amplio (3 zonas) para el calendario: necesita ancho cómodo.
 function useWideCalendar(): boolean {
@@ -59,7 +62,14 @@ function hasDays(item: Item): boolean {
 
 function eventsForDate(items: Item[], date: Date): Item[] {
   const wd = weekdayOf(date);
-  return items.filter((it) => !it.archived && isScheduledOn(it, wd));
+  const key = toDayKey(date);
+  return items.filter((it) => {
+    if (it.archived) return false;
+    // Evento de fecha fija: aparece SOLO en su día (no se proyecta por weekday).
+    if (it.date) return it.date === key;
+    // Rutina/hábito: misma proyección que "Hoy" de Rutinas.
+    return isScheduledOn(it, wd);
+  });
 }
 
 // Se puede marcar HOY (aunque aún no llegue la hora) y todo el PASADO; solo se
@@ -100,12 +110,15 @@ export default function CalendarScreen() {
   const items = useStore((s) => s.items);
   const completions = useStore((s) => s.completions);
   const notes = useStore((s) => s.notes);
+  const archiveItem = useStore((s) => s.archiveItem);
+  const addItem = useStore((s) => s.addItem);
   const navigate = useNavigate();
   const colorOf = useTags((s) => s.colorOf);
   const completeCheck = useCompleteCheck();
   const [activeTag, setActiveTag] = useState<string | null>(null);
   // Filtro por TIPO: todos / solo rutinas / solo hábitos.
-  const [typeFilter, setTypeFilter] = useState<'all' | 'rutinas' | 'habitos'>('all');
+  const [typeFilter, setTypeFilter] = useState<'all' | 'rutinas' | 'habitos' | 'eventos'>('all');
+  const [eventSheetOpen, setEventSheetOpen] = useState(false);
 
   const today = todayKey();
   const [viewMonth, setViewMonth] = useState(() => {
@@ -174,8 +187,10 @@ export default function CalendarScreen() {
   // Eventos del día, filtrados por TIPO (rutinas/hábitos) y por tag si hay uno.
   const dayEvents = useMemo(() => {
     let list = selectedEvents;
-    if (typeFilter === 'rutinas') list = list.filter((it) => !it.isHabit);
+    // Rutinas = ni hábito ni evento (de fecha fija); eventos = los que tienen date.
+    if (typeFilter === 'rutinas') list = list.filter((it) => !it.isHabit && !it.date);
     else if (typeFilter === 'habitos') list = list.filter((it) => it.isHabit);
+    else if (typeFilter === 'eventos') list = list.filter((it) => !!it.date);
     if (activeTag) list = list.filter((it) => (it.tags ?? []).includes(activeTag));
     return list;
   }, [selectedEvents, activeTag, typeFilter]);
@@ -308,6 +323,7 @@ export default function CalendarScreen() {
           ['all', 'Todos'],
           ['rutinas', 'Rutinas'],
           ['habitos', 'Hábitos'],
+          ['eventos', 'Eventos'],
         ] as const
       ).map(([k, label]) => (
         <button
@@ -365,11 +381,16 @@ export default function CalendarScreen() {
               const tagColors = (it.tags ?? []).map((t) => colorOf(t).value);
               const bg = tagBackgroundStyle(tagColors);
               return (
-                <div
-                  className={`cal-ev ${tagColors.length ? 'tagged' : ''}`}
-                  style={bg}
+                <SwipeRow
                   key={it.id}
+                  disabled={lockedDay}
+                  onSwipeRight={() => completeCheck(it, selected)}
+                  onSwipeLeft={() => {
+                    playRemove();
+                    archiveItem(it.id);
+                  }}
                 >
+                  <div className={`cal-ev ${tagColors.length ? 'tagged' : ''}`} style={bg}>
                   <div className="cal-ev__time">{it.startTime ? fmtTime(it.startTime) : '—'}</div>
                   <CountCheck
                     count={cnt}
@@ -382,6 +403,11 @@ export default function CalendarScreen() {
                       {stripTags(it.text) || it.text}
                     </div>
                     <div className="cal-ev__meta">
+                      {it.date && (
+                        <span className="cal-ev__event">
+                          <Calendar style={{ width: 12, height: 12, verticalAlign: '-2px' }} /> evento
+                        </span>
+                      )}
                       {it.startTime && it.endTime && (
                         <span className="cal-ev__range">{timeRange(it.startTime, it.endTime)}</span>
                       )}
@@ -408,6 +434,7 @@ export default function CalendarScreen() {
                     </div>
                   </div>
                 </div>
+                </SwipeRow>
               );
             })}
           </section>
@@ -483,11 +510,16 @@ export default function CalendarScreen() {
                 const done = cnt >= tgt;
                 const bg = tagBackgroundStyle((it.tags ?? []).map((t) => colorOf(t).value));
                 return (
-                  <div
+                  <SwipeRow
                     key={it.id}
-                    className={`card ${bg ? 'is-tagged' : ''}`}
-                    style={bg}
+                    disabled={lockedDay}
+                    onSwipeRight={() => completeCheck(it, selected)}
+                    onSwipeLeft={() => {
+                      playRemove();
+                      archiveItem(it.id);
+                    }}
                   >
+                  <div className={`card ${bg ? 'is-tagged' : ''}`} style={bg}>
                     <CountCheck
                       count={cnt}
                       target={tgt}
@@ -514,6 +546,11 @@ export default function CalendarScreen() {
                             <Flame style={{ width: 13, height: 13 }} /> hábito
                           </span>
                         )}
+                        {it.date && (
+                          <span className="event-dot">
+                            <Calendar style={{ width: 13, height: 13 }} /> evento
+                          </span>
+                        )}
                         {(it.tags ?? []).map((tag) => (
                           <TagChip key={tag} tag={tag} />
                         ))}
@@ -523,6 +560,7 @@ export default function CalendarScreen() {
                       )}
                     </div>
                   </div>
+                  </SwipeRow>
                 );
               })}
               </div>
@@ -553,6 +591,24 @@ export default function CalendarScreen() {
           )}
         </>
       )}
+
+      {/* Crear EVENTO de fecha fija. Vive solo acá (no en Rutinas/Hábitos):
+          precarga el día seleccionado del calendario. */}
+      <button
+        className="fab"
+        onClick={() => setEventSheetOpen(true)}
+        aria-label="Crear evento"
+      >
+        <Plus />
+      </button>
+
+      <EventSheet
+        open={eventSheetOpen}
+        onClose={() => setEventSheetOpen(false)}
+        onCreate={addItem}
+        nextOrder={active.length}
+        defaultDate={selected}
+      />
     </div>
   );
 }

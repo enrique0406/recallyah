@@ -72,7 +72,7 @@ export default function DesktopShell() {
     >
       <div className="dsk-top">
         <div className="dsk-brand">
-          <img src="/logo.png" alt="" width={28} height={28} />
+          <img src="/logo.png" alt="" width={40} height={40} />
           <span>Recallyah</span>
         </div>
         <button

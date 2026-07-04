@@ -6,14 +6,17 @@ import { useTags } from './tagStore';
 import { todayKey } from '../domain/dates';
 import { timesPerDayOf } from '../domain/lens';
 import { notifyError } from '../shared/ui/toast';
+import { newUuid } from './uuid';
+import { FREE_LIMITS, isPro } from '../shared/pro';
+import { useProModal } from './proModal';
 
-// Cupo del plan gratis: máximo de items (rutinas/hábitos) ACTIVOS. El server lo
-// vuelve a validar (es la autoridad); acá se chequea antes del alta optimista
-// para no "parpadear" un item que el backend rechazaría.
-export const FREE_ITEM_LIMIT = 15;
+// Cupo del plan gratis: máximo de items (rutinas/hábitos) ACTIVOS combinados. El
+// server lo vuelve a validar (es la autoridad); acá se chequea antes del alta
+// optimista para no "parpadear" un item que el backend rechazaría.
+export const FREE_ITEM_LIMIT = FREE_LIMITS.events;
 
 function newId(): string {
-  return crypto.randomUUID();
+  return newUuid();
 }
 
 function nowISO(): string {
@@ -105,13 +108,15 @@ export const useStore = create<State>((set, get) => ({
   },
 
   addItem: (input) => {
-    // Cupo del plan gratis: bloquea el alta si ya hay 15 items activos.
-    if (!input.archived) {
+    // Cupo del plan gratis: bloquea el alta si ya hay 15 eventos activos (a menos
+    // que sea Pro). Avisa y abre el modal de Pro como camino de upgrade.
+    if (!input.archived && !isPro()) {
       const active = get().items.filter((it) => !it.archived).length;
       if (active >= FREE_ITEM_LIMIT) {
         notifyError(
-          `Llegaste al límite del plan gratis (${FREE_ITEM_LIMIT} elementos). Archivá alguno o pasá a Pro.`,
+          `Llegaste al límite del plan gratis (${FREE_ITEM_LIMIT} eventos). Archivá alguno o pasá a Pro.`,
         );
+        useProModal.getState().show();
         return null;
       }
     }

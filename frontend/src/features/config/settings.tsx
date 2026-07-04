@@ -12,14 +12,16 @@ import {
   Sparkles,
   Sun,
   SunMoon,
+  Trash,
   User,
   Volume2,
 } from '@/shared/ui/icons';
 import lagartoPerfil from '@/assets/lagarto-perfil.png';
-import { getUser, signOut, signOutOtherSessions } from '@/data/auth';
+import { deleteAccount, getUser, signOut, signOutOtherSessions } from '@/data/auth';
 import { useStore } from '@/data/store';
 import { notifyError, notifySuccess } from '@/shared/ui/toast';
-import { openProCheckout } from '@/shared/pro';
+import Modal from '@/shared/ui/Modal';
+import { useProModal } from '@/data/proModal';
 
 const MODES: { id: ThemeMode; label: string; Icon: typeof Sun }[] = [
   { id: 'light', label: 'Claro', Icon: Sun },
@@ -109,6 +111,7 @@ export function SoundSection() {
 }
 
 export function PlanSection() {
+  const showPro = useProModal((s) => s.show);
   return (
     <div className="cfg-plan">
       <div className="cfg-plan__head">
@@ -119,7 +122,7 @@ export function PlanSection() {
         Con <b>Pro</b>: rutinas y hábitos ilimitados, IA por voz sin límites, tu gecko a tope y
         acceso anticipado a lo nuevo.
       </p>
-      <button className="cfg-pro-btn" onClick={openProCheckout}>
+      <button className="cfg-pro-btn" onClick={showPro}>
         Mejorar a Pro · $3.99 / mes
       </button>
     </div>
@@ -130,6 +133,8 @@ export function AccountSection() {
   const reset = useStore((s) => s.reset);
   const user = getUser();
   const [revoking, setRevoking] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const cerrarSesion = () => {
     void signOut();
@@ -142,6 +147,24 @@ export function AccountSection() {
       .then(() => notifySuccess('Cerramos las sesiones de otros dispositivos.'))
       .catch(() => notifyError('No se pudo cerrar las otras sesiones.'))
       .finally(() => setRevoking(false));
+  };
+
+  // Borrado definitivo: confirma el backend, limpia la copia local y la sesión
+  // (el evento UNAUTHORIZED del cliente vuelve al login). Solo limpiamos local si
+  // el servidor confirmó el borrado.
+  const eliminarCuenta = () => {
+    if (deleting) return;
+    setDeleting(true);
+    deleteAccount()
+      .then(() => {
+        reset();
+        notifySuccess('Tu cuenta y todo su contenido se eliminaron.');
+      })
+      .catch(() => {
+        notifyError('No se pudo eliminar la cuenta. Intentá de nuevo.');
+        setDeleting(false);
+        setConfirmDelete(false);
+      });
   };
 
   return (
@@ -158,6 +181,35 @@ export function AccountSection() {
       <button className="btn-ghost" onClick={cerrarOtrasSesiones} disabled={revoking}>
         {revoking ? 'Cerrando…' : 'Cerrar sesión en otros dispositivos'}
       </button>
+      <button className="btn-ghost cfg-danger" onClick={() => setConfirmDelete(true)}>
+        <Trash size={16} /> Eliminar cuenta
+      </button>
+
+      {confirmDelete && (
+        <Modal
+          title="Eliminar cuenta"
+          onClose={() => {
+            if (!deleting) setConfirmDelete(false);
+          }}
+        >
+          <p className="cfg-confirm-text">
+            Esto elimina <b>tu cuenta y todo su contenido</b> —rutinas, hábitos, notas, etiquetas,
+            tu gecko y tu progreso— de forma <b>permanente</b>. No se puede deshacer.
+          </p>
+          <div className="cfg-confirm-actions">
+            <button
+              className="btn-ghost"
+              onClick={() => setConfirmDelete(false)}
+              disabled={deleting}
+            >
+              Cancelar
+            </button>
+            <button className="btn-danger" onClick={eliminarCuenta} disabled={deleting}>
+              {deleting ? 'Eliminando…' : 'Sí, eliminar todo'}
+            </button>
+          </div>
+        </Modal>
+      )}
     </>
   );
 }

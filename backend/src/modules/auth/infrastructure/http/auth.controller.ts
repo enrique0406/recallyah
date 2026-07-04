@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Headers,
   HttpCode,
@@ -24,6 +25,7 @@ import {
 import { JwtAuthGuard } from '../../../../shared/auth/jwt-auth.guard';
 import type { AuthUser } from '../../../../shared/auth/jwt-auth.guard';
 import { CurrentUser } from '../../../../shared/auth/current-user.decorator';
+import { TurnstileGuard } from '../../../../shared/security/turnstile.guard';
 
 const COOKIE_NAME = 'session';
 const COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 días
@@ -37,6 +39,9 @@ export class AuthController {
     private readonly config: ConfigService,
   ) {}
 
+  // Turnstile: frena registros masivos por bots (y la quema de correos que
+  // dispara el alta). Inerte si TURNSTILE_ENABLED != true.
+  @UseGuards(TurnstileGuard)
   @Post('register')
   async register(
     @Body() dto: RegisterDto,
@@ -74,6 +79,7 @@ export class AuthController {
 
   // Olvidé mi contraseña: dispara el correo con el enlace de reset. Responde
   // siempre 200 (no revela si el correo existe).
+  @UseGuards(TurnstileGuard)
   @Post('forgot-password')
   @HttpCode(200)
   async forgotPassword(@Body() dto: ForgotPasswordDto): Promise<{ ok: true }> {
@@ -131,6 +137,20 @@ export class AuthController {
     const { token } = await this.auth.revokeOtherSessions(user.userId);
     this.setSessionCookie(res, token);
     return authMode === 'token' ? { ok: true, token } : { ok: true };
+  }
+
+  // Elimina la cuenta y TODO su contenido de forma permanente (irreversible) y
+  // limpia la cookie de sesión de este dispositivo.
+  @UseGuards(JwtAuthGuard)
+  @Delete('account')
+  @HttpCode(200)
+  async deleteAccount(
+    @CurrentUser() user: AuthUser,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ ok: true }> {
+    await this.auth.deleteAccount(user.userId);
+    res.clearCookie(COOKIE_NAME, this.cookieOptions());
+    return { ok: true };
   }
 
   // Clientes nativos (Capacitor) mandan 'X-Auth-Mode: token' y reciben el JWT en

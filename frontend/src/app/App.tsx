@@ -21,6 +21,7 @@ import Toaster from '@/shared/ui/Toaster';
 import GeckoToaster from '@/features/notifications/GeckoToaster';
 import { useGeckoFeed } from '@/features/notifications/useGeckoFeed';
 import ProUpgradeButton from '@/shared/ui/ProUpgradeButton';
+import ProModalHost from '@/features/config/ProModalHost';
 
 export default function App() {
   const { pathname } = useLocation();
@@ -42,7 +43,7 @@ export default function App() {
   useGeckoFeed(hydrated);
 
   return (
-    <div className="app-shell">
+    <div className="app-shell app-enter">
       <DesktopShell />
       <ProUpgradeButton />
       <Routes>
@@ -63,6 +64,7 @@ export default function App() {
       <TabBar />
       <Toaster />
       <GeckoToaster />
+      <ProModalHost />
     </div>
   );
 }

@@ -29,6 +29,7 @@ function toItemDto(it: ItemEntity) {
     startTime: it.startTime ?? undefined,
     endTime: it.endTime ?? undefined,
     reminderTime: it.reminderTime ?? undefined,
+    date: it.date ?? undefined,
     days: it.days ?? undefined,
     tag: it.tag ?? undefined,
     isHabit: it.isHabit,

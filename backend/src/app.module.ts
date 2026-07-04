@@ -2,11 +2,13 @@ import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { HealthController } from './core/health.controller';
 import { AllExceptionsFilter } from './core/all-exceptions.filter';
+import { CfThrottlerGuard } from './core/cf-throttler.guard';
 import { PrismaModule } from './shared/prisma/prisma.module';
 import { SharedAuthModule } from './shared/auth/shared-auth.module';
+import { SecurityModule } from './shared/security/security.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ItemsModule } from './modules/items/items.module';
 import { CompletionsModule } from './modules/completions/completions.module';
@@ -30,6 +32,7 @@ import { EmailModule } from './email/email.module';
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 200 }]),
     PrismaModule,
     SharedAuthModule,
+    SecurityModule,
     EmailModule,
     AuthModule,
     ItemsModule,
@@ -46,7 +49,9 @@ import { EmailModule } from './email/email.module';
   ],
   controllers: [HealthController],
   providers: [
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    // Guard custom: lee la IP real de Cloudflare (CF-Connecting-IP) cuando
+    // TRUST_CF_HEADER=true; si no, usa req.ip normal.
+    { provide: APP_GUARD, useClass: CfThrottlerGuard },
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],
 })

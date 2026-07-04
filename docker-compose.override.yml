@@ -1,0 +1,15 @@
+# Override para desarrollo: backend en Docker accesible desde el frontend dev (npm run dev).
+# Expone el puerto del backend al host y apunta los enlaces de correo a :5173.
+services:
+  backend:
+    ports:
+      - '8787:8787'
+    environment:
+      APP_URL: 'http://localhost:5173'
+
+# Reutiliza el volumen de datos del mysql que ya existía (proyecto `backend`)
+# para no empezar con una BD vacía.
+volumes:
+  recallyah_mysql:
+    external: true
+    name: backend_recallyah_mysql
