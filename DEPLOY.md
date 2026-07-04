@@ -5,6 +5,88 @@
 
 ---
 
+## Runbook — despliegue en el VPS (Nginx + PM2 + certbot)
+
+> Pasos exactos, en orden, para levantar el backend en `api.recallyah.com`.
+> Archivos que ya vienen en el repo: `ecosystem.config.js` (PM2) y
+> `deploy/nginx/api.recallyah.com.conf` (Nginx). El backend corre bajo el
+> prefijo `/api` y escucha en `127.0.0.1:8787`.
+
+**Requisitos en el servidor:** Node.js LTS (20+), MySQL 8.x, Nginx, PM2
+(`npm i -g pm2`), y certbot (`sudo apt install certbot python3-certbot-nginx`).
+
+**0. Rotar las claves comprometidas** → hacé la sección **§0** de abajo ANTES de
+seguir (las 3 claves que estuvieron en `.env` se tratan como filtradas).
+
+**1. Crear la base de datos (vacía) y su usuario:**
+```sql
+CREATE DATABASE recallyah_prod CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'recallyah'@'localhost' IDENTIFIED BY 'UNA_PASSWORD_FUERTE';
+GRANT ALL PRIVILEGES ON recallyah_prod.* TO 'recallyah'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+**2. Traer el código y configurar `backend/.env`** (nunca va a git):
+```bash
+git clone <repo> recallyah && cd recallyah
+cp backend/.env.example backend/.env
+nano backend/.env   # completar (ver §1 para la tabla de variables)
+```
+Mínimo obligatorio en producción:
+```ini
+NODE_ENV=production
+DATABASE_URL="mysql://recallyah:UNA_PASSWORD_FUERTE@localhost:3306/recallyah_prod?connection_limit=10&pool_timeout=10&connect_timeout=10"
+JWT_SECRET="<rotada — randomBytes(48)>"
+CORS_ORIGIN="https://app.recallyah.com"   # origen(es) del frontend, coma-separado
+APP_URL="https://app.recallyah.com"        # base de los enlaces de los correos
+BREVO_API_KEY="<rotada>"
+OPENAI_API_KEY="<rotada>"
+PORT=8787
+```
+
+**3. Instalar dependencias y compilar** (el repo usa **npm**, hay `package-lock.json`):
+```bash
+cd backend
+npm ci                 # `postinstall` corre `prisma generate`
+npm run build          # genera dist/main.js
+```
+
+**4. Aplicar las migraciones sobre la DB vacía** (validado: las 13 corren limpias):
+```bash
+npm run prisma:deploy  # = prisma migrate deploy
+```
+
+**5. Arrancar con PM2** (auto-reinicio; nombre `recallyah-api`):
+```bash
+cd ..                        # a la raíz del repo (donde está ecosystem.config.js)
+pm2 start ecosystem.config.js
+pm2 save                     # persiste la lista de procesos
+pm2 startup                  # (una vez) imprime un comando: ejecutalo para revivir en el boot
+pm2 logs recallyah-api       # verificar que levantó sin errores
+```
+
+**6. Configurar Nginx** (proxy a `:8787`, con la carpeta del challenge de certbot):
+```bash
+sudo mkdir -p /var/www/certbot
+sudo cp deploy/nginx/api.recallyah.com.conf /etc/nginx/sites-available/api.recallyah.com
+sudo ln -s /etc/nginx/sites-available/api.recallyah.com /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+**7. Emitir el certificado TLS** (certbot agrega el server{} de 443 y redirige 80→443):
+```bash
+sudo certbot --nginx -d api.recallyah.com
+```
+> El record DNS `api.recallyah.com` → IP del VPS debe existir **antes** de correr certbot.
+
+**8. Verificar de punta a punta:**
+```bash
+curl -s https://api.recallyah.com/api/health    # → {"status":"ok",...}
+```
+Después seguí el resto del checklist de seguridad (§2–§4) y la verificación post-deploy.
+
+---
+
 ## 0. Bloqueante de seguridad (ANTES de exponer nada)
 
 - [ ] **Rotar las 3 claves vivas** que estuvieron en `backend/.env` (tratar como comprometidas):
