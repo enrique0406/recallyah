@@ -14,6 +14,9 @@ expo-env.d.ts.bak
 # Metro
 .metro-health-check*
 
+# QR de expo start (generado, efímero)
+qr-expo.png
+
 # Credentials / signing — NUNCA versionar
 *.jks
 *.p8
