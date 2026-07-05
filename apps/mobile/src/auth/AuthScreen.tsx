@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   findNodeHandle,
   Keyboard,
   Modal,
@@ -8,28 +9,22 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
   type NativeSyntheticEvent,
   type TargetedEvent,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 import { ApiError } from "@recallyah/api-client";
-import { Brand, Button, Checkbox, SegmentedTabs, TextField } from "../components";
-import type { SegmentOption } from "../components";
 import { useAuth } from "./AuthContext";
 import { api } from "../lib/api";
-import { useTheme, type Theme } from "../theme/useTheme";
+import { brand } from "../theme/theme";
 
 type Mode = "login" | "register";
 
-const TABS: SegmentOption<Mode>[] = [
-  { key: "login", label: "Iniciar sesión" },
-  { key: "register", label: "Crear cuenta" },
-];
-
-// Espejo del manejo de errores de la web (AuthScreen.tsx): mensaje del backend
-// (ApiError) o de validación local (ZodError, detectado por forma para no
-// depender de importar zod aquí); cualquier otra cosa, un genérico de red.
+// Espejo del manejo de errores de la web: mensaje del backend (ApiError) o de
+// validación local (ZodError por forma); cualquier otra cosa, genérico de red.
 function errorMessage(err: unknown): string {
   if (err instanceof ApiError) return err.message;
   if (err && typeof err === "object" && (err as { name?: string }).name === "ZodError") {
@@ -40,12 +35,11 @@ function errorMessage(err: unknown): string {
   return "No se pudo conectar. Probá de nuevo.";
 }
 
-// Pantalla de autenticación nativa, con paridad visual con la web pero en el
-// sistema claro+navy de la app (NO la piel oscura+dorada del login web).
-// Email + contraseña contra el backend; términos solo al registrarse.
+// Pantalla de autenticación con la PIEL "sticker" del login web (coral/crema/
+// dorado, DESIGN-TOKENS §10). Replica la variante MOBILE del web: fondo crema a
+// pantalla completa (sin el split coral+video del desktop). Email + contraseña
+// contra el backend; términos solo al registrarse.
 export function AuthScreen({ initialMode }: { initialMode: Mode }) {
-  const t = useTheme();
-  const styles = useMemo(() => makeStyles(t), [t]);
   const { setUser } = useAuth();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState("");
@@ -56,23 +50,20 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
   const [showPolicy, setShowPolicy] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [focused, setFocused] = useState<string | null>(null);
 
   // --- Teclado: mantener el input enfocado visible sobre el teclado ---------
-  // En iOS lo resuelve `automaticallyAdjustKeyboardInsets` del ScrollView; en
-  // Android (con windowSoftInputMode=adjustResize) hacemos scroll manual del
-  // input enfocado usando el ScrollResponder. Lo disparamos en `keyboardDidShow`
-  // (ya se conoce el alto real del teclado) y también al enfocar otro campo con
-  // el teclado ya abierto. `focusedNode` recuerda el último input tocado.
+  // iOS lo resuelve con automaticallyAdjustKeyboardInsets; Android (adjustResize)
+  // hace scroll manual del input enfocado con el ScrollResponder, en
+  // keyboardDidShow (ya se conoce el alto real) y al cambiar de campo.
   const scrollRef = useRef<ScrollView>(null);
   const focusedNode = useRef<number | null>(null);
 
   const scrollFocusedIntoView = () => {
-    // iOS ya lo maneja con automaticallyAdjustKeyboardInsets; esto es para Android.
     if (Platform.OS !== "android") return;
     const node = focusedNode.current;
     if (node == null) return;
     const responder = scrollRef.current?.getScrollResponder?.();
-    // Método del ScrollResponder no expuesto en los tipos públicos del ref.
     (
       responder as unknown as {
         scrollResponderScrollNativeHandleToKeyboard?: (
@@ -89,11 +80,9 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
     return () => sub.remove();
   }, []);
 
-  const handleFieldFocus = (e: NativeSyntheticEvent<TargetedEvent>) => {
-    // `e.target` es un host node (ReactNativeElement); findNodeHandle lo acepta
-    // en runtime aunque sus tipos públicos pidan number/Component.
+  const onFieldFocus = (field: string) => (e: NativeSyntheticEvent<TargetedEvent>) => {
+    setFocused(field);
     focusedNode.current = findNodeHandle(e.target as never);
-    // Si el teclado ya estaba abierto (cambio de campo), reposicionar ahora.
     scrollFocusedIntoView();
   };
 
@@ -124,8 +113,7 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
     try {
       if (isSignup) {
         const name =
-          [firstName, lastName].map((s) => s.trim()).filter(Boolean).join(" ") ||
-          undefined;
+          [firstName, lastName].map((s) => s.trim()).filter(Boolean).join(" ") || undefined;
         const user = await api.register({ email: cleanEmail, password, name });
         setUser(user);
       } else {
@@ -139,8 +127,14 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
     }
   }
 
+  const inputStyle = (field: string) => [
+    styles.input,
+    focused === field && styles.inputFocused,
+  ];
+
   return (
     <SafeAreaView style={styles.safe}>
+      <StatusBar style="dark" />
       <ScrollView
         ref={scrollRef}
         style={styles.flex}
@@ -149,97 +143,158 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
         showsVerticalScrollIndicator={false}
         automaticallyAdjustKeyboardInsets
       >
-          <View style={styles.card}>
-            <Brand />
-
-            <View style={styles.heading}>
-              <Text style={styles.title}>
-                {isSignup ? "Creá tu cuenta" : "Entrá a tu cuenta"}
-              </Text>
-              <Text style={styles.subtitle}>
-                Rutinas, hábitos y notas. Sin fricción.
-              </Text>
+        <View style={styles.card}>
+          {/* Marca */}
+          <View style={styles.brand}>
+            <View style={styles.brandLogo}>
+              <Text style={styles.brandLogoGlyph}>🦎</Text>
             </View>
-
-            <SegmentedTabs value={mode} options={TABS} onChange={switchMode} />
-
-            <View style={styles.form}>
-              {isSignup && (
-                <>
-                  <TextField
-                    label="Nombre"
-                    placeholder="Tu nombre"
-                    autoCapitalize="words"
-                    autoComplete="name-given"
-                    textContentType="givenName"
-                    value={firstName}
-                    onChangeText={setFirstName}
-                    onFocus={handleFieldFocus}
-                  />
-                  <TextField
-                    label="Apellido"
-                    placeholder="Tu apellido (opcional)"
-                    autoCapitalize="words"
-                    autoComplete="name-family"
-                    textContentType="familyName"
-                    value={lastName}
-                    onChangeText={setLastName}
-                    onFocus={handleFieldFocus}
-                  />
-                </>
-              )}
-
-              <TextField
-                label="Correo"
-                placeholder="vos@correo.com"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="email"
-                textContentType="emailAddress"
-                value={email}
-                onChangeText={setEmail}
-                onFocus={handleFieldFocus}
-              />
-
-              <TextField
-                label="Contraseña"
-                secureTextEntry
-                autoCapitalize="none"
-                autoComplete={isSignup ? "new-password" : "current-password"}
-                textContentType={isSignup ? "newPassword" : "password"}
-                value={password}
-                onChangeText={setPassword}
-                onFocus={handleFieldFocus}
-                onSubmitEditing={submit}
-                returnKeyType="go"
-              />
-
-              {isSignup && (
-                <Checkbox checked={acceptedTerms} onChange={setAcceptedTerms}>
-                  <Text style={styles.termsText}>
-                    Acepto los{" "}
-                    <Text style={styles.link} onPress={() => setShowPolicy(true)}>
-                      términos
-                    </Text>{" "}
-                    y la{" "}
-                    <Text style={styles.link} onPress={() => setShowPolicy(true)}>
-                      política de privacidad
-                    </Text>
-                    .
-                  </Text>
-                </Checkbox>
-              )}
-
-              {error ? <Text style={styles.error}>{error}</Text> : null}
-
-              <Button
-                title={isSignup ? "Crear cuenta" : "Entrar"}
-                loading={loading}
-                onPress={submit}
-              />
-            </View>
+            <Text style={styles.brandName}>Recallyah</Text>
           </View>
+
+          {/* Título + subtítulo */}
+          <Text style={styles.title}>
+            {isSignup ? "Creá tu cuenta" : "Entrá a tu cuenta"}
+          </Text>
+          <Text style={styles.subtitle}>Rutinas, hábitos y notas. Sin fricción.</Text>
+
+          {/* Switch login / registro */}
+          <View style={styles.switch} accessibilityRole="tablist">
+            <Pressable
+              accessibilityRole="tab"
+              accessibilityState={{ selected: !isSignup }}
+              style={[styles.switchBtn, !isSignup && styles.switchBtnActive]}
+              onPress={() => switchMode("login")}
+            >
+              <Text style={[styles.switchTxt, !isSignup && styles.switchTxtActive]}>
+                Iniciar sesión
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="tab"
+              accessibilityState={{ selected: isSignup }}
+              style={[styles.switchBtn, isSignup && styles.switchBtnActive]}
+              onPress={() => switchMode("register")}
+            >
+              <Text style={[styles.switchTxt, isSignup && styles.switchTxtActive]}>
+                Crear cuenta
+              </Text>
+            </Pressable>
+          </View>
+
+          {/* Términos: solo al registrarse */}
+          {isSignup && (
+            <Pressable
+              style={styles.terms}
+              onPress={() => setAcceptedTerms((v) => !v)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: acceptedTerms }}
+              hitSlop={6}
+            >
+              <View style={[styles.checkbox, acceptedTerms && styles.checkboxOn]}>
+                {acceptedTerms ? <Text style={styles.checkboxTick}>✓</Text> : null}
+              </View>
+              <Text style={styles.termsText}>
+                Acepto los{" "}
+                <Text style={styles.termsLink} onPress={() => setShowPolicy(true)}>
+                  términos
+                </Text>{" "}
+                y la{" "}
+                <Text style={styles.termsLink} onPress={() => setShowPolicy(true)}>
+                  política de privacidad
+                </Text>
+                .
+              </Text>
+            </Pressable>
+          )}
+
+          {/* Campos */}
+          <View style={styles.form}>
+            {isSignup && (
+              <>
+                <Text style={styles.label}>Nombre</Text>
+                <TextInput
+                  style={inputStyle("firstName")}
+                  placeholder="Tu nombre"
+                  placeholderTextColor={brand.tintaFaint}
+                  autoCapitalize="words"
+                  autoComplete="name-given"
+                  textContentType="givenName"
+                  value={firstName}
+                  onChangeText={setFirstName}
+                  onFocus={onFieldFocus("firstName")}
+                  onBlur={() => setFocused(null)}
+                />
+                <Text style={styles.label}>Apellido</Text>
+                <TextInput
+                  style={inputStyle("lastName")}
+                  placeholder="Tu apellido (opcional)"
+                  placeholderTextColor={brand.tintaFaint}
+                  autoCapitalize="words"
+                  autoComplete="name-family"
+                  textContentType="familyName"
+                  value={lastName}
+                  onChangeText={setLastName}
+                  onFocus={onFieldFocus("lastName")}
+                  onBlur={() => setFocused(null)}
+                />
+              </>
+            )}
+
+            <Text style={styles.label}>Correo</Text>
+            <TextInput
+              style={inputStyle("email")}
+              placeholder="vos@correo.com"
+              placeholderTextColor={brand.tintaFaint}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              textContentType="emailAddress"
+              value={email}
+              onChangeText={setEmail}
+              onFocus={onFieldFocus("email")}
+              onBlur={() => setFocused(null)}
+            />
+
+            <Text style={styles.label}>Contraseña</Text>
+            <TextInput
+              style={inputStyle("password")}
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete={isSignup ? "new-password" : "current-password"}
+              textContentType={isSignup ? "newPassword" : "password"}
+              value={password}
+              onChangeText={setPassword}
+              onFocus={onFieldFocus("password")}
+              onBlur={() => setFocused(null)}
+              onSubmitEditing={submit}
+              returnKeyType="go"
+            />
+
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: loading, busy: loading }}
+              disabled={loading}
+              onPress={submit}
+              style={({ pressed }) => [
+                styles.submit,
+                pressed && !loading && styles.submitPressed,
+                loading && styles.submitDisabled,
+              ]}
+            >
+              {loading ? (
+                <ActivityIndicator color={brand.tinta} />
+              ) : (
+                <Text style={styles.submitTxt}>
+                  {isSignup ? "Crear cuenta" : "Entrar"}
+                </Text>
+              )}
+            </Pressable>
+          </View>
+        </View>
       </ScrollView>
 
       <PolicyModal visible={showPolicy} onClose={() => setShowPolicy(false)} />
@@ -247,45 +302,32 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
   );
 }
 
-// Modal de términos y privacidad, mismo copy que la web (PolicyModal).
+// Modal de términos y privacidad, con la misma piel crema del login web.
 function PolicyModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const t = useTheme();
-  const styles = useMemo(() => makeStyles(t), [t]);
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <Pressable style={styles.modalBackdrop} onPress={onClose}>
-        <Pressable style={styles.modalSheet} onPress={(e) => e.stopPropagation()}>
+        <Pressable style={styles.modalShell} onPress={(e) => e.stopPropagation()}>
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>Términos y privacidad</Text>
-            <Pressable
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel="Cerrar"
-              hitSlop={10}
-            >
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={10}>
               <Text style={styles.modalClose}>✕</Text>
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={styles.modalBody}>
             <Text style={styles.modalSection}>Privacidad</Text>
             <PolicyCard title="Tus datos">
-              Guardamos tus rutinas, hábitos y notas en tu cuenta para
-              sincronizarlas entre dispositivos. No vendemos ni compartimos tu
-              información con terceros.
+              Guardamos tus rutinas, hábitos y notas en tu cuenta para sincronizarlas entre
+              dispositivos. No vendemos ni compartimos tu información con terceros.
             </PolicyCard>
             <PolicyCard title="Almacenamiento">
-              Tu información se guarda en tu cuenta en el servidor. Recallyah
-              necesita conexión a internet para funcionar.
+              Tu información se guarda en tu cuenta en el servidor. Recallyah necesita conexión a
+              internet para funcionar.
             </PolicyCard>
             <Text style={styles.modalSection}>Términos de uso</Text>
             <PolicyCard title="Cuenta">
-              Sos responsable de tu cuenta y del contenido que creás. Recallyah es
-              una herramienta personal de organización, sin garantías.
+              Sos responsable de tu cuenta y del contenido que creás. Recallyah es una herramienta
+              personal de organización, sin garantías.
             </PolicyCard>
           </ScrollView>
         </Pressable>
@@ -295,8 +337,6 @@ function PolicyModal({ visible, onClose }: { visible: boolean; onClose: () => vo
 }
 
 function PolicyCard({ title, children }: { title: string; children: string }) {
-  const t = useTheme();
-  const styles = useMemo(() => makeStyles(t), [t]);
   return (
     <View style={styles.policyCard}>
       <Text style={styles.policyCardTitle}>{title}</Text>
@@ -305,96 +345,149 @@ function PolicyCard({ title, children }: { title: string; children: string }) {
   );
 }
 
-const makeStyles = (t: Theme) =>
-  StyleSheet.create({
-    safe: { flex: 1, backgroundColor: t.colors.bg },
-    flex: { flex: 1 },
-    scroll: {
-      flexGrow: 1,
-      justifyContent: "center",
-      padding: t.spacing.xl,
-    },
-    card: {
-      gap: t.spacing.xl,
-    },
-    heading: { gap: t.spacing.xs },
-    title: {
-      fontSize: t.fontSize.title,
-      fontWeight: t.fontWeight.bold,
-      color: t.colors.text,
-      letterSpacing: -0.3,
-    },
-    subtitle: {
-      fontSize: t.fontSize.bodyLg,
-      color: t.colors.textSoft,
-    },
-    form: { gap: t.spacing.lg },
-    termsText: {
-      fontSize: t.fontSize.small,
-      color: t.colors.textSoft,
-      lineHeight: 20,
-    },
-    link: {
-      color: t.colors.accent,
-      fontWeight: t.fontWeight.semibold,
-    },
-    error: {
-      fontSize: t.fontSize.small,
-      color: t.colors.dangerText,
-    },
-    // Modal
-    modalBackdrop: {
-      flex: 1,
-      backgroundColor: "rgba(0,0,0,0.4)",
-      justifyContent: "flex-end",
-    },
-    modalSheet: {
-      maxHeight: "82%",
-      backgroundColor: t.colors.surface,
-      borderTopLeftRadius: t.radius.lg,
-      borderTopRightRadius: t.radius.lg,
-      paddingHorizontal: t.spacing.xl,
-      paddingTop: t.spacing.lg,
-      paddingBottom: t.spacing.xxl,
-    },
-    modalHeader: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      marginBottom: t.spacing.md,
-    },
-    modalTitle: {
-      fontSize: t.fontSize.brand,
-      fontWeight: t.fontWeight.bold,
-      color: t.colors.text,
-    },
-    modalClose: {
-      fontSize: t.fontSize.button,
-      color: t.colors.textSoft,
-    },
-    modalBody: { gap: t.spacing.md, paddingBottom: t.spacing.md },
-    modalSection: {
-      fontSize: t.fontSize.body,
-      fontWeight: t.fontWeight.bold,
-      color: t.colors.textSoft,
-      textTransform: "uppercase",
-      letterSpacing: 0.5,
-      marginTop: t.spacing.sm,
-    },
-    policyCard: {
-      backgroundColor: t.colors.surface2,
-      borderRadius: t.radius.md,
-      padding: t.spacing.lg,
-      gap: t.spacing.xs,
-    },
-    policyCardTitle: {
-      fontSize: t.fontSize.bodyLg,
-      fontWeight: t.fontWeight.semibold,
-      color: t.colors.text,
-    },
-    policyCardText: {
-      fontSize: t.fontSize.small,
-      color: t.colors.textSoft,
-      lineHeight: 20,
-    },
-  });
+// Estilos estáticos: la piel de auth es una sola (crema), no depende del esquema
+// claro/oscuro del sistema (igual que auth.css de la web).
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: brand.crema },
+  flex: { flex: 1 },
+  scroll: {
+    flexGrow: 1,
+    justifyContent: "center",
+    paddingHorizontal: 20,
+    paddingVertical: 28,
+  },
+  card: {
+    width: "100%",
+    maxWidth: 480,
+    alignSelf: "center",
+  },
+
+  // Marca
+  brand: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 20 },
+  brandLogo: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: brand.dorado,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  brandLogoGlyph: { fontSize: 24 },
+  brandName: { fontSize: 26, fontWeight: "800", letterSpacing: -0.5, color: brand.tinta },
+
+  // Título
+  title: { fontSize: 32, fontWeight: "800", letterSpacing: -0.8, lineHeight: 34, color: brand.tinta },
+  subtitle: { marginTop: 8, fontSize: 15, color: brand.tintaSoft },
+
+  // Switch login/registro
+  switch: {
+    flexDirection: "row",
+    gap: 4,
+    marginTop: 18,
+    padding: 4,
+    borderRadius: 12,
+    backgroundColor: brand.tintaTrack,
+  },
+  switchBtn: {
+    flex: 1,
+    height: 42,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  switchBtnActive: {
+    backgroundColor: brand.dorado,
+    borderBottomWidth: 2,
+    borderBottomColor: brand.doradoDeep,
+  },
+  switchTxt: { fontSize: 15, fontWeight: "700", color: brand.tintaSoft },
+  switchTxtActive: { color: brand.tinta },
+
+  // Términos
+  terms: { flexDirection: "row", alignItems: "flex-start", gap: 10, marginTop: 14 },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 5,
+    borderWidth: 2,
+    borderColor: brand.tintaBorder,
+    backgroundColor: brand.white,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 1,
+  },
+  checkboxOn: { backgroundColor: brand.dorado, borderColor: brand.dorado },
+  checkboxTick: { color: brand.tinta, fontSize: 13, fontWeight: "800", lineHeight: 15 },
+  termsText: { flex: 1, fontSize: 13, lineHeight: 20, color: brand.tintaSoft },
+  termsLink: { color: brand.coralDeep, fontWeight: "700", textDecorationLine: "underline" },
+
+  // Form
+  form: { marginTop: 14 },
+  label: { fontSize: 14, fontWeight: "700", color: brand.tinta, marginTop: 10, marginBottom: 6 },
+  input: {
+    height: 48,
+    borderWidth: 2,
+    borderColor: brand.tintaBorder,
+    borderRadius: 11,
+    backgroundColor: brand.white,
+    paddingHorizontal: 14,
+    fontSize: 16,
+    color: brand.tinta,
+  },
+  inputFocused: { borderColor: brand.azul },
+  error: { marginTop: 10, fontSize: 13, fontWeight: "600", color: brand.coralDeep },
+
+  // Submit (sticker: labio dorado-deep abajo)
+  submit: {
+    marginTop: 16,
+    height: 50,
+    borderRadius: 12,
+    backgroundColor: brand.dorado,
+    borderBottomWidth: 4,
+    borderBottomColor: brand.doradoDeep,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  submitPressed: { transform: [{ translateY: 2 }], borderBottomWidth: 2 },
+  submitDisabled: { opacity: 0.65 },
+  submitTxt: { fontSize: 17, fontWeight: "800", color: brand.tinta },
+
+  // Modal
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(42,18,32,0.55)",
+    justifyContent: "flex-end",
+  },
+  modalShell: {
+    maxHeight: "82%",
+    backgroundColor: brand.crema,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 22,
+    paddingTop: 16,
+    paddingBottom: 28,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(42,18,32,0.1)",
+  },
+  modalTitle: { fontSize: 18, fontWeight: "800", color: brand.tinta },
+  modalClose: { fontSize: 18, color: brand.tintaSoft },
+  modalBody: { gap: 12, paddingBottom: 8 },
+  modalSection: { fontSize: 15, fontWeight: "800", color: brand.tinta, marginTop: 4 },
+  policyCard: {
+    backgroundColor: brand.white,
+    borderWidth: 1,
+    borderColor: "rgba(42,18,32,0.1)",
+    borderRadius: 12,
+    padding: 14,
+    gap: 4,
+  },
+  policyCardTitle: { fontSize: 15, fontWeight: "700", color: brand.tinta },
+  policyCardText: { fontSize: 13, lineHeight: 20, color: brand.tintaSoft },
+});
