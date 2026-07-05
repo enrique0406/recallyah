@@ -157,4 +157,26 @@ export class PrismaNotificationRepository implements NotificationRepository {
     });
     return rows;
   }
+
+  async savePushToken(userId: string, token: string, platform: string): Promise<void> {
+    // Upsert por token: si el mismo dispositivo re-registra, actualiza dueño y
+    // plataforma (por si cambió de cuenta en ese dispositivo).
+    await this.prisma.pushToken.upsert({
+      where: { token },
+      create: { userId, token, platform },
+      update: { userId, platform },
+    });
+  }
+
+  async deletePushToken(token: string): Promise<void> {
+    await this.prisma.pushToken.deleteMany({ where: { token } });
+  }
+
+  async getPushTokens(userId: string): Promise<string[]> {
+    const rows = await this.prisma.pushToken.findMany({
+      where: { userId },
+      select: { token: true },
+    });
+    return rows.map((r) => r.token);
+  }
 }

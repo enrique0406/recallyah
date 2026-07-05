@@ -53,6 +53,11 @@ export interface NotificationRepository {
   saveSubscription(userId: string, sub: WebPushSub): Promise<void>;
   deleteSubscription(endpoint: string): Promise<void>;
   getSubscriptions(userId: string): Promise<WebPushSub[]>;
+
+  // Push nativo (Expo): tokens de dispositivos móviles.
+  savePushToken(userId: string, token: string, platform: string): Promise<void>;
+  deletePushToken(token: string): Promise<void>;
+  getPushTokens(userId: string): Promise<string[]>;
 }
 
 export interface WebPushSub {

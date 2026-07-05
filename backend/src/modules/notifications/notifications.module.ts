@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 import { NotificationsController } from './infrastructure/http/notifications.controller';
+import { PushTokensController } from './infrastructure/http/push-tokens.controller';
 import { PrismaNotificationRepository } from './infrastructure/persistence/prisma-notification.repository';
 import { GeckoNotificationScheduler } from './infrastructure/scheduler/gecko-notification.scheduler';
 import { PushDeliveryService } from './infrastructure/push/push-delivery.service';
+import { ExpoPushService } from './infrastructure/push/expo-push.service';
 import { NOTIFICATION_REPOSITORY } from './domain/notification.repository.port';
 import { GeckoDeciderService } from './domain/gecko-decider.service';
 import { ContextBuilderService } from './application/context-builder.service';
@@ -21,12 +23,13 @@ const repoProvider = {
 // completions / pet / app-days para armar el contexto por usuario.
 @Module({
   imports: [ItemsModule, CompletionsModule, PetModule, AppDaysModule],
-  controllers: [NotificationsController],
+  controllers: [NotificationsController, PushTokensController],
   providers: [
     repoProvider,
     GeckoDeciderService,
     ContextBuilderService,
     PushDeliveryService,
+    ExpoPushService,
     NotificationsService,
     GeckoNotificationScheduler,
   ],

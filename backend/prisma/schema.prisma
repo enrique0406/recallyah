@@ -77,6 +77,7 @@ model User {
   notifEvents NotificationEvent[]
   skins       UserSkin[]
   pushSubs    PushSubscription[]
+  pushTokens  PushToken[]
 
   @@map("users")
 }
@@ -95,6 +96,22 @@ model PushSubscription {
 
   @@index([userId])
   @@map("push_subscriptions")
+}
+
+// Push token nativo (Expo) de un dispositivo móvil. Un usuario puede tener
+// varios (varios dispositivos). El token de Expo (ExponentPushToken[...]) es
+// único: identifica el dispositivo. platform es informativo ('ios' | 'android').
+model PushToken {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique @db.VarChar(255)
+  platform  String   @db.VarChar(16)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_tokens")
 }
 
 // Estado de rotación + cap diario de notificaciones, por usuario.

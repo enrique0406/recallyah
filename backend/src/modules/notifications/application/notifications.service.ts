@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { GeckoDeciderService } from '../domain/gecko-decider.service';
 import { ContextBuilderService } from './context-builder.service';
 import { PushDeliveryService } from '../infrastructure/push/push-delivery.service';
+import { ExpoPushService } from '../infrastructure/push/expo-push.service';
 import {
   NOTIFICATION_REPOSITORY,
   type NotificationRepository,
@@ -19,6 +20,7 @@ export class NotificationsService {
     private readonly decider: GeckoDeciderService,
     private readonly builder: ContextBuilderService,
     private readonly push: PushDeliveryService,
+    private readonly expoPush: ExpoPushService,
     @Inject(NOTIFICATION_REPOSITORY)
     private readonly repo: NotificationRepository,
   ) {}
@@ -56,9 +58,14 @@ export class NotificationsService {
       lastSlotDay: today,
     });
     // Solo el barrido del cron entrega push (el feed in-app no, para no duplicar
-    // cuando el usuario ya está abriendo la app).
+    // cuando el usuario ya está abriendo la app). Se entrega por ambos
+    // transportes: Web Push (PWA) y Expo (nativo). Cada uno no-opera si el
+    // usuario no tiene suscripciones/tokens de ese tipo.
     if (deliverPush) {
-      await this.push.sendToUser(userId, notif, ctx.characterId, eventId);
+      await Promise.all([
+        this.push.sendToUser(userId, notif, ctx.characterId, eventId),
+        this.expoPush.sendToUser(userId, notif, ctx.characterId, eventId),
+      ]);
     }
     return eventId;
   }
@@ -132,6 +139,14 @@ export class NotificationsService {
   }
   async unsubscribe(endpoint: string): Promise<void> {
     await this.repo.deleteSubscription(endpoint);
+  }
+
+  // ---- Push nativo (Expo) ----
+  async savePushToken(userId: string, token: string, platform: string): Promise<void> {
+    await this.repo.savePushToken(userId, token, platform);
+  }
+  async deletePushToken(token: string): Promise<void> {
+    await this.repo.deletePushToken(token);
   }
 
   // Dev: envía un push de prueba YA a las suscripciones del usuario. Devuelve
