@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  KeyboardAvoidingView,
+  findNodeHandle,
+  Keyboard,
   Modal,
   Platform,
   Pressable,
@@ -8,6 +9,8 @@ import {
   StyleSheet,
   Text,
   View,
+  type NativeSyntheticEvent,
+  type TargetedEvent,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ApiError } from "@recallyah/api-client";
@@ -54,6 +57,46 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  // --- Teclado: mantener el input enfocado visible sobre el teclado ---------
+  // En iOS lo resuelve `automaticallyAdjustKeyboardInsets` del ScrollView; en
+  // Android (con windowSoftInputMode=adjustResize) hacemos scroll manual del
+  // input enfocado usando el ScrollResponder. Lo disparamos en `keyboardDidShow`
+  // (ya se conoce el alto real del teclado) y también al enfocar otro campo con
+  // el teclado ya abierto. `focusedNode` recuerda el último input tocado.
+  const scrollRef = useRef<ScrollView>(null);
+  const focusedNode = useRef<number | null>(null);
+
+  const scrollFocusedIntoView = () => {
+    // iOS ya lo maneja con automaticallyAdjustKeyboardInsets; esto es para Android.
+    if (Platform.OS !== "android") return;
+    const node = focusedNode.current;
+    if (node == null) return;
+    const responder = scrollRef.current?.getScrollResponder?.();
+    // Método del ScrollResponder no expuesto en los tipos públicos del ref.
+    (
+      responder as unknown as {
+        scrollResponderScrollNativeHandleToKeyboard?: (
+          node: number,
+          offset: number,
+          preventNegative: boolean,
+        ) => void;
+      } | undefined
+    )?.scrollResponderScrollNativeHandleToKeyboard?.(node, 120, true);
+  };
+
+  useEffect(() => {
+    const sub = Keyboard.addListener("keyboardDidShow", scrollFocusedIntoView);
+    return () => sub.remove();
+  }, []);
+
+  const handleFieldFocus = (e: NativeSyntheticEvent<TargetedEvent>) => {
+    // `e.target` es un host node (ReactNativeElement); findNodeHandle lo acepta
+    // en runtime aunque sus tipos públicos pidan number/Component.
+    focusedNode.current = findNodeHandle(e.target as never);
+    // Si el teclado ya estaba abierto (cambio de campo), reposicionar ahora.
+    scrollFocusedIntoView();
+  };
+
   const isSignup = mode === "register";
 
   const switchMode = (next: Mode) => {
@@ -98,15 +141,14 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView
+      <ScrollView
+        ref={scrollRef}
         style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        automaticallyAdjustKeyboardInsets
       >
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
           <View style={styles.card}>
             <Brand />
 
@@ -132,6 +174,7 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
                     textContentType="givenName"
                     value={firstName}
                     onChangeText={setFirstName}
+                    onFocus={handleFieldFocus}
                   />
                   <TextField
                     label="Apellido"
@@ -141,6 +184,7 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
                     textContentType="familyName"
                     value={lastName}
                     onChangeText={setLastName}
+                    onFocus={handleFieldFocus}
                   />
                 </>
               )}
@@ -155,6 +199,7 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
                 textContentType="emailAddress"
                 value={email}
                 onChangeText={setEmail}
+                onFocus={handleFieldFocus}
               />
 
               <TextField
@@ -165,6 +210,7 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
                 textContentType={isSignup ? "newPassword" : "password"}
                 value={password}
                 onChangeText={setPassword}
+                onFocus={handleFieldFocus}
                 onSubmitEditing={submit}
                 returnKeyType="go"
               />
@@ -194,8 +240,7 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
               />
             </View>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </ScrollView>
 
       <PolicyModal visible={showPolicy} onClose={() => setShowPolicy(false)} />
     </SafeAreaView>

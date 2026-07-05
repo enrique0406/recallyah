@@ -11,7 +11,8 @@
       "bundleIdentifier": "com.recallyah.app"
     },
     "android": {
-      "package": "com.recallyah.app"
+      "package": "com.recallyah.app",
+      "softwareKeyboardLayoutMode": "resize"
     },
     "plugins": [
       "expo-router"
