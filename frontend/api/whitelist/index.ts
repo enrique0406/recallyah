@@ -18,7 +18,17 @@ const dot = (size: number, color: string) =>
   `<span style="display:inline-block;width:${size}px;height:${size}px;border-radius:50%;background:${color};margin:0 5px;vertical-align:middle;"></span>`;
 const DOTS = `${dot(12, '#53C3F1')}${dot(9, '#F5B53F')}${dot(14, '#FFF1DC')}${dot(9, '#F5B53F')}${dot(12, '#53C3F1')}`;
 
-const WELCOME_HTML = `<!DOCTYPE html>
+// Escapa el nombre (llega del usuario) antes de meterlo en el HTML del correo.
+const escapeHtml = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string
+  ));
+
+// Correo de bienvenida. Saludo personalizado con el nombre si lo dieron; si no,
+// un "¡Hola!" genérico (fallback).
+const welcomeHtml = (name: string) => {
+  const hi = name ? `, ${escapeHtml(name)}` : '';
+  return `<!DOCTYPE html>
 <html lang="es"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -36,6 +46,7 @@ const WELCOME_HTML = `<!DOCTYPE html>
       </td></tr>
 
       <tr><td style="padding:38px 40px 8px;">
+        <p style="margin:0 0 10px;font-family:${BODY_FONT};font-size:16px;font-weight:600;color:#8E2F4B;line-height:1.5;">¡Hola${hi}!</p>
         <h1 style="margin:0 0 16px;font-family:${FONT};font-size:24px;font-weight:800;color:#2A1220;line-height:1.22;letter-spacing:-0.01em;">Tu lugar está reservado.</h1>
         <p style="margin:0 0 18px;font-family:${BODY_FONT};font-size:16px;color:#3a2630;line-height:1.6;">Gracias por sumarte a la lista de espera de <strong>Recallyah</strong>. Sos de los primeros: cuando abramos el acceso te avisamos por acá, para que entres antes que nadie.</p>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 22px;"><tr>
@@ -58,6 +69,7 @@ const WELCOME_HTML = `<!DOCTYPE html>
   </td></tr>
 </table>
 </body></html>`;
+};
 
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') {
@@ -70,6 +82,11 @@ export default async function handler(req: any, res: any) {
   if (!EMAIL_RE.test(email)) {
     return res.status(400).json({ message: 'Ingresá un correo válido.' });
   }
+  // Campos opcionales del formulario de /whitelist (se guardan como atributos
+  // del contacto). Se acotan para no meter basura en Brevo.
+  const name = String(body.name ?? '').trim().slice(0, 60);
+  const habit = String(body.habit ?? '').trim().slice(0, 40);
+  const usesApp = String(body.usesApp ?? '').trim().slice(0, 80);
 
   const apiKey = process.env.BREVO_API_KEY;
   if (!apiKey) {
@@ -81,20 +98,27 @@ export default async function handler(req: any, res: any) {
   const headers = { 'api-key': apiKey, 'content-type': 'application/json', accept: 'application/json' };
 
   // 1) Guardar el contacto (Brevo deduplica por email). updateEnabled evita el
-  //    400 "Contact already exists" si ya estaba en la lista.
+  //    400 "Contact already exists" si ya estaba en la lista. Los campos extra
+  //    van como ATRIBUTOS del contacto (deben existir en Brevo → Contactos →
+  //    Atributos: FIRSTNAME es nativo; HABITO y USA_APP hay que crearlos). Si un
+  //    atributo no existe, Brevo rechaza este POST pero el correo igual se manda.
   if (listId) {
+    const attributes: Record<string, string> = {};
+    if (name) attributes.FIRSTNAME = name;
+    if (habit) attributes.HABITO = habit;
+    if (usesApp) attributes.USA_APP = usesApp;
     try {
       await fetch('https://api.brevo.com/v3/contacts', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ email, listIds: [listId], updateEnabled: true }),
+        body: JSON.stringify({ email, listIds: [listId], updateEnabled: true, attributes }),
       });
     } catch {
       /* el correo es lo importante; no rompemos el alta por esto */
     }
   }
 
-  // 2) Enviar el correo de bienvenida (transaccional).
+  // 2) Enviar el correo de bienvenida (transaccional), con saludo personalizado.
   try {
     const r = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
@@ -103,7 +127,7 @@ export default async function handler(req: any, res: any) {
         sender: { email: senderEmail, name: senderName },
         to: [{ email }],
         subject: 'Tu lugar está reservado — Recallyah',
-        htmlContent: WELCOME_HTML,
+        htmlContent: welcomeHtml(name),
       }),
     });
     if (!r.ok) {

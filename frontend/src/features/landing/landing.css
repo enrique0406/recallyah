@@ -74,11 +74,19 @@ body.lpw-theme {
   padding: 1.625rem clamp(1.375rem, 4vw, 2.5rem);
 }
 .lpw-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
   font-weight: 800;
   font-size: 1.35rem;
   letter-spacing: -0.02em;
   color: var(--crema);
+}
+.lpw-logo-img {
+  width: 3.25rem;
+  height: 3.25rem;
+  flex: 0 0 auto;
 }
 .lpw-logo span {
   color: var(--azul);
@@ -297,6 +305,191 @@ body.lpw-theme {
   }
   80% {
     transform: rotate(1.5deg);
+  }
+}
+
+/* ===========================================================================
+   Página /whitelist — formulario dedicado. Reutiliza tokens y estilos del
+   landing (crema/coral/dorado/azul, Bricolage/Schibsted). Sin colores nuevos.
+   ======================================================================== */
+.lpw-wl {
+  position: relative;
+  z-index: 1;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 3vw, 2rem) clamp(1.375rem, 4vw, 2.5rem) 4rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 2rem;
+}
+.lpw-wl-copy {
+  padding: clamp(1rem, 4vw, 3rem) 0;
+}
+.lpw-wl-copy h1 {
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  line-height: 1;
+  letter-spacing: -0.025em;
+  margin-bottom: 1.25rem;
+}
+.lpw-wl-gecko {
+  width: clamp(9rem, 22vw, 15rem);
+  height: auto;
+  margin-top: 1.5rem;
+  filter: drop-shadow(0 0.75rem 1.25rem rgba(142, 47, 75, 0.35));
+}
+
+/* tarjeta crema del formulario (mismo lenguaje que el boleto) */
+.lpw-wl-panel {
+  background: var(--crema);
+  color: var(--tinta);
+  border-radius: 1.375rem;
+  padding: clamp(1.5rem, 3vw, 2rem);
+  box-shadow: 0 0.875rem 0 rgba(142, 47, 75, 0.55);
+}
+
+.lpw-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+}
+.lpw-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.lpw-field label,
+.lpw-field-label {
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--tinta);
+}
+.lpw-req {
+  color: var(--coral-deep);
+}
+.lpw-opt {
+  font-weight: 400;
+  font-size: 0.82rem;
+  color: rgba(42, 18, 32, 0.5);
+}
+.lpw-input {
+  width: 100%;
+  font-family: 'Schibsted Grotesk', sans-serif;
+  font-size: 1rem;
+  border: 0.125rem solid rgba(42, 18, 32, 0.18);
+  border-radius: 0.6875rem;
+  padding: 0.8125rem 1rem;
+  background: #fff;
+  color: var(--tinta);
+  transition: border-color 0.15s;
+}
+.lpw-input:focus {
+  outline: 0.1875rem solid var(--azul);
+  outline-offset: 0.0625rem;
+  border-color: var(--azul);
+}
+.lpw-input.is-error {
+  border-color: var(--coral);
+}
+.lpw-input::placeholder {
+  color: rgba(42, 18, 32, 0.4);
+}
+
+/* chips de hábito (selección única) */
+.lpw-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.lpw-chip {
+  font-family: 'Schibsted Grotesk', sans-serif;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--tinta);
+  background: #fff;
+  border: 0.125rem solid rgba(42, 18, 32, 0.18);
+  border-radius: 6.1875rem;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+.lpw-chip:hover {
+  border-color: var(--dorado);
+}
+.lpw-chip.is-on {
+  background: var(--dorado);
+  border-color: var(--dorado);
+  color: var(--tinta);
+}
+.lpw-chip:focus-visible {
+  outline: 0.1875rem solid var(--azul);
+  outline-offset: 0.125rem;
+}
+
+/* botón de envío (dorado, ancho completo) */
+.lpw-submit {
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: 1.02rem;
+  letter-spacing: -0.01em;
+  background: var(--dorado);
+  color: var(--tinta);
+  border: none;
+  border-radius: 0.6875rem;
+  padding: 0.9375rem 1.375rem;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+  box-shadow: 0 0.25rem 0 var(--dorado-deep);
+}
+.lpw-submit:hover {
+  transform: translateY(-0.125rem);
+  box-shadow: 0 0.375rem 0 var(--dorado-deep);
+}
+.lpw-submit:active {
+  transform: translateY(0.125rem);
+  box-shadow: 0 0.0625rem 0 var(--dorado-deep);
+}
+.lpw-submit:disabled {
+  opacity: 0.7;
+  cursor: default;
+  transform: none;
+}
+.lpw-submit:focus-visible {
+  outline: 0.1875rem solid var(--tinta);
+  outline-offset: 0.125rem;
+}
+
+.lpw-form-meta {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-family: 'Space Grotesk', monospace;
+  font-size: 0.78rem;
+  letter-spacing: 0.05em;
+  color: rgba(42, 18, 32, 0.65);
+  text-align: center;
+}
+.lpw-form-meta b {
+  color: var(--coral-deep);
+  font-weight: 700;
+}
+
+/* una sola columna en pantallas medianas/chicas */
+@media (max-width: 880px) {
+  .lpw-wl {
+    grid-template-columns: 1fr;
+    row-gap: 1.5rem;
+    max-width: 32rem;
+  }
+  .lpw-wl-copy {
+    text-align: center;
+    padding-bottom: 0;
+  }
+  .lpw-wl-gecko {
+    display: none;
   }
 }
 
@@ -551,6 +744,1157 @@ body.lpw-theme {
   filter: drop-shadow(0 0.3125rem 0 rgba(0, 0, 0, 0.18));
 }
 
+/* ===========================================================================
+   LANDING del producto — header sticky + secciones. Reutiliza la identidad del
+   waitlist (mismos tokens, tipos y geckos). No modifica clases del /waitlist.
+   ======================================================================== */
+
+/* ----- Header sticky con acceso a la cuenta ----- */
+.lpw-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(239, 90, 120, 0.9);
+  -webkit-backdrop-filter: blur(0.75rem);
+  backdrop-filter: blur(0.75rem);
+  border-bottom: 0.0625rem solid rgba(255, 241, 220, 0.18);
+}
+.lpw-header-inner {
+  max-width: 73.75rem;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.85rem clamp(1.375rem, 4vw, 2.5rem);
+}
+.lpw-header .lpw-logo {
+  font-size: 1.3rem;
+}
+.lpw-header-nav {
+  display: flex;
+  gap: 1.5rem;
+  margin: 0 auto;
+}
+.lpw-header-nav a {
+  position: relative;
+  font-family: 'Schibsted Grotesk', sans-serif;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: rgba(255, 241, 220, 0.9);
+  transition: color 0.15s;
+}
+.lpw-header-nav a:hover {
+  color: #fff;
+}
+.lpw-header-nav a.is-active {
+  color: #fff;
+}
+.lpw-header-nav a.is-active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.4rem;
+  height: 0.1875rem;
+  border-radius: 0.1875rem;
+  background: var(--dorado);
+}
+.lpw-header-cta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.lpw-btn-login {
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--crema);
+  padding: 0.5rem;
+  white-space: nowrap;
+}
+.lpw-btn-login:hover {
+  text-decoration: underline;
+}
+.lpw-btn-sm {
+  font-size: 0.95rem;
+  padding: 0.6rem 1.1rem;
+  border-radius: 0.625rem;
+}
+
+/* ----- Hero: eyebrow, CTAs, micro ----- */
+.lpw-eyebrow {
+  display: inline-block;
+  font-family: 'Space Grotesk', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--crema);
+  opacity: 0.9;
+  border: 0.09375rem solid rgba(255, 241, 220, 0.45);
+  border-radius: 6.1875rem;
+  padding: 0.4rem 0.9rem;
+  margin-bottom: 1.375rem;
+}
+.lpw-eyebrow--dark {
+  color: var(--dorado);
+  border-color: rgba(245, 181, 63, 0.5);
+  opacity: 1;
+  margin-bottom: 0.75rem;
+}
+.lpw-hero-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.875rem;
+  margin-top: 0.5rem;
+}
+.lpw-btn-ghost {
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--crema);
+  padding: 0.9rem 1.25rem;
+  border-radius: 0.75rem;
+  border: 0.125rem solid rgba(255, 241, 220, 0.5);
+  transition: background 0.15s, border-color 0.15s;
+}
+.lpw-btn-ghost:hover {
+  background: rgba(255, 241, 220, 0.12);
+  border-color: var(--crema);
+}
+.lpw-hero-micro {
+  font-family: 'Space Grotesk', monospace;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  color: rgba(255, 241, 220, 0.75);
+  margin-top: 1.25rem;
+}
+
+/* ----- Contenedor de sección centrado ----- */
+.lpw-section-inner {
+  max-width: 68rem;
+  margin: 0 auto;
+  text-align: center;
+}
+.lpw-section-sub {
+  font-size: clamp(1rem, 1.6vw, 1.12rem);
+  line-height: 1.55;
+  max-width: 44ch;
+  margin: 0.75rem auto 0;
+}
+
+/* ----- Pilares (qué es Recallyah) ----- */
+.lpw-pillars-wrap {
+  background: var(--crema);
+  color: var(--tinta);
+  position: relative;
+  z-index: 1;
+  padding: clamp(4.5rem, 9vw, 6rem) clamp(1.5rem, 4vw, 2.5rem);
+}
+.lpw-pillars-wrap h2,
+.lpw-chars-wrap h2 {
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.9rem, 3.6vw, 2.8rem);
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+}
+.lpw-pillars-wrap .lpw-section-sub {
+  color: rgba(42, 18, 32, 0.7);
+}
+.lpw-pillars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.25rem;
+  margin-top: clamp(2.5rem, 5vw, 3.5rem);
+  text-align: left;
+}
+.lpw-pillar {
+  background: #fff;
+  border-radius: 1.125rem;
+  padding: 1.5rem 1.375rem 1.625rem;
+  box-shadow: 0 0.5rem 0 rgba(142, 47, 75, 0.12);
+  border-top: 0.28rem solid var(--pillar);
+}
+.lpw-pillar-ico {
+  display: inline-flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--pillar) 16%, #fff);
+  color: var(--pillar);
+  margin-bottom: 1rem;
+}
+.lpw-pillar-ico svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.lpw-pillar h3 {
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: 1.2rem;
+  margin-bottom: 0.4rem;
+}
+.lpw-pillar p {
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: rgba(42, 18, 32, 0.72);
+}
+
+/* ----- La mascota (el diferencial, fondo oscuro) ----- */
+.lpw-mascota {
+  background: var(--tinta);
+  color: var(--crema);
+  position: relative;
+  z-index: 1;
+  padding: clamp(4.5rem, 9vw, 6.5rem) clamp(1.5rem, 4vw, 2.5rem);
+}
+.lpw-mascota-inner {
+  max-width: 64rem;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: clamp(2rem, 5vw, 4rem);
+}
+.lpw-mascota-copy h2 {
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.9rem, 3.8vw, 2.9rem);
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  margin: 0.5rem 0 1rem;
+}
+.lpw-mascota-copy p {
+  font-size: clamp(1rem, 1.6vw, 1.1rem);
+  line-height: 1.6;
+  color: rgba(255, 241, 220, 0.82);
+  margin-bottom: 1.75rem;
+}
+.lpw-mascota-copy strong {
+  color: var(--dorado);
+}
+.lpw-evo-track {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.4rem, 2vw, 1rem);
+  background: rgba(255, 241, 220, 0.05);
+  border: 0.0625rem solid rgba(255, 241, 220, 0.12);
+  border-radius: 1.375rem;
+  padding: clamp(1.5rem, 3vw, 2.25rem) 0.75rem;
+}
+.lpw-evo-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 0 0 auto;
+}
+.lpw-evo-step > img {
+  width: clamp(3rem, 8vw, 4.5rem);
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: center 70%;
+}
+.lpw-evo-step--final > img {
+  width: clamp(3.5rem, 9vw, 5.25rem);
+}
+.lpw-evo-egg {
+  width: clamp(3rem, 8vw, 4.5rem);
+}
+.lpw-evo-egg svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  animation: lpw-wobble 2.6s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+.lpw-evo-step span {
+  font-family: 'Space Grotesk', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 241, 220, 0.6);
+}
+.lpw-evo-step--final span {
+  color: var(--dorado);
+}
+.lpw-evo-arrow {
+  color: rgba(255, 241, 220, 0.4);
+  font-size: 1.4rem;
+}
+
+/* ----- Elegí tu gecko ----- */
+.lpw-chars-wrap {
+  background: var(--coral);
+  color: var(--crema);
+  position: relative;
+  z-index: 1;
+  padding: clamp(4.5rem, 9vw, 6rem) clamp(1.5rem, 4vw, 2.5rem);
+}
+.lpw-chars-wrap .lpw-section-sub {
+  color: rgba(255, 241, 220, 0.85);
+}
+.lpw-chars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  margin-top: clamp(2.5rem, 5vw, 3.5rem);
+}
+.lpw-char {
+  background: var(--crema);
+  color: var(--tinta);
+  border-radius: 1.25rem;
+  padding: 1.25rem 1rem 1.5rem;
+  box-shadow: 0 0.75rem 0 rgba(142, 47, 75, 0.5);
+  border-bottom: 0.35rem solid var(--char);
+}
+.lpw-char-stage {
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 0.875rem;
+  background: rgba(42, 18, 32, 0.03);
+  margin-bottom: 0.75rem;
+}
+.lpw-char-stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 72%;
+  transition: transform 0.2s;
+}
+.lpw-char:hover .lpw-char-stage img {
+  transform: scale(1.05);
+}
+.lpw-char h3 {
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: 1.3rem;
+}
+.lpw-char-tag {
+  font-family: 'Space Grotesk', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(42, 18, 32, 0.55);
+}
+
+/* ----- Detalles de secciones reutilizadas ----- */
+.lpw-step-copy {
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: rgba(42, 18, 32, 0.65);
+  margin-top: 0.5rem;
+}
+.lpw-mobile-body {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: rgba(255, 241, 220, 0.85);
+  margin-top: 1rem;
+  max-width: 32ch;
+}
+.lpw-inline-link {
+  color: var(--crema);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.lpw-inline-link:hover {
+  color: var(--dorado);
+}
+
+/* ----- Sección 1: hero centrado (sin mascota) ----- */
+.lpw-hero-center {
+  position: relative;
+  z-index: 1;
+  min-height: min(88vh, 46rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(3rem, 8vh, 6rem) clamp(1.375rem, 4vw, 2.5rem);
+}
+.lpw-hero-center-inner {
+  max-width: 46rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.lpw-hero-center h1 {
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.6rem, 6.5vw, 5rem);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  margin-bottom: 1.5rem;
+}
+.lpw-sub--center {
+  max-width: 42ch;
+  margin-left: auto;
+  margin-right: auto;
+}
+.lpw-hero-cta--center {
+  justify-content: center;
+}
+.lpw-scroll-hint {
+  margin-top: 2.75rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  border: 0.125rem solid rgba(255, 241, 220, 0.5);
+  color: var(--crema);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  animation: lpw-float 2.4s ease-in-out infinite;
+}
+.lpw-scroll-hint:hover {
+  border-color: var(--crema);
+}
+
+/* ----- Idle sutil (flotar) ----- */
+@keyframes lpw-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.55rem);
+  }
+}
+.lpw-idle {
+  animation: lpw-float 4.5s ease-in-out infinite;
+}
+
+/* ----- Sección 2: reveal de la mascota (crema) ----- */
+.lpw-reveal-sec {
+  background: var(--crema);
+  color: var(--tinta);
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  /* Sin padding inferior: el gecko queda pegado al borde de abajo. */
+  padding: clamp(4rem, 8vw, 6rem) clamp(1.5rem, 4vw, 2.5rem) 0;
+}
+.lpw-reveal-inner {
+  max-width: 66rem;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: clamp(2rem, 5vw, 3.5rem);
+}
+.lpw-reveal-copy h2 {
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: clamp(2rem, 4vw, 3rem);
+  letter-spacing: -0.025em;
+  line-height: 1.04;
+  margin: 0.5rem 0 1rem;
+}
+.lpw-reveal-copy p {
+  font-size: clamp(1rem, 1.6vw, 1.1rem);
+  line-height: 1.6;
+  color: rgba(42, 18, 32, 0.72);
+  margin-bottom: 1.75rem;
+}
+.lpw-mark-gold {
+  color: var(--tinta);
+  background: var(--dorado);
+  padding: 0 0.16em;
+  border-radius: 0.18em;
+  display: inline-block;
+  transform: rotate(-1.5deg);
+}
+.lpw-eyebrow--ink {
+  color: var(--coral-deep);
+  border-color: rgba(142, 47, 75, 0.3);
+  opacity: 1;
+}
+.lpw-reveal-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  align-self: end; /* pega el gecko al borde inferior de la sección */
+  height: 100%;
+}
+.lpw-reveal-bubble {
+  position: relative;
+  background: #fff;
+  color: var(--tinta);
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-weight: 600;
+  font-size: clamp(0.95rem, 1.4vw, 1.15rem);
+  line-height: 1.3;
+  border-radius: 1.125rem;
+  padding: 0.9rem 1.25rem;
+  max-width: 18rem;
+  transform: rotate(-2deg);
+  margin-bottom: 1.25rem;
+  box-shadow: 0 0.375rem 0 rgba(142, 47, 75, 0.3);
+}
+.lpw-reveal-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -0.7rem;
+  left: 56%;
+  border: 0.75rem solid transparent;
+  border-top-color: #fff;
+  border-bottom: 0;
+  transform: rotate(8deg);
+}
+.lpw-reveal-gecko {
+  width: min(23rem, 94%);
+  height: auto;
+  display: block;
+}
+.lpw-reveal-podium {
+  width: min(24rem, 100%);
+  height: 1.5rem;
+  background: var(--coral);
+  border-radius: 0.875rem 0.875rem 0 0;
+}
+
+/* ----- Por qué funciona (beneficios, coral) ----- */
+.lpw-why {
+  background: var(--coral);
+  color: var(--crema);
+  position: relative;
+  z-index: 1;
+  padding: clamp(4.5rem, 9vw, 6rem) clamp(1.5rem, 4vw, 2.5rem);
+}
+.lpw-why h2 {
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.9rem, 3.6vw, 2.8rem);
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+}
+.lpw-why .lpw-section-sub {
+  color: rgba(255, 241, 220, 0.85);
+}
+.lpw-why-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  margin-top: clamp(2.5rem, 5vw, 3.5rem);
+  text-align: left;
+}
+.lpw-why-card {
+  background: var(--crema);
+  color: var(--tinta);
+  border-radius: 1.25rem;
+  padding: 1.75rem 1.5rem;
+  box-shadow: 0 0.625rem 0 rgba(142, 47, 75, 0.5);
+}
+.lpw-why-ico {
+  display: inline-flex;
+  width: 3rem;
+  height: 3rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.875rem;
+  background: var(--dorado);
+  color: var(--tinta);
+  margin-bottom: 1.1rem;
+}
+.lpw-why-ico svg {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+.lpw-why-card h3 {
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: 1.25rem;
+  margin-bottom: 0.5rem;
+  line-height: 1.15;
+}
+.lpw-why-card p {
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: rgba(42, 18, 32, 0.72);
+}
+
+/* ----- Intro de marca (video a pantalla completa) ----- */
+.lpw-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 5rem 1rem 2rem;
+  background: #ffffff; /* claro: mismo blanco que el fondo del video */
+  opacity: 1;
+  transition: opacity 0.4s ease;
+}
+.lpw-intro.is-dark {
+  background: #232323; /* oscuro: mismo gris que el fondo del video */
+}
+.lpw-intro.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+/* Video CONTENIDO y chico; el fondo del overlay = fondo del video → no se nota. */
+.lpw-intro-video {
+  width: min(60vw, 30rem);
+  height: auto;
+  max-height: calc(100dvh - 10rem);
+  object-fit: contain;
+  display: block;
+}
+.lpw-intro-skip,
+.lpw-intro-mute {
+  position: absolute;
+  top: 1.25rem;
+  border: 0.0625rem solid rgba(0, 0, 0, 0.15);
+  background: rgba(0, 0, 0, 0.06);
+  color: #232323;
+  cursor: pointer;
+  border-radius: 6.1875rem;
+  z-index: 2;
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+.lpw-intro-skip {
+  right: 1.25rem;
+  font-family: 'Space Grotesk', monospace;
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  padding: 0.5rem 1.1rem;
+}
+.lpw-intro-mute {
+  left: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0.45rem;
+}
+.lpw-intro-skip:hover,
+.lpw-intro-mute:hover {
+  transform: translateY(-0.0625rem);
+}
+.lpw-intro-mute.is-on {
+  background: #b68a00;
+  color: #fff;
+  border-color: rgba(0, 0, 0, 0.1);
+}
+/* En oscuro, botones claros sobre #232323 */
+.lpw-intro.is-dark .lpw-intro-skip,
+.lpw-intro.is-dark .lpw-intro-mute {
+  color: #f5f5f5;
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.lpw-intro.is-dark .lpw-intro-skip:hover,
+.lpw-intro.is-dark .lpw-intro-mute:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+.lpw-intro.is-dark .lpw-intro-mute.is-on {
+  background: #b68a00;
+  color: #fff;
+}
+@media (max-width: 640px) {
+  .lpw-intro {
+    padding: 4.5rem 0.875rem 1.75rem;
+  }
+  .lpw-intro-video {
+    width: min(88vw, 24rem);
+    max-height: calc(100dvh - 8rem);
+  }
+  .lpw-intro-skip,
+  .lpw-intro-mute {
+    top: 0.875rem;
+  }
+  .lpw-intro-skip {
+    right: 0.875rem;
+  }
+  .lpw-intro-mute {
+    left: 0.875rem;
+  }
+}
+
+/* ----- Sección 3: la racha (destacada, gecko animado) ----- */
+.lpw-racha {
+  background: var(--tinta);
+  color: var(--crema);
+  position: relative;
+  z-index: 1;
+  padding: clamp(4.5rem, 9vw, 6.5rem) clamp(1.5rem, 4vw, 2.5rem);
+  overflow: hidden;
+}
+.lpw-racha-inner {
+  max-width: 64rem;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: clamp(2rem, 5vw, 4rem);
+}
+.lpw-racha-copy h2 {
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.1rem, 4.2vw, 3.1rem);
+  letter-spacing: -0.025em;
+  line-height: 1.03;
+  margin: 0.5rem 0 1rem;
+}
+.lpw-racha-copy p {
+  font-size: clamp(1rem, 1.6vw, 1.1rem);
+  line-height: 1.6;
+  color: rgba(255, 241, 220, 0.82);
+  margin-bottom: 1.5rem;
+}
+.lpw-racha-copy strong {
+  color: var(--dorado);
+}
+.lpw-racha-stats {
+  display: flex;
+  gap: 2.5rem;
+  margin-bottom: 1.75rem;
+}
+.lpw-racha-stat {
+  display: flex;
+  flex-direction: column;
+}
+.lpw-racha-ico {
+  color: var(--coral);
+  margin-bottom: 0.4rem;
+}
+.lpw-racha-ico svg {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+.lpw-racha-ico--gold {
+  color: var(--dorado);
+}
+.lpw-racha-num {
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: 1.9rem;
+  line-height: 1;
+  color: var(--crema);
+}
+.lpw-racha-lbl {
+  font-family: 'Space Grotesk', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 241, 220, 0.6);
+  margin-top: 0.3rem;
+}
+.lpw-racha-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 20rem;
+}
+/* Evolución fase 1 → 2 → 3 del gecko seleccionado (animado por frames) */
+.lpw-racha-evo {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(0.3rem, 1.5vw, 0.9rem);
+  width: 100%;
+}
+.lpw-evo3-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+}
+.lpw-evo3-step span {
+  font-family: 'Space Grotesk', monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 241, 220, 0.55);
+}
+.lpw-evo3-step--s3 {
+  position: relative;
+}
+.lpw-evo3-step--s3 span {
+  color: var(--dorado);
+}
+.lpw-evo3-gecko {
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: center 74%;
+  display: block;
+}
+.lpw-evo3-step--s1 .lpw-evo3-gecko {
+  width: clamp(4rem, 11vw, 6rem);
+  opacity: 0.9;
+}
+.lpw-evo3-step--s2 .lpw-evo3-gecko {
+  width: clamp(5rem, 14vw, 7.5rem);
+}
+.lpw-evo3-step--s3 .lpw-evo3-gecko {
+  width: clamp(6.5rem, 18vw, 10rem);
+  filter: drop-shadow(0 0.75rem 1rem rgba(0, 0, 0, 0.45));
+}
+.lpw-evo3-arrow {
+  color: rgba(255, 241, 220, 0.35);
+  font-size: 1.3rem;
+  padding-bottom: 1.5rem;
+}
+/* Switch de personaje: flechas + nombre + dots */
+.lpw-racha-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+.lpw-racha-arrow {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  border: 0.125rem solid rgba(255, 241, 220, 0.3);
+  background: rgba(255, 241, 220, 0.08);
+  color: var(--crema);
+  font-size: 1.4rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.lpw-racha-arrow:hover {
+  background: rgba(255, 241, 220, 0.16);
+  border-color: var(--crema);
+}
+.lpw-racha-name {
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: var(--crema);
+  min-width: 6rem;
+  text-align: center;
+}
+.lpw-racha-dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.45rem;
+}
+.lpw-racha-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  background: rgba(255, 241, 220, 0.3);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+.lpw-racha-dot.is-on {
+  background: var(--dorado);
+  transform: scale(1.2);
+}
+/* Un solo gecko que va pasando de fase (1 → 2 → 3) */
+.lpw-evo-single {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  justify-content: center;
+}
+.lpw-evo-single .lpw-evo3-gecko {
+  width: clamp(9rem, 24vw, 14rem);
+  filter: drop-shadow(0 1rem 1.25rem rgba(0, 0, 0, 0.45));
+  animation: lpw-evo-fade 0.4s ease;
+}
+@keyframes lpw-evo-fade {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.lpw-evo-phase {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+}
+.lpw-evo-phase-label {
+  font-family: 'Space Grotesk', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dorado);
+}
+.lpw-evo-dots {
+  display: flex;
+  gap: 0.5rem;
+}
+.lpw-racha-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  width: min(24rem, 92%);
+  height: min(24rem, 92%);
+  background: radial-gradient(
+    circle,
+    rgba(245, 181, 63, 0.35),
+    rgba(239, 90, 120, 0.14) 45%,
+    transparent 70%
+  );
+  z-index: 0;
+}
+.lpw-racha-gecko {
+  position: relative;
+  z-index: 1;
+  width: min(19rem, 78%);
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: center 74%;
+  display: block;
+  filter: drop-shadow(0 1rem 1.25rem rgba(0, 0, 0, 0.45));
+}
+.lpw-racha-badge {
+  position: absolute;
+  top: -0.6rem;
+  right: -1rem;
+  z-index: 4;
+  background: var(--dorado);
+  color: var(--tinta);
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 0.78rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 6.1875rem;
+  box-shadow: 0 0.3rem 0 var(--dorado-deep);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  transform: rotate(4deg);
+  white-space: nowrap;
+}
+.lpw-racha-badge b {
+  font-size: 0.95rem;
+}
+.lpw-racha-badge-ico {
+  color: var(--coral);
+  display: inline-flex;
+}
+.lpw-racha-badge-ico svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+@media (max-width: 880px) {
+  .lpw-racha-inner {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  .lpw-racha-copy {
+    text-align: center;
+    order: 2;
+  }
+  .lpw-racha-stage {
+    order: 1;
+    min-height: 17rem;
+  }
+  .lpw-racha-stats {
+    justify-content: center;
+  }
+}
+
+/* ----- Reduced motion: sin idle/float ----- */
+@media (prefers-reduced-motion: reduce) {
+  .lpw-idle,
+  .lpw-scroll-hint,
+  .lpw-evo-egg svg,
+  .lpw-evo-single .lpw-evo3-gecko {
+    animation: none;
+  }
+  .lpw-reveal,
+  .lpw-reveal-title {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition: none;
+  }
+  .lpw-cursor-glow {
+    display: none;
+  }
+}
+
+/* ----- Responsive de las secciones nuevas ----- */
+@media (max-width: 880px) {
+  .lpw-reveal-sec {
+    padding-bottom: clamp(3rem, 8vw, 5rem);
+  }
+  .lpw-reveal-inner {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+  .lpw-reveal-copy {
+    text-align: center;
+    order: 2;
+  }
+  .lpw-reveal-stage {
+    order: 1;
+    align-self: center;
+    height: auto;
+  }
+  .lpw-why-grid {
+    grid-template-columns: 1fr;
+    max-width: 26rem;
+    margin-inline: auto;
+  }
+}
+
+/* ----- Responsive de la landing ----- */
+@media (max-width: 880px) {
+  .lpw-header-nav {
+    display: none;
+  }
+  .lpw-pillars {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .lpw-mascota-inner {
+    grid-template-columns: 1fr;
+  }
+  .lpw-mascota-copy {
+    text-align: center;
+  }
+}
+@media (max-width: 600px) {
+  .lpw-chars {
+    grid-template-columns: 1fr;
+    max-width: 22rem;
+    margin-inline: auto;
+  }
+  .lpw-header-inner {
+    gap: 0.75rem;
+  }
+  .lpw-btn-login {
+    display: none;
+  }
+}
+@media (max-width: 400px) {
+  .lpw-pillars {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ----- Micro-interacciones: hover de las tarjetas ----- */
+.lpw-pillar,
+.lpw-why-card {
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.lpw-pillar:hover {
+  transform: translateY(-0.4rem);
+  box-shadow: 0 0.9rem 0 rgba(142, 47, 75, 0.16);
+}
+.lpw-why-card:hover {
+  transform: translateY(-0.4rem);
+  box-shadow: 0 1rem 0 rgba(142, 47, 75, 0.5);
+}
+
+/* ----- Preguntas frecuentes (acordeón) ----- */
+.lpw-faq {
+  background: var(--crema);
+  color: var(--tinta);
+  position: relative;
+  z-index: 1;
+  padding: clamp(4.5rem, 9vw, 6rem) clamp(1.5rem, 4vw, 2.5rem);
+}
+.lpw-faq-inner {
+  max-width: 46rem;
+  margin: 0 auto;
+}
+.lpw-faq h2 {
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.9rem, 3.6vw, 2.7rem);
+  letter-spacing: -0.025em;
+  text-align: center;
+  margin-bottom: clamp(2rem, 4vw, 3rem);
+}
+.lpw-faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+.lpw-faq-item {
+  background: #fff;
+  border-radius: 1rem;
+  box-shadow: 0 0.4rem 0 rgba(142, 47, 75, 0.1);
+  overflow: hidden;
+}
+.lpw-faq-q {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  padding: 1.25rem 1.5rem;
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: clamp(1rem, 1.8vw, 1.15rem);
+  color: var(--tinta);
+}
+.lpw-faq-ico {
+  flex: 0 0 auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--dorado);
+  color: var(--tinta);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0.2rem 0 var(--dorado-deep);
+  transition: transform 0.25s ease;
+}
+.lpw-faq-item.is-open .lpw-faq-ico {
+  transform: rotate(45deg);
+}
+.lpw-faq-a {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s ease;
+}
+.lpw-faq-item.is-open .lpw-faq-a {
+  grid-template-rows: 1fr;
+}
+.lpw-faq-a-in {
+  overflow: hidden;
+}
+.lpw-faq-a-in p {
+  margin: 0;
+  padding: 0 1.5rem 1.375rem;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: rgba(42, 18, 32, 0.72);
+}
+
 /* ===== footer legal ===== */
 .lpw-footer {
   background: var(--tinta);
@@ -568,7 +1912,8 @@ body.lpw-theme {
   gap: 0.5rem 1.5rem;
   margin-bottom: 1rem;
 }
-.lpw-footer-links button {
+.lpw-footer-links button,
+.lpw-footer-links a {
   background: none;
   border: none;
   color: var(--crema);
@@ -579,7 +1924,8 @@ body.lpw-theme {
   padding: 0.25rem;
   opacity: 0.85;
 }
-.lpw-footer-links button:hover {
+.lpw-footer-links button:hover,
+.lpw-footer-links a:hover {
   opacity: 1;
   text-decoration: underline;
 }
@@ -599,6 +1945,43 @@ body.lpw-theme {
 .lpw-reveal.is-in {
   opacity: 1;
   transform: none;
+}
+
+/* Título con reveal REVERSIBLE: blur + escala + resorte, al entrar y salir. */
+.lpw-reveal-title {
+  opacity: 0;
+  transform: translateY(1.75rem) scale(0.96);
+  filter: blur(0.5rem);
+  transition: opacity 0.7s ease,
+    transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.7s ease;
+  will-change: transform, opacity, filter;
+}
+.lpw-reveal-title.is-in {
+  opacity: 1;
+  transform: none;
+  filter: blur(0);
+}
+
+/* Brillo fino que sigue al cursor; mix-blend-mode lo adapta a cada fondo. */
+.lpw-cursor-glow {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 26rem;
+  height: 26rem;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 8;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  background: radial-gradient(
+    circle closest-side,
+    rgba(245, 181, 63, 0.24),
+    rgba(239, 90, 120, 0.1) 45%,
+    transparent 72%
+  );
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
 }
 
 /* ===========================================================================

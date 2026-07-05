@@ -36,6 +36,9 @@ model WhitelistEntry {
   email           String          @unique
   status          WhitelistStatus @default(pending)
   source          String? // de dónde se anotó (ej. "landing")
+  name            String? // nombre (opcional) que dio en el formulario
+  habit           String? // hábito que más le cuesta mantener (opcional)
+  usesApp         String? // qué app de hábitos usa hoy (opcional)
   confirmationSent Boolean        @default(false) // se envió el correo de confirmación
   invitedAt       DateTime? // cuándo se le envió la invitación
   createdAt       DateTime        @default(now())

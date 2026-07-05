@@ -5,13 +5,32 @@ export interface JoinResult {
   message: string;
 }
 
+// Datos del alta: el correo es obligatorio; el resto es opcional y se guarda
+// como atributos del contacto (nombre, hábito que más cuesta, app que usa).
+export interface JoinPayload {
+  email: string;
+  name?: string;
+  habit?: string;
+  usesApp?: string;
+}
+
 // Anota un correo en la whitelist de la beta. Devuelve un resultado con mensaje
 // claro (éxito, duplicado, inválido o error de red) para mostrar en el landing.
-export async function joinWhitelist(email: string, turnstileToken?: string): Promise<JoinResult> {
+export async function joinWhitelist(
+  payload: JoinPayload,
+  turnstileToken?: string,
+): Promise<JoinResult> {
   try {
     const res = await apiFetch<{ ok: boolean; message: string }>('/whitelist', {
       method: 'POST',
-      body: { email, source: 'landing' },
+      // Solo se envían los campos con valor (evita atributos vacíos en Brevo).
+      body: {
+        email: payload.email,
+        source: 'landing',
+        ...(payload.name ? { name: payload.name } : {}),
+        ...(payload.habit ? { habit: payload.habit } : {}),
+        ...(payload.usesApp ? { usesApp: payload.usesApp } : {}),
+      },
       turnstileToken,
     });
     return { ok: true, message: res.message };

@@ -8,6 +8,7 @@ import AuthScreen from '@/features/auth/screens/AuthScreen';
 import ResetPasswordScreen from '@/features/auth/screens/ResetPasswordScreen';
 import VerifyEmailScreen from '@/features/auth/screens/VerifyEmailScreen';
 import LandingPage from '@/features/landing/LandingPage';
+import WhitelistPage from '@/features/landing/WhitelistPage';
 import PrivacyScreen from '@/features/legal/screens/PrivacyScreen';
 import TermsScreen from '@/features/legal/screens/TermsScreen';
 import RefundScreen from '@/features/legal/screens/RefundScreen';
@@ -201,6 +202,7 @@ function Root() {
   if (WAITLIST_ONLY) {
     return (
       <Routes>
+        <Route path="/waitlist" element={<WhitelistPage />} />
         <Route path="/legal/privacidad" element={<PrivacyScreen />} />
         <Route path="/legal/terminos" element={<TermsScreen />} />
         <Route path="/legal/reembolsos" element={<RefundScreen />} />
@@ -227,6 +229,7 @@ function Root() {
     return (
       <Routes>
         <Route path="/auth" element={<AuthScreen onAuthed={handleAuthed} />} />
+        <Route path="/waitlist" element={<WhitelistPage />} />
         <Route path="/legal/privacidad" element={<PrivacyScreen />} />
         <Route path="/legal/terminos" element={<TermsScreen />} />
         <Route path="/legal/reembolsos" element={<RefundScreen />} />

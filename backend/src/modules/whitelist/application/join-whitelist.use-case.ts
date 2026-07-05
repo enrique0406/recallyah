@@ -30,12 +30,20 @@ export class JoinWhitelistUseCase {
       throw new ConflictException('Este correo ya está en la whitelist.');
     }
 
-    const entry = await this.repo.create({ email, source: data.source ?? 'landing' });
+    const name = data.name?.trim() || null;
+    const entry = await this.repo.create({
+      email,
+      source: data.source ?? 'landing',
+      name,
+      habit: data.habit?.trim() || null,
+      usesApp: data.usesApp?.trim() || null,
+    });
 
     // Confirmación best-effort: si el correo falla, el alta NO se revierte (el
     // usuario queda en la lista; confirmationSent=false para reintentar luego).
-    // El landing solo captura el email → sin nombre (NOMBRE vacío).
-    const sent = await this.email.sendTemplate('waitlist-welcome', email, { NOMBRE: '' });
+    // Saludo personalizado con el nombre si lo dieron; si no, la plantilla cae
+    // a "¡Hola!" (ver limpieza de placeholders en EmailService).
+    const sent = await this.email.sendTemplate('waitlist-welcome', email, { NOMBRE: name ?? '' });
     if (sent.ok) {
       await this.repo.markConfirmationSent(entry.id).catch(() => undefined);
     } else {

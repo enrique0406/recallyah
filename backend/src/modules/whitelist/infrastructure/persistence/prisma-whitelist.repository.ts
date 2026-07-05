@@ -10,6 +10,9 @@ function toDomain(row: PrismaRow): WhitelistEntryEntity {
     email: row.email,
     status: row.status,
     source: row.source,
+    name: row.name,
+    habit: row.habit,
+    usesApp: row.usesApp,
     confirmationSent: row.confirmationSent,
     invitedAt: row.invitedAt,
     createdAt: row.createdAt,
@@ -28,7 +31,13 @@ export class PrismaWhitelistRepository implements WhitelistRepository {
 
   async create(data: JoinWhitelistData): Promise<WhitelistEntryEntity> {
     const row = await this.prisma.whitelistEntry.create({
-      data: { email: data.email, source: data.source ?? null },
+      data: {
+        email: data.email,
+        source: data.source ?? null,
+        name: data.name ?? null,
+        habit: data.habit ?? null,
+        usesApp: data.usesApp ?? null,
+      },
     });
     return toDomain(row);
   }

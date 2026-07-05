@@ -26,7 +26,13 @@ export class WhitelistController {
   @Post()
   @HttpCode(201)
   join(@Body() dto: JoinWhitelistDto) {
-    return this.joinUC.execute({ email: dto.email, source: dto.source });
+    return this.joinUC.execute({
+      email: dto.email,
+      source: dto.source,
+      name: dto.name,
+      habit: dto.habit,
+      usesApp: dto.usesApp,
+    });
   }
 
   // GET /api/whitelist/count → { count } (para mostrar "N anotados" en el landing).
