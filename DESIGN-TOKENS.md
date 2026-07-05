@@ -458,25 +458,60 @@ solo en el toast.
 
 ---
 
-## 10. Identidad de marca (landing + login) — paleta ALTERNATIVA
+## 10. Identidad de marca (landing + login) — piel "sticker" coral/crema
 
-Solo para las pantallas de **marketing / autenticación**
-(`features/auth/screens/auth.css`, `features/landing/landing.css`). **No** es la
-paleta de la app. Es una superficie oscura premium con dorado.
+Solo para **marketing / autenticación** (`features/auth/screens/auth.css`,
+`features/landing`). **No** es la paleta de la app (navy). Estado **actual**
+(rediseño del commit `1c18a1d style(auth): rediseño de la pantalla de login` en
+el repo web `mejoras-fase-1-3`). ⚠️ Reemplaza la vieja piel "oscura+dorada": ya
+**no** es oscura — es un **sticker coral/crema/dorado** de la landing.
 
-| Rol | Valor |
-|-----|-------|
-| Fondo | `linear-gradient(180deg, #0d1016 → #07090d)` (casi negro azulado) |
-| Panel | `rgba(8,11,17,.8)` con borde `rgba(255,255,255,.14)` |
-| **Dorado (acento de marca)** | `#f6c453` |
-| Hover dorado | `#ffd97a` |
-| Texto | `#ffffff` (secundario `rgba(255,255,255,.72)`) |
-| Botón submit | fondo `#f6c453`, texto `#0d1016` (invertido) |
-| Radios | 10–11px inputs/botones, 16–24px shells/modales |
-| Error | `#ff8f8f` |
+### Paleta (`:root` de `.auth-page`)
 
-El login es split (visual con video + card de formulario); en móvil colapsa a
-una sola columna con el form a pantalla completa sobre el gradiente oscuro.
+| Token | Hex | Uso |
+|-------|-----|-----|
+| `--coral` | `#ef5a78` | Fondo de página (desktop) |
+| `--coral-deep` | `#8e2f4b` | Texto de error, sombra dura del shell, links de términos |
+| `--crema` | `#fff1dc` | Fondo de la tarjeta **y de la pantalla en mobile** |
+| `--azul` | `#53c3f1` | Anillo de foco de inputs (`outline`/borde) |
+| `--dorado` | `#f5b53f` | Botón submit y pestaña activa |
+| `--dorado-deep` | `#c98c1e` | "Labio" de la sombra dura (offset sólido) del botón/pestaña |
+| `--tinta` | `#2a1220` | TODO el texto sobre crema/blanco |
+| tinta @ .62 | `rgba(42,18,32,.62)` | Subtítulo / texto secundario |
+| tinta @ .40 | `rgba(42,18,32,.40)` | Placeholder |
+| tinta @ .18 | `rgba(42,18,32,.18)` | Borde de input en reposo |
+| tinta @ .06 | `rgba(42,18,32,.06)` | Fondo del contenedor del switch |
+
+### Tipografía
+
+- **Bricolage Grotesque** (800/700): marca, título, labels, texto de botones/pestañas. `letter-spacing` negativo (−0.025em en el título).
+- **Schibsted Grotesk**: cuerpo (subtítulo, inputs, términos).
+- **Space Grotesk** (mono, 0.75rem, `letter-spacing .06em`): el divisor "o con tu correo".
+
+### Firma visual: sombra dura tipo "sticker"
+
+Nada de sombras difusas: **offset sólido sin blur**.
+- Botón submit: `box-shadow: 0 .25rem 0 var(--dorado-deep)` (labio de 4px). Hover sube (`translateY(-2px)`, labio 6px); active baja (`translateY(2px)`, labio 1px).
+- Pestaña activa: `0 .125rem 0 --dorado-deep` (labio 2px).
+- Shell desktop: `0 1.125rem 0 rgba(142,47,75,.45)` (coral-deep).
+- En RN el labio se replica con `borderBottomWidth` (o una capa apilada), no con `elevation` (que difumina).
+
+### Layout
+
+- **Desktop**: split — `.auth-visual` (video `auth.mp4`, fondo coral-deep) + `.auth-card` (crema). Shell `min(66rem, …)`, radio 1.75rem, sombra dura coral-deep.
+- **Mobile (<40rem)**: el video se **oculta**; la tarjeta pasa a **crema a pantalla completa** (transparente sobre el shell crema), `max-width 30rem`, centrada. **Esto es lo que replica la app mobile.**
+- Radios: inputs/tabs `~0.6–0.75rem`; shell/modales `1.25–1.75rem`.
+
+### Estructura del form (orden)
+
+marca (logo + "Recallyah") · título (`Creá tu cuenta` / `Entrá a tu cuenta`) ·
+subtítulo (`Rutinas, hábitos y notas. Sin fricción.`) · switch login/registro ·
+[términos, solo signup] · [Google + divisor, solo si hay client id] ·
+campos (Nombre/Apellido solo signup → Correo → Contraseña) · submit ·
+[`¿Olvidaste tu contraseña?`, solo login] · error.
+
+> La app mobile omite Google/Turnstile/olvido (features web); replica marca,
+> título, switch, términos, campos, submit y error con esta piel.
 
 ---
 
@@ -493,5 +528,5 @@ una sola columna con el form a pantalla completa sobre el gradiente oscuro.
 - [ ] #tags = paleta pastel fija de 5 (§1.6), texto = tono al 45%.
 - [ ] Tipografía del sistema; pesos 600/700/800; `tabular-nums` en horas.
 - [ ] Respetá reduced-motion.
-- [ ] La paleta dorada `#f6c453` es SOLO marca (landing/login), no la app.
+- [ ] La piel coral/crema/dorado (§10) es SOLO marca (landing/login), no la app.
 ```

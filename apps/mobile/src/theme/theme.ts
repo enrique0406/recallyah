@@ -348,26 +348,41 @@ export function tagInk(rgb: string): string {
 }
 
 // -----------------------------------------------------------------------------
-// 6. IDENTIDAD DE MARCA (landing / login web) — paleta ALTERNATIVA, opcional
+// 6. IDENTIDAD DE MARCA (landing / login web) — paleta ALTERNATIVA
 // -----------------------------------------------------------------------------
-// ⚠️ NO es la paleta de la app. Es la piel oscura+dorada de las pantallas de
-// marketing/auth de la web. La app mobile normalmente unifica auth con el
-// sistema visual de arriba; incluida solo si querés reproducir esas pantallas.
+// ⚠️ NO es la paleta de la app (navy). Es la piel "sticker" de la landing/auth
+// de la web (coral/crema/dorado/azul + tinta), rediseñada en el commit
+// `1c18a1d style(auth)`. La usa la pantalla de auth de mobile para replicar el
+// login web. Valores 1:1 de frontend/src/features/auth/screens/auth.css (:root
+// de .auth-page). En web-mobile el fondo visible es CREMA (el split coral+video
+// es solo desktop). Fuentes reales: Bricolage Grotesque (títulos/botones) +
+// Schibsted Grotesk (cuerpo) — aún no cargadas en mobile (ver DESIGN-TOKENS §10).
 export const brand = {
-  /** Fondo casi negro azulado (gradiente 180°: brandBg → brandBgDeep) */
-  brandBg: "#0d1016",
-  brandBgDeep: "#07090d",
-  /** Panel translúcido oscuro */
-  panel: "rgba(8, 11, 17, 0.8)",
-  panelBorder: "rgba(255, 255, 255, 0.14)",
-  /** Dorado — acento de marca (botón submit, links, estado activo) */
-  gold: "#f6c453",
-  goldHover: "#ffd97a",
-  /** Texto sobre la piel oscura */
-  onDark: "#ffffff",
-  onDarkSoft: "rgba(255, 255, 255, 0.72)",
-  /** Error sobre piel oscura */
-  error: "#ff8f8f",
+  /** Fondo de página en desktop / acentos. --coral */
+  coral: "#ef5a78",
+  /** Coral oscuro: texto de error, sombra dura del shell. --coral-deep */
+  coralDeep: "#8e2f4b",
+  /** Fondo de la tarjeta y de la pantalla en mobile. --crema */
+  crema: "#fff1dc",
+  /** Azul: anillo de foco de inputs. --azul */
+  azul: "#53c3f1",
+  /** Dorado: botón submit y pestaña activa (sticker). --dorado */
+  dorado: "#f5b53f",
+  /** Dorado oscuro: "labio" de la sombra dura del botón/pestaña. --dorado-deep */
+  doradoDeep: "#c98c1e",
+  /** Tinta: TODO el texto sobre crema/blanco. --tinta */
+  tinta: "#2a1220",
+  // Derivados de tinta (mismos alfas que auth.css), para RN que necesita rgba:
+  /** Texto secundario / subtítulo. rgba(tinta, .62) */
+  tintaSoft: "rgba(42, 18, 32, 0.62)",
+  /** Placeholder. rgba(tinta, .40) */
+  tintaFaint: "rgba(42, 18, 32, 0.40)",
+  /** Borde de input en reposo. rgba(tinta, .18) */
+  tintaBorder: "rgba(42, 18, 32, 0.18)",
+  /** Fondo del contenedor del switch. rgba(tinta, .06) */
+  tintaTrack: "rgba(42, 18, 32, 0.06)",
+  /** Blanco puro: fondo de inputs. */
+  white: "#ffffff",
 } as const;
 
 // -----------------------------------------------------------------------------
