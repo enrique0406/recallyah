@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { itemSchema, type Item } from "@recallyah/schemas";
 import { Button } from "../src/components";
 import { useAuth } from "../src/auth/AuthContext";
 import { api } from "../src/lib/api";
-import { colors, fontSize, fontWeight, spacing } from "../src/theme/tokens";
+import { useTheme, type Theme } from "../src/theme/useTheme";
 
 // Prueba de resolución del paquete del workspace desde la app mobile:
 // si esto compila y corre, el cableado @recallyah/schemas (dominio real) funciona.
@@ -23,6 +23,8 @@ const demoItem: Item = itemSchema.parse({
 // del scaffold + el saludo al usuario de la sesión; las pantallas reales vienen
 // en los próximos pasos.
 export default function HomeScreen() {
+  const t = useTheme();
+  const styles = useMemo(() => makeStyles(t), [t]);
   const { user, signOut } = useAuth();
   const [hasSession, setHasSession] = useState<boolean | null>(null);
   useEffect(() => {
@@ -57,20 +59,21 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-    padding: spacing.xl,
-    backgroundColor: colors.bg,
-  },
-  title: {
-    fontSize: fontSize.title,
-    fontWeight: fontWeight.bold,
-    color: colors.text,
-  },
-  subtitle: { color: colors.textSoft },
-  actions: { marginTop: spacing.xl, alignSelf: "stretch" },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: t.spacing.sm,
+      padding: t.spacing.xl,
+      backgroundColor: t.colors.bg,
+    },
+    title: {
+      fontSize: t.fontSize.title,
+      fontWeight: t.fontWeight.bold,
+      color: t.colors.text,
+    },
+    subtitle: { color: t.colors.textSoft },
+    actions: { marginTop: t.spacing.xl, alignSelf: "stretch" },
+  });

@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -5,7 +6,7 @@ import {
   Text,
   type PressableProps,
 } from "react-native";
-import { colors, fontSize, fontWeight, radius, shadow, spacing } from "../theme/tokens";
+import { useTheme, type Theme } from "../theme/useTheme";
 
 type Variant = "primary" | "ghost";
 
@@ -24,6 +25,8 @@ export function Button({
   disabled,
   ...rest
 }: ButtonProps) {
+  const t = useTheme();
+  const styles = useMemo(() => makeStyles(t), [t]);
   const isPrimary = variant === "primary";
   const isDisabled = disabled || loading;
 
@@ -41,7 +44,7 @@ export function Button({
       {...rest}
     >
       {loading ? (
-        <ActivityIndicator color={isPrimary ? colors.onAccent : colors.textSoft} />
+        <ActivityIndicator color={isPrimary ? t.colors.onAccent : t.colors.textSoft} />
       ) : (
         <Text style={[styles.label, isPrimary ? styles.labelPrimary : styles.labelGhost]}>
           {title}
@@ -51,38 +54,39 @@ export function Button({
   );
 }
 
-const styles = StyleSheet.create({
-  base: {
-    height: 52,
-    borderRadius: radius.lg,
-    paddingHorizontal: spacing.lg,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  primary: {
-    backgroundColor: colors.accent,
-    ...shadow.card,
-  },
-  primaryPressed: {
-    backgroundColor: colors.accentHover,
-  },
-  ghost: {
-    backgroundColor: colors.surface2,
-  },
-  ghostPressed: {
-    backgroundColor: colors.accentSoft,
-  },
-  disabled: {
-    opacity: 0.45,
-  },
-  label: {
-    fontSize: fontSize.button,
-    fontWeight: fontWeight.bold,
-  },
-  labelPrimary: {
-    color: colors.onAccent,
-  },
-  labelGhost: {
-    color: colors.textSoft,
-  },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    base: {
+      height: 52,
+      borderRadius: t.radius.lg,
+      paddingHorizontal: t.spacing.lg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    primary: {
+      backgroundColor: t.colors.accent,
+      ...t.shadow.card,
+    },
+    primaryPressed: {
+      backgroundColor: t.colors.accentHover,
+    },
+    ghost: {
+      backgroundColor: t.colors.surface2,
+    },
+    ghostPressed: {
+      backgroundColor: t.colors.accentSoft,
+    },
+    disabled: {
+      opacity: 0.45,
+    },
+    label: {
+      fontSize: t.fontSize.button,
+      fontWeight: t.fontWeight.bold,
+    },
+    labelPrimary: {
+      color: t.colors.onAccent,
+    },
+    labelGhost: {
+      color: t.colors.textSoft,
+    },
+  });

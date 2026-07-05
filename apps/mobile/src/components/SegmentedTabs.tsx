@@ -1,5 +1,6 @@
+import { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, fontSize, fontWeight, radius, spacing } from "../theme/tokens";
+import { useTheme, type Theme } from "../theme/useTheme";
 
 export interface SegmentOption<T extends string> {
   key: T;
@@ -19,6 +20,8 @@ export function SegmentedTabs<T extends string>({
   options,
   onChange,
 }: SegmentedTabsProps<T>) {
+  const t = useTheme();
+  const styles = useMemo(() => makeStyles(t), [t]);
   return (
     <View style={styles.row} accessibilityRole="tablist">
       {options.map((opt) => {
@@ -41,35 +44,36 @@ export function SegmentedTabs<T extends string>({
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    gap: spacing.md,
-  },
-  tab: {
-    flex: 1,
-    height: 44,
-    borderRadius: radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-  },
-  tabActive: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
-  },
-  tabIdle: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-  },
-  label: {
-    fontSize: fontSize.tab,
-    fontWeight: fontWeight.semibold,
-  },
-  labelActive: {
-    color: colors.onAccent,
-  },
-  labelIdle: {
-    color: colors.textSoft,
-  },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: "row",
+      gap: t.spacing.md,
+    },
+    tab: {
+      flex: 1,
+      height: 44,
+      borderRadius: t.radius.md,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+    },
+    tabActive: {
+      backgroundColor: t.colors.accent,
+      borderColor: t.colors.accent,
+    },
+    tabIdle: {
+      backgroundColor: t.colors.surface,
+      borderColor: t.colors.border,
+    },
+    label: {
+      fontSize: t.fontSize.bodyLg,
+      fontWeight: t.fontWeight.semibold,
+    },
+    labelActive: {
+      color: t.colors.onAccent,
+    },
+    labelIdle: {
+      color: t.colors.textSoft,
+    },
+  });

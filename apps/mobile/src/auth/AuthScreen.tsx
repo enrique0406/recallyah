@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -15,13 +15,7 @@ import { Brand, Button, Checkbox, SegmentedTabs, TextField } from "../components
 import type { SegmentOption } from "../components";
 import { useAuth } from "./AuthContext";
 import { api } from "../lib/api";
-import {
-  colors,
-  fontSize,
-  fontWeight,
-  radius,
-  spacing,
-} from "../theme/tokens";
+import { useTheme, type Theme } from "../theme/useTheme";
 
 type Mode = "login" | "register";
 
@@ -47,6 +41,8 @@ function errorMessage(err: unknown): string {
 // sistema claro+navy de la app (NO la piel oscura+dorada del login web).
 // Email + contraseña contra el backend; términos solo al registrarse.
 export function AuthScreen({ initialMode }: { initialMode: Mode }) {
+  const t = useTheme();
+  const styles = useMemo(() => makeStyles(t), [t]);
   const { setUser } = useAuth();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState("");
@@ -208,6 +204,8 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
 
 // Modal de términos y privacidad, mismo copy que la web (PolicyModal).
 function PolicyModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const t = useTheme();
+  const styles = useMemo(() => makeStyles(t), [t]);
   return (
     <Modal
       visible={visible}
@@ -252,6 +250,8 @@ function PolicyModal({ visible, onClose }: { visible: boolean; onClose: () => vo
 }
 
 function PolicyCard({ title, children }: { title: string; children: string }) {
+  const t = useTheme();
+  const styles = useMemo(() => makeStyles(t), [t]);
   return (
     <View style={styles.policyCard}>
       <Text style={styles.policyCardTitle}>{title}</Text>
@@ -260,95 +260,96 @@ function PolicyCard({ title, children }: { title: string; children: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
-  flex: { flex: 1 },
-  scroll: {
-    flexGrow: 1,
-    justifyContent: "center",
-    padding: spacing.xl,
-  },
-  card: {
-    gap: spacing.xl,
-  },
-  heading: { gap: spacing.xs },
-  title: {
-    fontSize: fontSize.title,
-    fontWeight: fontWeight.bold,
-    color: colors.text,
-    letterSpacing: -0.3,
-  },
-  subtitle: {
-    fontSize: fontSize.subtitle,
-    color: colors.textSoft,
-  },
-  form: { gap: spacing.lg },
-  termsText: {
-    fontSize: fontSize.small,
-    color: colors.textSoft,
-    lineHeight: 20,
-  },
-  link: {
-    color: colors.accent,
-    fontWeight: fontWeight.semibold,
-  },
-  error: {
-    fontSize: fontSize.small,
-    color: colors.dangerText,
-  },
-  // Modal
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
-    justifyContent: "flex-end",
-  },
-  modalSheet: {
-    maxHeight: "82%",
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xxl,
-  },
-  modalHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: spacing.md,
-  },
-  modalTitle: {
-    fontSize: fontSize.brand,
-    fontWeight: fontWeight.bold,
-    color: colors.text,
-  },
-  modalClose: {
-    fontSize: fontSize.button,
-    color: colors.textSoft,
-  },
-  modalBody: { gap: spacing.md, paddingBottom: spacing.md },
-  modalSection: {
-    fontSize: fontSize.label,
-    fontWeight: fontWeight.bold,
-    color: colors.textSoft,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginTop: spacing.sm,
-  },
-  policyCard: {
-    backgroundColor: colors.surface2,
-    borderRadius: radius.md,
-    padding: spacing.lg,
-    gap: spacing.xs,
-  },
-  policyCardTitle: {
-    fontSize: fontSize.subtitle,
-    fontWeight: fontWeight.semibold,
-    color: colors.text,
-  },
-  policyCardText: {
-    fontSize: fontSize.small,
-    color: colors.textSoft,
-    lineHeight: 20,
-  },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    safe: { flex: 1, backgroundColor: t.colors.bg },
+    flex: { flex: 1 },
+    scroll: {
+      flexGrow: 1,
+      justifyContent: "center",
+      padding: t.spacing.xl,
+    },
+    card: {
+      gap: t.spacing.xl,
+    },
+    heading: { gap: t.spacing.xs },
+    title: {
+      fontSize: t.fontSize.title,
+      fontWeight: t.fontWeight.bold,
+      color: t.colors.text,
+      letterSpacing: -0.3,
+    },
+    subtitle: {
+      fontSize: t.fontSize.bodyLg,
+      color: t.colors.textSoft,
+    },
+    form: { gap: t.spacing.lg },
+    termsText: {
+      fontSize: t.fontSize.small,
+      color: t.colors.textSoft,
+      lineHeight: 20,
+    },
+    link: {
+      color: t.colors.accent,
+      fontWeight: t.fontWeight.semibold,
+    },
+    error: {
+      fontSize: t.fontSize.small,
+      color: t.colors.dangerText,
+    },
+    // Modal
+    modalBackdrop: {
+      flex: 1,
+      backgroundColor: "rgba(0,0,0,0.4)",
+      justifyContent: "flex-end",
+    },
+    modalSheet: {
+      maxHeight: "82%",
+      backgroundColor: t.colors.surface,
+      borderTopLeftRadius: t.radius.lg,
+      borderTopRightRadius: t.radius.lg,
+      paddingHorizontal: t.spacing.xl,
+      paddingTop: t.spacing.lg,
+      paddingBottom: t.spacing.xxl,
+    },
+    modalHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: t.spacing.md,
+    },
+    modalTitle: {
+      fontSize: t.fontSize.brand,
+      fontWeight: t.fontWeight.bold,
+      color: t.colors.text,
+    },
+    modalClose: {
+      fontSize: t.fontSize.button,
+      color: t.colors.textSoft,
+    },
+    modalBody: { gap: t.spacing.md, paddingBottom: t.spacing.md },
+    modalSection: {
+      fontSize: t.fontSize.body,
+      fontWeight: t.fontWeight.bold,
+      color: t.colors.textSoft,
+      textTransform: "uppercase",
+      letterSpacing: 0.5,
+      marginTop: t.spacing.sm,
+    },
+    policyCard: {
+      backgroundColor: t.colors.surface2,
+      borderRadius: t.radius.md,
+      padding: t.spacing.lg,
+      gap: t.spacing.xs,
+    },
+    policyCardTitle: {
+      fontSize: t.fontSize.bodyLg,
+      fontWeight: t.fontWeight.semibold,
+      color: t.colors.text,
+    },
+    policyCardText: {
+      fontSize: t.fontSize.small,
+      color: t.colors.textSoft,
+      lineHeight: 20,
+    },
+  });

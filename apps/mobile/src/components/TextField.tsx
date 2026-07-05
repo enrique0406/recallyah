@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -6,7 +6,7 @@ import {
   View,
   type TextInputProps,
 } from "react-native";
-import { colors, fontSize, fontWeight, radius, spacing } from "../theme/tokens";
+import { useTheme, type Theme } from "../theme/useTheme";
 
 interface TextFieldProps extends TextInputProps {
   label: string;
@@ -24,14 +24,16 @@ export function TextField({
   onBlur,
   ...rest
 }: TextFieldProps) {
+  const t = useTheme();
+  const styles = useMemo(() => makeStyles(t), [t]);
   const [focused, setFocused] = useState(false);
 
   return (
     <View style={styles.wrap}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
-        placeholderTextColor={colors.textFaint}
-        selectionColor={colors.accent}
+        placeholderTextColor={t.colors.textFaint}
+        selectionColor={t.colors.accent}
         style={[
           styles.input,
           focused && styles.inputFocused,
@@ -52,30 +54,31 @@ export function TextField({
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: {
-    gap: spacing.sm,
-  },
-  label: {
-    fontSize: fontSize.label,
-    fontWeight: fontWeight.semibold,
-    color: colors.textSoft,
-  },
-  input: {
-    height: 50,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface2,
-    paddingHorizontal: 14,
-    fontSize: fontSize.input,
-    color: colors.text,
-  },
-  inputFocused: {
-    borderColor: colors.accent,
-    backgroundColor: colors.surface,
-  },
-  inputError: {
-    borderColor: colors.danger,
-  },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    wrap: {
+      gap: t.spacing.sm,
+    },
+    label: {
+      fontSize: t.fontSize.body,
+      fontWeight: t.fontWeight.semibold,
+      color: t.colors.textSoft,
+    },
+    input: {
+      height: 50,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      borderRadius: t.radius.md,
+      backgroundColor: t.colors.surface2,
+      paddingHorizontal: 14,
+      fontSize: t.fontSize.card,
+      color: t.colors.text,
+    },
+    inputFocused: {
+      borderColor: t.colors.accent,
+      backgroundColor: t.colors.surface,
+    },
+    inputError: {
+      borderColor: t.colors.danger,
+    },
+  });

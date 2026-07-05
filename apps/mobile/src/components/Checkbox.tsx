@@ -1,6 +1,6 @@
-import { type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, radius, spacing } from "../theme/tokens";
+import { useTheme, type Theme } from "../theme/useTheme";
 
 interface CheckboxProps {
   checked: boolean;
@@ -11,6 +11,8 @@ interface CheckboxProps {
 // Casilla cuadrada con check, espejo de .auth-terms__checkbox de la web.
 // El children es la etiqueta (puede llevar enlaces a términos/privacidad).
 export function Checkbox({ checked, onChange, children }: CheckboxProps) {
+  const t = useTheme();
+  const styles = useMemo(() => makeStyles(t), [t]);
   return (
     <Pressable
       style={styles.row}
@@ -27,34 +29,35 @@ export function Checkbox({ checked, onChange, children }: CheckboxProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.md,
-  },
-  box: {
-    width: 22,
-    height: 22,
-    borderRadius: radius.sm,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.surface2,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 1,
-  },
-  boxOn: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
-  },
-  tick: {
-    color: colors.onAccent,
-    fontSize: 14,
-    fontWeight: "700",
-    lineHeight: 16,
-  },
-  label: {
-    flex: 1,
-  },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: t.spacing.md,
+    },
+    box: {
+      width: 22,
+      height: 22,
+      borderRadius: t.radius.sm,
+      borderWidth: 1.5,
+      borderColor: t.colors.border,
+      backgroundColor: t.colors.surface2,
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: 1,
+    },
+    boxOn: {
+      backgroundColor: t.colors.accent,
+      borderColor: t.colors.accent,
+    },
+    tick: {
+      color: t.colors.onAccent,
+      fontSize: 14,
+      fontWeight: "700",
+      lineHeight: 16,
+    },
+    label: {
+      flex: 1,
+    },
+  });

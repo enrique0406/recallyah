@@ -2,20 +2,22 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "../src/auth/AuthContext";
-import { colors } from "../src/theme/tokens";
+import { useTheme } from "../src/theme/useTheme";
 
 // Raíz de la app: el AuthProvider vive dentro del árbol de navegación (usa
 // useRouter/useSegments) y protege las rutas. Sin headers nativos: cada pantalla
 // arma su propio layout con el sistema visual de la web.
 export default function RootLayout() {
+  const t = useTheme();
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <StatusBar style="dark" />
+        {/* Íconos de la barra de estado contrastando con el esquema activo. */}
+        <StatusBar style={t.scheme === "dark" ? "light" : "dark"} />
         <Stack
           screenOptions={{
             headerShown: false,
-            contentStyle: { backgroundColor: colors.bg },
+            contentStyle: { backgroundColor: t.colors.bg },
             animation: "fade",
           }}
         />
