@@ -5234,6 +5234,12 @@ body.sheet-open .tabbar {
 .app-skeleton {
   position: relative;
   display: flex;
+  /* Calca el encuadre del frame real (.app-shell): sin esto, en escritorio
+     #root es flex-centrado y el skeleton (flex item sin ancho) colapsa a su
+     contenido → se ve como una tira angosta ("la versión de celular"). */
+  width: 100%;
+  max-width: var(--app-max);
+  margin: 0 auto;
   height: 100dvh;
   background: var(--frame-bg);
 }
@@ -5241,6 +5247,10 @@ body.sheet-open .tabbar {
   display: none;
 }
 @media (min-width: 768px) {
+  /* Igual que .app-shell: encuadre de 940px centrado en tablet/escritorio. */
+  .app-skeleton {
+    max-width: 940px;
+  }
   .sk-sidebar {
     display: flex;
     flex-direction: column;
@@ -5579,6 +5589,12 @@ body.sheet-open .tabbar {
      del área de contenido igual, como referencia. */
   .skr-fab {
     bottom: 18px;
+  }
+}
+/* Escritorio ancho: igual que .app-shell, el frame ocupa todo el ancho. */
+@media (min-width: 1024px) {
+  .app-skeleton {
+    max-width: none;
   }
 }
 
