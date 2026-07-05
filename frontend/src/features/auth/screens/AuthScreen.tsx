@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   requestPasswordReset,
   signInEmail,
@@ -27,7 +28,9 @@ function errorMessage(err: unknown): string {
 // Google vía Google Identity Services (el backend verifica el ID token).
 // Términos solo al registrarse.
 export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => void }) {
-  const [mode, setMode] = useState<Mode>('login');
+  // La landing enlaza a /auth?mode=signup para abrir directo la pestaña de registro.
+  const [params] = useSearchParams();
+  const [mode, setMode] = useState<Mode>(params.get('mode') === 'signup' ? 'signup' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [firstName, setFirstName] = useState('');
