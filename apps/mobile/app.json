@@ -2,12 +2,16 @@
   "expo": {
     "name": "Recallyah",
     "slug": "recallyah",
-    "version": "0.0.1",
+    "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "recallyah",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.recallyah.app"
+    },
+    "android": {
+      "package": "com.recallyah.app"
     },
     "plugins": [
       "expo-router"
