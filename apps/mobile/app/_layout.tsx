@@ -1,7 +1,9 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "../src/auth/AuthContext";
+import { queryClient } from "../src/lib/query";
 import { useTheme } from "../src/theme/useTheme";
 
 // Raíz de la app: el AuthProvider vive dentro del árbol de navegación (usa
@@ -11,17 +13,19 @@ export default function RootLayout() {
   const t = useTheme();
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        {/* Íconos de la barra de estado contrastando con el esquema activo. */}
-        <StatusBar style={t.scheme === "dark" ? "light" : "dark"} />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: t.colors.bg },
-            animation: "fade",
-          }}
-        />
-      </AuthProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          {/* Íconos de la barra de estado contrastando con el esquema activo. */}
+          <StatusBar style={t.scheme === "dark" ? "light" : "dark"} />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: t.colors.bg },
+              animation: "fade",
+            }}
+          />
+        </AuthProvider>
+      </QueryClientProvider>
     </SafeAreaProvider>
   );
 }
