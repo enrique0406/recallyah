@@ -10,7 +10,9 @@
     "cap:sync": "cap sync",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "gen:push-copy": "tsx scripts/generate-push-copy.ts",
+    "check:push-copy": "tsx scripts/generate-push-copy.ts --check"
   },
   "dependencies": {
     "@capacitor/android": "^8.4.0",
@@ -45,6 +47,7 @@
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.6.0",
     "playwright": "^1.60.0",
+    "tsx": "^4.20.3",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.59.2",
     "vite": "^8.0.12",

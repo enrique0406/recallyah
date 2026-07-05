@@ -1,10 +1,14 @@
-// Catálogo de copys del gecko (i18n in-app). Espejo del es.json del backend.
+// Catálogo de copys del gecko (i18n in-app). FUENTE DE VERDAD ÚNICA de los copys.
+// El texto del PUSH del backend (push-copy.ts) se GENERA desde este archivo:
+//   cd frontend && npm run gen:push-copy   (ver scripts/generate-push-copy.ts)
+// Un test (push-copy-sync.test.ts) falla si el backend quedó desactualizado.
+//
 // El motor backend decide la categoría + clave de variante + params; el front
 // resuelve el texto contra este catálogo con fallback por personaje:
 //   notifications.{characterId}.{cat}.{variant}  →  notifications.default.{cat}.{variant}
 //
-// La app es solo-español por ahora; cuando exista en.json se añade un segundo
-// mapa y se elige por locale. Mantener en sync con backend/.../i18n/es.json.
+// La app es solo-español por ahora; cuando exista otro locale se añade un
+// segundo mapa y se elige por locale.
 
 export interface CopyEntry {
   title: string;
@@ -41,7 +45,7 @@ export const ES_CATALOG: CharacterCatalog = {
     },
     weekly: {
       high: { title: 'Semana ganada 🏅', body: '{done} de {total} esta semana. Si seguimos así voy a necesitar una vitrina.' },
-      mid: { title: 'Resumen del equipo', body: 'Ganamos {done} de {total}. El martes nos costó, como siempre. ¿Revancha mañana?' },
+      mid: { title: 'Resumen del equipo', body: 'Ganamos {done} de {total}. Hubo días más difíciles que otros, como siempre. ¿Vamos por la revancha?' },
       low: { title: 'Semana tranquila', body: 'Esta semana descansamos más de la cuenta. Está bien: mañana es lunes, mi día favorito para empezar.' },
     },
     evolution: {

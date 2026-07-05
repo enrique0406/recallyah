@@ -1,6 +1,8 @@
-// Catálogo de copys para el PUSH (espejo del catálogo del frontend). El backend
-// necesita el texto resuelto (title/body) para mandarlo en el payload del Web
-// Push. Mantener en sync con frontend/src/features/notifications/catalog.ts.
+// ⚠️ AUTOGENERADO — NO EDITAR A MANO.
+// Fuente de verdad: frontend/src/features/notifications/catalog.ts
+// Regenerar:  cd frontend && npm run gen:push-copy
+// Un test (frontend push-copy-sync.test.ts) falla si este archivo quedó viejo.
+/* eslint-disable */
 import type { CharacterId, NotificationCategory } from './notification.types';
 
 interface CopyEntry {
@@ -36,7 +38,7 @@ const ES_CATALOG: CharacterCatalog = {
     },
     weekly: {
       high: { title: 'Semana ganada 🏅', body: '{done} de {total} esta semana. Si seguimos así voy a necesitar una vitrina.' },
-      mid: { title: 'Resumen del equipo', body: 'Ganamos {done} de {total}. El martes nos costó, como siempre. ¿Revancha mañana?' },
+      mid: { title: 'Resumen del equipo', body: 'Ganamos {done} de {total}. Hubo días más difíciles que otros, como siempre. ¿Vamos por la revancha?' },
       low: { title: 'Semana tranquila', body: 'Esta semana descansamos más de la cuenta. Está bien: mañana es lunes, mi día favorito para empezar.' },
     },
     evolution: {
@@ -59,37 +61,113 @@ const ES_CATALOG: CharacterCatalog = {
     },
   },
   blue: {
-    morning: { v1: { title: 'Informe de las 0800', body: 'Según mis registros, hoy tocan {total} hábitos. Ya afilé el lápiz.' } },
+    morning: {
+      v1: { title: 'Informe de las 0800', body: 'Según mis registros, hoy tocan {total} hábitos. Ya afilé el lápiz.' },
+    },
     streak_saver: {
       v1: { title: 'Dato curioso 📊', body: 'Llevamos {streak} días sin fallar. Sería una pena arruinar la estadística por {habit}.' },
       v3: { title: 'Consultando mis notas...', body: 'Los datos dicen que a esta hora ya solemos haber hecho {habit}. Los datos están preocupados.' },
     },
-    weekly: { high: { title: 'Resumen: impecable', body: '{done} de {total}. Revisé los números dos veces. Son reales.' } },
+    milestone: {
+      d7: { title: 'Semana 1: completa', body: '7 de 7. Lo subrayé dos veces en la libreta. Yo nunca subrayo dos veces.' },
+      d30: { title: 'Registro histórico 📓', body: 'Día 30. Tuve que empezar libreta nueva. Mejor problema imposible.' },
+    },
+    evolution: {
+      v1: { title: 'Anomalía detectada 👀', body: 'Mis escamas brillan distinto. Faltan {points} pts. Lo estoy documentando todo.' },
+    },
+    winback: {
+      d3: { title: 'Tres días sin entradas', body: 'Mi libreta tiene tres páginas en blanco. Se ven raras. ¿Las llenamos?' },
+    },
+    weekly: {
+      high: { title: 'Resumen: impecable', body: '{done} de {total}. Revisé los números dos veces. Son reales.' },
+    },
   },
   purple: {
-    morning: { v1: { title: 'ARRIBA, EQUIPO', body: '{total} hábitos hoy. Yo ya hice mi calentamiento. Dos veces.' } },
+    morning: {
+      v1: { title: 'ARRIBA, EQUIPO', body: '{total} hábitos hoy. Yo ya hice mi calentamiento. Dos veces.' },
+    },
     streak_saver: {
       v1: { title: 'UNA MÁS 🔥', body: 'Falta {habit}. Siempre hay una más en el tanque. Siempre.' },
       v3: { title: '¿{streak} días y nos rendimos HOY?', body: 'No en mi guardia. {habit}. Cinco minutos. Vamos.' },
     },
+    milestone: {
+      d7: { title: '7 DÍAS 💪', body: 'Una semana de puro músculo mental. Estoy orgulloso. NO se lo digas a nadie.' },
+      d30: { title: '30 DÍAS. TREINTA.', body: 'Esto ya no es motivación. Es disciplina. Y la disciplina no se negocia.' },
+    },
+    evolution: {
+      v1: { title: 'SIENTO EL PODER 👀', body: '{points} pts y evoluciono. Es como la última repetición: la que cuenta.' },
+    },
+    winback: {
+      d3: { title: 'Descanso activo, ¿verdad?', body: 'Tres días de descanso es recuperación. Cuatro ya es vagancia. Tú decides.' },
+    },
+    weekly: {
+      high: { title: 'SEMANA DOMINADA', body: '{done} de {total}. Así se entrena. Mañana: más.' },
+    },
   },
   green: {
-    morning: { v1: { title: '¡¡BUENOS DÍAS!! ✨', body: '¡{total} hábitos hoy! ¡Va a ser el MEJOR día!' } },
+    morning: {
+      v1: { title: '¡¡BUENOS DÍAS!! ✨', body: '¡{total} hábitos hoy! ¡Va a ser el MEJOR día! Bueno, empatado con ayer. ¡Y con mañana!' },
+    },
     streak_saver: {
-      v1: { title: '¡La racha! ¡LA RACHA! ⭐', body: '¡{streak} días! ¡Solo falta {habit}! ¡Ya casi veo el confeti!' },
+      v1: { title: '¡La racha! ¡LA RACHA! ⭐', body: '¡{streak} días! ¡Solo falta {habit}! ¡Ya casi puedo ver el confeti!' },
+      v3: { title: 'Pssst... ✨', body: 'Tengo las estrellas listas para celebrar. Solo necesito que hagas {habit}. ¡Las estrellas esperan!' },
+    },
+    milestone: {
+      d7: { title: '¡¡UNA SEMANA!! 🎉', body: '¡7 DÍAS! ¡Gasté la mitad de mis estrellas celebrando! ¡VALIÓ LA PENA!' },
+      d30: { title: '¡UN MES! ¡¡UN MES!! 🎊', body: '¡30 días! ¡Necesito más brazos para aplaudir! ¡¿Se pueden desbloquear brazos?!' },
+    },
+    evolution: {
+      v1: { title: '¡¡ALGO PASA!! ✨👀', body: '¡Brillo más de lo normal! ¡Y eso que brillo MUCHO! ¡{points} pts y BOOM!' },
+    },
+    winback: {
+      d3: { title: 'Las estrellas preguntan por ti ⭐', body: 'Tres días sin celebrar nada. Las estrellas están aburridas. YO estoy aburrido. ¡Vuelve!' },
+    },
+    weekly: {
+      high: { title: '¡¡SEMANÓN!! 🎉', body: '¡{done} de {total}! ¡Hice un baile por cada uno! ¡Mis piernas están MUERTAS!' },
     },
   },
   pink: {
-    morning: { v1: { title: 'Día de competencia', body: '{total} hábitos hoy. El rival: el tú de ayer. Nosotros más.' } },
+    morning: {
+      v1: { title: 'Día de competencia', body: '{total} hábitos en el calendario. El rival de hoy: el tú de ayer. Está fuerte, pero nosotros más.' },
+    },
     streak_saver: {
-      v1: { title: 'El podio nos espera 🏅', body: '{streak} días y falta {habit}. Los campeones cierran el día.' },
+      v1: { title: 'El podio nos espera 🏅', body: '{streak} días de racha y falta {habit}. Los campeones cierran el día, no lo dejan en empate.' },
+      v3: { title: 'Dato de campeonato', body: 'Nadie recuerda al que abandonó a {streak} días. Todos recuerdan al que siguió.' },
+    },
+    milestone: {
+      d7: { title: 'Primera medalla de la semana 🏅', body: '7 de 7. La pongo junto a la mía. Va a necesitar compañía.' },
+      d30: { title: 'RÉCORD: 30 días 🏆', body: 'Un mes invicto. Ya pregunté si hacen vitrinas tamaño gecko.' },
+    },
+    evolution: {
+      v1: { title: 'Mejora de categoría 👀', body: '{points} pts y subo de nivel. Los rivales que tiemblen.' },
+    },
+    winback: {
+      d3: { title: 'El rival aprovecha 👀', body: 'Tres días fuera de la cancha. El tú de la semana pasada va ganando. ¿Lo vamos a permitir?' },
+    },
+    weekly: {
+      high: { title: 'Semana de oro 🥇', body: '{done} de {total}. Si esto fuera liga, ya estaríamos clasificados.' },
     },
   },
   yellow: {
-    morning: { v1: { title: 'Buen día', body: 'Hoy hay {total} hábitos. Sin prisa. Uno a la vez.' } },
+    morning: {
+      v1: { title: 'Buen día', body: 'Hoy hay {total} hábitos. Sin prisa. Uno a la vez.' },
+    },
     streak_saver: {
       v1: { title: 'Aún hay luz', body: 'Falta {habit}. El día todavía alcanza.' },
-      v3: { title: 'Sin presión', body: '{streak} días llegaron paso a paso. Hoy es solo un paso más.' },
+      v3: { title: 'Sin presión', body: '{streak} días llegaron solos, paso a paso. Hoy es solo un paso más.' },
+    },
+    milestone: {
+      d7: { title: 'Siete días 🍃', body: 'Una semana. Llegó tranquila, como llegan las cosas buenas.' },
+      d30: { title: 'Un mes', body: '30 días. No los perseguimos. Solo aparecimos cada día. Eso fue todo.' },
+    },
+    evolution: {
+      v1: { title: 'Algo cambia 👀', body: 'Faltan {points} pts. No hay que apurarlo. Pero está cerca.' },
+    },
+    winback: {
+      d3: { title: 'Aquí sigo', body: 'Tres días de pausa. Está bien. Cuando quieras, retomamos.' },
+    },
+    weekly: {
+      high: { title: 'Buena semana', body: '{done} de {total}. Sin escándalo. Solo constancia.' },
     },
   },
 };
