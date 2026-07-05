@@ -1,6 +1,5 @@
-// Metro para monorepo pnpm. Expo SDK 54 ya autodetecta el workspace en
-// getDefaultConfig, así que en vez de PISAR sus defaults los EXTENDEMOS (el
-// expo-doctor de SDK 54 valida que watchFolders conserve los defaults de Expo).
+// Metro configurado para monorepo pnpm: observa la raíz y resuelve
+// node_modules tanto del proyecto como de la raíz del workspace.
 const { getDefaultConfig } = require("expo/metro-config");
 const path = require("path");
 
@@ -8,16 +7,10 @@ const projectRoot = __dirname;
 const monorepoRoot = path.resolve(projectRoot, "../..");
 
 const config = getDefaultConfig(projectRoot);
-
-config.watchFolders = Array.from(
-  new Set([...(config.watchFolders ?? []), monorepoRoot]),
-);
-config.resolver.nodeModulesPaths = Array.from(
-  new Set([
-    ...(config.resolver.nodeModulesPaths ?? []),
-    path.resolve(projectRoot, "node_modules"),
-    path.resolve(monorepoRoot, "node_modules"),
-  ]),
-);
+config.watchFolders = [monorepoRoot];
+config.resolver.nodeModulesPaths = [
+  path.resolve(projectRoot, "node_modules"),
+  path.resolve(monorepoRoot, "node_modules"),
+];
 
 module.exports = config;
