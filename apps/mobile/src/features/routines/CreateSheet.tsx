@@ -9,12 +9,18 @@ import {
   View,
 } from "react-native";
 import type { HabitTarget, HabitTargetType, Item, Tag, Weekday } from "@recallyah/schemas";
-import { Calendar, Clock, Flame, Minus, Plus, X } from "lucide-react-native";
+import { Bell, Calendar, Clock, Flame, Minus, Plus, X } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { BottomSheet } from "../../shell/BottomSheet";
 import { DayPicker } from "./DayPicker";
 import { TagPicker } from "./TagPicker";
 import { liveLabel } from "../../domain/lens";
+import {
+  deriveReminderMode,
+  REMINDER_OFFSETS,
+  resolveReminderTime,
+  type ReminderMode,
+} from "../../domain/reminder";
 import { useItemMutations, type NewItemInput } from "./mutations";
 import { brandFonts } from "../../theme/fonts";
 
@@ -60,6 +66,12 @@ export function CreateSheet({
   const [perWeek, setPerWeek] = useState(3);
   const [perDay, setPerDay] = useState(1);
   const [targetDays, setTargetDays] = useState<Weekday[]>([]);
+  const [endEnabled, setEndEnabled] = useState(false);
+  const [endHour, setEndHour] = useState(8);
+  const [endMinute, setEndMinute] = useState(0);
+  const [reminderMode, setReminderMode] = useState<ReminderMode>("none");
+  const [remHour, setRemHour] = useState(7);
+  const [remMinute, setRemMinute] = useState(0);
   const [saving, setSaving] = useState(false);
 
   // Al abrir: pre-llena desde el item (edición) o resetea (creación).
@@ -85,6 +97,19 @@ export function CreateSheet({
       setPerDay(tg?.type === "daily" ? tg.count ?? 1 : 1);
       setPerWeek(tg?.type === "days_per_week" ? tg.count ?? 3 : 3);
       setTargetDays(tg?.type === "specific_days" ? tg.days ?? [] : []);
+      if (item.endTime) {
+        setEndEnabled(true);
+        setEndHour(parseInt(item.endTime.slice(0, 2), 10) || 0);
+        setEndMinute(parseInt(item.endTime.slice(3, 5), 10) || 0);
+      } else {
+        setEndEnabled(false);
+        setEndHour(8);
+        setEndMinute(0);
+      }
+      const r = deriveReminderMode(item.reminderTime, item.startTime);
+      setReminderMode(r.mode);
+      setRemHour(parseInt(r.exact.slice(0, 2), 10) || 0);
+      setRemMinute(parseInt(r.exact.slice(3, 5), 10) || 0);
     } else {
       setText("");
       setTimeMode("none");
@@ -97,6 +122,12 @@ export function CreateSheet({
       setPerWeek(3);
       setPerDay(1);
       setTargetDays([]);
+      setEndEnabled(false);
+      setEndHour(8);
+      setEndMinute(0);
+      setReminderMode("none");
+      setRemHour(7);
+      setRemMinute(0);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, item]);
@@ -111,6 +142,14 @@ export function CreateSheet({
           : undefined;
   const hasTime = !!time;
   const hasDays = days.length > 0;
+
+  // Hora de fin: solo con hora exacta y si es posterior al inicio.
+  const endTime =
+    timeMode === "exact" && endEnabled ? `${pad(endHour)}:${pad(endMinute)}` : undefined;
+  const validEnd = endTime && time && endTime > time ? endTime : undefined;
+  // Recordatorio: hora absoluta derivada del modo (+ hora exacta si aplica).
+  const reminderExact = `${pad(remHour)}:${pad(remMinute)}`;
+  const reminderTime = resolveReminderTime(reminderMode, reminderExact, time);
 
   const buildTarget = (): HabitTarget | undefined => {
     if (!isHabit) return undefined;
@@ -128,6 +167,9 @@ export function CreateSheet({
         await updateItem(item.id, {
           text: trimmed,
           startTime: time,
+          // null borra explícitamente (undefined lo omitiría del PATCH).
+          endTime: validEnd ?? null,
+          reminderTime: reminderTime ?? null,
           days: hasDays ? days : undefined,
           isHabit,
           target: buildTarget(),
@@ -140,6 +182,8 @@ export function CreateSheet({
         const input: NewItemInput = {
           text: trimmed,
           startTime: time,
+          endTime: validEnd,
+          reminderTime,
           days: hasDays ? days : undefined,
           isHabit,
           target: buildTarget(),
@@ -206,11 +250,83 @@ export function CreateSheet({
             })}
           </View>
           {timeMode === "exact" ? (
+            <>
+              <View style={styles.timeWheels}>
+                <NumberStrip values={HOURS} value={hour} onChange={setHour} t={t} label="hora" />
+                <Text style={styles.colon}>:</Text>
+                <NumberStrip values={MINUTES} value={minute} onChange={setMinute} t={t} label="min" />
+              </View>
+              <View style={styles.endRow}>
+                <Text style={styles.endLabel}>Hora de fin</Text>
+                <Pressable
+                  style={[styles.switch, endEnabled && styles.switchOn]}
+                  onPress={() => setEndEnabled((v) => !v)}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: endEnabled }}
+                >
+                  <View style={[styles.knob, endEnabled && styles.knobOn]} />
+                </Pressable>
+              </View>
+              {endEnabled ? (
+                <View style={styles.timeWheels}>
+                  <NumberStrip values={HOURS} value={endHour} onChange={setEndHour} t={t} label="hora fin" />
+                  <Text style={styles.colon}>:</Text>
+                  <NumberStrip values={MINUTES} value={endMinute} onChange={setEndMinute} t={t} label="min fin" />
+                </View>
+              ) : null}
+              {endEnabled && endTime && !validEnd ? (
+                <Text style={styles.warn}>La hora de fin debe ser posterior al inicio.</Text>
+              ) : null}
+            </>
+          ) : null}
+        </View>
+
+        {/* Recordatorio */}
+        <View style={styles.field}>
+          <View style={styles.label}>
+            <Bell size={14} color={t.colors.textFaint} />
+            <Text style={styles.labelText}>RECORDATORIO</Text>
+          </View>
+          <View style={styles.chipRow}>
+            <Pressable
+              style={[styles.chip, reminderMode === "none" && styles.chipOn]}
+              onPress={() => setReminderMode("none")}
+            >
+              <Text style={[styles.chipText, reminderMode === "none" && styles.chipTextOn]}>
+                Sin aviso
+              </Text>
+            </Pressable>
+            {REMINDER_OFFSETS.map((o) => {
+              const on = reminderMode === o.key;
+              return (
+                <Pressable
+                  key={o.key}
+                  style={[styles.chip, on && styles.chipOn, !hasTime && styles.chipDisabled]}
+                  onPress={() => hasTime && setReminderMode(o.key)}
+                  disabled={!hasTime}
+                >
+                  <Text style={[styles.chipText, on && styles.chipTextOn]}>{o.label}</Text>
+                </Pressable>
+              );
+            })}
+            <Pressable
+              style={[styles.chip, reminderMode === "exact" && styles.chipOn]}
+              onPress={() => setReminderMode("exact")}
+            >
+              <Text style={[styles.chipText, reminderMode === "exact" && styles.chipTextOn]}>
+                Hora exacta
+              </Text>
+            </Pressable>
+          </View>
+          {reminderMode === "exact" ? (
             <View style={styles.timeWheels}>
-              <NumberStrip values={HOURS} value={hour} onChange={setHour} t={t} label="hora" />
+              <NumberStrip values={HOURS} value={remHour} onChange={setRemHour} t={t} label="hora aviso" />
               <Text style={styles.colon}>:</Text>
-              <NumberStrip values={MINUTES} value={minute} onChange={setMinute} t={t} label="min" />
+              <NumberStrip values={MINUTES} value={remMinute} onChange={setRemMinute} t={t} label="min aviso" />
             </View>
+          ) : null}
+          {!hasTime && reminderMode !== "none" && reminderMode !== "exact" ? (
+            <Text style={styles.warn}>Elegí una hora de inicio para avisar “antes”.</Text>
           ) : null}
         </View>
 
@@ -430,8 +546,17 @@ const makeStyles = (t: Theme) =>
     chipOn: { backgroundColor: t.colors.controlOn },
     chipText: { fontSize: 14, fontFamily: brandFonts.body600, color: t.colors.textSoft },
     chipTextOn: { color: t.colors.controlOnInk },
+    chipDisabled: { opacity: 0.4 },
     timeWheels: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10 },
     colon: { fontSize: 20, fontFamily: brandFonts.h700, color: t.colors.textSoft },
+    endRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginTop: 12,
+    },
+    endLabel: { fontSize: 15, fontFamily: brandFonts.body600, color: t.colors.textSoft },
+    warn: { fontSize: 13, fontFamily: brandFonts.body, color: t.colors.dangerText, marginTop: 8 },
     toggleRow: {
       flexDirection: "row",
       alignItems: "center",

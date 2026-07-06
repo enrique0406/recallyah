@@ -8,7 +8,9 @@ import { TAG_PALETTE } from "../../theme/theme";
 export interface NewItemInput {
   text: string;
   startTime?: string;
-  endTime?: string;
+  // null en un PATCH borra el campo (undefined lo omitiría → quedaría stale).
+  endTime?: string | null;
+  reminderTime?: string | null;
   days?: Weekday[];
   isHabit: boolean;
   target?: HabitTarget;
