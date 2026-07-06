@@ -5,6 +5,7 @@ import { Button } from "../../src/components";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { useHabits } from "../../src/features/habits/useHabits";
 import { HabitRow } from "../../src/features/habits/HabitRow";
+import { ProgressCard } from "../../src/features/habits/ProgressCard";
 import { currentStreak } from "../../src/features/habits/streak";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
 
@@ -39,14 +40,6 @@ export default function HabitosScreen() {
             <Button title="Reintentar" variant="ghost" onPress={refetch} />
           </View>
         </View>
-      ) : habits.length === 0 ? (
-        <View style={[styles.center, { paddingBottom: bottomPad }]}>
-          <Text style={styles.emptyMark}>🦎</Text>
-          <Text style={styles.stateLead}>Todavía no seguís ningún hábito.</Text>
-          <Text style={styles.stateSub}>
-            Creá una rutina y activá “Seguir como hábito”.
-          </Text>
-        </View>
       ) : (
         <FlatList
           data={habits}
@@ -54,6 +47,20 @@ export default function HabitosScreen() {
           style={styles.flex}
           contentContainerStyle={[styles.list, { paddingBottom: bottomPad }]}
           showsVerticalScrollIndicator={false}
+          ListHeaderComponent={
+            <View style={styles.progressWrap}>
+              <ProgressCard habits={habits} completions={completions} />
+            </View>
+          }
+          ListEmptyComponent={
+            <View style={styles.empty}>
+              <Text style={styles.emptyMark}>🦎</Text>
+              <Text style={styles.stateLead}>Todavía no seguís ningún hábito.</Text>
+              <Text style={styles.stateSub}>
+                Creá una rutina y activá “Seguir como hábito”.
+              </Text>
+            </View>
+          }
           renderItem={({ item }) => (
             <HabitRow
               item={item}
@@ -87,6 +94,8 @@ const makeStyles = (t: Theme) =>
     },
     subtitle: { fontSize: t.fontSize.body, color: t.colors.textSoft },
     list: { padding: t.spacing.lg, gap: t.spacing.sm },
+    progressWrap: { marginBottom: t.spacing.xs },
+    empty: { alignItems: "center", paddingVertical: 32, gap: t.spacing.xs },
     center: {
       flex: 1,
       alignItems: "center",
