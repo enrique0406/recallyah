@@ -16,7 +16,7 @@ export default function HabitDetailScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { habits, completions } = useHabits();
+  const { habits, completions, tags } = useHabits();
 
   const item = habits.find((h) => h.id === id);
 
@@ -39,7 +39,7 @@ export default function HabitDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         {item ? (
-          <HabitDetail item={item} completions={completions} onClose={() => router.back()} />
+          <HabitDetail item={item} completions={completions} tags={tags} onClose={() => router.back()} />
         ) : (
           <View style={styles.empty}>
             <Text style={styles.emptyMark}>🦎</Text>

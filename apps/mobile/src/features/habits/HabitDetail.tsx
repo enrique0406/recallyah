@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import type { Completion, HabitTargetType, Item } from "@recallyah/schemas";
+import type { Completion, HabitTarget, HabitTargetType, Item, Tag, Weekday } from "@recallyah/schemas";
+import { Minus, Plus } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { SegmentedTabs } from "../../components";
@@ -11,6 +12,8 @@ import { Heatmap } from "./Heatmap";
 import { StatBox } from "./StatBox";
 import { useToggleDay } from "./useToggleDay";
 import { useItemMutations } from "../routines/mutations";
+import { DayPicker } from "../routines/DayPicker";
+import { TagPicker } from "../routines/TagPicker";
 
 const TARGET_LABELS: Record<HabitTargetType, string> = {
   daily: "Todos los días",
@@ -30,17 +33,19 @@ const SPAN_OPTIONS = [
 export function HabitDetail({
   item,
   completions,
+  tags,
   onClose,
 }: {
   item: Item;
   completions: Completion[];
+  tags: Tag[];
   onClose: () => void;
 }) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const [span, setSpan] = useState<Span>("30");
   const toggleDay = useToggleDay();
-  const { updateItem, archiveItem } = useItemMutations();
+  const { updateItem, archiveItem, setItemTags } = useItemMutations();
 
   const streak = currentStreak(item, completions);
   const best = bestStreak(item, completions);
@@ -51,7 +56,36 @@ export function HabitDetail({
   );
 
   const name = stripTags(item.text) || item.text;
-  const targetType = item.target?.type ?? "daily";
+
+  // Edición de objetivo y etiquetas (Fase 2c): estado local que se aplica al
+  // server en cada cambio (updateItem / setItemTags), como el detalle del web.
+  const [targetType, setTargetType] = useState<HabitTargetType>(item.target?.type ?? "daily");
+  const [perDay, setPerDay] = useState(item.target?.type === "daily" ? item.target.count ?? 1 : 1);
+  const [perWeek, setPerWeek] = useState(
+    item.target?.type === "days_per_week" ? item.target.count ?? 3 : 3,
+  );
+  const [targetDays, setTargetDays] = useState<Weekday[]>(
+    item.target?.type === "specific_days" ? item.target.days ?? [] : [],
+  );
+  const [selectedTags, setSelectedTags] = useState<string[]>(item.tags ?? []);
+
+  const applyTarget = (tt: HabitTargetType, pd: number, pw: number, td: Weekday[]) => {
+    const target: HabitTarget =
+      tt === "days_per_week"
+        ? { type: "days_per_week", count: pw }
+        : tt === "specific_days"
+          ? { type: "specific_days", days: td }
+          : { type: "daily", count: pd };
+    updateItem(item.id, { target });
+  };
+  const chooseType = (tt: HabitTargetType) => {
+    setTargetType(tt);
+    applyTarget(tt, perDay, perWeek, targetDays);
+  };
+  const changeTags = (names: string[]) => {
+    setSelectedTags(names);
+    setItemTags(item.id, names);
+  };
 
   const confirmUnfollow = () =>
     Alert.alert(
@@ -108,6 +142,91 @@ export function HabitDetail({
         <Text style={styles.hint}>Tocá una celda para corregir un día.</Text>
       </View>
 
+      {/* Objetivo (Fase 2c) */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Objetivo</Text>
+        <View style={styles.chipRow}>
+          {(Object.keys(TARGET_LABELS) as HabitTargetType[]).map((tt) => {
+            const on = targetType === tt;
+            return (
+              <Pressable
+                key={tt}
+                style={[styles.chip, on && styles.chipOn]}
+                onPress={() => chooseType(tt)}
+              >
+                <Text style={[styles.chipText, on && styles.chipTextOn]}>{TARGET_LABELS[tt]}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {targetType === "daily" ? (
+          <View style={styles.perDayRow}>
+            <Text style={styles.perDayLabel}>Veces por día</Text>
+            <View style={styles.stepper}>
+              <Pressable
+                style={styles.stepBtn}
+                disabled={perDay <= 1}
+                onPress={() => {
+                  const n = Math.max(1, perDay - 1);
+                  setPerDay(n);
+                  applyTarget("daily", n, perWeek, targetDays);
+                }}
+              >
+                <Minus size={16} color={t.colors.text} />
+              </Pressable>
+              <Text style={styles.stepValue}>{perDay}</Text>
+              <Pressable
+                style={styles.stepBtn}
+                disabled={perDay >= 10}
+                onPress={() => {
+                  const n = Math.min(10, perDay + 1);
+                  setPerDay(n);
+                  applyTarget("daily", n, perWeek, targetDays);
+                }}
+              >
+                <Plus size={16} color={t.colors.text} />
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
+        {targetType === "days_per_week" ? (
+          <View style={[styles.chipRow, { marginTop: t.spacing.sm }]}>
+            {[1, 2, 3, 4, 5, 6, 7].map((n) => {
+              const on = perWeek === n;
+              return (
+                <Pressable
+                  key={n}
+                  style={[styles.chip, on && styles.chipOn]}
+                  onPress={() => {
+                    setPerWeek(n);
+                    applyTarget("days_per_week", perDay, n, targetDays);
+                  }}
+                >
+                  <Text style={[styles.chipText, on && styles.chipTextOn]}>{n}×</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+        {targetType === "specific_days" ? (
+          <View style={{ marginTop: t.spacing.sm }}>
+            <DayPicker
+              value={targetDays}
+              onChange={(d) => {
+                setTargetDays(d);
+                applyTarget("specific_days", perDay, perWeek, d);
+              }}
+            />
+          </View>
+        ) : null}
+      </View>
+
+      {/* Etiquetas (Fase 2c) */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Etiquetas</Text>
+        <TagPicker available={tags} selected={selectedTags} onChange={changeTags} />
+      </View>
+
       <View style={styles.actions}>
         <Pressable style={styles.action} onPress={confirmUnfollow}>
           <Text style={styles.actionText}>Dejar de seguir como hábito</Text>
@@ -148,6 +267,39 @@ const makeStyles = (t: Theme) =>
       ...t.shadow.card,
     },
     hint: { fontSize: t.fontSize.small, color: t.colors.textFaint },
+    chipRow: { flexDirection: "row", flexWrap: "wrap", gap: t.spacing.sm },
+    chip: {
+      paddingVertical: 9,
+      paddingHorizontal: 14,
+      borderRadius: t.radius.pill,
+      backgroundColor: t.colors.surface2,
+    },
+    chipOn: { backgroundColor: t.colors.controlOn },
+    chipText: { fontSize: t.fontSize.body, fontFamily: brandFonts.body600, color: t.colors.textSoft },
+    chipTextOn: { color: t.colors.controlOnInk },
+    perDayRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginTop: t.spacing.xs,
+    },
+    perDayLabel: { fontSize: t.fontSize.bodyLg, fontFamily: brandFonts.body600, color: t.colors.textSoft },
+    stepper: { flexDirection: "row", alignItems: "center", gap: t.spacing.md },
+    stepBtn: {
+      width: 34,
+      height: 34,
+      borderRadius: t.radius.sm,
+      backgroundColor: t.colors.surface2,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    stepValue: {
+      fontSize: t.fontSize.button,
+      fontFamily: brandFonts.h800,
+      color: t.colors.text,
+      minWidth: 20,
+      textAlign: "center",
+    },
     actions: { gap: t.spacing.sm },
     action: {
       backgroundColor: t.colors.surface,
