@@ -355,8 +355,8 @@ export function tagInk(rgb: string): string {
 // `1c18a1d style(auth)`. La usa la pantalla de auth de mobile para replicar el
 // login web. Valores 1:1 de frontend/src/features/auth/screens/auth.css (:root
 // de .auth-page). En web-mobile el fondo visible es CREMA (el split coral+video
-// es solo desktop). Fuentes reales: Bricolage Grotesque (títulos/botones) +
-// Schibsted Grotesk (cuerpo) — aún no cargadas en mobile (ver DESIGN-TOKENS §10).
+// es solo desktop). Fuentes reales (Bricolage Grotesque + Schibsted Grotesk) se
+// cargan vía theme/fonts.ts (useBrandFonts). Ver DESIGN-TOKENS §10.
 export const brand = {
   /** Fondo de página en desktop / acentos. --coral */
   coral: "#ef5a78",

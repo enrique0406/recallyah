@@ -20,6 +20,7 @@ import { ApiError } from "@recallyah/api-client";
 import { useAuth } from "./AuthContext";
 import { api } from "../lib/api";
 import { brand } from "../theme/theme";
+import { brandFonts, useBrandFonts } from "../theme/fonts";
 
 type Mode = "login" | "register";
 
@@ -40,6 +41,7 @@ function errorMessage(err: unknown): string {
 // pantalla completa (sin el split coral+video del desktop). Email + contraseña
 // contra el backend; términos solo al registrarse.
 export function AuthScreen({ initialMode }: { initialMode: Mode }) {
+  const [fontsLoaded, fontError] = useBrandFonts();
   const { setUser } = useAuth();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState("");
@@ -131,6 +133,16 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
     styles.input,
     focused === field && styles.inputFocused,
   ];
+
+  // Evita el flash system→Bricolage: mientras cargan las fuentes (bundleadas,
+  // instantáneo) mostramos el fondo crema. En error, seguimos con fallback.
+  if (!fontsLoaded && !fontError) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <StatusBar style="dark" />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -373,11 +385,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   brandLogoGlyph: { fontSize: 24 },
-  brandName: { fontSize: 26, fontWeight: "800", letterSpacing: -0.5, color: brand.tinta },
+  brandName: { fontSize: 26, fontFamily: brandFonts.h800, letterSpacing: -0.5, color: brand.tinta },
 
   // Título
-  title: { fontSize: 32, fontWeight: "800", letterSpacing: -0.8, lineHeight: 34, color: brand.tinta },
-  subtitle: { marginTop: 8, fontSize: 15, color: brand.tintaSoft },
+  title: { fontSize: 32, fontFamily: brandFonts.h800, letterSpacing: -0.8, lineHeight: 34, color: brand.tinta },
+  subtitle: { marginTop: 8, fontSize: 15, fontFamily: brandFonts.body, color: brand.tintaSoft },
 
   // Switch login/registro
   switch: {
@@ -400,7 +412,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2,
     borderBottomColor: brand.doradoDeep,
   },
-  switchTxt: { fontSize: 15, fontWeight: "700", color: brand.tintaSoft },
+  switchTxt: { fontSize: 15, fontFamily: brandFonts.h700, color: brand.tintaSoft },
   switchTxtActive: { color: brand.tinta },
 
   // Términos
@@ -418,12 +430,12 @@ const styles = StyleSheet.create({
   },
   checkboxOn: { backgroundColor: brand.dorado, borderColor: brand.dorado },
   checkboxTick: { color: brand.tinta, fontSize: 13, fontWeight: "800", lineHeight: 15 },
-  termsText: { flex: 1, fontSize: 13, lineHeight: 20, color: brand.tintaSoft },
-  termsLink: { color: brand.coralDeep, fontWeight: "700", textDecorationLine: "underline" },
+  termsText: { flex: 1, fontSize: 13, lineHeight: 20, fontFamily: brandFonts.body, color: brand.tintaSoft },
+  termsLink: { color: brand.coralDeep, fontFamily: brandFonts.body700, textDecorationLine: "underline" },
 
   // Form
   form: { marginTop: 14 },
-  label: { fontSize: 14, fontWeight: "700", color: brand.tinta, marginTop: 10, marginBottom: 6 },
+  label: { fontSize: 14, fontFamily: brandFonts.h700, color: brand.tinta, marginTop: 10, marginBottom: 6 },
   input: {
     height: 48,
     borderWidth: 2,
@@ -432,10 +444,11 @@ const styles = StyleSheet.create({
     backgroundColor: brand.white,
     paddingHorizontal: 14,
     fontSize: 16,
+    fontFamily: brandFonts.body,
     color: brand.tinta,
   },
   inputFocused: { borderColor: brand.azul },
-  error: { marginTop: 10, fontSize: 13, fontWeight: "600", color: brand.coralDeep },
+  error: { marginTop: 10, fontSize: 13, fontFamily: brandFonts.body600, color: brand.coralDeep },
 
   // Submit (sticker: labio dorado-deep abajo)
   submit: {
@@ -450,7 +463,7 @@ const styles = StyleSheet.create({
   },
   submitPressed: { transform: [{ translateY: 2 }], borderBottomWidth: 2 },
   submitDisabled: { opacity: 0.65 },
-  submitTxt: { fontSize: 17, fontWeight: "800", color: brand.tinta },
+  submitTxt: { fontSize: 17, fontFamily: brandFonts.h800, color: brand.tinta },
 
   // Modal
   modalBackdrop: {
@@ -476,10 +489,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "rgba(42,18,32,0.1)",
   },
-  modalTitle: { fontSize: 18, fontWeight: "800", color: brand.tinta },
-  modalClose: { fontSize: 18, color: brand.tintaSoft },
+  modalTitle: { fontSize: 18, fontFamily: brandFonts.h800, color: brand.tinta },
+  modalClose: { fontSize: 18, fontFamily: brandFonts.body, color: brand.tintaSoft },
   modalBody: { gap: 12, paddingBottom: 8 },
-  modalSection: { fontSize: 15, fontWeight: "800", color: brand.tinta, marginTop: 4 },
+  modalSection: { fontSize: 15, fontFamily: brandFonts.h800, color: brand.tinta, marginTop: 4 },
   policyCard: {
     backgroundColor: brand.white,
     borderWidth: 1,
@@ -488,6 +501,6 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 4,
   },
-  policyCardTitle: { fontSize: 15, fontWeight: "700", color: brand.tinta },
-  policyCardText: { fontSize: 13, lineHeight: 20, color: brand.tintaSoft },
+  policyCardTitle: { fontSize: 15, fontFamily: brandFonts.h700, color: brand.tinta },
+  policyCardText: { fontSize: 13, lineHeight: 20, fontFamily: brandFonts.body, color: brand.tintaSoft },
 });

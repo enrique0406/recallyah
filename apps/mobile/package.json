@@ -12,6 +12,8 @@
     "lint": "expo lint"
   },
   "dependencies": {
+    "@expo-google-fonts/bricolage-grotesque": "^0.4.1",
+    "@expo-google-fonts/schibsted-grotesk": "^0.4.2",
     "@recallyah/api-client": "workspace:*",
     "@recallyah/schemas": "workspace:*",
     "@shopify/react-native-skia": "2.6.2",
