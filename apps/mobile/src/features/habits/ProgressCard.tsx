@@ -1,5 +1,12 @@
 import { useMemo } from "react";
-import { Image, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
+import {
+  Image,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type ImageSourcePropType,
+} from "react-native";
 import type { Completion, Item } from "@recallyah/schemas";
 import { Flame } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
@@ -34,6 +41,10 @@ export function ProgressCard({
 }) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
+  // Gecko relativo al ancho de pantalla (web: clamp(80px, 26vw, 112px)), para que
+  // escale con el dispositivo en vez de un tamaño fijo.
+  const { width } = useWindowDimensions();
+  const geckoSize = Math.round(Math.min(112, Math.max(80, width * 0.26)));
   const progress = useMemo(() => todayProgress(habits, completions), [habits, completions]);
   const trend = useMemo(() => weeklyTrend(habits, completions), [habits, completions]);
   const activeStreaks = habits.filter((h) => currentStreak(h, completions) > 0).length;
@@ -68,7 +79,7 @@ export function ProgressCard({
       </View>
       <Image
         source={motivationalGecko(progress.ratio, progress.total)}
-        style={styles.gecko}
+        style={[styles.gecko, { width: geckoSize, height: geckoSize }]}
         resizeMode="contain"
       />
     </View>
@@ -103,10 +114,11 @@ const makeStyles = (t: Theme) =>
     rowText: { fontSize: 13, fontWeight: t.fontWeight.semibold, color: t.colors.textSoft },
     arrow: { fontSize: 15, fontWeight: t.fontWeight.heavy, width: 15, textAlign: "center" },
     gecko: {
-      position: "absolute",
-      right: -14,
-      bottom: -14,
-      width: 96,
-      height: 96,
+      // En el flujo (no absolute): ocupa su propio espacio, así el texto se
+      // acomoda a su lado en vez de quedar tapado. Pegado a la esquina inferior
+      // derecha con márgenes negativos que se comen el padding del card.
+      alignSelf: "flex-end",
+      marginRight: -16,
+      marginBottom: -16,
     },
   });
