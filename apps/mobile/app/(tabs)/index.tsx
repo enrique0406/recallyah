@@ -314,14 +314,21 @@ const makeStyles = (t: Theme) =>
     pill: {
       height: 38,
       justifyContent: "center",
-      paddingHorizontal: 16,
+      paddingHorizontal: 13,
       borderRadius: t.radius.pill,
       backgroundColor: t.colors.surface,
       borderWidth: 1,
       borderColor: t.colors.border,
     },
     pillOn: { backgroundColor: t.colors.text, borderColor: t.colors.text },
-    pillText: { fontSize: t.fontSize.body, fontFamily: brandFonts.body600, color: t.colors.textSoft },
+    pillText: {
+      fontSize: t.fontSize.body,
+      fontFamily: brandFonts.body600,
+      color: t.colors.textSoft,
+      // Reserva horizontal: Bricolage en Android a veces mide de menos y clipa
+      // el último glifo en texto auto-ancho. El padding propio del Text le da aire.
+      paddingHorizontal: 5,
+    },
     pillTextOn: { color: t.colors.bg },
 
     list: { paddingHorizontal: t.spacing.lg, paddingTop: 4 },

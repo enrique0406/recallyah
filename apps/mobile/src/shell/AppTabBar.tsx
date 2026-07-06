@@ -73,9 +73,7 @@ export function AppTabBar({ state, navigation }: TabBarProps) {
               accessibilityLabel={meta.label}
             >
               <meta.Icon size={24} color={color} strokeWidth={focused ? 2.4 : 2} />
-              <Text style={[styles.label, { color }]} numberOfLines={1}>
-                {meta.label}
-              </Text>
+              <Text style={[styles.label, { color }]}>{meta.label}</Text>
             </Pressable>
           );
         })}
@@ -111,7 +109,7 @@ const makeStyles = (t: Theme) =>
       gap: 3,
     },
     label: {
-      fontSize: 11,
+      fontSize: 10,
       fontFamily: brandFonts.body600,
     },
   });
