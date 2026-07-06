@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
   // Marca (logo real de Recallyah, transparente sobre la crema)
   brand: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 20 },
   brandLogo: { width: 48, height: 48 },
-  brandName: { fontSize: 26, fontFamily: brandFonts.h800, letterSpacing: -0.5, color: brand.tinta },
+  brandName: { fontSize: 26, fontFamily: brandFonts.h800, letterSpacing: -0.5, color: brand.tinta, paddingHorizontal: 6 },
 
   // Título
   title: { fontSize: 32, fontFamily: brandFonts.h800, letterSpacing: -0.8, lineHeight: 34, color: brand.tinta },

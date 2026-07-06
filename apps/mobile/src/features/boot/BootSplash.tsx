@@ -122,6 +122,8 @@ const styles = StyleSheet.create({
     fontSize: 26,
     letterSpacing: -0.8,
     color: brand.tinta,
+    // Aire para que Bricolage no clipe la "h" final (recallya→recallyah).
+    paddingHorizontal: 6,
   },
   wordAccent: { color: brand.coral, fontFamily: brandFonts.h800 },
 });

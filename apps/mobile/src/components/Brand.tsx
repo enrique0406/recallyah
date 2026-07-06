@@ -31,5 +31,6 @@ const makeStyles = (t: Theme) =>
       fontFamily: brandFonts.h800,
       letterSpacing: -0.2,
       color: t.colors.text,
+      paddingHorizontal: 4,
     },
   });
