@@ -1,0 +1,150 @@
+import { memo, useMemo } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import type { Item, Tag } from "@recallyah/schemas";
+import { Bell, Clock, Flame } from "lucide-react-native";
+import { useTheme, type Theme } from "../../theme/useTheme";
+import { tagInk } from "../../theme/theme";
+import { AnimatedCheck } from "../habits/AnimatedCheck";
+import { colorForTag, hexToRgb, stripTags } from "../habits/tags";
+import { LENS_LABEL, lensOf } from "../../domain/lens";
+import { fmtTime, timeRange, WEEKDAY_LABELS, WEEKDAY_ORDER } from "../../domain/dates";
+
+interface Props {
+  item: Item;
+  done: boolean;
+  tags: Tag[];
+  onToggle: () => void;
+  showLens?: boolean;
+}
+
+// Tarjeta de rutina (DESIGN-TOKENS §6.2 + ItemCard del web): check + texto + meta
+// (hora / recordatorio / días / #tags / hábito / lente). Si tiene tags, la card
+// se tiñe con el color del primer tag (texto en su tono oscurecido). Read-only
+// por ahora (editar inline llega después).
+function ItemCardBase({ item, done, tags, onToggle, showLens }: Props) {
+  const t = useTheme();
+  const itemTags = item.tags ?? [];
+  const name = stripTags(item.text) || item.text;
+
+  // Color de fondo por tag (sólido con el 1er tag; gradiente 2+ queda para más
+  // adelante). Sin tags → superficie normal.
+  const firstHex = itemTags.length ? colorForTag(itemTags[0], tags) : null;
+  const tinted = !!firstHex;
+  const ink = firstHex ? tagInk(hexToRgb(firstHex)) : t.colors.text;
+  const inkSoft = firstHex ? tagInk(hexToRgb(firstHex)) : t.colors.textSoft;
+
+  const styles = useMemo(() => makeStyles(t), [t]);
+
+  const days =
+    item.days && item.days.length > 0
+      ? WEEKDAY_ORDER.filter((d) => item.days!.includes(d))
+          .map((d) => WEEKDAY_LABELS[d])
+          .join(" ")
+      : null;
+
+  return (
+    <View
+      style={[
+        styles.card,
+        tinted
+          ? { backgroundColor: firstHex!, borderColor: "transparent" }
+          : { backgroundColor: t.colors.surface, borderColor: t.colors.border },
+      ]}
+    >
+      <AnimatedCheck done={done} onToggle={onToggle} />
+      <View style={styles.body}>
+        <Text
+          style={[styles.name, { color: ink }, done && styles.done]}
+          numberOfLines={2}
+        >
+          {name}
+        </Text>
+        <View style={styles.meta}>
+          {item.startTime ? (
+            <View style={styles.metaChip}>
+              <Clock size={13} color={t.colors.accentText} />
+              <Text style={[styles.metaText, { color: t.colors.accentText }]}>
+                {timeRange(item.startTime, item.endTime)}
+              </Text>
+            </View>
+          ) : null}
+          {item.reminderTime ? (
+            <View style={styles.metaChip}>
+              <Bell size={13} color={inkSoft} />
+              <Text style={[styles.metaText, { color: inkSoft }]}>{fmtTime(item.reminderTime)}</Text>
+            </View>
+          ) : null}
+          {days ? <Text style={[styles.metaText, { color: inkSoft }]}>{days}</Text> : null}
+          {itemTags.map((tag) => {
+            const hex = colorForTag(tag, tags);
+            const bg = hex ?? t.colors.accentSoft;
+            const chipInk = hex ? tagInk(hexToRgb(hex)) : t.colors.accentText;
+            return (
+              <View key={tag} style={[styles.chip, { backgroundColor: bg }]}>
+                <Text style={[styles.chipText, { color: chipInk }]}>#{tag}</Text>
+              </View>
+            );
+          })}
+          {item.isHabit ? (
+            <View style={styles.metaChip}>
+              <Flame size={13} color={t.colors.streak} />
+              <Text style={[styles.metaText, { color: t.colors.streak }]}>hábito</Text>
+            </View>
+          ) : null}
+          {showLens ? (
+            <View style={[styles.lensBadge, { backgroundColor: t.colors.surface2 }]}>
+              <Text style={styles.lensText}>{LENS_LABEL[lensOf(item)]}</Text>
+            </View>
+          ) : null}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+export const ItemCard = memo(ItemCardBase);
+
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    card: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: t.spacing.md,
+      borderWidth: 1,
+      borderRadius: t.radius.md,
+      paddingVertical: 14,
+      paddingHorizontal: t.spacing.lg,
+      ...t.shadow.card,
+    },
+    body: { flex: 1, minWidth: 0, gap: 5 },
+    name: {
+      fontSize: t.fontSize.card,
+      fontWeight: t.fontWeight.semibold,
+      lineHeight: 20,
+    },
+    done: { textDecorationLine: "line-through", opacity: 0.55 },
+    meta: {
+      flexDirection: "row",
+      alignItems: "center",
+      flexWrap: "wrap",
+      gap: t.spacing.sm,
+    },
+    metaChip: { flexDirection: "row", alignItems: "center", gap: 4 },
+    metaText: { fontSize: t.fontSize.meta, fontWeight: t.fontWeight.semibold },
+    chip: {
+      paddingVertical: 2,
+      paddingHorizontal: 8,
+      borderRadius: t.radius.pill,
+    },
+    chipText: { fontSize: t.fontSize.meta, fontWeight: t.fontWeight.bold },
+    lensBadge: {
+      paddingVertical: 2,
+      paddingHorizontal: 8,
+      borderRadius: t.radius.pill,
+    },
+    lensText: {
+      fontSize: 11,
+      fontWeight: t.fontWeight.bold,
+      color: t.colors.textFaint,
+    },
+  });

@@ -1,8 +1,352 @@
-import { ComingSoon } from "../../src/shell/ComingSoon";
+import { useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { Dumbbell, Plus, Sparkles, Sunrise, Sunset } from "lucide-react-native";
+import type { Item } from "@recallyah/schemas";
+import { useTheme, type Theme } from "../../src/theme/useTheme";
+import { tagInk } from "../../src/theme/theme";
+import { hexToRgb } from "../../src/features/habits/tags";
+import { useRoutines } from "../../src/features/routines/useRoutines";
+import { ItemCard } from "../../src/features/routines/ItemCard";
+import { byTime, isScheduledOn, type RoutineFilter } from "../../src/domain/lens";
+import { groupByDaypart } from "../../src/domain/dayparts";
+import { formatToday, weekdayOf } from "../../src/domain/dates";
+import { TEMPLATES } from "../../src/domain/templates";
+import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
 
-// Rutinas = home del web (agenda del día). Se implementa en la Fase 1.
+type Lens = RoutineFilter | "tags";
+const FILTERS: { key: Lens; label: string }[] = [
+  { key: "hoy", label: "Hoy" },
+  { key: "semana", label: "Semana" },
+  { key: "horario", label: "Horario" },
+  { key: "libre", label: "Libre" },
+  { key: "tags", label: "#tags" },
+];
+
+const TPL_ICONS: Record<string, typeof Sparkles> = {
+  morning: Sunrise,
+  "after-work": Sunset,
+  gym: Dumbbell,
+};
+
 export default function RutinasScreen() {
+  const t = useTheme();
+  const styles = useMemo(() => makeStyles(t), [t]);
+  const insets = useSafeAreaInsets();
+  const { active, tags, doneToday, isLoading, isError, refetch, toggle } = useRoutines();
+
+  const [filter, setFilter] = useState<Lens>("hoy");
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
+  const wd = weekdayOf(new Date());
+
+  // Progreso de hoy por etiqueta (para los cuadros de #tags).
+  const tagStats = useMemo(() => {
+    const today = active.filter((it) => isScheduledOn(it, wd));
+    return tags.map((tg) => {
+      const its = today.filter((it) => (it.tags ?? []).includes(tg.name));
+      const done = its.filter((it) => doneToday.has(it.id)).length;
+      return { name: tg.name, color: tg.color, ink: tagInk(hexToRgb(tg.color)), done, total: its.length };
+    });
+  }, [tags, active, wd, doneToday]);
+
+  // Las 4 lentes = consultas sobre la misma tabla Item.
+  const visible = useMemo(() => {
+    if (filter === "tags") return [] as Item[];
+    let list: Item[];
+    switch (filter) {
+      case "hoy":
+        list = active.filter((it) => isScheduledOn(it, wd));
+        break;
+      case "semana":
+        list = active.filter((it) => it.days && it.days.length > 0);
+        break;
+      case "horario":
+        list = active.filter((it) => !!it.startTime);
+        break;
+      case "libre":
+      default:
+        list = active.filter((it) => !it.startTime && (!it.days || it.days.length === 0));
+        break;
+    }
+    if (tagFilter) list = list.filter((it) => (it.tags ?? []).includes(tagFilter));
+    return [...list].sort(filter === "libre" ? (a, b) => a.order - b.order : byTime);
+  }, [active, filter, wd, tagFilter]);
+
+  const showEmpty = active.length === 0;
+  const grouped = filter === "hoy" || filter === "horario";
+  const bottomPad = TAB_BAR_CLEARANCE + insets.bottom;
+
+  const renderCard = (item: Item) => (
+    <ItemCard
+      key={item.id}
+      item={item}
+      done={doneToday.has(item.id)}
+      tags={tags}
+      onToggle={() => toggle(item.id)}
+      showLens={filter !== "hoy"}
+    />
+  );
+
+  const soon = () =>
+    Alert.alert("Próximamente", "Crear rutinas llega en el próximo paso (Fase 1b).");
+
   return (
-    <ComingSoon title="Rutinas" subtitle="Tu día, sin fricción." phase="Fase 1" />
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Hoy</Text>
+        <Text style={styles.sub}>{formatToday()}</Text>
+      </View>
+
+      {/* Lentes */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.pillsScroll}
+        contentContainerStyle={styles.pills}
+      >
+        {FILTERS.map((f) => {
+          const on = filter === f.key;
+          return (
+            <Pressable
+              key={f.key}
+              style={[styles.pill, on && styles.pillOn]}
+              onPress={() => {
+                setFilter(f.key);
+                setTagFilter(null);
+              }}
+            >
+              <Text style={[styles.pillText, on && styles.pillTextOn]}>{f.label}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      {isLoading ? (
+        <View style={[styles.center, { paddingBottom: bottomPad }]}>
+          <ActivityIndicator color={t.colors.accent} size="large" />
+        </View>
+      ) : isError ? (
+        <View style={[styles.center, { paddingBottom: bottomPad }]}>
+          <Text style={styles.stateLead}>No pudimos cargar tus rutinas.</Text>
+          <Pressable style={styles.retry} onPress={refetch}>
+            <Text style={styles.retryText}>Reintentar</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={[styles.list, { paddingBottom: bottomPad }]}
+          showsVerticalScrollIndicator={false}
+        >
+          {filter === "tags" ? (
+            tagStats.length === 0 ? (
+              <EmptyMini t={t}>Todavía no tenés etiquetas.</EmptyMini>
+            ) : (
+              <View style={styles.tagGrid}>
+                {tagStats.map((s) => {
+                  const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
+                  return (
+                    <Pressable
+                      key={s.name}
+                      style={[styles.tagCard, { backgroundColor: s.color }]}
+                      onPress={() => {
+                        setTagFilter(s.name);
+                        setFilter("hoy");
+                      }}
+                    >
+                      <Text style={[styles.tagName, { color: s.ink }]} numberOfLines={1}>
+                        #{s.name}
+                      </Text>
+                      <Text style={[styles.tagCount, { color: s.ink }]}>
+                        {s.done}/{s.total}
+                      </Text>
+                      <View style={styles.tagBar}>
+                        <View style={[styles.tagBarFill, { width: `${pct}%`, backgroundColor: s.ink }]} />
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )
+          ) : showEmpty ? (
+            <EmptyTemplates t={t} onPick={soon} />
+          ) : visible.length === 0 ? (
+            <EmptyMini t={t}>Nada en esta lente todavía.</EmptyMini>
+          ) : grouped ? (
+            groupByDaypart(visible).map((g) => (
+              <View key={g.label} style={styles.daypart}>
+                <Text style={styles.daypartHead}>{g.label}</Text>
+                <View style={styles.group}>{g.items.map(renderCard)}</View>
+              </View>
+            ))
+          ) : (
+            <View style={styles.group}>{visible.map(renderCard)}</View>
+          )}
+        </ScrollView>
+      )}
+
+      {/* FAB */}
+      <Pressable
+        style={[styles.fab, { bottom: bottomPad - 8, right: t.spacing.lg }]}
+        onPress={soon}
+        accessibilityRole="button"
+        accessibilityLabel="Crear"
+      >
+        <Plus size={28} color={t.colors.onAccent} />
+      </Pressable>
+    </SafeAreaView>
   );
 }
+
+function EmptyMini({ t, children }: { t: Theme; children: React.ReactNode }) {
+  return (
+    <View style={{ alignItems: "center", paddingVertical: 40, gap: 6 }}>
+      <Text style={{ fontSize: 40, opacity: 0.4 }}>🦎</Text>
+      <Text style={{ color: t.colors.textFaint, fontWeight: t.fontWeight.semibold, textAlign: "center" }}>
+        {children}
+      </Text>
+    </View>
+  );
+}
+
+function EmptyTemplates({ t, onPick }: { t: Theme; onPick: () => void }) {
+  const s = useMemo(() => makeStyles(t), [t]);
+  return (
+    <View style={{ gap: 14 }}>
+      <View style={{ marginBottom: 4 }}>
+        <Text style={s.emptyLead}>Arrancá en un toque</Text>
+        <Text style={s.sub}>Elegí una plantilla y soltá bloques ya armados. Todo es editable después.</Text>
+      </View>
+      {TEMPLATES.map((tpl) => {
+        const Icon = TPL_ICONS[tpl.id] ?? Sparkles;
+        return (
+          <Pressable key={tpl.id} style={s.tplCard} onPress={onPick}>
+            <View style={s.tplIco}>
+              <Icon size={22} color={t.colors.accentText} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.tplTitle}>{tpl.title}</Text>
+              <Text style={s.tplCount}>{tpl.blocks.length} bloques</Text>
+            </View>
+            <Plus size={20} color={t.colors.accentText} />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    safe: { flex: 1, backgroundColor: t.colors.bg },
+    flex: { flex: 1 },
+    header: { paddingHorizontal: t.spacing.lg, paddingTop: t.spacing.xl, paddingBottom: t.spacing.sm },
+    title: {
+      fontSize: t.fontSize.title,
+      fontWeight: t.fontWeight.heavy,
+      color: t.colors.text,
+      letterSpacing: t.letterSpacing.tight,
+    },
+    sub: { fontSize: t.fontSize.body, color: t.colors.textSoft, marginTop: 2, textTransform: "capitalize" },
+
+    pillsScroll: { flexGrow: 0, flexShrink: 0 },
+    pills: {
+      paddingHorizontal: t.spacing.lg,
+      paddingBottom: t.spacing.md,
+      gap: t.spacing.sm,
+      alignItems: "center",
+    },
+    pill: {
+      height: 38,
+      justifyContent: "center",
+      paddingHorizontal: 16,
+      borderRadius: t.radius.pill,
+      backgroundColor: t.colors.surface,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+    },
+    pillOn: { backgroundColor: t.colors.text, borderColor: t.colors.text },
+    pillText: { fontSize: t.fontSize.body, fontWeight: t.fontWeight.semibold, color: t.colors.textSoft },
+    pillTextOn: { color: t.colors.bg },
+
+    list: { paddingHorizontal: t.spacing.lg, paddingTop: 4 },
+    group: { gap: t.spacing.sm },
+    daypart: { marginBottom: t.spacing.lg },
+    daypartHead: {
+      fontSize: 13,
+      fontWeight: t.fontWeight.bold,
+      color: t.colors.textFaint,
+      textTransform: "uppercase",
+      letterSpacing: 0.5,
+      marginBottom: t.spacing.sm,
+    },
+
+    center: { flex: 1, alignItems: "center", justifyContent: "center", gap: t.spacing.md, padding: t.spacing.xxl },
+    stateLead: { fontSize: t.fontSize.button, fontWeight: t.fontWeight.bold, color: t.colors.text, textAlign: "center" },
+    retry: {
+      paddingVertical: 10,
+      paddingHorizontal: 20,
+      borderRadius: t.radius.md,
+      backgroundColor: t.colors.surface2,
+    },
+    retryText: { color: t.colors.textSoft, fontWeight: t.fontWeight.bold },
+
+    // Tag grid
+    tagGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+    tagCard: {
+      width: "47.5%",
+      minHeight: 104,
+      borderRadius: t.radius.lg,
+      padding: t.spacing.lg,
+      gap: t.spacing.sm,
+      justifyContent: "space-between",
+    },
+    tagName: { fontSize: 16, fontWeight: t.fontWeight.heavy },
+    tagCount: { fontSize: 26, fontWeight: t.fontWeight.heavy, marginTop: "auto" },
+    tagBar: { height: 6, borderRadius: 999, backgroundColor: "rgba(0,0,0,0.14)", overflow: "hidden" },
+    tagBarFill: { height: "100%", borderRadius: 999 },
+
+    // FAB
+    fab: {
+      position: "absolute",
+      width: 60,
+      height: 60,
+      borderRadius: 30,
+      backgroundColor: t.colors.accent,
+      alignItems: "center",
+      justifyContent: "center",
+      ...t.shadow.raised,
+    },
+
+    // Templates empty
+    emptyLead: { fontSize: 22, fontWeight: t.fontWeight.heavy, color: t.colors.text, letterSpacing: -0.3 },
+    tplCard: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 14,
+      backgroundColor: t.colors.surface,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      borderRadius: t.radius.md,
+      padding: 14,
+      ...t.shadow.card,
+    },
+    tplIco: {
+      width: 44,
+      height: 44,
+      borderRadius: t.radius.md,
+      backgroundColor: t.colors.accentSoft,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    tplTitle: { fontSize: t.fontSize.card, fontWeight: t.fontWeight.bold, color: t.colors.text },
+    tplCount: { fontSize: 13, color: t.colors.textFaint, marginTop: 2 },
+  });

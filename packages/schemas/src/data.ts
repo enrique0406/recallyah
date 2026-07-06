@@ -58,6 +58,7 @@ export const itemSchema = z.object({
   endTime: timeSchema.optional(),
   reminderTime: timeSchema.optional(),
   days: z.array(weekdaySchema).optional(),
+  date: dayKeySchema.optional(), // fecha fija "YYYY-MM-DD" → evento de calendario
   tag: z.string().optional(), // tag singular (LEGADO)
   isHabit: z.boolean(),
   order: z.number(),
