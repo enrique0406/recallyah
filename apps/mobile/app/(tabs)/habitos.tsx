@@ -1,6 +1,7 @@
 import { useMemo } from "react";
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import DraggableFlatList, { ScaleDecorator } from "react-native-draggable-flatlist";
 import { Button } from "../../src/components";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { brandFonts } from "../../src/theme/fonts";
@@ -8,6 +9,7 @@ import { useHabits } from "../../src/features/habits/useHabits";
 import { HabitRow } from "../../src/features/habits/HabitRow";
 import { ProgressCard } from "../../src/features/habits/ProgressCard";
 import { currentStreak } from "../../src/features/habits/streak";
+import { useItemMutations } from "../../src/features/routines/mutations";
 import { completionCountOf } from "../../src/domain/metrics";
 import { timesPerDayOf } from "../../src/domain/lens";
 import { todayKey } from "../../src/domain/dates";
@@ -21,6 +23,7 @@ export default function HabitosScreen() {
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const { habits, completions, tags, isLoading, isError, refetch } = useHabits();
+  const { reorderItems } = useItemMutations();
   const day = todayKey();
 
   const bottomPad = TAB_BAR_CLEARANCE + insets.bottom;
@@ -45,9 +48,11 @@ export default function HabitosScreen() {
           </View>
         </View>
       ) : (
-        <FlatList
+        <DraggableFlatList
           data={habits}
           keyExtractor={(item) => item.id}
+          onDragEnd={({ data }) => reorderItems(data.map((h) => h.id))}
+          activationDistance={12}
           style={styles.flex}
           contentContainerStyle={[styles.list, { paddingBottom: bottomPad }]}
           showsVerticalScrollIndicator={false}
@@ -65,14 +70,18 @@ export default function HabitosScreen() {
               </Text>
             </View>
           }
-          renderItem={({ item }) => (
-            <HabitRow
-              item={item}
-              count={completionCountOf(item.id, day, completions)}
-              target={timesPerDayOf(item)}
-              streak={currentStreak(item, completions)}
-              tags={tags}
-            />
+          renderItem={({ item, drag, isActive }) => (
+            <ScaleDecorator activeScale={1.03}>
+              <HabitRow
+                item={item}
+                count={completionCountOf(item.id, day, completions)}
+                target={timesPerDayOf(item)}
+                streak={currentStreak(item, completions)}
+                tags={tags}
+                onLongPress={drag}
+                dragging={isActive}
+              />
+            </ScaleDecorator>
           )}
         />
       )}

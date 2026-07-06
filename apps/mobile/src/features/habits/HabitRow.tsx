@@ -17,12 +17,16 @@ interface Props {
   target: number;
   streak: number;
   tags: Tag[];
+  /** Mantené presionado para reordenar (lo pasa DraggableFlatList). */
+  onLongPress?: () => void;
+  /** true mientras se está arrastrando esta fila. */
+  dragging?: boolean;
 }
 
 // Fila de hábito (DESIGN-TOKENS §6.2): card con check contador a la izquierda +
 // cuerpo (nombre, racha 🔥, chips de #tag). El color del chip sale del tag; si no
 // está en el store cae al acento. memo: togglear un item no re-renderiza las demás.
-function HabitRowBase({ item, count, target, streak, tags }: Props) {
+function HabitRowBase({ item, count, target, streak, tags, onLongPress, dragging }: Props) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const router = useRouter();
@@ -39,12 +43,14 @@ function HabitRowBase({ item, count, target, streak, tags }: Props) {
     ]);
 
   return (
-    <SwipeRow onSwipeRight={() => completeCheck(item)} onSwipeLeft={confirmArchive}>
-      <View style={styles.card}>
+    <SwipeRow onSwipeRight={() => completeCheck(item)} onSwipeLeft={confirmArchive} disabled={dragging}>
+      <View style={[styles.card, dragging && styles.cardDragging]}>
         <CountCheck count={count} target={target} onOpen={() => completeCheck(item)} />
       <Pressable
         style={({ pressed }) => [styles.body, pressed && styles.bodyPressed]}
         onPress={() => router.push({ pathname: "/habito/[id]", params: { id: item.id } })}
+        onLongPress={onLongPress}
+        delayLongPress={220}
         accessibilityRole="button"
         accessibilityLabel={`Ver detalle de ${name}`}
       >
@@ -88,6 +94,7 @@ const makeStyles = (t: Theme) =>
       paddingHorizontal: t.spacing.lg,
       ...t.shadow.card,
     },
+    cardDragging: { borderColor: t.colors.accent, ...t.shadow.raised },
     body: {
       flex: 1,
       minWidth: 0,

@@ -83,5 +83,22 @@ export function useItemMutations() {
     invalidate();
   }
 
-  return { createItem, updateItem, archiveItem, setItemTags };
+  // Reordena items: order = índice en `orderedIds` (espeja el store del web).
+  // Optimista sobre el snapshot para que la lista quede fija durante el drag.
+  async function reorderItems(orderedIds: string[]): Promise<void> {
+    const snap = qc.getQueryData<DataSnapshot>(SNAPSHOT_KEY);
+    if (snap) {
+      const orderMap = new Map(orderedIds.map((id, i) => [id, i] as const));
+      qc.setQueryData<DataSnapshot>(SNAPSHOT_KEY, {
+        ...snap,
+        items: snap.items.map((it) =>
+          orderMap.has(it.id) ? { ...it, order: orderMap.get(it.id)! } : it,
+        ),
+      });
+    }
+    await api.request("/items/reorder", { method: "PATCH", body: { orderedIds } });
+    invalidate();
+  }
+
+  return { createItem, updateItem, archiveItem, setItemTags, reorderItems };
 }
