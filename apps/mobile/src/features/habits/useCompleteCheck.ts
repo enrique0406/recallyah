@@ -1,4 +1,3 @@
-import { Vibration } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import type { DataSnapshot, Item } from "@recallyah/schemas";
 import { SNAPSHOT_KEY } from "./api";
@@ -7,6 +6,8 @@ import { useCounterSheet } from "./counterSheet";
 import { timesPerDayOf } from "../../domain/lens";
 import { completionCountOf } from "../../domain/metrics";
 import { todayKey } from "../../domain/dates";
+import { playToggle } from "../../lib/sound";
+import { tapHaptic } from "../../lib/haptics";
 
 // Tocar el check de un evento (rutina o hábito): registra UNA vez (capado al
 // objetivo) + háptica, y abre el medio-modal donde se puede seguir sumando si el
@@ -23,7 +24,8 @@ export function useCompleteCheck() {
     const cur = completionCountOf(item.id, day, snap?.completions ?? []);
     const next = Math.min(cur + 1, target);
     if (next !== cur) setCount(item.id, day, next);
-    Vibration.vibrate(10);
+    playToggle(true);
+    tapHaptic();
     open(item);
   };
 }

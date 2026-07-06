@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, Vibration, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import type { Item } from "@recallyah/schemas";
 import { Minus, Plus, X } from "lucide-react-native";
@@ -10,6 +10,8 @@ import { ProgressRing } from "./ProgressRing";
 import { SNAPSHOT_KEY, fetchSnapshot } from "./api";
 import { useSetCount } from "./useSetCount";
 import { stripTags } from "./tags";
+import { playToggle, playRemove } from "../../lib/sound";
+import { tapHaptic } from "../../lib/haptics";
 import { timesPerDayOf } from "../../domain/lens";
 import { completionCountOf } from "../../domain/metrics";
 import { todayKey } from "../../domain/dates";
@@ -48,7 +50,9 @@ export function HabitCounterSheet({
 
   const bump = (delta: number) => {
     if (!shown) return;
-    Vibration.vibrate(10);
+    tapHaptic();
+    if (delta > 0) playToggle(true);
+    else playRemove();
     setCount(shown.id, day, count + delta);
   };
 
