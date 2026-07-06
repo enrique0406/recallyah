@@ -1,20 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useState } from "react";
 import {
   ActivityIndicator,
-  findNodeHandle,
-  Keyboard,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
-  type NativeSyntheticEvent,
-  type TargetedEvent,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { StatusBar } from "expo-status-bar";
 import { ApiError } from "@recallyah/api-client";
 import { useAuth } from "./AuthContext";
@@ -54,39 +50,11 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
   const [loading, setLoading] = useState(false);
   const [focused, setFocused] = useState<string | null>(null);
 
-  // --- Teclado: mantener el input enfocado visible sobre el teclado ---------
-  // iOS lo resuelve con automaticallyAdjustKeyboardInsets; Android (adjustResize)
-  // hace scroll manual del input enfocado con el ScrollResponder, en
-  // keyboardDidShow (ya se conoce el alto real) y al cambiar de campo.
-  const scrollRef = useRef<ScrollView>(null);
-  const focusedNode = useRef<number | null>(null);
-
-  const scrollFocusedIntoView = () => {
-    if (Platform.OS !== "android") return;
-    const node = focusedNode.current;
-    if (node == null) return;
-    const responder = scrollRef.current?.getScrollResponder?.();
-    (
-      responder as unknown as {
-        scrollResponderScrollNativeHandleToKeyboard?: (
-          node: number,
-          offset: number,
-          preventNegative: boolean,
-        ) => void;
-      } | undefined
-    )?.scrollResponderScrollNativeHandleToKeyboard?.(node, 120, true);
-  };
-
-  useEffect(() => {
-    const sub = Keyboard.addListener("keyboardDidShow", scrollFocusedIntoView);
-    return () => sub.remove();
-  }, []);
-
-  const onFieldFocus = (field: string) => (e: NativeSyntheticEvent<TargetedEvent>) => {
-    setFocused(field);
-    focusedNode.current = findNodeHandle(e.target as never);
-    scrollFocusedIntoView();
-  };
+  // Teclado: KeyboardAwareScrollView (react-native-keyboard-controller) mantiene
+  // el input enfocado visible sobre el teclado en iOS y Android de forma nativa
+  // (usa el KeyboardProvider del layout raíz). onFieldFocus solo marca el campo
+  // enfocado para el borde azul.
+  const onFieldFocus = (field: string) => () => setFocused(field);
 
   const isSignup = mode === "register";
 
@@ -147,13 +115,12 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar style="dark" />
-      <ScrollView
-        ref={scrollRef}
+      <KeyboardAwareScrollView
         style={styles.flex}
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        automaticallyAdjustKeyboardInsets
+        bottomOffset={24}
       >
         <View style={styles.card}>
           {/* Marca */}
@@ -307,7 +274,7 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
             </Pressable>
           </View>
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <PolicyModal visible={showPolicy} onClose={() => setShowPolicy(false)} />
     </SafeAreaView>
