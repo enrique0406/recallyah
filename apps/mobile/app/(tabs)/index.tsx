@@ -141,13 +141,9 @@ export default function RutinasScreen() {
         <Text style={styles.sub}>{formatToday()}</Text>
       </View>
 
-      {/* Lentes */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.pillsScroll}
-        contentContainerStyle={styles.pills}
-      >
+      {/* Lentes: fila con wrap (NO ScrollView horizontal — con fuente custom
+          clipa la última letra de cada pill en Android). */}
+      <View style={styles.pills}>
         {FILTERS.map((f) => {
           const on = filter === f.key;
           return (
@@ -163,7 +159,7 @@ export default function RutinasScreen() {
             </Pressable>
           );
         })}
-      </ScrollView>
+      </View>
 
       {isLoading ? (
         <View style={[styles.center, { paddingBottom: bottomPad }]}>
@@ -307,12 +303,13 @@ const makeStyles = (t: Theme) =>
     },
     sub: { fontSize: t.fontSize.body, fontFamily: brandFonts.body, color: t.colors.textSoft, marginTop: 2, textTransform: "capitalize" },
 
-    pillsScroll: { flexGrow: 0, flexShrink: 0 },
     pills: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
       paddingHorizontal: t.spacing.lg,
       paddingBottom: t.spacing.md,
       gap: t.spacing.sm,
-      alignItems: "center",
     },
     pill: {
       height: 38,
