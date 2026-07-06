@@ -1,5 +1,6 @@
 import { memo, useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useRouter } from "expo-router";
 import type { Item, Tag } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { tagInk } from "../../theme/theme";
@@ -20,13 +21,19 @@ interface Props {
 function HabitRowBase({ item, done, streak, tags, onToggle }: Props) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
+  const router = useRouter();
   const name = stripTags(item.text) || item.text;
   const itemTags = item.tags ?? [];
 
   return (
     <View style={styles.card}>
       <AnimatedCheck done={done} onToggle={onToggle} />
-      <View style={styles.body}>
+      <Pressable
+        style={({ pressed }) => [styles.body, pressed && styles.bodyPressed]}
+        onPress={() => router.push({ pathname: "/habito/[id]", params: { id: item.id } })}
+        accessibilityRole="button"
+        accessibilityLabel={`Ver detalle de ${name}`}
+      >
         <Text style={[styles.name, done && styles.nameDone]} numberOfLines={2}>
           {name}
         </Text>
@@ -45,7 +52,7 @@ function HabitRowBase({ item, done, streak, tags, onToggle }: Props) {
             );
           })}
         </View>
-      </View>
+      </Pressable>
     </View>
   );
 }
@@ -70,6 +77,9 @@ const makeStyles = (t: Theme) =>
       flex: 1,
       minWidth: 0,
       gap: 5,
+    },
+    bodyPressed: {
+      opacity: 0.6,
     },
     name: {
       fontSize: t.fontSize.card,
