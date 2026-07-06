@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useRouter, useSegments } from "expo-router";
+import { useRouter, useSegments, type Href } from "expo-router";
 import type { AuthUser } from "@recallyah/schemas";
 import { api } from "../lib/api";
 
@@ -91,8 +91,11 @@ function useProtectedRoute(status: Status, user: AuthUser | null) {
 
     if (!user && !onPublic) {
       router.replace("/login");
-    } else if (user && (onPublic || first === undefined)) {
-      router.replace("/home");
+    } else if (user && onPublic) {
+      // Con sesión y en una ruta pública (login/registro) → a la home (Rutinas,
+      // el index del grupo (tabs)). El cast evita el ruido de los tipos de ruta
+      // de expo-router (se regeneran limpios en el build); "/" es válido en runtime.
+      router.replace("/" as unknown as Href);
     }
   }, [status, user, segments, router]);
 }
