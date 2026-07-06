@@ -5,26 +5,29 @@ import { Bell, Clock, Flame } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { tagInk } from "../../theme/theme";
 import { brandFonts } from "../../theme/fonts";
-import { AnimatedCheck } from "../habits/AnimatedCheck";
+import { CountCheck } from "../habits/CountCheck";
+import { useCompleteCheck } from "../habits/useCompleteCheck";
 import { colorForTag, hexToRgb, stripTags } from "../habits/tags";
 import { LENS_LABEL, lensOf } from "../../domain/lens";
 import { fmtTime, timeRange, WEEKDAY_LABELS, WEEKDAY_ORDER } from "../../domain/dates";
 
 interface Props {
   item: Item;
-  done: boolean;
+  count: number;
+  target: number;
   tags: Tag[];
-  onToggle: () => void;
   onEdit?: () => void;
   showLens?: boolean;
 }
 
-// Tarjeta de rutina (DESIGN-TOKENS §6.2 + ItemCard del web): check + texto + meta
-// (hora / recordatorio / días / #tags / hábito / lente). Si tiene tags, la card
-// se tiñe con el color del primer tag (texto en su tono oscurecido). Read-only
-// por ahora (editar inline llega después).
-function ItemCardBase({ item, done, tags, onToggle, onEdit, showLens }: Props) {
+// Tarjeta de rutina (DESIGN-TOKENS §6.2 + ItemCard del web): check contador +
+// texto + meta (hora / recordatorio / días / #tags / hábito / lente). Si tiene
+// tags, la card se tiñe con el color del primer tag (texto en su tono
+// oscurecido). Tap en el cuerpo edita (abre el CreateSheet).
+function ItemCardBase({ item, count, target, tags, onEdit, showLens }: Props) {
   const t = useTheme();
+  const completeCheck = useCompleteCheck();
+  const done = count >= target;
   const itemTags = item.tags ?? [];
   const name = stripTags(item.text) || item.text;
 
@@ -53,7 +56,7 @@ function ItemCardBase({ item, done, tags, onToggle, onEdit, showLens }: Props) {
           : { backgroundColor: t.colors.surface, borderColor: t.colors.border },
       ]}
     >
-      <AnimatedCheck done={done} onToggle={onToggle} />
+      <CountCheck count={count} target={target} onOpen={() => completeCheck(item)} />
       <Pressable style={styles.body} onPress={onEdit} disabled={!onEdit}>
         <Text
           style={[styles.name, { color: ink }, done && styles.done]}

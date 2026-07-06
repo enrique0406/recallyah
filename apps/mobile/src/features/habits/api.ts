@@ -22,3 +22,16 @@ export async function toggleCompletion(itemId: string, day: string = todayKey())
     body: { itemId, day },
   });
 }
+
+// Fija las veces hechas de un item para un día (0 = borra la completion). Para
+// hábitos de varias veces/día (contador +/−). Espeja /completions/set del web.
+export async function setCompletionCount(
+  itemId: string,
+  day: string,
+  count: number,
+): Promise<void> {
+  await api.request("/completions/set", {
+    method: "POST",
+    body: { itemId, day, count: Math.max(0, Math.round(count)) },
+  });
+}

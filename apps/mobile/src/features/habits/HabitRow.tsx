@@ -5,30 +5,33 @@ import type { Item, Tag } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { tagInk } from "../../theme/theme";
-import { AnimatedCheck } from "./AnimatedCheck";
+import { CountCheck } from "./CountCheck";
+import { useCompleteCheck } from "./useCompleteCheck";
 import { colorForTag, hexToRgb, stripTags } from "./tags";
 
 interface Props {
   item: Item;
-  done: boolean;
+  count: number;
+  target: number;
   streak: number;
   tags: Tag[];
-  onToggle: () => void;
 }
 
-// Fila de hábito (DESIGN-TOKENS §6.2): card con check a la izquierda + cuerpo
-// (nombre, racha 🔥, chips de #tag). El color del chip sale del tag; si no está
-// en el store cae al acento. memo: togglear un item no re-renderiza las demás.
-function HabitRowBase({ item, done, streak, tags, onToggle }: Props) {
+// Fila de hábito (DESIGN-TOKENS §6.2): card con check contador a la izquierda +
+// cuerpo (nombre, racha 🔥, chips de #tag). El color del chip sale del tag; si no
+// está en el store cae al acento. memo: togglear un item no re-renderiza las demás.
+function HabitRowBase({ item, count, target, streak, tags }: Props) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const router = useRouter();
+  const completeCheck = useCompleteCheck();
+  const done = count >= target;
   const name = stripTags(item.text) || item.text;
   const itemTags = item.tags ?? [];
 
   return (
     <View style={styles.card}>
-      <AnimatedCheck done={done} onToggle={onToggle} />
+      <CountCheck count={count} target={target} onOpen={() => completeCheck(item)} />
       <Pressable
         style={({ pressed }) => [styles.body, pressed && styles.bodyPressed]}
         onPress={() => router.push({ pathname: "/habito/[id]", params: { id: item.id } })}

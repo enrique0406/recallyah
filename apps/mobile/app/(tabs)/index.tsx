@@ -19,9 +19,10 @@ import { useItemMutations } from "../../src/features/routines/mutations";
 import { CreateSheet } from "../../src/features/routines/CreateSheet";
 import { ItemCard } from "../../src/features/routines/ItemCard";
 import { TEMPLATES } from "../../src/domain/templates";
-import { byTime, isScheduledOn, type RoutineFilter } from "../../src/domain/lens";
+import { byTime, isScheduledOn, timesPerDayOf, type RoutineFilter } from "../../src/domain/lens";
 import { groupByDaypart } from "../../src/domain/dayparts";
-import { formatToday, weekdayOf } from "../../src/domain/dates";
+import { completionCountOf } from "../../src/domain/metrics";
+import { formatToday, todayKey, weekdayOf } from "../../src/domain/dates";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
 
 type Lens = RoutineFilter | "tags";
@@ -43,7 +44,8 @@ export default function RutinasScreen() {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
-  const { active, tags, doneToday, isLoading, isError, refetch, toggle } = useRoutines();
+  const { active, tags, completions, doneToday, isLoading, isError, refetch } = useRoutines();
+  const day = todayKey();
   const { createItem } = useItemMutations();
 
   const [filter, setFilter] = useState<Lens>("hoy");
@@ -106,9 +108,9 @@ export default function RutinasScreen() {
     <ItemCard
       key={item.id}
       item={item}
-      done={doneToday.has(item.id)}
+      count={completionCountOf(item.id, day, completions)}
+      target={timesPerDayOf(item)}
       tags={tags}
-      onToggle={() => toggle(item.id)}
       onEdit={() => openEdit(item)}
       showLens={filter !== "hoy"}
     />

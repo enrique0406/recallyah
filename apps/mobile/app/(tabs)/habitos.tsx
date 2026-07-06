@@ -8,6 +8,9 @@ import { useHabits } from "../../src/features/habits/useHabits";
 import { HabitRow } from "../../src/features/habits/HabitRow";
 import { ProgressCard } from "../../src/features/habits/ProgressCard";
 import { currentStreak } from "../../src/features/habits/streak";
+import { completionCountOf } from "../../src/domain/metrics";
+import { timesPerDayOf } from "../../src/domain/lens";
+import { todayKey } from "../../src/domain/dates";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
 
 // Tab Hábitos: lista real de hábitos (DESIGN-TOKENS §6). Datos vía snapshot del
@@ -17,8 +20,8 @@ export default function HabitosScreen() {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
-  const { habits, completions, tags, doneToday, isLoading, isError, refetch, toggle } =
-    useHabits();
+  const { habits, completions, tags, isLoading, isError, refetch } = useHabits();
+  const day = todayKey();
 
   const bottomPad = TAB_BAR_CLEARANCE + insets.bottom;
 
@@ -65,10 +68,10 @@ export default function HabitosScreen() {
           renderItem={({ item }) => (
             <HabitRow
               item={item}
-              done={doneToday.has(item.id)}
+              count={completionCountOf(item.id, day, completions)}
+              target={timesPerDayOf(item)}
               streak={currentStreak(item, completions)}
               tags={tags}
-              onToggle={() => toggle(item.id)}
             />
           )}
         />

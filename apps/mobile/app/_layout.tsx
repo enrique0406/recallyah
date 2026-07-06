@@ -7,6 +7,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "../src/auth/AuthContext";
+import { CounterSheetProvider } from "../src/features/habits/counterSheet";
 import { queryClient } from "../src/lib/query";
 import { useTheme } from "../src/theme/useTheme";
 import { useBrandFonts } from "../src/theme/fonts";
@@ -62,17 +63,19 @@ export default function RootLayout() {
       <KeyboardProvider>
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
-            <BootGate>
-              {/* Íconos de la barra de estado contrastando con el esquema activo. */}
-              <StatusBar style={t.scheme === "dark" ? "light" : "dark"} />
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: t.colors.bg },
-                  animation: "fade",
-                }}
-              />
-            </BootGate>
+            <CounterSheetProvider>
+              <BootGate>
+                {/* Íconos de la barra de estado contrastando con el esquema activo. */}
+                <StatusBar style={t.scheme === "dark" ? "light" : "dark"} />
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: t.colors.bg },
+                    animation: "fade",
+                  }}
+                />
+              </BootGate>
+            </CounterSheetProvider>
           </AuthProvider>
         </QueryClientProvider>
       </KeyboardProvider>
