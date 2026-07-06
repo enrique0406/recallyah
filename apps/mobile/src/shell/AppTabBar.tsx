@@ -51,7 +51,9 @@ export function AppTabBar({ state, navigation }: TabBarProps) {
           const meta = TAB_META[route.name];
           if (!meta) return null;
           const focused = state.index === index;
-          const color = focused ? t.colors.accent : t.colors.textFaint;
+          // accentText = navy en claro, azulado claro en oscuro (buen contraste
+          // sobre la isla en ambos esquemas). Inactivo = textFaint.
+          const color = focused ? t.colors.accentText : t.colors.textFaint;
           const onPress = () => {
             const event = navigation.emit({
               type: "tabPress",

@@ -1,5 +1,5 @@
 import { Tabs } from "expo-router";
-import { AppTabBar } from "../../src/app/AppTabBar";
+import { AppTabBar } from "../../src/shell/AppTabBar";
 import { useTheme } from "../../src/theme/useTheme";
 
 // Navegación por tabs (isla flotante del web). El orden de <Tabs.Screen> fija el

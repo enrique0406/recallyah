@@ -1,4 +1,4 @@
-import { ComingSoon } from "../../src/app/ComingSoon";
+import { ComingSoon } from "../../src/shell/ComingSoon";
 
 // Rutinas = home del web (agenda del día). Se implementa en la Fase 1.
 export default function RutinasScreen() {

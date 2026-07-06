@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import * as SplashScreen from "expo-splash-screen";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -48,6 +49,13 @@ export default function RootLayout() {
   // Carga las fuentes de marca ya al arrancar: las usa el BootSplash (palabra) y
   // el login. Bundleadas → casi instantáneo; no gateamos el arranque con esto.
   useBrandFonts();
+
+  // expo-splash-screen mantiene el splash NATIVO bloqueando el primer draw hasta
+  // que se lo oculta explícitamente. Lo ocultamos apenas monta el layout (ya está
+  // el BootSplash JS por encima), para que el handoff nativo→JS sea sin cortes.
+  useEffect(() => {
+    SplashScreen.hideAsync().catch(() => {});
+  }, []);
 
   return (
     <SafeAreaProvider>

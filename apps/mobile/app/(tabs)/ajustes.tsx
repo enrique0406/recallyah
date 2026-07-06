@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { ComingSoon } from "../../src/app/ComingSoon";
+import { ComingSoon } from "../../src/shell/ComingSoon";
 import { Button } from "../../src/components";
 import { useAuth } from "../../src/auth/AuthContext";
 

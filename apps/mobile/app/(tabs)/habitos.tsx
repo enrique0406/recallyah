@@ -6,7 +6,7 @@ import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { useHabits } from "../../src/features/habits/useHabits";
 import { HabitRow } from "../../src/features/habits/HabitRow";
 import { currentStreak } from "../../src/features/habits/streak";
-import { TAB_BAR_CLEARANCE } from "../../src/app/AppTabBar";
+import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
 
 // Tab Hábitos: lista real de hábitos (DESIGN-TOKENS §6). Datos vía snapshot del
 // api-client; marcar/desmarcar con optimistic update. PetZone y card de progreso

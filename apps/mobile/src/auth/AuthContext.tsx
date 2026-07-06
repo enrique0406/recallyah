@@ -89,14 +89,12 @@ function useProtectedRoute(status: Status, user: AuthUser | null) {
     const first = segments[0];
     const onPublic = typeof first === "string" && PUBLIC_ROUTES.includes(first);
 
-    if (!user && !onPublic) {
-      router.replace("/login");
-    } else if (user && onPublic) {
-      // Con sesión y en una ruta pública (login/registro) → a la home (Rutinas,
-      // el index del grupo (tabs)). El cast evita el ruido de los tipos de ruta
-      // de expo-router (se regeneran limpios en el build); "/" es válido en runtime.
-      router.replace("/" as unknown as Href);
-    }
+    // Cast a Href: la generación de typed-routes de expo-router es inestable en
+    // este setup (incluye archivos de src como si fueran rutas). Los targets son
+    // válidos en runtime: "/login" y "/" (home = index del grupo (tabs)).
+    const go = (href: string) => router.replace(href as unknown as Href);
+    if (!user && !onPublic) go("/login");
+    else if (user && onPublic) go("/");
   }, [status, user, segments, router]);
 }
 
