@@ -5,6 +5,7 @@ import Animated, {
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { useTheme, type Theme } from "../theme/useTheme";
@@ -33,9 +34,11 @@ export function BottomSheet({
   useEffect(() => {
     if (visible) {
       setMounted(true);
-      progress.value = withTiming(1, { duration: 260 });
+      // Spring casi-crítico: sube fluido con deceleración natural, sin rebote
+      // (que dejaría un hueco abajo).
+      progress.value = withSpring(1, { damping: 30, stiffness: 260, mass: 0.8 });
     } else {
-      progress.value = withTiming(0, { duration: 220 }, (finished) => {
+      progress.value = withTiming(0, { duration: 200 }, (finished) => {
         if (finished) runOnJS(setMounted)(false);
       });
     }
