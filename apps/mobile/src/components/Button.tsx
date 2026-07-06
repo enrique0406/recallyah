@@ -7,6 +7,7 @@ import {
   type PressableProps,
 } from "react-native";
 import { useTheme, type Theme } from "../theme/useTheme";
+import { brandFonts } from "../theme/fonts";
 
 type Variant = "primary" | "ghost";
 
@@ -81,7 +82,7 @@ const makeStyles = (t: Theme) =>
     },
     label: {
       fontSize: t.fontSize.button,
-      fontWeight: t.fontWeight.bold,
+      fontFamily: brandFonts.h700,
     },
     labelPrimary: {
       color: t.colors.onAccent,

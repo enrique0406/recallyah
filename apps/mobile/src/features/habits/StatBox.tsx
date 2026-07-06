@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
+import { brandFonts } from "../../theme/fonts";
 
 interface Props {
   value: ReactNode;
@@ -42,14 +43,14 @@ const makeStyles = (t: Theme) =>
     },
     value: {
       fontSize: t.fontSize.stat,
-      fontWeight: t.fontWeight.heavy,
+      fontFamily: brandFonts.h800,
       color: t.colors.text,
       letterSpacing: t.letterSpacing.tight,
     },
     suffix: { fontSize: t.fontSize.body },
     label: {
       fontSize: t.fontSize.meta,
-      fontWeight: t.fontWeight.semibold,
+      fontFamily: brandFonts.body600,
       color: t.colors.textSoft,
       textAlign: "center",
     },

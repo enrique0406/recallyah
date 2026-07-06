@@ -7,6 +7,7 @@ import {
   type TextInputProps,
 } from "react-native";
 import { useTheme, type Theme } from "../theme/useTheme";
+import { brandFonts } from "../theme/fonts";
 
 interface TextFieldProps extends TextInputProps {
   label: string;
@@ -61,7 +62,7 @@ const makeStyles = (t: Theme) =>
     },
     label: {
       fontSize: t.fontSize.body,
-      fontWeight: t.fontWeight.semibold,
+      fontFamily: brandFonts.body600,
       color: t.colors.textSoft,
     },
     input: {

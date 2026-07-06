@@ -9,6 +9,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useTheme, type Theme } from "../../theme/useTheme";
+import { brandFonts } from "../../theme/fonts";
 
 interface Props {
   done: boolean;
@@ -99,7 +100,7 @@ const makeStyles = (t: Theme) =>
     tick: {
       color: t.colors.onAccent,
       fontSize: 15,
-      fontWeight: "800",
+      fontFamily: brandFonts.h800,
       lineHeight: 17,
     },
   });

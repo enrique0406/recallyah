@@ -16,6 +16,7 @@ import { DayPicker } from "./DayPicker";
 import { TagPicker } from "./TagPicker";
 import { liveLabel } from "../../domain/lens";
 import { useItemMutations, type NewItemInput } from "./mutations";
+import { brandFonts } from "../../theme/fonts";
 
 type TimeMode = "none" | "morning" | "afternoon" | "exact";
 
@@ -369,7 +370,7 @@ function NumberStrip({
             <Text
               style={{
                 fontSize: 17,
-                fontWeight: "700",
+                fontFamily: brandFonts.h700,
                 color: on ? t.colors.onAccent : t.colors.text,
               }}
             >
@@ -392,7 +393,7 @@ const makeStyles = (t: Theme) =>
     },
     headTitle: {
       fontSize: 12,
-      fontWeight: t.fontWeight.bold,
+      fontFamily: brandFonts.h700,
       letterSpacing: 0.5,
       color: t.colors.textFaint,
     },
@@ -407,7 +408,7 @@ const makeStyles = (t: Theme) =>
     body: { maxHeight: 460 },
     bigInput: {
       fontSize: 22,
-      fontWeight: t.fontWeight.bold,
+      fontFamily: brandFonts.h700,
       color: t.colors.text,
       paddingVertical: 8,
     },
@@ -415,7 +416,7 @@ const makeStyles = (t: Theme) =>
     label: { flexDirection: "row", alignItems: "center", gap: 7, marginBottom: 10 },
     labelText: {
       fontSize: 12,
-      fontWeight: t.fontWeight.bold,
+      fontFamily: brandFonts.h700,
       letterSpacing: 0.5,
       color: t.colors.textFaint,
     },
@@ -427,10 +428,10 @@ const makeStyles = (t: Theme) =>
       backgroundColor: t.colors.surface2,
     },
     chipOn: { backgroundColor: t.colors.controlOn },
-    chipText: { fontSize: 14, fontWeight: t.fontWeight.semibold, color: t.colors.textSoft },
+    chipText: { fontSize: 14, fontFamily: brandFonts.body600, color: t.colors.textSoft },
     chipTextOn: { color: t.colors.controlOnInk },
     timeWheels: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10 },
-    colon: { fontSize: 20, fontWeight: t.fontWeight.bold, color: t.colors.textSoft },
+    colon: { fontSize: 20, fontFamily: brandFonts.h700, color: t.colors.textSoft },
     toggleRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -440,7 +441,7 @@ const makeStyles = (t: Theme) =>
       paddingTop: 14,
       marginTop: 14,
     },
-    toggleLabel: { fontSize: 16, fontWeight: t.fontWeight.semibold, color: t.colors.text },
+    toggleLabel: { fontSize: 16, fontFamily: brandFonts.body600, color: t.colors.text },
     switch: {
       width: 50,
       height: 30,
@@ -463,7 +464,7 @@ const makeStyles = (t: Theme) =>
       justifyContent: "space-between",
       marginTop: 10,
     },
-    perDayLabel: { fontSize: 15, color: t.colors.textSoft, fontWeight: t.fontWeight.semibold },
+    perDayLabel: { fontSize: 15, color: t.colors.textSoft, fontFamily: brandFonts.body600 },
     stepper: { flexDirection: "row", alignItems: "center", gap: 14 },
     stepBtn: {
       width: 34,
@@ -473,7 +474,7 @@ const makeStyles = (t: Theme) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    stepValue: { fontSize: 18, fontWeight: t.fontWeight.heavy, color: t.colors.text, minWidth: 20, textAlign: "center" },
+    stepValue: { fontSize: 18, fontFamily: brandFonts.h800, color: t.colors.text, minWidth: 20, textAlign: "center" },
     footer: {
       borderTopWidth: 1,
       borderTopColor: t.colors.border,
@@ -487,7 +488,7 @@ const makeStyles = (t: Theme) =>
       paddingVertical: 10,
       paddingHorizontal: 14,
     },
-    liveLabelText: { fontSize: 13, fontWeight: t.fontWeight.semibold, color: t.colors.accentText },
+    liveLabelText: { fontSize: 13, fontFamily: brandFonts.body600, color: t.colors.accentText },
     save: {
       height: 52,
       borderRadius: t.radius.lg,
@@ -497,5 +498,5 @@ const makeStyles = (t: Theme) =>
       ...t.shadow.raised,
     },
     saveDisabled: { opacity: 0.45 },
-    saveText: { fontSize: 17, fontWeight: t.fontWeight.bold, color: t.colors.onAccent },
+    saveText: { fontSize: 17, fontFamily: brandFonts.h700, color: t.colors.onAccent },
   });

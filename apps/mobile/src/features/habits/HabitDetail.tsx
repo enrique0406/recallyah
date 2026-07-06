@@ -160,7 +160,7 @@ const makeStyles = (t: Theme) =>
     },
     actionText: {
       fontSize: t.fontSize.button,
-      fontWeight: t.fontWeight.bold,
+      fontFamily: brandFonts.h700,
       color: t.colors.text,
     },
     danger: { color: t.colors.dangerText },

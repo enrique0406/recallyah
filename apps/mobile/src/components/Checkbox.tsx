@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTheme, type Theme } from "../theme/useTheme";
+import { brandFonts } from "../theme/fonts";
 
 interface CheckboxProps {
   checked: boolean;
@@ -54,7 +55,7 @@ const makeStyles = (t: Theme) =>
     tick: {
       color: t.colors.onAccent,
       fontSize: 14,
-      fontWeight: "700",
+      fontFamily: brandFonts.h700,
       lineHeight: 16,
     },
     label: {

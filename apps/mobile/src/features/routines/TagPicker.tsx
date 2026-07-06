@@ -5,6 +5,7 @@ import { Plus } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { tagInk, TAG_PALETTE } from "../../theme/theme";
 import { hexToRgb } from "../habits/tags";
+import { brandFonts } from "../../theme/fonts";
 
 // Selector de #tags para el sheet: chips de los tags existentes (tap = adjuntar/
 // quitar) + input para crear uno nuevo (nombre nuevo → se crea al guardar, con
@@ -82,7 +83,7 @@ const makeStyles = (t: Theme) =>
   StyleSheet.create({
     chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     chip: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: t.radius.pill },
-    chipText: { fontSize: 14, fontWeight: t.fontWeight.bold },
+    chipText: { fontSize: 14, fontFamily: brandFonts.h700 },
     addRow: { flexDirection: "row", gap: 8, alignItems: "center" },
     input: {
       flex: 1,

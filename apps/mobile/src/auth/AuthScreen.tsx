@@ -392,7 +392,7 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   checkboxOn: { backgroundColor: brand.dorado, borderColor: brand.dorado },
-  checkboxTick: { color: brand.tinta, fontSize: 13, fontWeight: "800", lineHeight: 15 },
+  checkboxTick: { color: brand.tinta, fontSize: 13, fontFamily: brandFonts.h800, lineHeight: 15 },
   termsText: { flex: 1, fontSize: 13, lineHeight: 20, fontFamily: brandFonts.body, color: brand.tintaSoft },
   termsLink: { color: brand.coralDeep, fontFamily: brandFonts.body700, textDecorationLine: "underline" },
 

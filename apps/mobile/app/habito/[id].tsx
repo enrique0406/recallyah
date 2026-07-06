@@ -6,6 +6,7 @@ import { ChevronLeft } from "lucide-react-native";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { useHabits } from "../../src/features/habits/useHabits";
 import { HabitDetail } from "../../src/features/habits/HabitDetail";
+import { brandFonts } from "../../src/theme/fonts";
 
 // Pantalla de detalle de un hábito (push desde la lista). Full-screen fuera de
 // las tabs. Lee el id de la ruta y busca el hábito en el snapshot.
@@ -71,7 +72,7 @@ const makeStyles = (t: Theme) =>
     emptyMark: { fontSize: 44, opacity: 0.5 },
     emptyText: {
       fontSize: t.fontSize.button,
-      fontWeight: t.fontWeight.bold,
+      fontFamily: brandFonts.h700,
       color: t.colors.text,
     },
   });

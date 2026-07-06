@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { Weekday } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { WEEKDAY_LABELS, WEEKDAY_ORDER } from "../../domain/dates";
+import { brandFonts } from "../../theme/fonts";
 
 // Selector multi-select L M M J V S D (espeja DayPicker del web / .day-cell).
 export function DayPicker({
@@ -49,6 +50,6 @@ const makeStyles = (t: Theme) =>
       justifyContent: "center",
     },
     cellOn: { backgroundColor: t.colors.accent },
-    label: { fontSize: 14, fontWeight: t.fontWeight.bold, color: t.colors.textSoft },
+    label: { fontSize: 14, fontFamily: brandFonts.h700, color: t.colors.textSoft },
     labelOn: { color: t.colors.onAccent },
   });

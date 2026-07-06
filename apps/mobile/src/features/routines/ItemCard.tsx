@@ -132,13 +132,13 @@ const makeStyles = (t: Theme) =>
       gap: t.spacing.sm,
     },
     metaChip: { flexDirection: "row", alignItems: "center", gap: 4 },
-    metaText: { fontSize: t.fontSize.meta, fontWeight: t.fontWeight.semibold },
+    metaText: { fontSize: t.fontSize.meta, fontFamily: brandFonts.body600 },
     chip: {
       paddingVertical: 2,
       paddingHorizontal: 8,
       borderRadius: t.radius.pill,
     },
-    chipText: { fontSize: t.fontSize.meta, fontWeight: t.fontWeight.bold },
+    chipText: { fontSize: t.fontSize.meta, fontFamily: brandFonts.h700 },
     lensBadge: {
       paddingVertical: 2,
       paddingHorizontal: 8,
@@ -146,7 +146,7 @@ const makeStyles = (t: Theme) =>
     },
     lensText: {
       fontSize: 11,
-      fontWeight: t.fontWeight.bold,
+      fontFamily: brandFonts.h700,
       color: t.colors.textFaint,
     },
   });

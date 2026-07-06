@@ -100,7 +100,7 @@ const makeStyles = (t: Theme) =>
     },
     streak: {
       fontSize: t.fontSize.body,
-      fontWeight: t.fontWeight.heavy,
+      fontFamily: brandFonts.h800,
       color: t.colors.streak,
     },
     chip: {
@@ -110,6 +110,6 @@ const makeStyles = (t: Theme) =>
     },
     chipText: {
       fontSize: t.fontSize.meta,
-      fontWeight: t.fontWeight.bold,
+      fontFamily: brandFonts.h700,
     },
   });

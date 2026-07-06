@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme, type Theme } from "../theme/useTheme";
+import { brandFonts } from "../theme/fonts";
 
 // Marca de la app (espejo de .auth-brand): logo + nombre. Usamos el gecko como
 // glifo para no depender de un asset todavía; se puede cambiar por <Image/>.
@@ -27,7 +28,7 @@ const makeStyles = (t: Theme) =>
     },
     name: {
       fontSize: t.fontSize.brand,
-      fontWeight: t.fontWeight.heavy,
+      fontFamily: brandFonts.h800,
       letterSpacing: -0.2,
       color: t.colors.text,
     },

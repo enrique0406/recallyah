@@ -107,7 +107,7 @@ const makeStyles = (t: Theme) =>
     emptyMark: { fontSize: 44, opacity: 0.5, marginBottom: t.spacing.sm },
     stateLead: {
       fontSize: t.fontSize.button,
-      fontWeight: t.fontWeight.bold,
+      fontFamily: brandFonts.h700,
       color: t.colors.text,
       textAlign: "center",
     },

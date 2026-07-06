@@ -13,6 +13,7 @@ import { useTheme, type Theme } from "../../theme/useTheme";
 import { todayProgress, weeklyTrend } from "../../domain/metrics";
 import { currentStreak } from "./streak";
 import { ProgressRing } from "./ProgressRing";
+import { brandFonts } from "../../theme/fonts";
 
 const GECKOS: Record<number, ImageSourcePropType> = {
   1: require("../../../assets/motivational/lagarto1.png"),
@@ -103,16 +104,16 @@ const makeStyles = (t: Theme) =>
     stats: { flex: 1, minWidth: 0 },
     label: {
       fontSize: 12,
-      fontWeight: t.fontWeight.bold,
+      fontFamily: brandFonts.h700,
       letterSpacing: 0.5,
       textTransform: "uppercase",
       color: t.colors.textSoft,
       marginBottom: 2,
     },
-    big: { fontSize: 16, fontWeight: t.fontWeight.bold, color: t.colors.text },
+    big: { fontSize: 16, fontFamily: brandFonts.h700, color: t.colors.text },
     row: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 },
-    rowText: { fontSize: 13, fontWeight: t.fontWeight.semibold, color: t.colors.textSoft },
-    arrow: { fontSize: 15, fontWeight: t.fontWeight.heavy, width: 15, textAlign: "center" },
+    rowText: { fontSize: 13, fontFamily: brandFonts.body600, color: t.colors.textSoft },
+    arrow: { fontSize: 15, fontFamily: brandFonts.h800, width: 15, textAlign: "center" },
     gecko: {
       // En el flujo (no absolute): ocupa su propio espacio, así el texto se
       // acomoda a su lado en vez de quedar tapado. Pegado a la esquina inferior

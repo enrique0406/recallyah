@@ -252,7 +252,7 @@ function EmptyMini({ t, children }: { t: Theme; children: React.ReactNode }) {
   return (
     <View style={{ alignItems: "center", paddingVertical: 40, gap: 6 }}>
       <Text style={{ fontSize: 40, opacity: 0.4 }}>🦎</Text>
-      <Text style={{ color: t.colors.textFaint, fontWeight: t.fontWeight.semibold, textAlign: "center" }}>
+      <Text style={{ color: t.colors.textFaint, fontFamily: brandFonts.body600, textAlign: "center" }}>
         {children}
       </Text>
     </View>
@@ -322,7 +322,7 @@ const makeStyles = (t: Theme) =>
       borderColor: t.colors.border,
     },
     pillOn: { backgroundColor: t.colors.text, borderColor: t.colors.text },
-    pillText: { fontSize: t.fontSize.body, fontWeight: t.fontWeight.semibold, color: t.colors.textSoft },
+    pillText: { fontSize: t.fontSize.body, fontFamily: brandFonts.body600, color: t.colors.textSoft },
     pillTextOn: { color: t.colors.bg },
 
     list: { paddingHorizontal: t.spacing.lg, paddingTop: 4 },
@@ -330,7 +330,7 @@ const makeStyles = (t: Theme) =>
     daypart: { marginBottom: t.spacing.lg },
     daypartHead: {
       fontSize: 13,
-      fontWeight: t.fontWeight.bold,
+      fontFamily: brandFonts.h700,
       color: t.colors.textFaint,
       textTransform: "uppercase",
       letterSpacing: 0.5,
@@ -338,14 +338,14 @@ const makeStyles = (t: Theme) =>
     },
 
     center: { flex: 1, alignItems: "center", justifyContent: "center", gap: t.spacing.md, padding: t.spacing.xxl },
-    stateLead: { fontSize: t.fontSize.button, fontWeight: t.fontWeight.bold, color: t.colors.text, textAlign: "center" },
+    stateLead: { fontSize: t.fontSize.button, fontFamily: brandFonts.h700, color: t.colors.text, textAlign: "center" },
     retry: {
       paddingVertical: 10,
       paddingHorizontal: 20,
       borderRadius: t.radius.md,
       backgroundColor: t.colors.surface2,
     },
-    retryText: { color: t.colors.textSoft, fontWeight: t.fontWeight.bold },
+    retryText: { color: t.colors.textSoft, fontFamily: brandFonts.h700 },
 
     // Tag grid
     tagGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
@@ -357,8 +357,8 @@ const makeStyles = (t: Theme) =>
       gap: t.spacing.sm,
       justifyContent: "space-between",
     },
-    tagName: { fontSize: 16, fontWeight: t.fontWeight.heavy },
-    tagCount: { fontSize: 26, fontWeight: t.fontWeight.heavy, marginTop: "auto" },
+    tagName: { fontSize: 16, fontFamily: brandFonts.h800 },
+    tagCount: { fontSize: 26, fontFamily: brandFonts.h800, marginTop: "auto" },
     tagBar: { height: 6, borderRadius: 999, backgroundColor: "rgba(0,0,0,0.14)", overflow: "hidden" },
     tagBarFill: { height: "100%", borderRadius: 999 },
 
@@ -375,7 +375,7 @@ const makeStyles = (t: Theme) =>
     },
 
     // Templates empty
-    emptyLead: { fontSize: 22, fontWeight: t.fontWeight.heavy, color: t.colors.text, letterSpacing: -0.3 },
+    emptyLead: { fontSize: 22, fontFamily: brandFonts.h800, color: t.colors.text, letterSpacing: -0.3 },
     tplCard: {
       flexDirection: "row",
       alignItems: "center",
@@ -395,6 +395,6 @@ const makeStyles = (t: Theme) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    tplTitle: { fontSize: t.fontSize.card, fontWeight: t.fontWeight.bold, color: t.colors.text },
+    tplTitle: { fontSize: t.fontSize.card, fontFamily: brandFonts.h700, color: t.colors.text },
     tplCount: { fontSize: 13, color: t.colors.textFaint, marginTop: 2 },
   });

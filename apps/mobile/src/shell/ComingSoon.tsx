@@ -62,5 +62,5 @@ const makeStyles = (t: Theme) =>
       padding: t.spacing.xxl,
     },
     mark: { fontSize: 40, opacity: 0.5 },
-    note: { fontSize: t.fontSize.body, color: t.colors.textFaint, fontWeight: t.fontWeight.semibold },
+    note: { fontSize: t.fontSize.body, color: t.colors.textFaint, fontFamily: brandFonts.body600 },
   });

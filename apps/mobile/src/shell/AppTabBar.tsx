@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BarChartBig, CalendarRange, Files, Settings, Sprout } from "lucide-react-native";
 import { useTheme, type Theme } from "../theme/useTheme";
+import { brandFonts } from "../theme/fonts";
 
 // Forma mínima de las props que pasa el navegador de tabs (evita depender del
 // tipo de @react-navigation/bottom-tabs, que no se resuelve directo en pnpm).
@@ -111,6 +112,6 @@ const makeStyles = (t: Theme) =>
     },
     label: {
       fontSize: 11,
-      fontWeight: "600",
+      fontFamily: brandFonts.body600,
     },
   });

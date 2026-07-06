@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { useTheme } from "../../theme/useTheme";
+import { brandFonts } from "../../theme/fonts";
 
 // Anillo de progreso de "cumplimiento de hoy" (ProgressRing del web). Track
 // neutro + arco de acento que arranca a las 12 en punto.
@@ -40,7 +41,7 @@ export function ProgressRing({
         />
       </Svg>
       <View style={styles.label}>
-        <Text style={{ fontWeight: "800", fontSize: 19, color: t.colors.text }}>{label}</Text>
+        <Text style={{ fontFamily: brandFonts.h800, fontSize: 19, color: t.colors.text }}>{label}</Text>
       </View>
     </View>
   );
