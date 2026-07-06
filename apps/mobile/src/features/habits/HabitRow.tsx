@@ -36,6 +36,12 @@ function HabitRowBase({ item, count, target, streak, tags, onLongPress, dragging
   const name = stripTags(item.text) || item.text;
   const itemTags = item.tags ?? [];
 
+  // Misma "herencia" que la card de rutina (ItemCard): la card se tiñe con el
+  // color del primer tag; el texto va en su tono oscurecido para contraste.
+  const firstHex = itemTags.length ? colorForTag(itemTags[0], tags) : null;
+  const tinted = !!firstHex;
+  const ink = firstHex ? tagInk(hexToRgb(firstHex)) : t.colors.text;
+
   const confirmArchive = () =>
     Alert.alert("Pausar hábito", "Se archiva y sale de tus listas. Podés reactivarlo luego.", [
       { text: "Cancelar", style: "cancel" },
@@ -44,7 +50,13 @@ function HabitRowBase({ item, count, target, streak, tags, onLongPress, dragging
 
   return (
     <SwipeRow onSwipeRight={() => completeCheck(item)} onSwipeLeft={confirmArchive} disabled={dragging}>
-      <View style={[styles.card, dragging && styles.cardDragging]}>
+      <View
+        style={[
+          styles.card,
+          tinted && { backgroundColor: firstHex!, borderColor: "transparent" },
+          dragging && styles.cardDragging,
+        ]}
+      >
         <CountCheck count={count} target={target} onOpen={() => completeCheck(item)} />
       <Pressable
         style={({ pressed }) => [styles.body, pressed && styles.bodyPressed]}
@@ -54,7 +66,7 @@ function HabitRowBase({ item, count, target, streak, tags, onLongPress, dragging
         accessibilityRole="button"
         accessibilityLabel={`Ver detalle de ${name}`}
       >
-        <Text style={[styles.name, done && styles.nameDone]} numberOfLines={2}>
+        <Text style={[styles.name, { color: ink }, done && styles.nameDone]} numberOfLines={2}>
           {name}
         </Text>
         <View style={styles.meta}>
@@ -110,8 +122,8 @@ const makeStyles = (t: Theme) =>
       lineHeight: 20,
     },
     nameDone: {
-      color: t.colors.textFaint,
       textDecorationLine: "line-through",
+      opacity: 0.5,
     },
     meta: {
       flexDirection: "row",
