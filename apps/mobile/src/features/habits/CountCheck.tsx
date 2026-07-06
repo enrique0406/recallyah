@@ -1,6 +1,14 @@
 import { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, G } from "react-native-svg";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 import { Check } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
@@ -21,6 +29,21 @@ export function CountCheck({
 }) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
+  const reduce = useReducedMotion();
+  const scale = useSharedValue(1);
+  const boxStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+
+  const handlePress = () => {
+    if (disabled) return;
+    if (!reduce) {
+      // "Dopamine moment": el check rebota al marcar.
+      scale.value = withSequence(
+        withTiming(0.86, { duration: 90 }),
+        withSpring(1, { damping: 6, stiffness: 200 }),
+      );
+    }
+    onOpen();
+  };
 
   const SIZE = 30;
   const STROKE = 4;
@@ -46,13 +69,14 @@ export function CountCheck({
 
   return (
     <Pressable
-      onPress={disabled ? undefined : onOpen}
+      onPress={handlePress}
       disabled={disabled}
       hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel={`${count} de ${target} veces. Tocá para registrar.`}
-      style={[styles.wrap, disabled && styles.disabled]}
+      style={styles.wrap}
     >
+      <Animated.View style={[styles.box, disabled && styles.disabled, boxStyle]}>
       <Svg width={SIZE} height={SIZE}>
         {done ? (
           <Circle cx={center} cy={center} r={r + STROKE / 2} fill={t.colors.accent} />
@@ -91,6 +115,7 @@ export function CountCheck({
           <Text style={styles.num}>{count}</Text>
         ) : null}
       </View>
+      </Animated.View>
     </Pressable>
   );
 }
@@ -98,6 +123,7 @@ export function CountCheck({
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     wrap: { width: 30, height: 30, alignItems: "center", justifyContent: "center" },
+    box: { width: 30, height: 30, alignItems: "center", justifyContent: "center" },
     disabled: { opacity: 0.4 },
     center: {
       position: "absolute",

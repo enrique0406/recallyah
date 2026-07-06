@@ -111,5 +111,7 @@ const makeStyles = (t: Theme) =>
     label: {
       fontSize: 10,
       fontFamily: brandFonts.body600,
+      // Aire horizontal: evita que Bricolage clipe la última letra (Rutina→Rutinas).
+      paddingHorizontal: 4,
     },
   });
