@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-nativ
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../../src/components";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
+import { brandFonts } from "../../src/theme/fonts";
 import { useHabits } from "../../src/features/habits/useHabits";
 import { HabitRow } from "../../src/features/habits/HabitRow";
 import { ProgressCard } from "../../src/features/habits/ProgressCard";
@@ -88,11 +89,11 @@ const makeStyles = (t: Theme) =>
     },
     title: {
       fontSize: t.fontSize.title,
-      fontWeight: t.fontWeight.heavy,
+      fontFamily: brandFonts.h800,
       color: t.colors.text,
       letterSpacing: t.letterSpacing.tight,
     },
-    subtitle: { fontSize: t.fontSize.body, color: t.colors.textSoft },
+    subtitle: { fontSize: t.fontSize.body, fontFamily: brandFonts.body, color: t.colors.textSoft },
     list: { padding: t.spacing.lg, gap: t.spacing.sm },
     progressWrap: { marginBottom: t.spacing.xs },
     empty: { alignItems: "center", paddingVertical: 32, gap: t.spacing.xs },

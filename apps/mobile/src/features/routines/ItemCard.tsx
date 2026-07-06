@@ -4,6 +4,7 @@ import type { Item, Tag } from "@recallyah/schemas";
 import { Bell, Clock, Flame } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { tagInk } from "../../theme/theme";
+import { brandFonts } from "../../theme/fonts";
 import { AnimatedCheck } from "../habits/AnimatedCheck";
 import { colorForTag, hexToRgb, stripTags } from "../habits/tags";
 import { LENS_LABEL, lensOf } from "../../domain/lens";
@@ -120,7 +121,7 @@ const makeStyles = (t: Theme) =>
     body: { flex: 1, minWidth: 0, gap: 5 },
     name: {
       fontSize: t.fontSize.card,
-      fontWeight: t.fontWeight.semibold,
+      fontFamily: brandFonts.h700,
       lineHeight: 20,
     },
     done: { textDecorationLine: "line-through", opacity: 0.55 },

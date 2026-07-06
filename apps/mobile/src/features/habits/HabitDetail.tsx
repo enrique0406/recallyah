@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import type { Completion, HabitTargetType, Item } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
+import { brandFonts } from "../../theme/fonts";
 import { SegmentedTabs } from "../../components";
 import { currentStreak } from "./streak";
 import { bestStreak, consistency30d, heatmap } from "../../domain/metrics";
@@ -125,17 +126,17 @@ const makeStyles = (t: Theme) =>
     header: { gap: t.spacing.xs },
     title: {
       fontSize: t.fontSize.title,
-      fontWeight: t.fontWeight.heavy,
+      fontFamily: brandFonts.h800,
       color: t.colors.text,
       letterSpacing: t.letterSpacing.tight,
     },
-    sub: { fontSize: t.fontSize.body, color: t.colors.textSoft },
+    sub: { fontSize: t.fontSize.body, fontFamily: brandFonts.body, color: t.colors.textSoft },
     statGrid: { flexDirection: "row", gap: t.spacing.md },
     section: { gap: t.spacing.md },
     sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
     sectionTitle: {
       fontSize: t.fontSize.card,
-      fontWeight: t.fontWeight.bold,
+      fontFamily: brandFonts.h700,
       color: t.colors.text,
     },
     heatWrap: {

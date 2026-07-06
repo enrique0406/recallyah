@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme, type Theme } from "../theme/useTheme";
+import { brandFonts } from "../theme/fonts";
 import { TAB_BAR_CLEARANCE } from "./AppTabBar";
 
 // Placeholder de pantalla mientras se construye su fase. Header con el estilo del
@@ -48,11 +49,11 @@ const makeStyles = (t: Theme) =>
     },
     title: {
       fontSize: t.fontSize.title,
-      fontWeight: t.fontWeight.heavy,
+      fontFamily: brandFonts.h800,
       color: t.colors.text,
       letterSpacing: t.letterSpacing.tight,
     },
-    subtitle: { fontSize: t.fontSize.body, color: t.colors.textSoft },
+    subtitle: { fontSize: t.fontSize.body, fontFamily: brandFonts.body, color: t.colors.textSoft },
     center: {
       flex: 1,
       alignItems: "center",

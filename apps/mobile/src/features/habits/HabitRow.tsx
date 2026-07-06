@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { Item, Tag } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
+import { brandFonts } from "../../theme/fonts";
 import { tagInk } from "../../theme/theme";
 import { AnimatedCheck } from "./AnimatedCheck";
 import { colorForTag, hexToRgb, stripTags } from "./tags";
@@ -83,7 +84,7 @@ const makeStyles = (t: Theme) =>
     },
     name: {
       fontSize: t.fontSize.card,
-      fontWeight: t.fontWeight.semibold,
+      fontFamily: brandFonts.h700,
       color: t.colors.text,
       lineHeight: 20,
     },

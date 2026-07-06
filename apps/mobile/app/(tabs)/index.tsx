@@ -12,6 +12,7 @@ import { Dumbbell, Plus, Sparkles, Sunrise, Sunset } from "lucide-react-native";
 import type { Item } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { tagInk } from "../../src/theme/theme";
+import { brandFonts } from "../../src/theme/fonts";
 import { hexToRgb } from "../../src/features/habits/tags";
 import { useRoutines } from "../../src/features/routines/useRoutines";
 import { useItemMutations } from "../../src/features/routines/mutations";
@@ -298,11 +299,11 @@ const makeStyles = (t: Theme) =>
     header: { paddingHorizontal: t.spacing.lg, paddingTop: t.spacing.xl, paddingBottom: t.spacing.sm },
     title: {
       fontSize: t.fontSize.title,
-      fontWeight: t.fontWeight.heavy,
+      fontFamily: brandFonts.h800,
       color: t.colors.text,
       letterSpacing: t.letterSpacing.tight,
     },
-    sub: { fontSize: t.fontSize.body, color: t.colors.textSoft, marginTop: 2, textTransform: "capitalize" },
+    sub: { fontSize: t.fontSize.body, fontFamily: brandFonts.body, color: t.colors.textSoft, marginTop: 2, textTransform: "capitalize" },
 
     pillsScroll: { flexGrow: 0, flexShrink: 0 },
     pills: {
