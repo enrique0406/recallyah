@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -125,9 +126,12 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
         <View style={styles.card}>
           {/* Marca */}
           <View style={styles.brand}>
-            <View style={styles.brandLogo}>
-              <Text style={styles.brandLogoGlyph}>🦎</Text>
-            </View>
+            <Image
+              source={require("../../assets/logo.png")}
+              style={styles.brandLogo}
+              resizeMode="contain"
+              accessibilityLabel="Recallyah"
+            />
             <Text style={styles.brandName}>Recallyah</Text>
           </View>
 
@@ -341,17 +345,9 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
 
-  // Marca
+  // Marca (logo real de Recallyah, transparente sobre la crema)
   brand: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 20 },
-  brandLogo: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-    backgroundColor: brand.dorado,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  brandLogoGlyph: { fontSize: 24 },
+  brandLogo: { width: 48, height: 48 },
   brandName: { fontSize: 26, fontFamily: brandFonts.h800, letterSpacing: -0.5, color: brand.tinta },
 
   // Título
