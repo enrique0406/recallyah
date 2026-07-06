@@ -1,0 +1,78 @@
+import { useQueryClient } from "@tanstack/react-query";
+import type { DataSnapshot, HabitTarget, Weekday } from "@recallyah/schemas";
+import { api } from "../../lib/api";
+import { SNAPSHOT_KEY } from "../habits/api";
+import { TAG_PALETTE } from "../../theme/theme";
+
+// Payload de creación de un item (el server genera id/createdAt).
+export interface NewItemInput {
+  text: string;
+  startTime?: string;
+  endTime?: string;
+  days?: Weekday[];
+  isHabit: boolean;
+  target?: HabitTarget;
+  order: number;
+  archived: boolean;
+}
+
+// Mutaciones de items/tags para Rutinas. Reconcilian invalidando el snapshot
+// (no optimistic salvo el toggle, que ya lo tiene). Espeja el store del web:
+// crear item → resolver/crear tags → adjuntar item_tags (sin carrera, el item ya
+// existe en el server).
+export function useItemMutations() {
+  const qc = useQueryClient();
+  const invalidate = () => qc.invalidateQueries({ queryKey: SNAPSHOT_KEY });
+
+  // Resuelve nombres de tag → ids, creando los que falten con el primer color
+  // libre de la paleta (máx 5). Devuelve los ids a adjuntar.
+  async function resolveTagIds(names: string[]): Promise<string[]> {
+    const snap = qc.getQueryData<DataSnapshot>(SNAPSHOT_KEY);
+    const existing = snap?.tags ?? [];
+    const nameToId = new Map(existing.map((t) => [t.name, t.id]));
+    const used = new Set(existing.map((t) => t.color));
+    const ids: string[] = [];
+    for (const raw of names) {
+      const name = raw.trim().toLowerCase();
+      if (!name) continue;
+      let id = nameToId.get(name);
+      if (!id) {
+        const color = TAG_PALETTE.find((c) => !used.has(c.value))?.value;
+        if (!color) continue; // sin color libre (tope de 5) → se omite
+        used.add(color);
+        const tag = await api.request<{ id: string }>("/tags", {
+          method: "POST",
+          body: { name, color },
+        });
+        id = tag.id;
+        nameToId.set(name, id);
+      }
+      ids.push(id);
+    }
+    return ids;
+  }
+
+  async function createItem(input: NewItemInput, tags: string[]): Promise<void> {
+    const tagIds = tags.length ? await resolveTagIds(tags) : [];
+    const item = await api.request<{ id: string }>("/items", {
+      method: "POST",
+      body: input,
+    });
+    if (tagIds.length) {
+      await api.request(`/items/${item.id}/tags`, { method: "PUT", body: { tagIds } });
+    }
+    invalidate();
+  }
+
+  async function updateItem(id: string, patch: Partial<NewItemInput>): Promise<void> {
+    await api.request(`/items/${id}`, { method: "PATCH", body: patch });
+    invalidate();
+  }
+
+  async function archiveItem(id: string): Promise<void> {
+    await api.request(`/items/${id}/archive`, { method: "PATCH" });
+    invalidate();
+  }
+
+  return { createItem, updateItem, archiveItem };
+}

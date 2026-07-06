@@ -24,6 +24,16 @@ export const LENS_LABEL: Record<Lens, string> = {
   agenda: "Agenda semanal",
 };
 
+// Etiqueta viva del sheet de crear: describe cómo se va a guardar.
+export function liveLabel(hasTime: boolean, hasDays: boolean, isHabit: boolean): string {
+  let base: string;
+  if (hasTime && hasDays) base = "Con hora + días → agenda semanal";
+  else if (hasTime) base = "Con hora → rutina con horario";
+  else if (hasDays) base = "Con días → rutina semanal";
+  else base = "Suelto → tarea libre del día";
+  return isHabit ? `${base}, seguida como hábito` : base;
+}
+
 // Orden por hora de inicio (sin hora al final, '99:99'); desempata por order.
 export function byTime(a: Item, b: Item): number {
   const ta = a.startTime ?? "99:99";

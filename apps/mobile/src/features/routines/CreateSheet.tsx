@@ -1,0 +1,461 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import type { HabitTarget, HabitTargetType, Tag, Weekday } from "@recallyah/schemas";
+import { Calendar, Clock, Flame, Minus, Plus, X } from "lucide-react-native";
+import { useTheme, type Theme } from "../../theme/useTheme";
+import { BottomSheet } from "../../shell/BottomSheet";
+import { DayPicker } from "./DayPicker";
+import { TagPicker } from "./TagPicker";
+import { liveLabel } from "../../domain/lens";
+import { useItemMutations, type NewItemInput } from "./mutations";
+
+type TimeMode = "none" | "morning" | "afternoon" | "exact";
+
+const TARGET_LABELS: Record<HabitTargetType, string> = {
+  daily: "Todos los días",
+  days_per_week: "Días por semana",
+  specific_days: "Días específicos",
+};
+
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
+const MINUTES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+const pad = (n: number) => String(n).padStart(2, "0");
+
+export function CreateSheet({
+  visible,
+  onClose,
+  nextOrder,
+  tags,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  nextOrder: number;
+  tags: Tag[];
+}) {
+  const t = useTheme();
+  const styles = useMemo(() => makeStyles(t), [t]);
+  const { createItem } = useItemMutations();
+
+  const [text, setText] = useState("");
+  const [timeMode, setTimeMode] = useState<TimeMode>("none");
+  const [hour, setHour] = useState(7);
+  const [minute, setMinute] = useState(0);
+  const [days, setDays] = useState<Weekday[]>([]);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [isHabit, setIsHabit] = useState(false);
+  const [targetType, setTargetType] = useState<HabitTargetType>("daily");
+  const [perWeek, setPerWeek] = useState(3);
+  const [perDay, setPerDay] = useState(1);
+  const [targetDays, setTargetDays] = useState<Weekday[]>([]);
+  const [saving, setSaving] = useState(false);
+
+  // Reset al abrir.
+  useEffect(() => {
+    if (!visible) return;
+    setText("");
+    setTimeMode("none");
+    setHour(7);
+    setMinute(0);
+    setDays([]);
+    setSelectedTags([]);
+    setIsHabit(false);
+    setTargetType("daily");
+    setPerWeek(3);
+    setPerDay(1);
+    setTargetDays([]);
+    setSaving(false);
+  }, [visible]);
+
+  const time =
+    timeMode === "morning"
+      ? "08:00"
+      : timeMode === "afternoon"
+        ? "16:00"
+        : timeMode === "exact"
+          ? `${pad(hour)}:${pad(minute)}`
+          : undefined;
+  const hasTime = !!time;
+  const hasDays = days.length > 0;
+
+  const buildTarget = (): HabitTarget | undefined => {
+    if (!isHabit) return undefined;
+    if (targetType === "days_per_week") return { type: "days_per_week", count: perWeek };
+    if (targetType === "specific_days") return { type: "specific_days", days: targetDays };
+    return { type: "daily", count: perDay };
+  };
+
+  const save = async () => {
+    const trimmed = text.trim();
+    if (!trimmed || saving) return;
+    setSaving(true);
+    const input: NewItemInput = {
+      text: trimmed,
+      startTime: time,
+      days: hasDays ? days : undefined,
+      isHabit,
+      target: buildTarget(),
+      order: nextOrder,
+      archived: false,
+    };
+    try {
+      await createItem(input, selectedTags);
+      onClose();
+    } catch {
+      setSaving(false);
+    }
+  };
+
+  const TIME_MODES: [TimeMode, string][] = [
+    ["none", "Sin hora"],
+    ["morning", "Mañana"],
+    ["afternoon", "Tarde"],
+    ["exact", "Exacta"],
+  ];
+
+  return (
+    <BottomSheet visible={visible} onClose={onClose}>
+      <View style={styles.head}>
+        <Text style={styles.headTitle}>NUEVA RUTINA</Text>
+        <Pressable style={styles.x} onPress={onClose} accessibilityLabel="Cerrar">
+          <X size={18} color={t.colors.textSoft} />
+        </Pressable>
+      </View>
+
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        style={styles.body}
+      >
+        <TextInput
+          style={styles.bigInput}
+          placeholder="¿Qué querés hacer?"
+          placeholderTextColor={t.colors.textFaint}
+          value={text}
+          onChangeText={setText}
+          autoFocus
+          returnKeyType="done"
+        />
+
+        {/* Hora */}
+        <View style={styles.field}>
+          <View style={styles.label}>
+            <Clock size={14} color={t.colors.textFaint} />
+            <Text style={styles.labelText}>HORA</Text>
+          </View>
+          <View style={styles.chipRow}>
+            {TIME_MODES.map(([mode, lbl]) => {
+              const on = timeMode === mode;
+              return (
+                <Pressable
+                  key={mode}
+                  style={[styles.chip, on && styles.chipOn]}
+                  onPress={() => setTimeMode(mode)}
+                >
+                  <Text style={[styles.chipText, on && styles.chipTextOn]}>{lbl}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {timeMode === "exact" ? (
+            <View style={styles.timeWheels}>
+              <NumberStrip values={HOURS} value={hour} onChange={setHour} t={t} label="hora" />
+              <Text style={styles.colon}>:</Text>
+              <NumberStrip values={MINUTES} value={minute} onChange={setMinute} t={t} label="min" />
+            </View>
+          ) : null}
+        </View>
+
+        {/* Días */}
+        <View style={styles.field}>
+          <View style={styles.label}>
+            <Calendar size={14} color={t.colors.textFaint} />
+            <Text style={styles.labelText}>DÍAS</Text>
+          </View>
+          <DayPicker value={days} onChange={setDays} />
+        </View>
+
+        {/* Tags */}
+        <View style={styles.field}>
+          <View style={styles.label}>
+            <Text style={styles.labelText}>#TAGS</Text>
+          </View>
+          <TagPicker available={tags} selected={selectedTags} onChange={setSelectedTags} />
+        </View>
+
+        {/* Hábito */}
+        <View style={styles.toggleRow}>
+          <View style={styles.label}>
+            <Flame size={15} color={t.colors.streak} />
+            <Text style={styles.toggleLabel}>Seguir como hábito</Text>
+          </View>
+          <Pressable
+            style={[styles.switch, isHabit && styles.switchOn]}
+            onPress={() => setIsHabit((v) => !v)}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: isHabit }}
+          >
+            <View style={[styles.knob, isHabit && styles.knobOn]} />
+          </Pressable>
+        </View>
+
+        {isHabit ? (
+          <View style={styles.field}>
+            <View style={styles.chipRow}>
+              {(Object.keys(TARGET_LABELS) as HabitTargetType[]).map((tt) => {
+                const on = targetType === tt;
+                return (
+                  <Pressable
+                    key={tt}
+                    style={[styles.chip, on && styles.chipOn]}
+                    onPress={() => setTargetType(tt)}
+                  >
+                    <Text style={[styles.chipText, on && styles.chipTextOn]}>{TARGET_LABELS[tt]}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {targetType === "daily" ? (
+              <View style={styles.perDayRow}>
+                <Text style={styles.perDayLabel}>Veces por día</Text>
+                <View style={styles.stepper}>
+                  <Pressable
+                    style={styles.stepBtn}
+                    onPress={() => setPerDay((n) => Math.max(1, n - 1))}
+                    disabled={perDay <= 1}
+                  >
+                    <Minus size={16} color={t.colors.text} />
+                  </Pressable>
+                  <Text style={styles.stepValue}>{perDay}</Text>
+                  <Pressable
+                    style={styles.stepBtn}
+                    onPress={() => setPerDay((n) => Math.min(10, n + 1))}
+                    disabled={perDay >= 10}
+                  >
+                    <Plus size={16} color={t.colors.text} />
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
+            {targetType === "days_per_week" ? (
+              <View style={[styles.chipRow, { marginTop: 8 }]}>
+                {[1, 2, 3, 4, 5, 6, 7].map((n) => {
+                  const on = perWeek === n;
+                  return (
+                    <Pressable
+                      key={n}
+                      style={[styles.chip, on && styles.chipOn]}
+                      onPress={() => setPerWeek(n)}
+                    >
+                      <Text style={[styles.chipText, on && styles.chipTextOn]}>{n}×</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
+            {targetType === "specific_days" ? (
+              <View style={{ marginTop: 8 }}>
+                <DayPicker value={targetDays} onChange={setTargetDays} />
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+      </ScrollView>
+
+      <View style={styles.footer}>
+        <View style={styles.liveLabel}>
+          <Text style={styles.liveLabelText}>{liveLabel(hasTime, hasDays, isHabit)}</Text>
+        </View>
+        <Pressable
+          style={[styles.save, !text.trim() && styles.saveDisabled]}
+          disabled={!text.trim() || saving}
+          onPress={save}
+        >
+          {saving ? (
+            <ActivityIndicator color={t.colors.onAccent} />
+          ) : (
+            <Text style={styles.saveText}>Guardar</Text>
+          )}
+        </Pressable>
+      </View>
+    </BottomSheet>
+  );
+}
+
+// Tira horizontal de números seleccionables (hora / minuto).
+function NumberStrip({
+  values,
+  value,
+  onChange,
+  t,
+  label,
+}: {
+  values: number[];
+  value: number;
+  onChange: (n: number) => void;
+  t: Theme;
+  label: string;
+}) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={{ flexGrow: 0 }}
+      contentContainerStyle={{ gap: 6, alignItems: "center" }}
+      accessibilityLabel={label}
+    >
+      {values.map((n) => {
+        const on = n === value;
+        return (
+          <Pressable
+            key={n}
+            onPress={() => onChange(n)}
+            style={{
+              width: 44,
+              height: 40,
+              borderRadius: 10,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: on ? t.colors.accent : t.colors.surface2,
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 17,
+                fontWeight: "700",
+                color: on ? t.colors.onAccent : t.colors.text,
+              }}
+            >
+              {pad(n)}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    head: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 4,
+    },
+    headTitle: {
+      fontSize: 12,
+      fontWeight: t.fontWeight.bold,
+      letterSpacing: 0.5,
+      color: t.colors.textFaint,
+    },
+    x: {
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+      backgroundColor: t.colors.surface2,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    body: { maxHeight: 460 },
+    bigInput: {
+      fontSize: 22,
+      fontWeight: t.fontWeight.bold,
+      color: t.colors.text,
+      paddingVertical: 8,
+    },
+    field: { borderTopWidth: 1, borderTopColor: t.colors.border, paddingTop: 14, marginTop: 14 },
+    label: { flexDirection: "row", alignItems: "center", gap: 7, marginBottom: 10 },
+    labelText: {
+      fontSize: 12,
+      fontWeight: t.fontWeight.bold,
+      letterSpacing: 0.5,
+      color: t.colors.textFaint,
+    },
+    chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    chip: {
+      paddingVertical: 9,
+      paddingHorizontal: 14,
+      borderRadius: t.radius.pill,
+      backgroundColor: t.colors.surface2,
+    },
+    chipOn: { backgroundColor: t.colors.controlOn },
+    chipText: { fontSize: 14, fontWeight: t.fontWeight.semibold, color: t.colors.textSoft },
+    chipTextOn: { color: t.colors.controlOnInk },
+    timeWheels: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10 },
+    colon: { fontSize: 20, fontWeight: t.fontWeight.bold, color: t.colors.textSoft },
+    toggleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      borderTopWidth: 1,
+      borderTopColor: t.colors.border,
+      paddingTop: 14,
+      marginTop: 14,
+    },
+    toggleLabel: { fontSize: 16, fontWeight: t.fontWeight.semibold, color: t.colors.text },
+    switch: {
+      width: 50,
+      height: 30,
+      borderRadius: 15,
+      backgroundColor: t.colors.border,
+      justifyContent: "center",
+    },
+    switchOn: { backgroundColor: t.colors.controlOn },
+    knob: {
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      backgroundColor: t.colors.onAccent,
+      marginLeft: 3,
+    },
+    knobOn: { marginLeft: 23 },
+    perDayRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginTop: 10,
+    },
+    perDayLabel: { fontSize: 15, color: t.colors.textSoft, fontWeight: t.fontWeight.semibold },
+    stepper: { flexDirection: "row", alignItems: "center", gap: 14 },
+    stepBtn: {
+      width: 34,
+      height: 34,
+      borderRadius: 10,
+      backgroundColor: t.colors.surface2,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    stepValue: { fontSize: 18, fontWeight: t.fontWeight.heavy, color: t.colors.text, minWidth: 20, textAlign: "center" },
+    footer: {
+      borderTopWidth: 1,
+      borderTopColor: t.colors.border,
+      paddingTop: 12,
+      marginTop: 8,
+      gap: 10,
+    },
+    liveLabel: {
+      backgroundColor: t.colors.accentSoft,
+      borderRadius: t.radius.md,
+      paddingVertical: 10,
+      paddingHorizontal: 14,
+    },
+    liveLabelText: { fontSize: 13, fontWeight: t.fontWeight.semibold, color: t.colors.accentText },
+    save: {
+      height: 52,
+      borderRadius: t.radius.lg,
+      backgroundColor: t.colors.accent,
+      alignItems: "center",
+      justifyContent: "center",
+      ...t.shadow.raised,
+    },
+    saveDisabled: { opacity: 0.45 },
+    saveText: { fontSize: 17, fontWeight: t.fontWeight.bold, color: t.colors.onAccent },
+  });

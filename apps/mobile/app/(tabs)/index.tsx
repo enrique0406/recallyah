@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,11 +14,13 @@ import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { tagInk } from "../../src/theme/theme";
 import { hexToRgb } from "../../src/features/habits/tags";
 import { useRoutines } from "../../src/features/routines/useRoutines";
+import { useItemMutations } from "../../src/features/routines/mutations";
+import { CreateSheet } from "../../src/features/routines/CreateSheet";
 import { ItemCard } from "../../src/features/routines/ItemCard";
+import { TEMPLATES } from "../../src/domain/templates";
 import { byTime, isScheduledOn, type RoutineFilter } from "../../src/domain/lens";
 import { groupByDaypart } from "../../src/domain/dayparts";
 import { formatToday, weekdayOf } from "../../src/domain/dates";
-import { TEMPLATES } from "../../src/domain/templates";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
 
 type Lens = RoutineFilter | "tags";
@@ -42,9 +43,11 @@ export default function RutinasScreen() {
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const { active, tags, doneToday, isLoading, isError, refetch, toggle } = useRoutines();
+  const { createItem } = useItemMutations();
 
   const [filter, setFilter] = useState<Lens>("hoy");
   const [tagFilter, setTagFilter] = useState<string | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const wd = weekdayOf(new Date());
 
   // Progreso de hoy por etiqueta (para los cuadros de #tags).
@@ -95,8 +98,23 @@ export default function RutinasScreen() {
     />
   );
 
-  const soon = () =>
-    Alert.alert("Próximamente", "Crear rutinas llega en el próximo paso (Fase 1b).");
+  // Aplica una plantilla: crea cada bloque como item (con su tag si tiene).
+  const applyTemplate = async (blocks: (typeof TEMPLATES)[number]["blocks"]) => {
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      await createItem(
+        {
+          text: b.text,
+          startTime: b.startTime,
+          days: b.days,
+          isHabit: false,
+          order: active.length + i,
+          archived: false,
+        },
+        b.tag ? [b.tag] : [],
+      );
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -177,7 +195,7 @@ export default function RutinasScreen() {
               </View>
             )
           ) : showEmpty ? (
-            <EmptyTemplates t={t} onPick={soon} />
+            <EmptyTemplates t={t} onPick={applyTemplate} />
           ) : visible.length === 0 ? (
             <EmptyMini t={t}>Nada en esta lente todavía.</EmptyMini>
           ) : grouped ? (
@@ -196,12 +214,19 @@ export default function RutinasScreen() {
       {/* FAB */}
       <Pressable
         style={[styles.fab, { bottom: bottomPad - 8, right: t.spacing.lg }]}
-        onPress={soon}
+        onPress={() => setSheetOpen(true)}
         accessibilityRole="button"
         accessibilityLabel="Crear"
       >
         <Plus size={28} color={t.colors.onAccent} />
       </Pressable>
+
+      <CreateSheet
+        visible={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        nextOrder={active.length}
+        tags={tags}
+      />
     </SafeAreaView>
   );
 }
@@ -217,7 +242,13 @@ function EmptyMini({ t, children }: { t: Theme; children: React.ReactNode }) {
   );
 }
 
-function EmptyTemplates({ t, onPick }: { t: Theme; onPick: () => void }) {
+function EmptyTemplates({
+  t,
+  onPick,
+}: {
+  t: Theme;
+  onPick: (blocks: (typeof TEMPLATES)[number]["blocks"]) => void;
+}) {
   const s = useMemo(() => makeStyles(t), [t]);
   return (
     <View style={{ gap: 14 }}>
@@ -228,7 +259,7 @@ function EmptyTemplates({ t, onPick }: { t: Theme; onPick: () => void }) {
       {TEMPLATES.map((tpl) => {
         const Icon = TPL_ICONS[tpl.id] ?? Sparkles;
         return (
-          <Pressable key={tpl.id} style={s.tplCard} onPress={onPick}>
+          <Pressable key={tpl.id} style={s.tplCard} onPress={() => onPick(tpl.blocks)}>
             <View style={s.tplIco}>
               <Icon size={22} color={t.colors.accentText} />
             </View>
