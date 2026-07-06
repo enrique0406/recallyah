@@ -8,7 +8,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import type { HabitTarget, HabitTargetType, Tag, Weekday } from "@recallyah/schemas";
+import type { HabitTarget, HabitTargetType, Item, Tag, Weekday } from "@recallyah/schemas";
 import { Calendar, Clock, Flame, Minus, Plus, X } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { BottomSheet } from "../../shell/BottomSheet";
@@ -34,15 +34,19 @@ export function CreateSheet({
   onClose,
   nextOrder,
   tags,
+  item,
 }: {
   visible: boolean;
   onClose: () => void;
   nextOrder: number;
   tags: Tag[];
+  /** Si se pasa, el sheet edita ese item en vez de crear uno nuevo. */
+  item?: Item | null;
 }) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
-  const { createItem } = useItemMutations();
+  const { createItem, updateItem, setItemTags } = useItemMutations();
+  const editing = !!item;
 
   const [text, setText] = useState("");
   const [timeMode, setTimeMode] = useState<TimeMode>("none");
@@ -57,22 +61,44 @@ export function CreateSheet({
   const [targetDays, setTargetDays] = useState<Weekday[]>([]);
   const [saving, setSaving] = useState(false);
 
-  // Reset al abrir.
+  // Al abrir: pre-llena desde el item (edición) o resetea (creación).
   useEffect(() => {
     if (!visible) return;
-    setText("");
-    setTimeMode("none");
-    setHour(7);
-    setMinute(0);
-    setDays([]);
-    setSelectedTags([]);
-    setIsHabit(false);
-    setTargetType("daily");
-    setPerWeek(3);
-    setPerDay(1);
-    setTargetDays([]);
     setSaving(false);
-  }, [visible]);
+    if (item) {
+      setText(item.text);
+      if (item.startTime) {
+        setTimeMode("exact");
+        setHour(parseInt(item.startTime.slice(0, 2), 10) || 0);
+        setMinute(parseInt(item.startTime.slice(3, 5), 10) || 0);
+      } else {
+        setTimeMode("none");
+        setHour(7);
+        setMinute(0);
+      }
+      setDays(item.days ?? []);
+      setSelectedTags(item.tags ?? []);
+      setIsHabit(item.isHabit);
+      const tg = item.target;
+      setTargetType(tg?.type ?? "daily");
+      setPerDay(tg?.type === "daily" ? tg.count ?? 1 : 1);
+      setPerWeek(tg?.type === "days_per_week" ? tg.count ?? 3 : 3);
+      setTargetDays(tg?.type === "specific_days" ? tg.days ?? [] : []);
+    } else {
+      setText("");
+      setTimeMode("none");
+      setHour(7);
+      setMinute(0);
+      setDays([]);
+      setSelectedTags([]);
+      setIsHabit(false);
+      setTargetType("daily");
+      setPerWeek(3);
+      setPerDay(1);
+      setTargetDays([]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, item]);
 
   const time =
     timeMode === "morning"
@@ -96,17 +122,31 @@ export function CreateSheet({
     const trimmed = text.trim();
     if (!trimmed || saving) return;
     setSaving(true);
-    const input: NewItemInput = {
-      text: trimmed,
-      startTime: time,
-      days: hasDays ? days : undefined,
-      isHabit,
-      target: buildTarget(),
-      order: nextOrder,
-      archived: false,
-    };
     try {
-      await createItem(input, selectedTags);
+      if (item) {
+        await updateItem(item.id, {
+          text: trimmed,
+          startTime: time,
+          days: hasDays ? days : undefined,
+          isHabit,
+          target: buildTarget(),
+        });
+        const prev = item.tags ?? [];
+        const changed =
+          selectedTags.length !== prev.length || selectedTags.some((tg) => !prev.includes(tg));
+        if (changed) await setItemTags(item.id, selectedTags);
+      } else {
+        const input: NewItemInput = {
+          text: trimmed,
+          startTime: time,
+          days: hasDays ? days : undefined,
+          isHabit,
+          target: buildTarget(),
+          order: nextOrder,
+          archived: false,
+        };
+        await createItem(input, selectedTags);
+      }
       onClose();
     } catch {
       setSaving(false);
@@ -123,7 +163,7 @@ export function CreateSheet({
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <View style={styles.head}>
-        <Text style={styles.headTitle}>NUEVA RUTINA</Text>
+        <Text style={styles.headTitle}>{editing ? "EDITAR RUTINA" : "NUEVA RUTINA"}</Text>
         <Pressable style={styles.x} onPress={onClose} accessibilityLabel="Cerrar">
           <X size={18} color={t.colors.textSoft} />
         </Pressable>
@@ -281,7 +321,7 @@ export function CreateSheet({
           {saving ? (
             <ActivityIndicator color={t.colors.onAccent} />
           ) : (
-            <Text style={styles.saveText}>Guardar</Text>
+            <Text style={styles.saveText}>{editing ? "Guardar cambios" : "Guardar"}</Text>
           )}
         </Pressable>
       </View>

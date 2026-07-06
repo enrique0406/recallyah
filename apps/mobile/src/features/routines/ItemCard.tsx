@@ -1,5 +1,5 @@
 import { memo, useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { Item, Tag } from "@recallyah/schemas";
 import { Bell, Clock, Flame } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
@@ -14,6 +14,7 @@ interface Props {
   done: boolean;
   tags: Tag[];
   onToggle: () => void;
+  onEdit?: () => void;
   showLens?: boolean;
 }
 
@@ -21,7 +22,7 @@ interface Props {
 // (hora / recordatorio / días / #tags / hábito / lente). Si tiene tags, la card
 // se tiñe con el color del primer tag (texto en su tono oscurecido). Read-only
 // por ahora (editar inline llega después).
-function ItemCardBase({ item, done, tags, onToggle, showLens }: Props) {
+function ItemCardBase({ item, done, tags, onToggle, onEdit, showLens }: Props) {
   const t = useTheme();
   const itemTags = item.tags ?? [];
   const name = stripTags(item.text) || item.text;
@@ -52,7 +53,7 @@ function ItemCardBase({ item, done, tags, onToggle, showLens }: Props) {
       ]}
     >
       <AnimatedCheck done={done} onToggle={onToggle} />
-      <View style={styles.body}>
+      <Pressable style={styles.body} onPress={onEdit} disabled={!onEdit}>
         <Text
           style={[styles.name, { color: ink }, done && styles.done]}
           numberOfLines={2}
@@ -97,7 +98,7 @@ function ItemCardBase({ item, done, tags, onToggle, showLens }: Props) {
             </View>
           ) : null}
         </View>
-      </View>
+      </Pressable>
     </View>
   );
 }

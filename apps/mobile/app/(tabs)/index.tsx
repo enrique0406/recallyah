@@ -48,7 +48,21 @@ export default function RutinasScreen() {
   const [filter, setFilter] = useState<Lens>("hoy");
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [editItem, setEditItem] = useState<Item | null>(null);
   const wd = weekdayOf(new Date());
+
+  const openCreate = () => {
+    setEditItem(null);
+    setSheetOpen(true);
+  };
+  const openEdit = (it: Item) => {
+    setEditItem(it);
+    setSheetOpen(true);
+  };
+  const closeSheet = () => {
+    setSheetOpen(false);
+    setEditItem(null);
+  };
 
   // Progreso de hoy por etiqueta (para los cuadros de #tags).
   const tagStats = useMemo(() => {
@@ -94,6 +108,7 @@ export default function RutinasScreen() {
       done={doneToday.has(item.id)}
       tags={tags}
       onToggle={() => toggle(item.id)}
+      onEdit={() => openEdit(item)}
       showLens={filter !== "hoy"}
     />
   );
@@ -214,7 +229,7 @@ export default function RutinasScreen() {
       {/* FAB */}
       <Pressable
         style={[styles.fab, { bottom: bottomPad - 8, right: t.spacing.lg }]}
-        onPress={() => setSheetOpen(true)}
+        onPress={openCreate}
         accessibilityRole="button"
         accessibilityLabel="Crear"
       >
@@ -223,9 +238,10 @@ export default function RutinasScreen() {
 
       <CreateSheet
         visible={sheetOpen}
-        onClose={() => setSheetOpen(false)}
+        onClose={closeSheet}
         nextOrder={active.length}
         tags={tags}
+        item={editItem}
       />
     </SafeAreaView>
   );

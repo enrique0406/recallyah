@@ -74,5 +74,12 @@ export function useItemMutations() {
     invalidate();
   }
 
-  return { createItem, updateItem, archiveItem };
+  // Reemplaza el set de tags del item (resuelve/crea por nombre, adjunta por id).
+  async function setItemTags(id: string, tagNames: string[]): Promise<void> {
+    const tagIds = tagNames.length ? await resolveTagIds(tagNames) : [];
+    await api.request(`/items/${id}/tags`, { method: "PUT", body: { tagIds } });
+    invalidate();
+  }
+
+  return { createItem, updateItem, archiveItem, setItemTags };
 }
