@@ -6,13 +6,23 @@
     "orientation": "portrait",
     "scheme": "recallyah",
     "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#fff1dc"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.recallyah.app"
     },
     "android": {
       "package": "com.recallyah.app",
-      "softwareKeyboardLayoutMode": "resize"
+      "softwareKeyboardLayoutMode": "resize",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#fff1dc"
+      }
     },
     "plugins": [
       "expo-router"
