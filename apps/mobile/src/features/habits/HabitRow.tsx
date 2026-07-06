@@ -1,5 +1,5 @@
 import { memo, useMemo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { Item, Tag } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
@@ -8,6 +8,8 @@ import { tagInk } from "../../theme/theme";
 import { CountCheck } from "./CountCheck";
 import { useCompleteCheck } from "./useCompleteCheck";
 import { colorForTag, hexToRgb, stripTags } from "./tags";
+import { SwipeRow } from "../../shell/SwipeRow";
+import { useItemMutations } from "../routines/mutations";
 
 interface Props {
   item: Item;
@@ -25,13 +27,21 @@ function HabitRowBase({ item, count, target, streak, tags }: Props) {
   const styles = useMemo(() => makeStyles(t), [t]);
   const router = useRouter();
   const completeCheck = useCompleteCheck();
+  const { archiveItem } = useItemMutations();
   const done = count >= target;
   const name = stripTags(item.text) || item.text;
   const itemTags = item.tags ?? [];
 
+  const confirmArchive = () =>
+    Alert.alert("Pausar hábito", "Se archiva y sale de tus listas. Podés reactivarlo luego.", [
+      { text: "Cancelar", style: "cancel" },
+      { text: "Pausar", style: "destructive", onPress: () => archiveItem(item.id) },
+    ]);
+
   return (
-    <View style={styles.card}>
-      <CountCheck count={count} target={target} onOpen={() => completeCheck(item)} />
+    <SwipeRow onSwipeRight={() => completeCheck(item)} onSwipeLeft={confirmArchive}>
+      <View style={styles.card}>
+        <CountCheck count={count} target={target} onOpen={() => completeCheck(item)} />
       <Pressable
         style={({ pressed }) => [styles.body, pressed && styles.bodyPressed]}
         onPress={() => router.push({ pathname: "/habito/[id]", params: { id: item.id } })}
@@ -57,7 +67,8 @@ function HabitRowBase({ item, count, target, streak, tags }: Props) {
           })}
         </View>
       </Pressable>
-    </View>
+      </View>
+    </SwipeRow>
   );
 }
 

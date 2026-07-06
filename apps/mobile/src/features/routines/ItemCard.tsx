@@ -1,5 +1,5 @@
 import { memo, useMemo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import type { Item, Tag } from "@recallyah/schemas";
 import { Bell, Clock, Flame } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
@@ -10,6 +10,8 @@ import { useCompleteCheck } from "../habits/useCompleteCheck";
 import { colorForTag, hexToRgb, stripTags } from "../habits/tags";
 import { LENS_LABEL, lensOf } from "../../domain/lens";
 import { fmtTime, timeRange, WEEKDAY_LABELS, WEEKDAY_ORDER } from "../../domain/dates";
+import { SwipeRow } from "../../shell/SwipeRow";
+import { useItemMutations } from "./mutations";
 
 interface Props {
   item: Item;
@@ -27,9 +29,16 @@ interface Props {
 function ItemCardBase({ item, count, target, tags, onEdit, showLens }: Props) {
   const t = useTheme();
   const completeCheck = useCompleteCheck();
+  const { archiveItem } = useItemMutations();
   const done = count >= target;
   const itemTags = item.tags ?? [];
   const name = stripTags(item.text) || item.text;
+
+  const confirmArchive = () =>
+    Alert.alert("Pausar rutina", "Se archiva y sale de tus listas. Podés reactivarla luego.", [
+      { text: "Cancelar", style: "cancel" },
+      { text: "Pausar", style: "destructive", onPress: () => archiveItem(item.id) },
+    ]);
 
   // Color de fondo por tag (sólido con el 1er tag; gradiente 2+ queda para más
   // adelante). Sin tags → superficie normal.
@@ -48,15 +57,16 @@ function ItemCardBase({ item, count, target, tags, onEdit, showLens }: Props) {
       : null;
 
   return (
-    <View
-      style={[
-        styles.card,
-        tinted
-          ? { backgroundColor: firstHex!, borderColor: "transparent" }
-          : { backgroundColor: t.colors.surface, borderColor: t.colors.border },
-      ]}
-    >
-      <CountCheck count={count} target={target} onOpen={() => completeCheck(item)} />
+    <SwipeRow onSwipeRight={() => completeCheck(item)} onSwipeLeft={confirmArchive}>
+      <View
+        style={[
+          styles.card,
+          tinted
+            ? { backgroundColor: firstHex!, borderColor: "transparent" }
+            : { backgroundColor: t.colors.surface, borderColor: t.colors.border },
+        ]}
+      >
+        <CountCheck count={count} target={target} onOpen={() => completeCheck(item)} />
       <Pressable style={styles.body} onPress={onEdit} disabled={!onEdit}>
         <Text
           style={[styles.name, { color: ink }, done && styles.done]}
@@ -103,7 +113,8 @@ function ItemCardBase({ item, count, target, tags, onEdit, showLens }: Props) {
           ) : null}
         </View>
       </Pressable>
-    </View>
+      </View>
+    </SwipeRow>
   );
 }
 
