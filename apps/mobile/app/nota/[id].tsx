@@ -3,7 +3,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -64,7 +63,7 @@ export default function NoteDetailScreen() {
 
   if (!note) {
     return (
-      <SafeAreaView style={styles.safe} edges={["top"]}>
+      <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
         <View style={styles.bar}>
           <Pressable onPress={() => router.back()} hitSlop={8} style={styles.iconBtn}>
             <ArrowLeft size={22} color={t.colors.text} />
@@ -78,7 +77,7 @@ export default function NoteDetailScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top"]}>
+    <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
       <View style={[styles.accent, { backgroundColor: noteColor(note.id) }]} />
       <View style={styles.bar}>
         <Pressable onPress={goBack} hitSlop={8} style={styles.iconBtn} accessibilityLabel="Volver">
@@ -111,32 +110,33 @@ export default function NoteDetailScreen() {
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <ScrollView contentContainerStyle={styles.paper} keyboardShouldPersistTaps="handled">
-          <TextInput
-            style={styles.body}
-            value={body}
-            onChangeText={(v) => {
-              setBody(v);
-              schedule();
-            }}
-            placeholder="Escribí…"
-            placeholderTextColor={t.colors.textSoft}
-            multiline
-            autoFocus={!note.body}
-            textAlignVertical="top"
-          />
+        <TextInput
+          style={styles.body}
+          value={body}
+          onChangeText={(v) => {
+            setBody(v);
+            schedule();
+          }}
+          placeholder="Escribí…"
+          placeholderTextColor={t.colors.textSoft}
+          multiline
+          autoFocus={!note.body}
+          textAlignVertical="top"
+        />
+        <View style={styles.tagBar}>
+          <Text style={styles.tagHash}>#</Text>
           <TextInput
             style={styles.tag}
-            value={tag ? `#${tag.replace(/^#/, "")}` : ""}
+            value={tag.replace(/^#/, "")}
             onChangeText={(v) => {
               setTag(v.replace(/^#/, ""));
               schedule();
             }}
-            placeholder="# etiqueta"
+            placeholder="etiqueta"
             placeholderTextColor={t.colors.textSoft}
             autoCapitalize="none"
           />
-        </ScrollView>
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -157,21 +157,32 @@ const makeStyles = (t: Theme) =>
     iconBtn: { width: 38, height: 38, borderRadius: t.radius.full, alignItems: "center", justifyContent: "center" },
     date: { flex: 1, fontSize: t.fontSize.small, fontFamily: brandFonts.body, color: t.colors.textSoft },
     barRight: { flexDirection: "row", alignItems: "center", gap: t.spacing.xs },
-    paper: { paddingHorizontal: t.spacing.lg, paddingTop: t.spacing.sm, paddingBottom: t.spacing.xl, gap: t.spacing.md },
     body: {
+      flex: 1,
       fontSize: t.fontSize.bodyLg,
       fontFamily: brandFonts.body,
       color: t.colors.text,
-      minHeight: 240,
       lineHeight: 24,
+      paddingHorizontal: t.spacing.lg,
+      paddingTop: t.spacing.sm,
+      textAlignVertical: "top",
     },
+    tagBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      borderTopWidth: 1,
+      borderTopColor: t.colors.border,
+      paddingHorizontal: t.spacing.lg,
+      paddingVertical: t.spacing.sm,
+    },
+    tagHash: { fontSize: t.fontSize.body, fontFamily: brandFonts.h700, color: t.colors.accent },
     tag: {
+      flex: 1,
       fontSize: t.fontSize.body,
       fontFamily: brandFonts.body600,
       color: t.colors.accent,
-      paddingVertical: t.spacing.sm,
-      borderTopWidth: 1,
-      borderTopColor: t.colors.border,
+      paddingVertical: 4,
     },
     center: { flex: 1, alignItems: "center", justifyContent: "center" },
     gone: { fontSize: t.fontSize.body, fontFamily: brandFonts.body, color: t.colors.textSoft },
