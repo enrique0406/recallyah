@@ -327,7 +327,7 @@ const makeStyles = (t: Theme) =>
       color: t.colors.textSoft,
       // Reserva horizontal: Bricolage en Android a veces mide de menos y clipa
       // el último glifo en texto auto-ancho. El padding propio del Text le da aire.
-      paddingHorizontal: 5,
+      paddingHorizontal: 9,
     },
     pillTextOn: { color: t.colors.bg },
 
