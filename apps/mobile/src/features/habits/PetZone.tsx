@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Flame } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
@@ -19,7 +19,7 @@ export function PetZone() {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const { width } = useWindowDimensions();
-  const size = Math.round(Math.min(190, Math.max(140, width * 0.46)));
+  const size = Math.round(Math.min(300, Math.max(210, width * 0.66)));
   const view = usePet();
   const theme = t.scheme;
 
@@ -33,15 +33,20 @@ export function PetZone() {
   // ---- Gecko nacido: idle en loop; tap → inter una vez → vuelve a idle.
   const [estado, setEstado] = useState<"idle" | "inter">("idle");
 
-  // Auto-interacción periódica: cada ~4s el gecko hace su animación de acción
-  // solo (si está en idle), para que se note vivo sin depender del tap.
+  // Interacción al COMPLETAR algo (como el web): cuando suben los puntos —1 por
+  // cada evento completado— el gecko reproduce su animación de acción. También
+  // se dispara al tocarlo.
+  const prevPoints = useRef<number | null>(null);
   useEffect(() => {
-    if (view.phase !== "born") return;
-    const id = setInterval(() => {
-      setEstado((e) => (e === "idle" ? "inter" : e));
-    }, 4000);
-    return () => clearInterval(id);
-  }, [view.phase]);
+    if (prevPoints.current === null) {
+      prevPoints.current = view.points;
+      return;
+    }
+    if (view.points > prevPoints.current && view.phase === "born") {
+      setEstado("inter");
+    }
+    prevPoints.current = view.points;
+  }, [view.points, view.phase]);
   const idleFrames = useMemo(
     () => geckoFrames(view.currentType, view.viewedPhase, "idle", theme),
     [view.currentType, view.viewedPhase, theme],

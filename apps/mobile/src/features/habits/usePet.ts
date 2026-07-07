@@ -23,6 +23,7 @@ export interface PetView {
   connStreak: number; // racha de conexión
   currentType: GeckoType | null; // gecko activo
   viewedPhase: number; // 1..3
+  points: number; // puntos totales (1 por completion) — para detectar avances
   within: number; // puntos dentro del gecko actual (0..270)
   target: number; // meta de la fase (80/160/270)
   progress: number; // 0..1 de la fase actual
@@ -64,6 +65,7 @@ export function usePet(): PetView {
     connStreak,
     currentType,
     viewedPhase,
+    points,
     within,
     target: phaseTarget(within),
     progress: phaseProgress(within),
