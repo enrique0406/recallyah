@@ -32,6 +32,16 @@ export function PetZone() {
 
   // ---- Gecko nacido: idle en loop; tap → inter una vez → vuelve a idle.
   const [estado, setEstado] = useState<"idle" | "inter">("idle");
+
+  // Auto-interacción periódica: cada ~4s el gecko hace su animación de acción
+  // solo (si está en idle), para que se note vivo sin depender del tap.
+  useEffect(() => {
+    if (view.phase !== "born") return;
+    const id = setInterval(() => {
+      setEstado((e) => (e === "idle" ? "inter" : e));
+    }, 4000);
+    return () => clearInterval(id);
+  }, [view.phase]);
   const idleFrames = useMemo(
     () => geckoFrames(view.currentType, view.viewedPhase, "idle", theme),
     [view.currentType, view.viewedPhase, theme],
