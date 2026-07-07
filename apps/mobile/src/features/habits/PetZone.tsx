@@ -121,6 +121,7 @@ export function PetZone() {
 
   // ---- Huevo: estático (primer frame); tap → reproduce el "nest" una vez.
   const eggF = useMemo(() => eggFrames("nest"), []);
+  const breakF = useMemo(() => eggFrames("break"), []); // ruptura (día 3, nace)
   const [eggPlaying, setEggPlaying] = useState(false);
   const [eggToken, setEggToken] = useState(0);
 
@@ -219,6 +220,17 @@ export function PetZone() {
               </Text>
             </View>
           </View>
+        </>
+      ) : view.phase === "hatching" ? (
+        <>
+          <GeckoPlayer
+            key="egg-break"
+            frames={breakF.length ? breakF : eggF}
+            fps={EGG_FPS}
+            loop={false}
+            style={{ width: size, height: size }}
+          />
+          <Text style={styles.phaseLabel}>Rompiendo el cascarón…</Text>
         </>
       ) : (
         <>
