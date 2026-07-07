@@ -1,30 +1,51 @@
-import { useEffect, useMemo } from "react";
-import { Image, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Flame } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { geckoName, INCUBATION_DAYS, MAX_POINTS } from "../../domain/pet";
 import { usePet } from "./usePet";
-import { EGG_SPRITE, geckoSprite } from "./petSprites";
+import { eggFrames, geckoFrames } from "./petFrames";
+import { GeckoPlayer } from "./GeckoPlayer";
 
-// Zona protagonista de la mascota (PetZone del web), arriba de Hábitos. v1
-// ESTÁTICA: muestra el huevo (incubando) o el gecko de la fase actual con su
-// barra de progreso y la racha de conexión. La animación por frames llega en v2.
+const IDLE_FPS = 7;
+const INTER_FPS = 11;
+const EGG_FPS = 9;
+
+// Zona protagonista de la mascota (PetZone del web), arriba de Hábitos. Anima
+// por frames: el gecko en idle (loop); tocalo para la animación de interacción;
+// el huevo se rompe/mueve al tocarlo. Barra de fase + racha de conexión.
 export function PetZone() {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const { width } = useWindowDimensions();
-  const size = Math.round(Math.min(180, Math.max(128, width * 0.42)));
+  const size = Math.round(Math.min(190, Math.max(140, width * 0.46)));
   const view = usePet();
   const theme = t.scheme;
 
-  // Al llegar al día 3 sin eclosionar, disparamos la eclosión (el server asigna
-  // el tipo). Reintenta al revisitar si el server aún no respondió.
+  // Eclosión al día 3 (el server asigna el tipo).
   const hatching = view.phase === "hatching";
   useEffect(() => {
     if (hatching) view.hatch();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hatching]);
+
+  // ---- Gecko nacido: idle en loop; tap → inter una vez → vuelve a idle.
+  const [estado, setEstado] = useState<"idle" | "inter">("idle");
+  const idleFrames = useMemo(
+    () => geckoFrames(view.currentType, view.viewedPhase, "idle", theme),
+    [view.currentType, view.viewedPhase, theme],
+  );
+  const interFrames = useMemo(
+    () => geckoFrames(view.currentType, view.viewedPhase, "inter", theme),
+    [view.currentType, view.viewedPhase, theme],
+  );
+  const showInter = estado === "inter" && interFrames.length > 0;
+
+  // ---- Huevo: estático (primer frame); tap → reproduce el "nest" una vez.
+  const eggF = useMemo(() => eggFrames("nest"), []);
+  const [eggPlaying, setEggPlaying] = useState(false);
+  const [eggToken, setEggToken] = useState(0);
 
   const header =
     view.phase === "born"
@@ -39,11 +60,19 @@ export function PetZone() {
 
       {view.phase === "born" && view.currentType ? (
         <>
-          <Image
-            source={geckoSprite(view.currentType, view.viewedPhase, theme)}
-            style={{ width: size, height: size }}
-            resizeMode="contain"
-          />
+          <Pressable
+            onPress={() => setEstado("inter")}
+            accessibilityLabel={`Interactuar con tu gecko ${geckoName(view.currentType)}`}
+          >
+            <GeckoPlayer
+              key={`${theme}-${view.viewedPhase}-${showInter ? "inter" : "idle"}`}
+              frames={showInter ? interFrames : idleFrames}
+              fps={showInter ? INTER_FPS : IDLE_FPS}
+              loop={!showInter}
+              onEnd={showInter ? () => setEstado("idle") : undefined}
+              style={{ width: size, height: size }}
+            />
+          </Pressable>
           <Text style={styles.phaseLabel}>Fase {view.viewedPhase} de 3</Text>
 
           <View style={styles.streak}>
@@ -64,16 +93,38 @@ export function PetZone() {
         </>
       ) : (
         <>
-          <Image source={EGG_SPRITE} style={{ width: size, height: size }} resizeMode="contain" />
+          <Pressable
+            onPress={() => {
+              if (!eggF.length) return;
+              setEggToken((n) => n + 1);
+              setEggPlaying(true);
+            }}
+            accessibilityLabel="Tocar el huevo"
+          >
+            {eggPlaying ? (
+              <GeckoPlayer
+                key={`egg-${eggToken}`}
+                frames={eggF}
+                fps={EGG_FPS}
+                loop={false}
+                onEnd={() => setEggPlaying(false)}
+                style={{ width: size, height: size }}
+              />
+            ) : (
+              <Image
+                source={eggF[0]}
+                style={{ width: size, height: size }}
+                resizeMode="contain"
+                fadeDuration={0}
+              />
+            )}
+          </Pressable>
           <Text style={styles.phaseLabel}>
             Día {Math.min(view.incubated, INCUBATION_DAYS)} de {INCUBATION_DAYS}
           </Text>
           <View style={styles.dots}>
             {Array.from({ length: INCUBATION_DAYS }, (_, i) => (
-              <View
-                key={i}
-                style={[styles.dot, i < view.incubated && styles.dotOn]}
-              />
+              <View key={i} style={[styles.dot, i < view.incubated && styles.dotOn]} />
             ))}
           </View>
         </>
@@ -108,19 +159,9 @@ const makeStyles = (t: Theme) =>
     streakText: { fontSize: t.fontSize.body, fontFamily: brandFonts.h700, color: t.colors.streakText },
     progress: { alignSelf: "stretch", gap: t.spacing.xs, marginTop: t.spacing.xs },
     progressText: { fontSize: t.fontSize.meta, fontFamily: brandFonts.body600, color: t.colors.textSoft },
-    track: {
-      height: 8,
-      borderRadius: t.radius.pill,
-      backgroundColor: t.colors.surface2,
-      overflow: "hidden",
-    },
+    track: { height: 8, borderRadius: t.radius.pill, backgroundColor: t.colors.surface2, overflow: "hidden" },
     fill: { height: "100%", borderRadius: t.radius.pill, backgroundColor: t.colors.done },
     dots: { flexDirection: "row", gap: t.spacing.sm, marginTop: t.spacing.xs },
-    dot: {
-      width: 10,
-      height: 10,
-      borderRadius: t.radius.full,
-      backgroundColor: t.colors.surface2,
-    },
+    dot: { width: 10, height: 10, borderRadius: t.radius.full, backgroundColor: t.colors.surface2 },
     dotOn: { backgroundColor: t.colors.streak },
   });
