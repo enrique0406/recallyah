@@ -25,7 +25,7 @@ function BootGate({ children }: { children: ReactNode }) {
   const [minDone, setMinDone] = useState(false);
 
   useEffect(() => {
-    const t = setTimeout(() => setMinDone(true), 1100);
+    const t = setTimeout(() => setMinDone(true), 600);
     return () => clearTimeout(t);
   }, []);
 

@@ -120,10 +120,9 @@ const styles = StyleSheet.create({
   word: {
     fontFamily: brandFonts.h800,
     fontSize: 26,
-    letterSpacing: -0.4,
     color: brand.tinta,
-    // Aire para que Bricolage no clipe la "h" final (recallya→recallyah). El
-    // letterSpacing muy negativo empujaba el último glifo hacia adentro.
+    // Sin letterSpacing negativo (empujaba la "h" final hacia adentro) + aire
+    // horizontal, para que Bricolage no clipe el último glifo (recallya→recallyah).
     paddingHorizontal: 16,
   },
   wordAccent: { color: brand.coral, fontFamily: brandFonts.h800 },
