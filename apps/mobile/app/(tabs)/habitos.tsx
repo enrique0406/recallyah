@@ -6,6 +6,7 @@ import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { brandFonts } from "../../src/theme/fonts";
 import { useHabits } from "../../src/features/habits/useHabits";
 import { HabitRow } from "../../src/features/habits/HabitRow";
+import { PetZone } from "../../src/features/habits/PetZone";
 import { ProgressCard } from "../../src/features/habits/ProgressCard";
 import { currentStreak } from "../../src/features/habits/streak";
 import { completionCountOf } from "../../src/domain/metrics";
@@ -53,6 +54,7 @@ export default function HabitosScreen() {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <View style={styles.progressWrap}>
+              <PetZone />
               <ProgressCard habits={habits} completions={completions} />
             </View>
           }
@@ -98,7 +100,7 @@ const makeStyles = (t: Theme) =>
     },
     subtitle: { fontSize: t.fontSize.body, fontFamily: brandFonts.body, color: t.colors.textSoft },
     list: { padding: t.spacing.lg, gap: t.spacing.sm },
-    progressWrap: { marginBottom: t.spacing.xs },
+    progressWrap: { marginBottom: t.spacing.xs, gap: t.spacing.sm },
     empty: { alignItems: "center", paddingVertical: 32, gap: t.spacing.xs },
     center: {
       flex: 1,
