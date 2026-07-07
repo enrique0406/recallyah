@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { Flame } from "lucide-react-native";
+import { ChevronLeft, ChevronRight, Flame } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
-import { geckoName, INCUBATION_DAYS, MAX_POINTS } from "../../domain/pet";
+import { geckoName, INCUBATION_DAYS, PHASE_BOUNDS } from "../../domain/pet";
 import { usePet } from "./usePet";
 import { eggFrames, geckoFrames } from "./petFrames";
 import { GeckoPlayer } from "./GeckoPlayer";
@@ -33,6 +33,26 @@ export function PetZone() {
   // ---- Gecko nacido: idle en loop; tap → inter una vez → vuelve a idle.
   const [estado, setEstado] = useState<"idle" | "inter">("idle");
 
+  // Fase que se está MIRANDO (‹ ›). Se resetea a la fase actual al evolucionar
+  // el gecko o cambiar de tipo (ajuste en render, patrón del web).
+  const [viewPhase, setViewPhase] = useState(view.viewedPhase);
+  const seenKey = useRef(`${view.currentType}:${view.viewedPhase}`);
+  const key = `${view.currentType}:${view.viewedPhase}`;
+  if (seenKey.current !== key) {
+    seenKey.current = key;
+    setViewPhase(view.viewedPhase);
+  }
+  const lockedView = viewPhase > view.viewedPhase; // fase aún no desbloqueada
+  const canInteract = !lockedView;
+
+  // Progreso de la fase MIRADA: anteriores = completas, actual = parcial,
+  // bloqueadas = 0.
+  const phaseLo = PHASE_BOUNDS[viewPhase - 1] ?? 0;
+  const phaseHi = PHASE_BOUNDS[viewPhase] ?? phaseLo;
+  const phaseSpan = phaseHi - phaseLo;
+  const phaseWithin = Math.max(0, Math.min(view.within - phaseLo, phaseSpan));
+  const phasePct = phaseSpan ? Math.round((phaseWithin / phaseSpan) * 100) : 0;
+
   // Interacción al COMPLETAR algo (como el web): cuando suben los puntos —1 por
   // cada evento completado— el gecko reproduce su animación de acción. También
   // se dispara al tocarlo.
@@ -48,14 +68,14 @@ export function PetZone() {
     prevPoints.current = view.points;
   }, [view.points, view.phase]);
   const idleFrames = useMemo(
-    () => geckoFrames(view.currentType, view.viewedPhase, "idle", theme),
-    [view.currentType, view.viewedPhase, theme],
+    () => geckoFrames(view.currentType, viewPhase, "idle", theme),
+    [view.currentType, viewPhase, theme],
   );
   const interFrames = useMemo(
-    () => geckoFrames(view.currentType, view.viewedPhase, "inter", theme),
-    [view.currentType, view.viewedPhase, theme],
+    () => geckoFrames(view.currentType, viewPhase, "inter", theme),
+    [view.currentType, viewPhase, theme],
   );
-  const showInter = estado === "inter" && interFrames.length > 0;
+  const showInter = canInteract && estado === "inter" && interFrames.length > 0;
 
   // ---- Huevo: estático (primer frame); tap → reproduce el "nest" una vez.
   const eggF = useMemo(() => eggFrames("nest"), []);
@@ -75,29 +95,60 @@ export function PetZone() {
 
       {view.phase === "born" && view.currentType ? (
         <>
-          <Pressable
-            onPress={() => setEstado("inter")}
-            accessibilityLabel={`Interactuar con tu gecko ${geckoName(view.currentType)}`}
-            // Recorta el aire transparente (arriba sobre todo) del sprite para
-            // que el gecko llene el cuadro y no se vea con margen alrededor.
-            style={{
-              width: size,
-              height: Math.round(size * 0.82),
-              overflow: "hidden",
-              alignItems: "center",
-              justifyContent: "flex-end",
-            }}
-          >
-            <GeckoPlayer
-              key={`${theme}-${view.viewedPhase}-${showInter ? "inter" : "idle"}`}
-              frames={showInter ? interFrames : idleFrames}
-              fps={showInter ? INTER_FPS : IDLE_FPS}
-              loop={!showInter}
-              onEnd={showInter ? () => setEstado("idle") : undefined}
-              style={{ width: size, height: size }}
-            />
-          </Pressable>
-          <Text style={styles.phaseLabel}>Fase {view.viewedPhase} de 3</Text>
+          <View style={styles.phaseNav}>
+            <Pressable
+              onPress={() => setViewPhase((p) => Math.max(1, p - 1))}
+              disabled={viewPhase <= 1}
+              hitSlop={10}
+              style={styles.arrow}
+              accessibilityLabel="Fase anterior"
+            >
+              <ChevronLeft size={26} color={viewPhase <= 1 ? t.colors.border : t.colors.textSoft} />
+            </Pressable>
+
+            <Pressable
+              onPress={() => canInteract && setEstado("inter")}
+              accessibilityLabel={
+                canInteract
+                  ? `Interactuar con tu gecko ${geckoName(view.currentType)}`
+                  : `Fase ${viewPhase} bloqueada`
+              }
+              // Recorta el aire transparente del sprite para que el gecko llene
+              // el cuadro y no se vea con margen alrededor.
+              style={{
+                width: size,
+                height: Math.round(size * 0.82),
+                overflow: "hidden",
+                alignItems: "center",
+                justifyContent: "flex-end",
+              }}
+            >
+              <GeckoPlayer
+                key={`${theme}-${viewPhase}-${lockedView ? "lock" : showInter ? "inter" : "idle"}`}
+                frames={showInter ? interFrames : idleFrames}
+                fps={showInter ? INTER_FPS : IDLE_FPS}
+                loop={!showInter}
+                onEnd={showInter ? () => setEstado("idle") : undefined}
+                style={{ width: size, height: size }}
+                tint={lockedView ? t.colors.surface2 : undefined}
+              />
+            </Pressable>
+
+            <Pressable
+              onPress={() => setViewPhase((p) => Math.min(3, p + 1))}
+              disabled={viewPhase >= 3}
+              hitSlop={10}
+              style={styles.arrow}
+              accessibilityLabel="Fase siguiente"
+            >
+              <ChevronRight size={26} color={viewPhase >= 3 ? t.colors.border : t.colors.textSoft} />
+            </Pressable>
+          </View>
+
+          <Text style={styles.phaseLabel}>
+            Fase {viewPhase} de 3
+            {lockedView ? " · bloqueada" : viewPhase === view.viewedPhase ? " · actual" : ""}
+          </Text>
 
           <View style={styles.streak}>
             <Flame size={16} color={t.colors.streak} />
@@ -108,10 +159,10 @@ export function PetZone() {
 
           <View style={styles.progress}>
             <Text style={styles.progressText}>
-              Fase {view.viewedPhase} · {Math.min(view.within, MAX_POINTS)}/{view.target} pts
+              Fase {viewPhase} · {phaseWithin}/{phaseSpan} pts
             </Text>
             <View style={styles.track}>
-              <View style={[styles.fill, { width: `${Math.round(view.progress * 100)}%` }]} />
+              <View style={[styles.fill, { width: `${phasePct}%` }]} />
             </View>
           </View>
         </>
@@ -179,6 +230,8 @@ const makeStyles = (t: Theme) =>
       textTransform: "uppercase",
       letterSpacing: t.letterSpacing.eyebrow,
     },
+    phaseNav: { flexDirection: "row", alignItems: "center", gap: t.spacing.xs },
+    arrow: { padding: 4 },
     phaseLabel: { fontSize: t.fontSize.small, fontFamily: brandFonts.body600, color: t.colors.textSoft },
     streak: { flexDirection: "row", alignItems: "center", gap: 6 },
     streakText: { fontSize: t.fontSize.body, fontFamily: brandFonts.h700, color: t.colors.streakText },

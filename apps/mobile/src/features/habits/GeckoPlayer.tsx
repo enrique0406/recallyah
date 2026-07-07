@@ -21,12 +21,14 @@ export function GeckoPlayer({
   loop = true,
   onEnd,
   style,
+  tint,
 }: {
   frames: ImageSourcePropType[];
   fps: number;
   loop?: boolean;
   onEnd?: () => void;
   style?: StyleProp<ViewStyle>;
+  tint?: string; // color de silueta (fases bloqueadas)
 }) {
   const [i, setI] = useState(0);
   const onEndRef = useRef(onEnd);
@@ -65,7 +67,7 @@ export function GeckoPlayer({
         <Image
           key={idx}
           source={src}
-          style={[styles.frame, idx === i ? styles.on : styles.off]}
+          style={[styles.frame, idx === i ? styles.on : styles.off, !!tint && { tintColor: tint }]}
           resizeMode="contain"
           fadeDuration={0}
         />
