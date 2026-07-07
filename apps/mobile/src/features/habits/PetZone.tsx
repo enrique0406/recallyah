@@ -78,6 +78,15 @@ export function PetZone() {
           <Pressable
             onPress={() => setEstado("inter")}
             accessibilityLabel={`Interactuar con tu gecko ${geckoName(view.currentType)}`}
+            // Recorta el aire transparente (arriba sobre todo) del sprite para
+            // que el gecko llene el cuadro y no se vea con margen alrededor.
+            style={{
+              width: size,
+              height: Math.round(size * 0.82),
+              overflow: "hidden",
+              alignItems: "center",
+              justifyContent: "flex-end",
+            }}
           >
             <GeckoPlayer
               key={`${theme}-${view.viewedPhase}-${showInter ? "inter" : "idle"}`}
@@ -155,7 +164,8 @@ const makeStyles = (t: Theme) =>
       borderWidth: 1,
       borderColor: t.colors.border,
       borderRadius: t.radius.lg,
-      paddingVertical: t.spacing.xl,
+      paddingTop: t.spacing.lg,
+      paddingBottom: t.spacing.md,
       paddingHorizontal: t.spacing.lg,
       alignItems: "center",
       gap: t.spacing.sm,
