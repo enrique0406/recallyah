@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { KeyboardStickyView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
+  CoreBridge,
+  darkEditorCss,
   darkEditorTheme,
-  defaultEditorTheme,
   RichText,
+  TenTapStartKit,
   Toolbar,
   useBridgeState,
   useEditorBridge,
@@ -19,9 +22,10 @@ import { useNoteMutations } from "../../src/features/notes/mutations";
 import { noteColor, relTime } from "../../src/domain/notes";
 
 // Editor de nota con rich-text (tentap = TipTap para RN, igual motor que el
-// web). Body en HTML. Barra de formato (negrita/itálica/listas/deshacer…) sobre
-// el teclado + botón Listo (✓). La etiqueta va arriba porque el toolbar ocupa
-// el fondo.
+// web). Body en HTML. Barra de formato pegada al teclado (KeyboardStickyView,
+// vía react-native-keyboard-controller) + botón Listo (✓). Tema oscuro (CSS
+// del editor + tema del toolbar). La etiqueta va arriba (el toolbar ocupa el
+// fondo).
 export default function NoteDetailScreen() {
   const t = useTheme();
   const styles = makeStyles(t);
@@ -37,7 +41,8 @@ export default function NoteDetailScreen() {
     autofocus: !note?.body,
     avoidIosKeyboard: true,
     initialContent: initial.current,
-    theme: t.scheme === "dark" ? darkEditorTheme : defaultEditorTheme,
+    theme: darkEditorTheme,
+    bridgeExtensions: [...TenTapStartKit, CoreBridge.configureCSS(darkEditorCss)],
   });
   const html = useEditorContent(editor, { type: "html", debounceInterval: 500 });
   const { isFocused } = useBridgeState(editor);
@@ -45,8 +50,16 @@ export default function NoteDetailScreen() {
   const [tag, setTag] = useState(note?.tag ?? "");
   const tagTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // SEGURIDAD: solo guardar el body después de que el usuario haya enfocado el
+  // editor (edición real). Evita que un fallo de carga de tentap (que muestra
+  // vacío) auto-guarde HTML vacío y BORRE la nota.
+  const hasEdited = useRef(false);
   useEffect(() => {
-    if (html == null || !id || html === initial.current) return;
+    if (isFocused) hasEdited.current = true;
+  }, [isFocused]);
+
+  useEffect(() => {
+    if (!hasEdited.current || html == null || !id || html === initial.current) return;
     updateNote(id, { body: html });
   }, [html]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -122,14 +135,9 @@ export default function NoteDetailScreen() {
 
       <RichText editor={editor} style={styles.rich} />
 
-      {isFocused && (
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          style={styles.toolbarWrap}
-        >
-          <Toolbar editor={editor} />
-        </KeyboardAvoidingView>
-      )}
+      <KeyboardStickyView>
+        <Toolbar editor={editor} />
+      </KeyboardStickyView>
     </SafeAreaView>
   );
 }
@@ -174,7 +182,6 @@ const makeStyles = (t: Theme) =>
       paddingVertical: 4,
     },
     rich: { flex: 1, backgroundColor: t.colors.bg },
-    toolbarWrap: { position: "absolute", left: 0, right: 0, bottom: 0 },
     center: { flex: 1, alignItems: "center", justifyContent: "center" },
     gone: { fontSize: t.fontSize.body, fontFamily: brandFonts.body, color: t.colors.textSoft },
   });
