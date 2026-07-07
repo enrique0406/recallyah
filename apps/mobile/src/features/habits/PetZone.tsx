@@ -24,6 +24,7 @@ export function PetZone() {
   const styles = useMemo(() => makeStyles(t), [t]);
   const { width } = useWindowDimensions();
   const size = Math.round(Math.min(300, Math.max(210, width * 0.66)));
+  const eggSize = Math.round(size * 0.64); // el huevo va más chico que el gecko
   const view = usePet();
   const theme = t.scheme;
 
@@ -228,7 +229,7 @@ export function PetZone() {
             frames={breakF.length ? breakF : eggF}
             fps={EGG_FPS}
             loop={false}
-            style={{ width: size, height: size }}
+            style={{ width: eggSize, height: eggSize }}
           />
           <Text style={styles.phaseLabel}>Rompiendo el cascarón…</Text>
         </>
@@ -249,12 +250,12 @@ export function PetZone() {
                 fps={EGG_FPS}
                 loop={false}
                 onEnd={() => setEggPlaying(false)}
-                style={{ width: size, height: size }}
+                style={{ width: eggSize, height: eggSize }}
               />
             ) : (
               <Image
                 source={eggF[0]}
-                style={{ width: size, height: size }}
+                style={{ width: eggSize, height: eggSize }}
                 resizeMode="contain"
                 fadeDuration={0}
               />
