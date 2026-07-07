@@ -2,13 +2,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
-import { ChevronLeft, ChevronRight, Flame } from "lucide-react-native";
+import { ChevronLeft, ChevronRight, Flame, LayoutGrid } from "lucide-react-native";
+import type { GeckoType } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
-import { geckoName, INCUBATION_DAYS, PHASE_BOUNDS } from "../../domain/pet";
+import { geckoName, geckoPhase, GECKO_SPAN, INCUBATION_DAYS, PHASE_BOUNDS } from "../../domain/pet";
 import { usePet } from "./usePet";
 import { eggFrames, geckoFrames } from "./petFrames";
 import { GeckoPlayer } from "./GeckoPlayer";
+import { GeckoCollectionSheet } from "./GeckoCollectionSheet";
 
 const IDLE_FPS = 7;
 const INTER_FPS = 11;
@@ -35,16 +37,32 @@ export function PetZone() {
   // ---- Gecko nacido: idle en loop; tap → inter una vez → vuelve a idle.
   const [estado, setEstado] = useState<"idle" | "inter">("idle");
 
-  // Fase que se está MIRANDO (‹ ›). Se resetea a la fase actual al evolucionar
-  // el gecko o cambiar de tipo (ajuste en render, patrón del web).
-  const [viewPhase, setViewPhase] = useState(view.viewedPhase);
-  const seenKey = useRef(`${view.currentType}:${view.viewedPhase}`);
-  const key = `${view.currentType}:${view.viewedPhase}`;
+  // Gecko que se MIRA (colección). Por defecto el activo; al sumar puntos vuelve
+  // al activo (patrón del web). El botón/hoja de colección lo cambian.
+  const [viewType, setViewType] = useState<GeckoType | null>(view.currentType);
+  const [collOpen, setCollOpen] = useState(false);
+  const seenPts = useRef(view.points);
+  if (view.points !== seenPts.current) {
+    seenPts.current = view.points;
+    setViewType(view.currentType);
+  }
+  const activeType = viewType ?? view.currentType;
+  const currentIdx = view.unlocked - 1;
+  const viewIdx = activeType ? view.order.indexOf(activeType) : -1;
+  // Geckos anteriores al activo están completos (270); el activo lleva within.
+  const viewedWithin = viewIdx >= 0 && viewIdx < currentIdx ? GECKO_SPAN : view.within;
+  const viewedPhase = geckoPhase(viewedWithin);
+
+  // Fase que se está MIRANDO (‹ ›). Se resetea a la fase actual al cambiar de
+  // gecko o al evolucionar (ajuste en render, patrón del web).
+  const [viewPhase, setViewPhase] = useState(viewedPhase);
+  const seenKey = useRef(`${activeType}:${viewedPhase}`);
+  const key = `${activeType}:${viewedPhase}`;
   if (seenKey.current !== key) {
     seenKey.current = key;
-    setViewPhase(view.viewedPhase);
+    setViewPhase(viewedPhase);
   }
-  const lockedView = viewPhase > view.viewedPhase; // fase aún no desbloqueada
+  const lockedView = viewPhase > viewedPhase; // fase aún no desbloqueada
   const canInteract = !lockedView;
 
   // Progreso de la fase MIRADA: anteriores = completas, actual = parcial,
@@ -52,8 +70,18 @@ export function PetZone() {
   const phaseLo = PHASE_BOUNDS[viewPhase - 1] ?? 0;
   const phaseHi = PHASE_BOUNDS[viewPhase] ?? phaseLo;
   const phaseSpan = phaseHi - phaseLo;
-  const phaseWithin = Math.max(0, Math.min(view.within - phaseLo, phaseSpan));
+  const phaseWithin = Math.max(0, Math.min(viewedWithin - phaseLo, phaseSpan));
   const phasePct = phaseSpan ? Math.round((phaseWithin / phaseSpan) * 100) : 0;
+
+  // Puntos por gecko para la colección (anteriores completos, activo parcial).
+  const progressByType = useMemo(() => {
+    const map: Partial<Record<GeckoType, number>> = {};
+    view.order.forEach((tp, i) => {
+      if (i < currentIdx) map[tp] = GECKO_SPAN;
+      else if (i === currentIdx) map[tp] = Math.min(view.within, GECKO_SPAN);
+    });
+    return map;
+  }, [view.order, currentIdx, view.within]);
 
   // Cambio de fase: flechas ‹ › y swipe horizontal sobre el gecko.
   const prevPhase = () => setViewPhase((p) => Math.max(1, p - 1));
@@ -82,12 +110,12 @@ export function PetZone() {
     prevPoints.current = view.points;
   }, [view.points, view.phase]);
   const idleFrames = useMemo(
-    () => geckoFrames(view.currentType, viewPhase, "idle", theme),
-    [view.currentType, viewPhase, theme],
+    () => geckoFrames(activeType, viewPhase, "idle", theme),
+    [activeType, viewPhase, theme],
   );
   const interFrames = useMemo(
-    () => geckoFrames(view.currentType, viewPhase, "inter", theme),
-    [view.currentType, viewPhase, theme],
+    () => geckoFrames(activeType, viewPhase, "inter", theme),
+    [activeType, viewPhase, theme],
   );
   const showInter = canInteract && estado === "inter" && interFrames.length > 0;
 
@@ -98,16 +126,26 @@ export function PetZone() {
 
   const header =
     view.phase === "born"
-      ? geckoName(view.currentType)
+      ? geckoName(activeType)
       : view.phase === "hatching"
         ? "¡Naciendo!"
         : "Incubando";
 
   return (
     <View style={styles.zone}>
+      {view.phase === "born" && (
+        <Pressable
+          onPress={() => setCollOpen(true)}
+          hitSlop={8}
+          style={styles.collBtn}
+          accessibilityLabel="Ver tus geckos"
+        >
+          <LayoutGrid size={18} color={t.colors.textSoft} />
+        </Pressable>
+      )}
       <Text style={[styles.header, view.phase !== "born" && styles.headerLabel]}>{header}</Text>
 
-      {view.phase === "born" && view.currentType ? (
+      {view.phase === "born" && activeType ? (
         <>
           <GestureDetector gesture={swipe}>
           <View style={styles.phaseNav}>
@@ -125,7 +163,7 @@ export function PetZone() {
               onPress={() => canInteract && setEstado("inter")}
               accessibilityLabel={
                 canInteract
-                  ? `Interactuar con tu gecko ${geckoName(view.currentType)}`
+                  ? `Interactuar con tu gecko ${geckoName(activeType)}`
                   : `Fase ${viewPhase} bloqueada`
               }
               // Recorta el aire transparente del sprite para que el gecko llene
@@ -220,6 +258,21 @@ export function PetZone() {
           </View>
         </>
       )}
+
+      {view.phase === "born" && (
+        <GeckoCollectionSheet
+          open={collOpen}
+          onClose={() => setCollOpen(false)}
+          unlockedTypes={view.order.slice(0, view.unlocked)}
+          progress={progressByType}
+          selected={activeType}
+          onSelect={(tp) => {
+            setViewType(tp);
+            setCollOpen(false);
+          }}
+          theme={theme}
+        />
+      )}
     </View>
   );
 }
@@ -237,6 +290,18 @@ const makeStyles = (t: Theme) =>
       alignItems: "center",
       gap: t.spacing.sm,
       ...t.shadow.card,
+    },
+    collBtn: {
+      position: "absolute",
+      top: t.spacing.sm,
+      right: t.spacing.sm,
+      zIndex: 5,
+      width: 34,
+      height: 34,
+      borderRadius: t.radius.full,
+      backgroundColor: t.colors.surface2,
+      alignItems: "center",
+      justifyContent: "center",
     },
     header: { fontSize: t.fontSize.brand, fontFamily: brandFonts.h800, color: t.colors.text },
     headerLabel: {

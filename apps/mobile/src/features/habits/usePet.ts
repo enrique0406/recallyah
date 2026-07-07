@@ -22,6 +22,8 @@ export interface PetView {
   incubated: number; // días distintos con la app abierta (0..3)
   connStreak: number; // racha de conexión
   currentType: GeckoType | null; // gecko activo
+  order: GeckoType[]; // los 3 tipos en orden desde el eclosionado
+  unlocked: number; // cuántos geckos desbloqueados (1..3)
   viewedPhase: number; // 1..3
   points: number; // puntos totales (1 por completion) — para detectar avances
   within: number; // puntos dentro del gecko actual (0..270)
@@ -64,6 +66,8 @@ export function usePet(): PetView {
     incubated,
     connStreak,
     currentType,
+    order,
+    unlocked,
     viewedPhase,
     points,
     within,
