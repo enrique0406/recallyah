@@ -33,6 +33,7 @@ export default function NoteDetailScreen() {
   const [body, setBody] = useState(() => (note ? bodyToText(note.body) : ""));
   const [tag, setTag] = useState(note?.tag ?? "");
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dirty = useRef(false); // solo guarda si hubo cambios reales
   const latest = useRef({ body, tag });
   latest.current = { body, tag };
 
@@ -41,13 +42,15 @@ export default function NoteDetailScreen() {
       clearTimeout(saveTimer.current);
       saveTimer.current = null;
     }
-    if (!id) return;
+    if (!id || !dirty.current) return; // abrir y salir no debe bumpear la fecha
+    dirty.current = false;
     updateNote(id, {
       body: latest.current.body,
       tag: latest.current.tag.replace(/^#/, "").trim() || undefined,
     });
   };
   const schedule = () => {
+    dirty.current = true;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(flush, 600);
   };
