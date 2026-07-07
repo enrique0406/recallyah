@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { runOnJS } from "react-native-reanimated";
 import { ChevronLeft, ChevronRight, Flame } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
@@ -53,6 +55,18 @@ export function PetZone() {
   const phaseWithin = Math.max(0, Math.min(view.within - phaseLo, phaseSpan));
   const phasePct = phaseSpan ? Math.round((phaseWithin / phaseSpan) * 100) : 0;
 
+  // Cambio de fase: flechas ‹ › y swipe horizontal sobre el gecko.
+  const prevPhase = () => setViewPhase((p) => Math.max(1, p - 1));
+  const nextPhase = () => setViewPhase((p) => Math.min(3, p + 1));
+  const swipe = Gesture.Pan()
+    .activeOffsetX([-16, 16])
+    .failOffsetY([-14, 14])
+    .onEnd((e) => {
+      "worklet";
+      if (e.translationX <= -40) runOnJS(nextPhase)();
+      else if (e.translationX >= 40) runOnJS(prevPhase)();
+    });
+
   // Interacción al COMPLETAR algo (como el web): cuando suben los puntos —1 por
   // cada evento completado— el gecko reproduce su animación de acción. También
   // se dispara al tocarlo.
@@ -95,9 +109,10 @@ export function PetZone() {
 
       {view.phase === "born" && view.currentType ? (
         <>
+          <GestureDetector gesture={swipe}>
           <View style={styles.phaseNav}>
             <Pressable
-              onPress={() => setViewPhase((p) => Math.max(1, p - 1))}
+              onPress={prevPhase}
               disabled={viewPhase <= 1}
               hitSlop={10}
               style={styles.arrow}
@@ -135,7 +150,7 @@ export function PetZone() {
             </Pressable>
 
             <Pressable
-              onPress={() => setViewPhase((p) => Math.min(3, p + 1))}
+              onPress={nextPhase}
               disabled={viewPhase >= 3}
               hitSlop={10}
               style={styles.arrow}
@@ -144,6 +159,7 @@ export function PetZone() {
               <ChevronRight size={26} color={viewPhase >= 3 ? t.colors.border : t.colors.textSoft} />
             </Pressable>
           </View>
+          </GestureDetector>
 
           <Text style={styles.phaseLabel}>
             Fase {viewPhase} de 3
@@ -158,11 +174,11 @@ export function PetZone() {
           </View>
 
           <View style={styles.progress}>
-            <Text style={styles.progressText}>
-              Fase {viewPhase} · {phaseWithin}/{phaseSpan} pts
-            </Text>
             <View style={styles.track}>
               <View style={[styles.fill, { width: `${phasePct}%` }]} />
+              <Text style={styles.progressText}>
+                {phaseWithin} / {phaseSpan} pts
+              </Text>
             </View>
           </View>
         </>
@@ -235,10 +251,31 @@ const makeStyles = (t: Theme) =>
     phaseLabel: { fontSize: t.fontSize.small, fontFamily: brandFonts.body600, color: t.colors.textSoft },
     streak: { flexDirection: "row", alignItems: "center", gap: 6 },
     streakText: { fontSize: t.fontSize.body, fontFamily: brandFonts.h700, color: t.colors.streakText },
-    progress: { alignSelf: "stretch", gap: t.spacing.xs, marginTop: t.spacing.xs },
-    progressText: { fontSize: t.fontSize.meta, fontFamily: brandFonts.body600, color: t.colors.textSoft },
-    track: { height: 8, borderRadius: t.radius.pill, backgroundColor: t.colors.surface2, overflow: "hidden" },
-    fill: { height: "100%", borderRadius: t.radius.pill, backgroundColor: t.colors.done },
+    progress: { alignSelf: "stretch", marginTop: t.spacing.sm },
+    track: {
+      height: 26,
+      borderRadius: t.radius.pill,
+      backgroundColor: t.colors.surface2,
+      overflow: "hidden",
+      justifyContent: "center",
+    },
+    fill: {
+      position: "absolute",
+      left: 0,
+      top: 0,
+      bottom: 0,
+      borderRadius: t.radius.pill,
+      backgroundColor: t.colors.done,
+    },
+    progressText: {
+      textAlign: "center",
+      fontSize: t.fontSize.meta,
+      fontFamily: brandFonts.body700,
+      color: t.colors.text,
+      textShadowColor: "rgba(0,0,0,0.35)",
+      textShadowOffset: { width: 0, height: 1 },
+      textShadowRadius: 2,
+    },
     dots: { flexDirection: "row", gap: t.spacing.sm, marginTop: t.spacing.xs },
     dot: { width: 10, height: 10, borderRadius: t.radius.full, backgroundColor: t.colors.surface2 },
     dotOn: { backgroundColor: t.colors.streak },
