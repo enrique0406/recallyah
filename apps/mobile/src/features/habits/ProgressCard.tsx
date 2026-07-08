@@ -42,10 +42,10 @@ export function ProgressCard({
 }) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
-  // Gecko relativo al ancho de pantalla (web: clamp(80px, 26vw, 112px)), para que
-  // escale con el dispositivo en vez de un tamaño fijo.
+  // Gecko relativo al ancho de pantalla, pero contenido: vive en la fila "hero"
+  // junto al anillo, así que se mantiene chico para no robarle ancho al número.
   const { width } = useWindowDimensions();
-  const geckoSize = Math.round(Math.min(112, Math.max(80, width * 0.26)));
+  const geckoSize = Math.round(Math.min(84, Math.max(60, width * 0.2)));
   const progress = useMemo(() => todayProgress(habits, completions), [habits, completions]);
   const trend = useMemo(() => weeklyTrend(habits, completions), [habits, completions]);
   const activeStreaks = habits.filter((h) => currentStreak(h, completions) > 0).length;
@@ -61,28 +61,39 @@ export function ProgressCard({
 
   return (
     <View style={styles.card}>
-      <ProgressRing ratio={progress.ratio} label={`${Math.round(progress.ratio * 100)}%`} />
-      <View style={styles.stats}>
-        <Text style={styles.label}>PROGRESO DE HOY</Text>
-        <Text style={styles.big}>
-          {progress.done} de {progress.total} hábitos
-        </Text>
-        <View style={styles.row}>
-          <Flame size={15} color={t.colors.streak} />
-          <Text style={styles.rowText}>
+      <Text style={styles.label}>PROGRESO DE HOY</Text>
+
+      {/* Hero: anillo + conteo grande + gecko motivacional. */}
+      <View style={styles.hero}>
+        <ProgressRing ratio={progress.ratio} label={`${Math.round(progress.ratio * 100)}%`} />
+        <View style={styles.heroText}>
+          <Text style={styles.big}>
+            {progress.done} de {progress.total}
+          </Text>
+          <Text style={styles.bigSub}>{progress.total === 1 ? "hábito" : "hábitos"}</Text>
+        </View>
+        <Image
+          source={motivationalGecko(progress.ratio, progress.total)}
+          style={[styles.gecko, { width: geckoSize, height: geckoSize }]}
+          resizeMode="contain"
+        />
+      </View>
+
+      <View style={styles.divider} />
+
+      {/* Stats a ancho completo: acá el texto de tendencia ya no se parte. */}
+      <View style={styles.metaGroup}>
+        <View style={styles.metaRow}>
+          <Flame size={16} color={t.colors.streak} />
+          <Text style={styles.metaText}>
             {activeStreaks} {activeStreaks === 1 ? "racha activa" : "rachas activas"}
           </Text>
         </View>
-        <View style={styles.row}>
+        <View style={styles.metaRow}>
           <Text style={[styles.arrow, { color: arrowColor }]}>{arrow}</Text>
-          <Text style={styles.rowText}>{trendText}</Text>
+          <Text style={styles.metaText}>{trendText}</Text>
         </View>
       </View>
-      <Image
-        source={motivationalGecko(progress.ratio, progress.total)}
-        style={[styles.gecko, { width: geckoSize, height: geckoSize }]}
-        resizeMode="contain"
-      />
     </View>
   );
 }
@@ -90,8 +101,8 @@ export function ProgressCard({
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     card: {
-      flexDirection: "row",
-      alignItems: "center",
+      // Columna: eyebrow → hero → divisor → stats. Cada bloque a ancho completo,
+      // así el texto tiene aire y no se parte en columnas angostas.
       gap: 14,
       backgroundColor: t.colors.surface,
       borderWidth: 1,
@@ -101,25 +112,46 @@ const makeStyles = (t: Theme) =>
       overflow: "hidden",
       ...t.shadow.card,
     },
-    stats: { flex: 1, minWidth: 0 },
     label: {
       fontSize: 12,
       fontFamily: brandFonts.h700,
       letterSpacing: 0.5,
       textTransform: "uppercase",
       color: t.colors.textSoft,
-      marginBottom: 2,
     },
-    big: { fontSize: 16, fontFamily: brandFonts.h700, color: t.colors.text },
-    row: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 },
-    rowText: { fontSize: 13, fontFamily: brandFonts.body600, color: t.colors.textSoft },
-    arrow: { fontSize: 15, fontFamily: brandFonts.h800, width: 15, textAlign: "center" },
+
+    hero: { flexDirection: "row", alignItems: "center", gap: 16 },
+    heroText: { flex: 1, minWidth: 0 },
+    big: {
+      fontSize: 26,
+      fontFamily: brandFonts.h800,
+      color: t.colors.text,
+      lineHeight: 32, // Bricolage 800 clipa sin lineHeight holgado.
+    },
+    bigSub: {
+      fontSize: 14,
+      fontFamily: brandFonts.body600,
+      color: t.colors.textSoft,
+      marginTop: 1,
+    },
     gecko: {
-      // En el flujo (no absolute): ocupa su propio espacio, así el texto se
-      // acomoda a su lado en vez de quedar tapado. Pegado a la esquina inferior
-      // derecha con márgenes negativos que se comen el padding del card.
+      // La mascota "asoma": su borde derecho toca el borde de la card (margen
+      // negativo que se come el padding) y su base se apoya en la línea divisora
+      // (flex-end + margen inferior negativo que cruza el gap hasta el divisor).
       alignSelf: "flex-end",
       marginRight: -16,
-      marginBottom: -16,
+      marginBottom: -14,
     },
+
+    divider: { height: 1, backgroundColor: t.colors.border },
+
+    metaGroup: { gap: 8 },
+    metaRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+    metaText: {
+      flex: 1,
+      fontSize: 14,
+      fontFamily: brandFonts.body600,
+      color: t.colors.textSoft,
+    },
+    arrow: { fontSize: 16, fontFamily: brandFonts.h800, width: 16, textAlign: "center" },
   });

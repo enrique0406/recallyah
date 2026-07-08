@@ -111,7 +111,10 @@ const makeStyles = (t: Theme) =>
     label: {
       fontSize: 9,
       fontFamily: brandFonts.body600,
-      // Aire horizontal: evita que Bricolage clipe la última letra (Rutina→Rutinas).
-      paddingHorizontal: 8,
+      // El `tab` es column con alignItems:"center", que mide el label a su ancho
+      // intrínseco y en Android clipa el último glifo de Bricolage (Rutina→Rutinas).
+      // Estirándolo al ancho del tab + textAlign center, tiene aire de sobra.
+      alignSelf: "stretch",
+      textAlign: "center",
     },
   });

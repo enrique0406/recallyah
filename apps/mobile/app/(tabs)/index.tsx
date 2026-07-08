@@ -11,7 +11,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { Dumbbell, Plus, Sparkles, Sunrise, Sunset } from "lucide-react-native";
 import type { Item } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
-import { tagInk } from "../../src/theme/theme";
+import { brand, tagInk } from "../../src/theme/theme";
 import { brandFonts } from "../../src/theme/fonts";
 import { hexToRgb } from "../../src/features/habits/tags";
 import { useRoutines } from "../../src/features/routines/useRoutines";
@@ -232,7 +232,7 @@ export default function RutinasScreen() {
         accessibilityRole="button"
         accessibilityLabel="Crear"
       >
-        <Plus size={28} color={t.colors.onAccent} />
+        <Plus size={28} color={brand.tinta} />
       </Pressable>
 
       <CreateSheet
@@ -300,13 +300,20 @@ const makeStyles = (t: Theme) =>
       fontFamily: brandFonts.h800,
       color: t.colors.text,
       letterSpacing: t.letterSpacing.tight,
+      // Bricolage 800 tiene glifos altos: sin lineHeight/padding holgados Android
+      // clipa las mayúsculas y las colas. Reservamos de más (mejor que sobre).
+      lineHeight: Math.round(t.fontSize.title * 1.35),
+      includeFontPadding: true,
+      paddingVertical: 2,
     },
     sub: { fontSize: t.fontSize.body, fontFamily: brandFonts.body, color: t.colors.textSoft, marginTop: 2, textTransform: "capitalize" },
 
     pills: {
       flexDirection: "row",
       flexWrap: "wrap",
-      alignItems: "center",
+      // Sin alignItems:"center": en Android hace que Bricolage se mida más
+      // angosto y clipe el último glifo del pill (Semana→Seman). Los pills tienen
+      // altura fija, así que quitarlo no cambia el layout. (Igual que el calendario.)
       paddingHorizontal: t.spacing.lg,
       paddingBottom: t.spacing.md,
       gap: t.spacing.sm,
@@ -374,7 +381,9 @@ const makeStyles = (t: Theme) =>
       width: 60,
       height: 60,
       borderRadius: 30,
-      backgroundColor: t.colors.accent,
+      backgroundColor: brand.dorado,
+      borderBottomWidth: 4,
+      borderBottomColor: brand.doradoDeep,
       alignItems: "center",
       justifyContent: "center",
       ...t.shadow.raised,

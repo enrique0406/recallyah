@@ -1,5 +1,6 @@
 import type { DataSnapshot } from "@recallyah/schemas";
 import { api } from "../../lib/api";
+import { bootMark } from "../../lib/boottrace";
 import { todayKey } from "./dates";
 
 // Capa de datos de Hábitos (local a mobile), sobre el api-client existente.
@@ -7,8 +8,13 @@ import { todayKey } from "./dates";
 export const SNAPSHOT_KEY = ["snapshot"] as const;
 
 // Lectura del estado completo del usuario (items, completions, tags, …).
-export function fetchSnapshot(): Promise<DataSnapshot> {
-  return api.getSnapshot();
+export async function fetchSnapshot(): Promise<DataSnapshot> {
+  bootMark("home: GET /data (snapshot) …");
+  const snap = await api.getSnapshot();
+  bootMark(
+    `← /data OK (${snap.items.length} items, ${snap.completions.length} completions)`,
+  );
+  return snap;
 }
 
 // Toggle de completion de un item para un día (por defecto hoy, hora local del

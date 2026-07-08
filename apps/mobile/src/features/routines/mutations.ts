@@ -16,6 +16,8 @@ export interface NewItemInput {
   target?: HabitTarget;
   order: number;
   archived: boolean;
+  /** Fecha fija "YYYY-MM-DD" → evento de calendario (en vez de rutina/hábito). */
+  date?: string | null;
 }
 
 // Mutaciones de items/tags para Rutinas. Reconcilian invalidando el snapshot

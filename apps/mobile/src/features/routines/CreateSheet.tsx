@@ -22,6 +22,7 @@ import {
   type ReminderMode,
 } from "../../domain/reminder";
 import { useItemMutations, type NewItemInput } from "./mutations";
+import { brand } from "../../theme/theme";
 import { brandFonts } from "../../theme/fonts";
 
 type TimeMode = "none" | "morning" | "afternoon" | "exact";
@@ -42,6 +43,7 @@ export function CreateSheet({
   nextOrder,
   tags,
   item,
+  defaultDate,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -49,11 +51,14 @@ export function CreateSheet({
   tags: Tag[];
   /** Si se pasa, el sheet edita ese item en vez de crear uno nuevo. */
   item?: Item | null;
+  /** Si se pasa (y no hay item), crea un EVENTO anclado a esa fecha "YYYY-MM-DD". */
+  defaultDate?: string;
 }) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const { createItem, updateItem, setItemTags } = useItemMutations();
   const editing = !!item;
+  const eventMode = !item && !!defaultDate; // crear evento de fecha fija
 
   const [text, setText] = useState("");
   const [timeMode, setTimeMode] = useState<TimeMode>("none");
@@ -184,11 +189,13 @@ export function CreateSheet({
           startTime: time,
           endTime: validEnd,
           reminderTime,
-          days: hasDays ? days : undefined,
-          isHabit,
-          target: buildTarget(),
+          // Evento: se ancla a la fecha y NO se sigue como hábito ni se repite.
+          days: eventMode ? undefined : hasDays ? days : undefined,
+          isHabit: eventMode ? false : isHabit,
+          target: eventMode ? undefined : buildTarget(),
           order: nextOrder,
           archived: false,
+          date: eventMode ? defaultDate : undefined,
         };
         await createItem(input, selectedTags);
       }
@@ -208,7 +215,9 @@ export function CreateSheet({
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <View style={styles.head}>
-        <Text style={styles.headTitle}>{editing ? "EDITAR RUTINA" : "NUEVA RUTINA"}</Text>
+        <Text style={styles.headTitle}>
+          {editing ? "EDITAR RUTINA" : eventMode ? "NUEVO EVENTO" : "NUEVA RUTINA"}
+        </Text>
         <Pressable style={styles.x} onPress={onClose} accessibilityLabel="Cerrar">
           <X size={18} color={t.colors.textSoft} />
         </Pressable>
@@ -330,14 +339,16 @@ export function CreateSheet({
           ) : null}
         </View>
 
-        {/* Días */}
-        <View style={styles.field}>
-          <View style={styles.label}>
-            <Calendar size={14} color={t.colors.textFaint} />
-            <Text style={styles.labelText}>DÍAS</Text>
+        {/* Días (recurrencia) — no aplica a un evento de fecha fija. */}
+        {!eventMode && (
+          <View style={styles.field}>
+            <View style={styles.label}>
+              <Calendar size={14} color={t.colors.textFaint} />
+              <Text style={styles.labelText}>DÍAS</Text>
+            </View>
+            <DayPicker value={days} onChange={setDays} />
           </View>
-          <DayPicker value={days} onChange={setDays} />
-        </View>
+        )}
 
         {/* Tags */}
         <View style={styles.field}>
@@ -347,23 +358,25 @@ export function CreateSheet({
           <TagPicker available={tags} selected={selectedTags} onChange={setSelectedTags} />
         </View>
 
-        {/* Hábito */}
-        <View style={styles.toggleRow}>
-          <View style={styles.label}>
-            <Flame size={15} color={t.colors.streak} />
-            <Text style={styles.toggleLabel}>Seguir como hábito</Text>
+        {/* Hábito — no aplica a un evento de fecha fija. */}
+        {!eventMode && (
+          <View style={styles.toggleRow}>
+            <View style={styles.label}>
+              <Flame size={15} color={t.colors.streak} />
+              <Text style={styles.toggleLabel}>Seguir como hábito</Text>
+            </View>
+            <Pressable
+              style={[styles.switch, isHabit && styles.switchOn]}
+              onPress={() => setIsHabit((v) => !v)}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: isHabit }}
+            >
+              <View style={[styles.knob, isHabit && styles.knobOn]} />
+            </Pressable>
           </View>
-          <Pressable
-            style={[styles.switch, isHabit && styles.switchOn]}
-            onPress={() => setIsHabit((v) => !v)}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: isHabit }}
-          >
-            <View style={[styles.knob, isHabit && styles.knobOn]} />
-          </Pressable>
-        </View>
+        )}
 
-        {isHabit ? (
+        {!eventMode && isHabit ? (
           <View style={styles.field}>
             <View style={styles.chipRow}>
               {(Object.keys(TARGET_LABELS) as HabitTargetType[]).map((tt) => {
@@ -431,12 +444,16 @@ export function CreateSheet({
           <Text style={styles.liveLabelText}>{liveLabel(hasTime, hasDays, isHabit)}</Text>
         </View>
         <Pressable
-          style={[styles.save, !text.trim() && styles.saveDisabled]}
+          style={({ pressed }) => [
+            styles.save,
+            pressed && text.trim() && !saving && styles.savePressed,
+            !text.trim() && styles.saveDisabled,
+          ]}
           disabled={!text.trim() || saving}
           onPress={save}
         >
           {saving ? (
-            <ActivityIndicator color={t.colors.onAccent} />
+            <ActivityIndicator color={brand.tinta} />
           ) : (
             <Text style={styles.saveText}>{editing ? "Guardar cambios" : "Guardar"}</Text>
           )}
@@ -617,11 +634,13 @@ const makeStyles = (t: Theme) =>
     save: {
       height: 52,
       borderRadius: t.radius.lg,
-      backgroundColor: t.colors.accent,
+      backgroundColor: brand.dorado,
+      borderBottomWidth: 4,
+      borderBottomColor: brand.doradoDeep,
       alignItems: "center",
       justifyContent: "center",
-      ...t.shadow.raised,
     },
+    savePressed: { transform: [{ translateY: 2 }], borderBottomWidth: 2 },
     saveDisabled: { opacity: 0.45 },
-    saveText: { fontSize: 17, fontFamily: brandFonts.h700, color: t.colors.onAccent },
+    saveText: { fontSize: 17, fontFamily: brandFonts.h800, color: brand.tinta },
   });

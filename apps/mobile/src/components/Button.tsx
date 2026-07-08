@@ -7,6 +7,7 @@ import {
   type PressableProps,
 } from "react-native";
 import { useTheme, type Theme } from "../theme/useTheme";
+import { brand } from "../theme/theme";
 import { brandFonts } from "../theme/fonts";
 
 type Variant = "primary" | "ghost";
@@ -45,7 +46,7 @@ export function Button({
       {...rest}
     >
       {loading ? (
-        <ActivityIndicator color={isPrimary ? t.colors.onAccent : t.colors.textSoft} />
+        <ActivityIndicator color={isPrimary ? brand.tinta : t.colors.textSoft} />
       ) : (
         <Text style={[styles.label, isPrimary ? styles.labelPrimary : styles.labelGhost]}>
           {title}
@@ -64,12 +65,16 @@ const makeStyles = (t: Theme) =>
       alignItems: "center",
       justifyContent: "center",
     },
+    // Sticker del login: relleno dorado + "labio" doradoDeep abajo (profundidad
+    // 3D). Al presionar baja 2px y el labio se afina → se siente físico.
     primary: {
-      backgroundColor: t.colors.accent,
-      ...t.shadow.card,
+      backgroundColor: brand.dorado,
+      borderBottomWidth: 4,
+      borderBottomColor: brand.doradoDeep,
     },
     primaryPressed: {
-      backgroundColor: t.colors.accentHover,
+      transform: [{ translateY: 2 }],
+      borderBottomWidth: 2,
     },
     ghost: {
       backgroundColor: t.colors.surface2,
@@ -85,7 +90,7 @@ const makeStyles = (t: Theme) =>
       fontFamily: brandFonts.h700,
     },
     labelPrimary: {
-      color: t.colors.onAccent,
+      color: brand.tinta,
     },
     labelGhost: {
       color: t.colors.textSoft,

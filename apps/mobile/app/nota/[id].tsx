@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { KeyboardStickyView } from "react-native-keyboard-controller";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   CoreBridge,
@@ -9,12 +9,22 @@ import {
   darkEditorTheme,
   RichText,
   TenTapStartKit,
-  Toolbar,
   useBridgeState,
   useEditorBridge,
   useEditorContent,
 } from "@10play/tentap-editor";
-import { ArrowLeft, Check, Pin, Trash2 } from "lucide-react-native";
+import {
+  ArrowLeft,
+  Bold,
+  Check,
+  Heading1,
+  Highlighter,
+  Italic,
+  List,
+  Pin,
+  Trash2,
+  Underline,
+} from "lucide-react-native";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { brandFonts } from "../../src/theme/fonts";
 import { useNotes } from "../../src/features/notes/useNotes";
@@ -26,6 +36,21 @@ import { noteColor, relTime } from "../../src/domain/notes";
 // vía react-native-keyboard-controller) + botón Listo (✓). Tema oscuro (CSS
 // del editor + tema del toolbar). La etiqueta va arriba (el toolbar ocupa el
 // fondo).
+// Mismos colores de texto que el editor web (paridad TipTap).
+const TEXT_COLORS = ["#ef4444", "#22c55e", "#3b82f6", "#eab308", "#7c3aed"];
+
+// El darkEditorCss de tentap aplica `* { background-color: oscuro }`, que pisa
+// el fondo del resaltado (<mark>) y lo deja invisible. Lo forzamos visible con
+// !important (fondo amarillo + texto oscuro legible), paridad con la web.
+const EDITOR_CSS = `${darkEditorCss}
+  mark {
+    background-color: #facc15 !important;
+    color: #1c1917 !important;
+    -webkit-text-fill-color: #1c1917 !important;
+    border-radius: 0.2rem;
+    padding: 0 0.1rem;
+  }`;
+
 export default function NoteDetailScreen() {
   const t = useTheme();
   const styles = makeStyles(t);
@@ -42,10 +67,11 @@ export default function NoteDetailScreen() {
     avoidIosKeyboard: true,
     initialContent: initial.current,
     theme: darkEditorTheme,
-    bridgeExtensions: [...TenTapStartKit, CoreBridge.configureCSS(darkEditorCss)],
+    bridgeExtensions: [...TenTapStartKit, CoreBridge.configureCSS(EDITOR_CSS)],
   });
   const html = useEditorContent(editor, { type: "html", debounceInterval: 500 });
-  const { isFocused } = useBridgeState(editor);
+  const editorState = useBridgeState(editor);
+  const { isFocused } = editorState;
 
   const [tag, setTag] = useState(note?.tag ?? "");
   const tagTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -135,9 +161,62 @@ export default function NoteDetailScreen() {
 
       <RichText editor={editor} style={styles.rich} />
 
-      <KeyboardStickyView>
-        <Toolbar editor={editor} />
-      </KeyboardStickyView>
+      {/* hidden={!isFocused} saltea el cálculo interno de tentap (isKeyboardUp
+          vía Keyboard de RN, que NO detecta el teclado del WebView). Y el
+          KeyboardAvoidingView de keyboard-controller RESERVA espacio (padding)
+          en vez de superponer: así el WebView de RichText se achica y la barra
+          queda a la vista sobre el teclado (con overlay, el WebView la tapaba). */}
+      {/* Toolbar de formato propio (paridad con la web/TipTap). El <Toolbar>
+          interno de tentap se renderiza vacío en esta config, así que armamos
+          uno cableado directo al bridge. Solo se monta al enfocar; el
+          KeyboardAvoidingView (padding) reserva espacio y lo deja sobre el
+          teclado (con overlay el WebView lo tapaba). */}
+      {/* KeyboardAvoidingView SIEMPRE montado para que trackee el teclado desde
+          el arranque (si se monta condicionalmente se pierde el evento y no
+          reserva espacio → la barra queda detrás del teclado). Solo el
+          contenido se condiciona al foco. */}
+      <KeyboardAvoidingView behavior="padding">
+        {isFocused && (
+          <ScrollView
+            horizontal
+            keyboardShouldPersistTaps="always"
+            showsHorizontalScrollIndicator={false}
+            style={styles.toolbar}
+            contentContainerStyle={styles.toolbarRow}
+          >
+            <Pressable style={styles.toolBtn} onPress={() => editor.toggleHeading(1)} accessibilityLabel="Título">
+              <Heading1 size={21} color={editorState.headingLevel === 1 ? t.colors.accent : t.colors.text} />
+            </Pressable>
+            <Pressable style={styles.toolBtn} onPress={() => editor.toggleBold()} accessibilityLabel="Negrita">
+              <Bold size={20} color={editorState.isBoldActive ? t.colors.accent : t.colors.text} />
+            </Pressable>
+            <Pressable style={styles.toolBtn} onPress={() => editor.toggleItalic()} accessibilityLabel="Cursiva">
+              <Italic size={20} color={editorState.isItalicActive ? t.colors.accent : t.colors.text} />
+            </Pressable>
+            <Pressable style={styles.toolBtn} onPress={() => editor.toggleUnderline()} accessibilityLabel="Subrayado">
+              <Underline size={20} color={editorState.isUnderlineActive ? t.colors.accent : t.colors.text} />
+            </Pressable>
+            <Pressable style={styles.toolBtn} onPress={() => editor.toggleBulletList()} accessibilityLabel="Lista">
+              <List size={20} color={editorState.isBulletListActive ? t.colors.accent : t.colors.text} />
+            </Pressable>
+            <Pressable style={styles.toolBtn} onPress={() => editor.toggleHighlight("#facc15")} accessibilityLabel="Resaltado">
+              <Highlighter size={20} color={t.colors.text} />
+            </Pressable>
+            <View style={styles.toolSep} />
+            {TEXT_COLORS.map((c) => (
+              <Pressable
+                key={c}
+                style={[styles.colorSwatch, { backgroundColor: c }, editorState.activeColor === c && styles.colorSwatchOn]}
+                onPress={() => editor.setColor(c)}
+                accessibilityLabel={`Color ${c}`}
+              />
+            ))}
+            <Pressable style={styles.colorReset} onPress={() => editor.unsetColor()} accessibilityLabel="Quitar color">
+              <Text style={styles.colorResetTxt}>A</Text>
+            </Pressable>
+          </ScrollView>
+        )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -182,6 +261,33 @@ const makeStyles = (t: Theme) =>
       paddingVertical: 4,
     },
     rich: { flex: 1, backgroundColor: t.colors.bg },
+    toolbar: {
+      maxHeight: 56,
+      backgroundColor: t.colors.bg,
+      borderTopWidth: 1,
+      borderTopColor: t.colors.border,
+    },
+    toolbarRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: t.spacing.xs,
+      paddingHorizontal: t.spacing.md,
+      paddingVertical: t.spacing.sm,
+    },
+    toolBtn: { width: 40, height: 40, borderRadius: t.radius.full, alignItems: "center", justifyContent: "center" },
+    toolSep: { width: 1, height: 24, backgroundColor: t.colors.border, marginHorizontal: t.spacing.xs },
+    colorSwatch: { width: 26, height: 26, borderRadius: t.radius.full, borderWidth: 2, borderColor: "transparent" },
+    colorSwatchOn: { borderColor: t.colors.text },
+    colorReset: {
+      width: 34,
+      height: 34,
+      borderRadius: t.radius.full,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+      borderColor: t.colors.border,
+    },
+    colorResetTxt: { fontFamily: brandFonts.h700, fontSize: t.fontSize.body, color: t.colors.text },
     center: { flex: 1, alignItems: "center", justifyContent: "center" },
     gone: { fontSize: t.fontSize.body, fontFamily: brandFonts.body, color: t.colors.textSoft },
   });

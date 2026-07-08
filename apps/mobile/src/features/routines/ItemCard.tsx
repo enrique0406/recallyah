@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import type { Item, Tag } from "@recallyah/schemas";
-import { Bell, Clock, Flame } from "lucide-react-native";
+import { Bell, CalendarDays, Clock, Flame } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { tagInk } from "../../theme/theme";
 import { brandFonts } from "../../theme/fonts";
@@ -20,13 +20,17 @@ interface Props {
   tags: Tag[];
   onEdit?: () => void;
   showLens?: boolean;
+  /** Día (DayKey) sobre el que se registra la completación. Default: hoy. */
+  day?: string;
+  /** Bloquea completar (p.ej. días futuros en el calendario). */
+  locked?: boolean;
 }
 
 // Tarjeta de rutina (DESIGN-TOKENS §6.2 + ItemCard del web): check contador +
 // texto + meta (hora / recordatorio / días / #tags / hábito / lente). Si tiene
 // tags, la card se tiñe con el color del primer tag (texto en su tono
 // oscurecido). Tap en el cuerpo edita (abre el CreateSheet).
-function ItemCardBase({ item, count, target, tags, onEdit, showLens }: Props) {
+function ItemCardBase({ item, count, target, tags, onEdit, showLens, day, locked }: Props) {
   const t = useTheme();
   const completeCheck = useCompleteCheck();
   const { archiveItem } = useItemMutations();
@@ -57,7 +61,7 @@ function ItemCardBase({ item, count, target, tags, onEdit, showLens }: Props) {
       : null;
 
   return (
-    <SwipeRow onSwipeRight={() => completeCheck(item)} onSwipeLeft={confirmArchive}>
+    <SwipeRow onSwipeRight={() => completeCheck(item, day)} onSwipeLeft={confirmArchive} disabled={locked}>
       <View
         style={[
           styles.card,
@@ -66,7 +70,7 @@ function ItemCardBase({ item, count, target, tags, onEdit, showLens }: Props) {
             : { backgroundColor: t.colors.surface, borderColor: t.colors.border },
         ]}
       >
-        <CountCheck count={count} target={target} onOpen={() => completeCheck(item)} />
+        <CountCheck count={count} target={target} onOpen={() => completeCheck(item, day)} disabled={locked} />
       <Pressable style={styles.body} onPress={onEdit} disabled={!onEdit}>
         <Text
           style={[styles.name, { color: ink }, done && styles.done]}
@@ -104,6 +108,12 @@ function ItemCardBase({ item, count, target, tags, onEdit, showLens }: Props) {
             <View style={styles.metaChip}>
               <Flame size={13} color={t.colors.streak} />
               <Text style={[styles.metaText, { color: t.colors.streak }]}>hábito</Text>
+            </View>
+          ) : null}
+          {item.date ? (
+            <View style={styles.metaChip}>
+              <CalendarDays size={13} color={inkSoft} />
+              <Text style={[styles.metaText, { color: inkSoft }]}>evento</Text>
             </View>
           ) : null}
           {showLens ? (

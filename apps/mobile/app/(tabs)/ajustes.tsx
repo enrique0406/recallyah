@@ -1,17 +1,328 @@
-import { View } from "react-native";
-import { ComingSoon } from "../../src/shell/ComingSoon";
-import { Button } from "../../src/components";
+import { useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  ChevronRight,
+  FileText,
+  LogOut,
+  Moon,
+  Shield,
+  Smartphone,
+  Sun,
+  Trash2,
+  Volume2,
+} from "lucide-react-native";
+import { useTheme, type Theme } from "../../src/theme/useTheme";
+import { brandFonts } from "../../src/theme/fonts";
+import { useThemeMode, type ThemeMode } from "../../src/theme/ThemeMode";
 import { useAuth } from "../../src/auth/AuthContext";
+import { api } from "../../src/lib/api";
+import { queryClient } from "../../src/lib/query";
+import { isSoundMuted, setSoundMuted } from "../../src/lib/sound";
+import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
 
-// Ajustes = ConfigScreen del web (Fase 5). Por ahora, el placeholder + cerrar
-// sesión (que hasta acá vivía en Hábitos).
+const MODES: { id: ThemeMode; label: string; Icon: typeof Sun }[] = [
+  { id: "light", label: "Claro", Icon: Sun },
+  { id: "dark", label: "Oscuro", Icon: Moon },
+  { id: "system", label: "Sistema", Icon: Smartphone },
+];
+
+const PRIVACY_URL = "https://app.recallyah.com/legal/privacidad";
+const TERMS_URL = "https://app.recallyah.com/legal/terminos";
+
 export default function AjustesScreen() {
-  const { signOut } = useAuth();
+  const t = useTheme();
+  const styles = useMemo(() => makeStyles(t), [t]);
+  const insets = useSafeAreaInsets();
+  const { user, signOut, setUser } = useAuth();
+  const { mode, setMode } = useThemeMode();
+
+  const [soundOn, setSoundOn] = useState(!isSoundMuted());
+  const [revoking, setRevoking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const displayName = user?.name?.trim() || "Tu cuenta";
+  const initial = (user?.name?.trim() || user?.email || "?").charAt(0).toUpperCase();
+
+  const toggleSound = () => {
+    const next = !soundOn;
+    setSoundOn(next);
+    setSoundMuted(!next);
+  };
+
+  const confirmSignOut = () =>
+    Alert.alert("Cerrar sesión", "¿Seguro que querés salir de tu cuenta?", [
+      { text: "Cancelar", style: "cancel" },
+      { text: "Cerrar sesión", style: "destructive", onPress: () => void signOut() },
+    ]);
+
+  const closeOtherSessions = () => {
+    if (revoking) return;
+    setRevoking(true);
+    api
+      .logoutOtherSessions()
+      .then(() => Alert.alert("Listo", "Cerramos las sesiones de otros dispositivos."))
+      .catch(() => Alert.alert("Ups", "No se pudo cerrar las otras sesiones."))
+      .finally(() => setRevoking(false));
+  };
+
+  const runDelete = () => {
+    if (deleting) return;
+    setDeleting(true);
+    api
+      .deleteAccount()
+      .then(() => {
+        queryClient.clear();
+        setUser(null); // dispara el redirect a /login
+      })
+      .catch(() => {
+        Alert.alert("Ups", "No se pudo eliminar la cuenta. Intentá de nuevo.");
+        setDeleting(false);
+      });
+  };
+
+  const confirmDelete = () =>
+    Alert.alert(
+      "Eliminar cuenta",
+      "Esto elimina tu cuenta y TODO su contenido —rutinas, hábitos, notas, tu gecko y tu progreso— de forma permanente. No se puede deshacer.",
+      [
+        { text: "Cancelar", style: "cancel" },
+        { text: "Sí, eliminar todo", style: "destructive", onPress: runDelete },
+      ],
+    );
+
   return (
-    <ComingSoon title="Ajustes" subtitle="Tu cuenta y preferencias." phase="Fase 5">
-      <View style={{ alignSelf: "stretch", marginTop: 12 }}>
-        <Button title="Cerrar sesión" variant="ghost" onPress={signOut} />
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Ajustes</Text>
+        <Text style={styles.sub}>Tu cuenta y preferencias.</Text>
       </View>
-    </ComingSoon>
+
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={[styles.list, { paddingBottom: TAB_BAR_CLEARANCE + insets.bottom }]}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Perfil */}
+        <View style={styles.profile}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{initial}</Text>
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={styles.profileName} numberOfLines={1}>
+              {displayName}
+            </Text>
+            <Text style={styles.profileMail} numberOfLines={1}>
+              {user?.email ?? "—"}
+            </Text>
+          </View>
+        </View>
+
+        {/* Tema */}
+        <Text style={styles.section}>TEMA</Text>
+        <View style={styles.seg}>
+          {MODES.map(({ id, label, Icon }) => {
+            const on = mode === id;
+            return (
+              <Pressable
+                key={id}
+                style={[styles.segBtn, on && styles.segBtnOn]}
+                onPress={() => setMode(id)}
+              >
+                <Icon size={17} color={on ? t.colors.onAccent : t.colors.textSoft} />
+                <Text style={[styles.segText, on && styles.segTextOn]}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* Preferencias */}
+        <Text style={styles.section}>PREFERENCIAS</Text>
+        <View style={styles.card}>
+          <View style={styles.actionRow}>
+            <View style={styles.rowLead}>
+              <Volume2 size={19} color={t.colors.textSoft} />
+              <Text style={styles.rowLabel}>Sonido al palomear</Text>
+            </View>
+            <Pressable
+              style={[styles.switch, soundOn && styles.switchOn]}
+              onPress={toggleSound}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: soundOn }}
+            >
+              <View style={[styles.knob, soundOn && styles.knobOn]} />
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Cuenta */}
+        <Text style={styles.section}>CUENTA</Text>
+        <View style={styles.card}>
+          <Pressable style={styles.actionRow} onPress={confirmSignOut}>
+            <View style={styles.rowLead}>
+              <LogOut size={19} color={t.colors.textSoft} />
+              <Text style={styles.rowLabel}>Cerrar sesión</Text>
+            </View>
+            <ChevronRight size={18} color={t.colors.textFaint} />
+          </Pressable>
+          <View style={styles.divider} />
+          <Pressable style={styles.actionRow} onPress={closeOtherSessions} disabled={revoking}>
+            <View style={styles.rowLead}>
+              <Smartphone size={19} color={t.colors.textSoft} />
+              <Text style={styles.rowLabel}>Cerrar sesión en otros dispositivos</Text>
+            </View>
+            {revoking ? (
+              <ActivityIndicator color={t.colors.textFaint} />
+            ) : (
+              <ChevronRight size={18} color={t.colors.textFaint} />
+            )}
+          </Pressable>
+          <View style={styles.divider} />
+          <Pressable style={styles.actionRow} onPress={confirmDelete} disabled={deleting}>
+            <View style={styles.rowLead}>
+              <Trash2 size={19} color={t.colors.dangerText} />
+              <Text style={[styles.rowLabel, { color: t.colors.dangerText }]}>Eliminar cuenta</Text>
+            </View>
+            {deleting ? (
+              <ActivityIndicator color={t.colors.dangerText} />
+            ) : (
+              <ChevronRight size={18} color={t.colors.dangerText} />
+            )}
+          </Pressable>
+        </View>
+
+        {/* Legal */}
+        <Text style={styles.section}>LEGAL</Text>
+        <View style={styles.card}>
+          <Pressable style={styles.actionRow} onPress={() => Linking.openURL(PRIVACY_URL)}>
+            <View style={styles.rowLead}>
+              <Shield size={19} color={t.colors.textSoft} />
+              <Text style={styles.rowLabel}>Política de privacidad</Text>
+            </View>
+            <ChevronRight size={18} color={t.colors.textFaint} />
+          </Pressable>
+          <View style={styles.divider} />
+          <Pressable style={styles.actionRow} onPress={() => Linking.openURL(TERMS_URL)}>
+            <View style={styles.rowLead}>
+              <FileText size={19} color={t.colors.textSoft} />
+              <Text style={styles.rowLabel}>Términos y condiciones</Text>
+            </View>
+            <ChevronRight size={18} color={t.colors.textFaint} />
+          </Pressable>
+        </View>
+
+        <Text style={styles.version}>Recallyah · Fase 5</Text>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
+
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    safe: { flex: 1, backgroundColor: t.colors.bg },
+    flex: { flex: 1 },
+    header: { paddingHorizontal: t.spacing.lg, paddingTop: t.spacing.xl, paddingBottom: t.spacing.sm },
+    title: {
+      fontSize: t.fontSize.title,
+      fontFamily: brandFonts.h800,
+      color: t.colors.text,
+      letterSpacing: t.letterSpacing.tight,
+    },
+    sub: { fontSize: t.fontSize.body, fontFamily: brandFonts.body, color: t.colors.textSoft, marginTop: 2 },
+    list: { paddingHorizontal: t.spacing.lg, paddingTop: 4 },
+
+    profile: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: t.spacing.md,
+      backgroundColor: t.colors.surface,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      borderRadius: t.radius.lg,
+      padding: t.spacing.lg,
+      marginBottom: t.spacing.sm,
+      ...t.shadow.card,
+    },
+    avatar: {
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      backgroundColor: t.colors.accent,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    avatarText: { fontSize: 24, fontFamily: brandFonts.h800, color: t.colors.onAccent },
+    profileName: { fontSize: t.fontSize.card, fontFamily: brandFonts.h800, color: t.colors.text },
+    profileMail: { fontSize: t.fontSize.meta, fontFamily: brandFonts.body600, color: t.colors.textSoft, marginTop: 2 },
+
+    section: {
+      fontSize: 12,
+      fontFamily: brandFonts.h700,
+      color: t.colors.textFaint,
+      letterSpacing: 0.6,
+      marginTop: t.spacing.lg,
+      marginBottom: t.spacing.sm,
+    },
+
+    // Segmented tema
+    seg: { flexDirection: "row", gap: 6, backgroundColor: t.colors.surface2, borderRadius: t.radius.md, padding: 4 },
+    segBtn: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      paddingVertical: 10,
+      borderRadius: t.radius.sm,
+    },
+    segBtnOn: { backgroundColor: t.colors.accent },
+    segText: { fontSize: 14, fontFamily: brandFonts.h700, color: t.colors.textSoft },
+    segTextOn: { color: t.colors.onAccent },
+
+    card: {
+      backgroundColor: t.colors.surface,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      borderRadius: t.radius.md,
+      overflow: "hidden",
+    },
+    rowLead: { flexDirection: "row", alignItems: "center", gap: t.spacing.md, flex: 1, minWidth: 0 },
+    rowLabel: { fontSize: t.fontSize.card, fontFamily: brandFonts.body600, color: t.colors.text, flexShrink: 1 },
+    actionRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingVertical: 14,
+      paddingHorizontal: t.spacing.lg,
+    },
+    divider: { height: 1, backgroundColor: t.colors.border, marginLeft: t.spacing.lg },
+
+    // Switch (mismo look que CreateSheet)
+    switch: {
+      width: 50,
+      height: 30,
+      borderRadius: 15,
+      backgroundColor: t.colors.border,
+      justifyContent: "center",
+    },
+    switchOn: { backgroundColor: t.colors.accent },
+    knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: t.colors.onAccent, marginLeft: 3 },
+    knobOn: { marginLeft: 23 },
+
+    version: {
+      textAlign: "center",
+      fontSize: t.fontSize.meta,
+      fontFamily: brandFonts.body600,
+      color: t.colors.textFaint,
+      marginTop: t.spacing.xl,
+    },
+  });

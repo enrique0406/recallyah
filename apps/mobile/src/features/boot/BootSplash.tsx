@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Image, StyleSheet, Text } from "react-native";
+import { Image, StyleSheet, Text, useWindowDimensions } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import Animated, {
   Easing,
@@ -14,6 +14,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { brand } from "../../theme/theme";
 import { brandFonts } from "../../theme/fonts";
+import { bootMark } from "../../lib/boottrace";
 
 // Splash de arranque, portado del web (SplashScreen + keyframes de index.css):
 // el logo entra (escala 0.84→1 + fade), respira (1↔1.035 en loop), la palabra
@@ -24,8 +25,20 @@ import { brandFonts } from "../../theme/fonts";
 const EASE = Easing.bezier(0.4, 0, 0.2, 1); // salida (bloom)
 const EASE_IN = Easing.bezier(0.2, 0.8, 0.2, 1); // entrada del logo
 
-export function BootSplash({ leaving, onExited }: { leaving: boolean; onExited: () => void }) {
+export function BootSplash({
+  leaving,
+  onExited,
+  fontsReady,
+}: {
+  leaving: boolean;
+  onExited: () => void;
+  /** La fuente de marca ya cargó. Antes de esto el texto se pinta con la del
+   *  sistema; al volverse true remontamos la palabra para que se RE-MIDA con
+   *  Bricolage (más ancha) y no quede clipada con el ancho de la fuente vieja. */
+  fontsReady: boolean;
+}) {
   const reduce = useReducedMotion();
+  const { width: screenW } = useWindowDimensions();
 
   const iconScale = useSharedValue(reduce ? 1 : 0.84);
   const iconOpacity = useSharedValue(reduce ? 1 : 0);
@@ -37,6 +50,7 @@ export function BootSplash({ leaving, onExited }: { leaving: boolean; onExited: 
 
   // Entrada (una vez).
   useEffect(() => {
+    bootMark("splash visible (ícono + título)");
     if (reduce) return;
     iconOpacity.value = withTiming(1, { duration: 620, easing: EASE_IN });
     iconScale.value = withTiming(1, { duration: 620, easing: EASE_IN });
@@ -93,7 +107,16 @@ export function BootSplash({ leaving, onExited }: { leaving: boolean; onExited: 
             resizeMode="contain"
           />
         </Animated.View>
-        <Animated.Text style={[styles.word, wordStyle]}>
+        <Animated.Text
+          // Remonta al cargar Bricolage: RN Android cachea el ancho medido con la
+          // fuente del sistema (angosta) y clipa el último glifo al swapear a la de
+          // marca (recallya→recallyah). Un key nuevo fuerza medir con la fuente real.
+          key={fontsReady ? "brand" : "sys"}
+          // Ancho = TODA la pantalla + textAlign center: la caja queda muchísimo más
+          // ancha que la palabra, así la "h" (saliente derecho del ExtraBold) nunca
+          // topa el borde. No dependemos del ancho intrínseco (que Android mide corto).
+          style={[styles.word, { width: screenW }, wordStyle]}
+        >
           recall<Text style={styles.wordAccent}>yah</Text>
         </Animated.Text>
       </Animated.View>
@@ -121,9 +144,11 @@ const styles = StyleSheet.create({
     fontFamily: brandFonts.h800,
     fontSize: 26,
     color: brand.tinta,
-    // Sin letterSpacing negativo (empujaba la "h" final hacia adentro) + aire
-    // horizontal, para que Bricolage no clipe el último glifo (recallya→recallyah).
-    paddingHorizontal: 16,
+    // El `stage` (alignItems:"center") mide la palabra a su ancho intrínseco y en
+    // Android clipa el último glifo de Bricolage (recallya→recallyah). textAlign
+    // center + padding holgado le dan aire de sobra manteniéndola centrada.
+    textAlign: "center",
+    paddingHorizontal: 24,
   },
   wordAccent: { color: brand.coral, fontFamily: brandFonts.h800 },
 });

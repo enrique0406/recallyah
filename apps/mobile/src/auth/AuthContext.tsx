@@ -9,6 +9,7 @@ import {
 import { useRouter, useSegments, type Href } from "expo-router";
 import type { AuthUser } from "@recallyah/schemas";
 import { api } from "../lib/api";
+import { bootMark } from "../lib/boottrace";
 
 type Status = "loading" | "authed" | "guest";
 
@@ -35,17 +36,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true;
     (async () => {
       try {
+        bootMark("bootstrap sesión: leyendo token (SecureStore)");
         await api.restoreSession();
         if (!api.hasToken()) {
+          bootMark("sin token → invitado (no pega al server)");
           if (active) setStatus("guest");
           return;
         }
+        bootMark("token OK → GET /auth/me …");
         const me = await api.me();
+        bootMark(`← /auth/me respondió (${me ? "authed" : "guest"})`);
         if (!active) return;
         setUserState(me);
         setStatus(me ? "authed" : "guest");
       } catch {
         // Fallo transitorio (red): tratamos como invitado; el login reintenta.
+        bootMark("bootstrap sesión falló (red) → invitado");
         if (active) setStatus("guest");
       }
     })();

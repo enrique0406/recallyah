@@ -1,4 +1,5 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
+import * as SecureStore from "expo-secure-store";
 
 // Motor de sonido de completado (espeja frontend/src/data/sound.ts): "check"
 // ascendente al marcar, "uncheck" descendente al quitar. Lazy + try/catch: si el
@@ -9,8 +10,18 @@ let uncheckPlayer: AudioPlayer | null = null;
 let audioModeReady = false;
 let muted = false;
 
+// La preferencia se persiste en el llavero y se auto-hidrata al importar el
+// módulo (unmuted por defecto hasta que resuelve, como antes).
+const MUTE_KEY = "recallyah.soundMuted";
+SecureStore.getItemAsync(MUTE_KEY)
+  .then((v) => {
+    if (v === "1") muted = true;
+  })
+  .catch(() => {});
+
 export function setSoundMuted(v: boolean) {
   muted = v;
+  SecureStore.setItemAsync(MUTE_KEY, v ? "1" : "0").catch(() => {});
 }
 export function isSoundMuted(): boolean {
   return muted;
