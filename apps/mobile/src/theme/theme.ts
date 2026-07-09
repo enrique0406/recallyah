@@ -36,10 +36,14 @@ export interface ThemeColors {
   frameBg: string;
   /** Fondo de tarjetas, sheets, inputs. --surface */
   surface: string;
+  /** Fondo de modales/bottom-sheets. En claro, un beige distinto (más cálido). */
+  surfaceModal: string;
   /** Relleno neutro: chips off, tracks, píldoras, avatar, track del anillo. --surface-2 */
   surface2: string;
   /** Borde hairline de TODO (cards, inputs, chips). --border / --line */
   border: string;
+  /** "Labio" inferior de cards (piel sticker): borde de fondo más marcado. */
+  cardLip: string;
   /** Fondo translúcido de la tab bar (usar con blur). --tabbar-bg */
   tabbarBg: string;
 
@@ -56,6 +60,8 @@ export interface ThemeColors {
   accent: string;
   /** Extremo oscuro del gradiente de botones/FAB. --accent-hover */
   accentHover: string;
+  /** "Labio" 3D del acento (piel sticker): borde inferior de botones/pills/FAB. */
+  accentDeep: string;
   /** Tinte del acento: chips activos, "hoy" en calendario, tab activa (tablet). --accent-soft */
   accentSoft: string;
   /** Texto/íconos en color de acento sobre fondo claro. --accent-text */
@@ -95,19 +101,24 @@ export interface ThemeColors {
 }
 
 const lightColors: ThemeColors = {
-  bg: "#ffffff",
-  frameBg: "#ffffff",
-  surface: "#ffffff",
-  surface2: "#f0f0f0",
-  border: "rgba(0, 0, 0, 0.08)",
-  tabbarBg: "rgba(255, 255, 255, 0.9)",
+  // Modo claro en tonos BEIGE (piel crema del login): el fondo es cálido y las
+  // cards/sheets/modales un beige más claro que levanta del fondo.
+  bg: "#faf0dd",
+  frameBg: "#faf0dd",
+  surface: "#fffbf3",
+  surfaceModal: "#f6e6c8",
+  surface2: "#efe3cf",
+  border: "rgba(42, 18, 32, 0.10)",
+  cardLip: "rgba(42, 18, 32, 0.15)",
+  tabbarBg: "rgba(255, 248, 238, 0.92)",
 
-  text: "#22334a",
-  textSoft: "#5b6472",
-  textFaint: "#9aa3b2",
+  text: "#2a1220",
+  textSoft: "#6b5563",
+  textFaint: "#a08d97",
 
   accent: "#22334a",
   accentHover: "#1a2738",
+  accentDeep: "#131d2b",
   accentSoft: "rgba(34, 51, 74, 0.1)",
   accentText: "#22334a",
   onAccent: "#ffffff",
@@ -123,17 +134,21 @@ const lightColors: ThemeColors = {
   doneSoft: "rgba(34, 197, 94, 0.16)",
   doneText: "#15803d",
 
-  danger: "#ef4444",
-  dangerSoft: "rgba(239, 68, 68, 0.12)",
-  dangerText: "#b42318",
+  // Peligro/errores rutean al CORAL de marca (piel del login) en vez de un rojo
+  // genérico, para unificar la identidad. coralDeep como texto sobre claro.
+  danger: "#ef5a78",
+  dangerSoft: "rgba(239, 90, 120, 0.12)",
+  dangerText: "#8e2f4b",
 };
 
 const darkColors: ThemeColors = {
   bg: "#18191c",
   frameBg: "#18191c",
   surface: "#232323",
+  surfaceModal: "#232323",
   surface2: "#23272f",
   border: "#444444",
+  cardLip: "rgba(0, 0, 0, 0.45)",
   tabbarBg: "rgba(35, 35, 35, 0.9)",
 
   text: "#ffffff",
@@ -144,6 +159,7 @@ const darkColors: ThemeColors = {
   // aclara para contrastar sobre fondos oscuros (igual que la web en dark).
   accent: "#22334a",
   accentHover: "#1a2738",
+  accentDeep: "#131d2b",
   accentSoft: "rgba(160, 178, 204, 0.16)",
   accentText: "#cdd6e6",
   onAccent: "#ffffff",
@@ -159,9 +175,10 @@ const darkColors: ThemeColors = {
   doneSoft: "rgba(34, 197, 94, 0.2)",
   doneText: "#5fd3a3",
 
-  danger: "#ef4444",
-  dangerSoft: "rgba(239, 68, 68, 0.12)",
-  dangerText: "#b42318",
+  // Coral de marca; el texto usa el coral claro (coralDeep no contrasta en dark).
+  danger: "#ef5a78",
+  dangerSoft: "rgba(239, 90, 120, 0.20)",
+  dangerText: "#ef5a78",
 };
 
 // -----------------------------------------------------------------------------
@@ -430,12 +447,100 @@ export const darkTheme: Theme = {
 
 export const themes = { light: lightTheme, dark: darkTheme } as const;
 
+// -----------------------------------------------------------------------------
+// 7.5 ACENTOS — "temas de color" (espejo del selector de la web). El usuario
+// elige un color y de él se derivan todos los tokens de acento (relleno, labio
+// 3D, texto encima por luminancia, tinte suave). Base = DORADO (piel del login).
+// -----------------------------------------------------------------------------
+export interface Accent {
+  id: string;
+  name: string;
+  /** Relleno del acento (botones/pills/checks/FAB). */
+  value: string;
+}
+
+export const ACCENTS: readonly Accent[] = [
+  { id: "dorado", name: "Dorado", value: "#f5b53f" },
+  { id: "ambar", name: "Ámbar", value: "#eab308" },
+  { id: "coral", name: "Coral", value: "#ef5a78" },
+  { id: "naranja", name: "Naranja", value: "#f59e42" },
+  { id: "verde", name: "Verde", value: "#22c55e" },
+  { id: "turquesa", name: "Turquesa", value: "#14b8a6" },
+  { id: "azul", name: "Azul", value: "#53c3f1" },
+  { id: "violeta", name: "Violeta", value: "#7c3aed" },
+  { id: "rosa", name: "Rosa", value: "#ec4899" },
+] as const;
+
+export const DEFAULT_ACCENT_ID = "dorado";
+
+function hexToRgbTuple(hex: string): [number, number, number] {
+  const h = hex.replace("#", "");
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+function toHex(r: number, g: number, b: number): string {
+  const c = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0");
+  return `#${c(r)}${c(g)}${c(b)}`;
+}
+function darkenHex(hex: string, amt: number): string {
+  const [r, g, b] = hexToRgbTuple(hex);
+  return toHex(r * (1 - amt), g * (1 - amt), b * (1 - amt));
+}
+function lightenHex(hex: string, amt: number): string {
+  const [r, g, b] = hexToRgbTuple(hex);
+  return toHex(r + (255 - r) * amt, g + (255 - g) * amt, b + (255 - b) * amt);
+}
+/** ¿El color es "claro" y necesita texto/íconos oscuros encima? (dorado, amarillo…). */
+function isLightColor(hex: string): boolean {
+  const [r, g, b] = hexToRgbTuple(hex);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.65;
+}
+
+// Ink oscuro de marca (tinta) para texto/íconos sobre acentos claros.
+const ACCENT_INK = "#2a1220";
+
+function accentColorsFor(val: string, scheme: ColorScheme): Partial<ThemeColors> {
+  const [r, g, b] = hexToRgbTuple(val);
+  const light = isLightColor(val);
+  const dark = scheme === "dark";
+  return {
+    accent: val,
+    accentHover: darkenHex(val, 0.12),
+    accentDeep: darkenHex(val, 0.26),
+    onAccent: light ? ACCENT_INK : "#ffffff",
+    accentText: dark ? lightenHex(val, 0.5) : darkenHex(val, light ? 0.3 : 0.05),
+    accentSoft: `rgba(${r}, ${g}, ${b}, ${dark ? 0.22 : 0.16})`,
+  };
+}
+
+// Escala del heatmap (0..3) derivada del acento: 0 = celda vacía (neutral del
+// esquema), 1..3 = intensidad creciente del color elegido. Así el heatmap de
+// hábitos deja de ser verde fijo y sigue el tema.
+function accentHeat(val: string, scheme: ColorScheme, base: HeatScale): HeatScale {
+  const dark = scheme === "dark";
+  return {
+    0: base[0],
+    1: dark ? darkenHex(val, 0.58) : lightenHex(val, 0.62),
+    2: dark ? darkenHex(val, 0.3) : lightenHex(val, 0.32),
+    3: val,
+  };
+}
+
 /**
- * Resuelve el theme desde el esquema del sistema. Acepta el valor de
- * `useColorScheme()` de RN (que puede ser `null`); default = light.
+ * Resuelve el theme desde el esquema del sistema y el acento elegido. Acepta el
+ * valor de `useColorScheme()` de RN (que puede ser `null`); default = light +
+ * dorado. Los tokens de acento y la escala del heatmap se derivan del color.
  */
-export function makeTheme(scheme: ColorScheme | null | undefined): Theme {
-  return scheme === "dark" ? darkTheme : lightTheme;
+export function makeTheme(
+  scheme: ColorScheme | null | undefined,
+  accentId: string = DEFAULT_ACCENT_ID,
+): Theme {
+  const base = scheme === "dark" ? darkTheme : lightTheme;
+  const accent = ACCENTS.find((a) => a.id === accentId) ?? ACCENTS[0];
+  return {
+    ...base,
+    colors: { ...base.colors, ...accentColorsFor(accent.value, base.scheme) },
+    heat: accentHeat(accent.value, base.scheme, base.heat),
+  };
 }
 
 // Default: el theme claro (la identidad "por defecto" de la app).

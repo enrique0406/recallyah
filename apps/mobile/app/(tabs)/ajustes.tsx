@@ -22,6 +22,7 @@ import {
   Volume2,
 } from "lucide-react-native";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
+import { brand, ACCENTS } from "../../src/theme/theme";
 import { brandFonts } from "../../src/theme/fonts";
 import { useThemeMode, type ThemeMode } from "../../src/theme/ThemeMode";
 import { useAuth } from "../../src/auth/AuthContext";
@@ -44,7 +45,7 @@ export default function AjustesScreen() {
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const { user, signOut, setUser } = useAuth();
-  const { mode, setMode } = useThemeMode();
+  const { mode, setMode, accentId, setAccent } = useThemeMode();
 
   const [soundOn, setSoundOn] = useState(!isSoundMuted());
   const [revoking, setRevoking] = useState(false);
@@ -140,6 +141,27 @@ export default function AjustesScreen() {
               >
                 <Icon size={17} color={on ? t.colors.onAccent : t.colors.textSoft} />
                 <Text style={[styles.segText, on && styles.segTextOn]}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* Color (acento): deriva todo el look sticker de la app. */}
+        <Text style={styles.section}>COLOR</Text>
+        <View style={styles.swatchRow}>
+          {ACCENTS.map((a) => {
+            const on = accentId === a.id;
+            return (
+              <Pressable
+                key={a.id}
+                onPress={() => setAccent(a.id)}
+                accessibilityRole="button"
+                accessibilityLabel={a.name}
+                accessibilityState={{ selected: on }}
+                hitSlop={4}
+                style={[styles.swatchWrap, on && styles.swatchWrapOn]}
+              >
+                <View style={[styles.swatch, { backgroundColor: a.value }]} />
               </Pressable>
             );
           })}
@@ -247,6 +269,8 @@ const makeStyles = (t: Theme) =>
       backgroundColor: t.colors.surface,
       borderWidth: 1,
       borderColor: t.colors.border,
+      borderBottomWidth: 3,
+      borderBottomColor: t.colors.cardLip,
       borderRadius: t.radius.lg,
       padding: t.spacing.lg,
       marginBottom: t.spacing.sm,
@@ -284,14 +308,37 @@ const makeStyles = (t: Theme) =>
       paddingVertical: 10,
       borderRadius: t.radius.sm,
     },
-    segBtnOn: { backgroundColor: t.colors.accent },
+    segBtnOn: {
+      backgroundColor: t.colors.accent,
+      borderBottomWidth: 3,
+      borderBottomColor: t.colors.accentDeep,
+    },
     segText: { fontSize: 14, fontFamily: brandFonts.h700, color: t.colors.textSoft },
     segTextOn: { color: t.colors.onAccent },
+
+    // Selector de acento (swatches). El seleccionado gana un aro exterior.
+    swatchRow: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+    swatchWrap: {
+      padding: 3,
+      borderRadius: 22,
+      borderWidth: 2,
+      borderColor: "transparent",
+    },
+    swatchWrapOn: { borderColor: t.colors.text },
+    swatch: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: "rgba(0,0,0,0.12)",
+    },
 
     card: {
       backgroundColor: t.colors.surface,
       borderWidth: 1,
       borderColor: t.colors.border,
+      borderBottomWidth: 3,
+      borderBottomColor: t.colors.cardLip,
       borderRadius: t.radius.md,
       overflow: "hidden",
     },
@@ -315,7 +362,7 @@ const makeStyles = (t: Theme) =>
       justifyContent: "center",
     },
     switchOn: { backgroundColor: t.colors.accent },
-    knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: t.colors.onAccent, marginLeft: 3 },
+    knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: brand.white, marginLeft: 3 },
     knobOn: { marginLeft: 23 },
 
     version: {

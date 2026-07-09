@@ -107,6 +107,8 @@ const makeStyles = (t: Theme) =>
       backgroundColor: t.colors.surface,
       borderWidth: 1,
       borderColor: t.colors.border,
+      borderBottomWidth: 3,
+      borderBottomColor: t.colors.cardLip,
       borderRadius: t.radius.lg,
       padding: 16,
       overflow: "hidden",

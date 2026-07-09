@@ -137,6 +137,8 @@ const makeStyles = (t: Theme) =>
       alignItems: "center",
       gap: t.spacing.md,
       borderWidth: 1,
+      borderBottomWidth: 3,
+      borderBottomColor: t.colors.cardLip,
       borderRadius: t.radius.md,
       paddingVertical: 14,
       paddingHorizontal: t.spacing.lg,

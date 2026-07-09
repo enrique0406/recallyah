@@ -39,10 +39,8 @@ import { noteColor, relTime } from "../../src/domain/notes";
 // Mismos colores de texto que el editor web (paridad TipTap).
 const TEXT_COLORS = ["#ef4444", "#22c55e", "#3b82f6", "#eab308", "#7c3aed"];
 
-// El darkEditorCss de tentap aplica `* { background-color: oscuro }`, que pisa
-// el fondo del resaltado (<mark>) y lo deja invisible. Lo forzamos visible con
-// !important (fondo amarillo + texto oscuro legible), paridad con la web.
-const EDITOR_CSS = `${darkEditorCss}
+// Resaltado (<mark>) legible, paridad con la web (fondo amarillo + texto oscuro).
+const MARK_CSS = `
   mark {
     background-color: #facc15 !important;
     color: #1c1917 !important;
@@ -50,6 +48,15 @@ const EDITOR_CSS = `${darkEditorCss}
     border-radius: 0.2rem;
     padding: 0 0.1rem;
   }`;
+
+// CSS del editor según el esquema: en oscuro reusa el darkEditorCss de tentap;
+// en claro forzamos el fondo BEIGE del tema (no blanco) y el texto tinta. El
+// `* { background-color }` solo pisa fondos, no los colores de texto del usuario.
+function editorCssFor(bg: string, fg: string, dark: boolean): string {
+  const light = `* { background-color: ${bg} !important; }
+    .ProseMirror { color: ${fg}; caret-color: ${fg}; }`;
+  return `${dark ? darkEditorCss : light}${MARK_CSS}`;
+}
 
 export default function NoteDetailScreen() {
   const t = useTheme();
@@ -62,12 +69,15 @@ export default function NoteDetailScreen() {
   const note = notes.find((n) => n.id === id);
 
   const initial = useRef(note?.body ?? "");
+  // Tema/CSS del editor fijados al montar según el esquema actual (beige en claro).
+  const isDark = useRef(t.scheme === "dark").current;
+  const editorCss = useRef(editorCssFor(t.colors.bg, t.colors.text, isDark)).current;
   const editor = useEditorBridge({
     autofocus: !note?.body,
     avoidIosKeyboard: true,
     initialContent: initial.current,
-    theme: darkEditorTheme,
-    bridgeExtensions: [...TenTapStartKit, CoreBridge.configureCSS(EDITOR_CSS)],
+    theme: isDark ? darkEditorTheme : undefined,
+    bridgeExtensions: [...TenTapStartKit, CoreBridge.configureCSS(editorCss)],
   });
   const html = useEditorContent(editor, { type: "html", debounceInterval: 500 });
   const editorState = useBridgeState(editor);

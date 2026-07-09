@@ -40,10 +40,34 @@ export function TagPicker({
   };
 
   const chip = (name: string, color: string | undefined, on: boolean) => {
-    const bg = on ? color ?? t.colors.accentSoft : t.colors.surface2;
-    const ink = on && color ? tagInk(hexToRgb(color)) : t.colors.textSoft;
+    // Sin color propio (tag nuevo aún sin crear): cae al acento.
+    if (!color) {
+      return (
+        <Pressable
+          key={name}
+          style={[styles.chip, { backgroundColor: on ? t.colors.accentSoft : t.colors.surface2 }]}
+          onPress={() => toggle(name)}
+        >
+          <Text style={[styles.chipText, { color: on ? t.colors.accentText : t.colors.textSoft }]}>
+            #{name}
+          </Text>
+        </Pressable>
+      );
+    }
+    // El tag SIEMPRE muestra su color: tinte suave sin seleccionar, pleno al
+    // elegirlo (+ aro en su tono oscuro para que la selección se note igual).
+    const rgb = hexToRgb(color);
+    const ink = tagInk(rgb);
     return (
-      <Pressable key={name} style={[styles.chip, { backgroundColor: bg }]} onPress={() => toggle(name)}>
+      <Pressable
+        key={name}
+        onPress={() => toggle(name)}
+        style={[
+          styles.chip,
+          { backgroundColor: on ? color : `rgba(${rgb}, 0.28)` },
+          on && { borderColor: ink },
+        ]}
+      >
         <Text style={[styles.chipText, { color: ink }]}>#{name}</Text>
       </Pressable>
     );
@@ -82,7 +106,14 @@ export function TagPicker({
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-    chip: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: t.radius.pill },
+    // borde transparente base: al seleccionar se colorea sin cambiar el tamaño.
+    chip: {
+      paddingVertical: 6,
+      paddingHorizontal: 12,
+      borderRadius: t.radius.pill,
+      borderWidth: 2,
+      borderColor: "transparent",
+    },
     chipText: { fontSize: 14, fontFamily: brandFonts.h700 },
     addRow: { flexDirection: "row", gap: 8, alignItems: "center" },
     input: {

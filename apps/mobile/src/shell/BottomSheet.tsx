@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Modal, Pressable, StyleSheet, View } from "react-native";
+import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
   runOnJS,
@@ -19,14 +19,22 @@ export function BottomSheet({
   visible,
   onClose,
   children,
+  heightPct,
+  accentBorder,
 }: {
   visible: boolean;
   onClose: () => void;
   children: ReactNode;
+  /** Si se pasa (0–1), la hoja tiene alto FIJO = fracción de la pantalla (no crece con el contenido). */
+  heightPct?: number;
+  /** Borde superior de 2.5px en color acento (en vez de la esquina redondeada sola). */
+  accentBorder?: boolean;
 }) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
+  const { height: winH } = useWindowDimensions();
+  const fixedH = heightPct ? Math.round(winH * heightPct) : undefined;
   const [mounted, setMounted] = useState(visible);
   const [height, setHeight] = useState(0);
   const progress = useSharedValue(0); // 0 = cerrado, 1 = abierto
@@ -57,7 +65,13 @@ export function BottomSheet({
       <View style={styles.root}>
         <AnimatedPressable style={[styles.backdrop, backdropStyle]} onPress={onClose} />
         <Animated.View
-          style={[styles.sheet, { paddingBottom: insets.bottom + 16 }, sheetStyle]}
+          style={[
+            styles.sheet,
+            { paddingBottom: insets.bottom + 16 },
+            fixedH ? { height: fixedH } : null,
+            accentBorder ? { borderTopWidth: 2.5, borderTopColor: t.colors.accent } : null,
+            sheetStyle,
+          ]}
           onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
         >
           <View style={styles.grip} />
@@ -80,7 +94,7 @@ const makeStyles = (t: Theme) =>
       backgroundColor: "#000",
     },
     sheet: {
-      backgroundColor: t.colors.surface,
+      backgroundColor: t.colors.surfaceModal,
       borderTopLeftRadius: t.radius.lg,
       borderTopRightRadius: t.radius.lg,
       paddingHorizontal: 18,

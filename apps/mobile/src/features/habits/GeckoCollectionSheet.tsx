@@ -144,7 +144,7 @@ const makeStyles = (t: Theme) =>
       backgroundColor: t.colors.surface,
       overflow: "hidden",
     },
-    barFill: { height: "100%", borderRadius: t.radius.pill, backgroundColor: t.colors.done },
+    barFill: { height: "100%", borderRadius: t.radius.pill, backgroundColor: t.colors.accent },
     pts: { fontSize: 11, fontFamily: brandFonts.body600, color: t.colors.textSoft },
     note: {
       fontSize: t.fontSize.meta,

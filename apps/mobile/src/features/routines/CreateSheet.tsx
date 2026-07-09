@@ -22,7 +22,6 @@ import {
   type ReminderMode,
 } from "../../domain/reminder";
 import { useItemMutations, type NewItemInput } from "./mutations";
-import { brand } from "../../theme/theme";
 import { brandFonts } from "../../theme/fonts";
 
 type TimeMode = "none" | "morning" | "afternoon" | "exact";
@@ -453,7 +452,7 @@ export function CreateSheet({
           onPress={save}
         >
           {saving ? (
-            <ActivityIndicator color={brand.tinta} />
+            <ActivityIndicator color={t.colors.onAccent} />
           ) : (
             <Text style={styles.saveText}>{editing ? "Guardar cambios" : "Guardar"}</Text>
           )}
@@ -498,6 +497,8 @@ function NumberStrip({
               alignItems: "center",
               justifyContent: "center",
               backgroundColor: on ? t.colors.accent : t.colors.surface2,
+              borderBottomWidth: on ? 3 : 0,
+              borderBottomColor: t.colors.accentDeep,
             }}
           >
             <Text
@@ -560,9 +561,13 @@ const makeStyles = (t: Theme) =>
       borderRadius: t.radius.pill,
       backgroundColor: t.colors.surface2,
     },
-    chipOn: { backgroundColor: t.colors.controlOn },
+    chipOn: {
+      backgroundColor: t.colors.accent,
+      borderBottomWidth: 3,
+      borderBottomColor: t.colors.accentDeep,
+    },
     chipText: { fontSize: 14, fontFamily: brandFonts.body600, color: t.colors.textSoft },
-    chipTextOn: { color: t.colors.controlOnInk },
+    chipTextOn: { color: t.colors.onAccent, fontFamily: brandFonts.h700 },
     chipDisabled: { opacity: 0.4 },
     timeWheels: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10 },
     colon: { fontSize: 20, fontFamily: brandFonts.h700, color: t.colors.textSoft },
@@ -591,7 +596,7 @@ const makeStyles = (t: Theme) =>
       backgroundColor: t.colors.border,
       justifyContent: "center",
     },
-    switchOn: { backgroundColor: t.colors.controlOn },
+    switchOn: { backgroundColor: t.colors.accent },
     knob: {
       width: 24,
       height: 24,
@@ -634,13 +639,13 @@ const makeStyles = (t: Theme) =>
     save: {
       height: 52,
       borderRadius: t.radius.lg,
-      backgroundColor: brand.dorado,
+      backgroundColor: t.colors.accent,
       borderBottomWidth: 4,
-      borderBottomColor: brand.doradoDeep,
+      borderBottomColor: t.colors.accentDeep,
       alignItems: "center",
       justifyContent: "center",
     },
     savePressed: { transform: [{ translateY: 2 }], borderBottomWidth: 2 },
     saveDisabled: { opacity: 0.45 },
-    saveText: { fontSize: 17, fontFamily: brandFonts.h800, color: brand.tinta },
+    saveText: { fontSize: 17, fontFamily: brandFonts.h800, color: t.colors.onAccent },
   });

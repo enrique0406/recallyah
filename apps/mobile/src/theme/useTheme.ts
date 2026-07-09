@@ -8,10 +8,10 @@ import { useThemeMode } from "./ThemeMode";
 // es reactivo: si el usuario cambia el modo del SO en modo "system", re-renderiza.
 export function useTheme(): Theme {
   const scheme = useColorScheme();
-  const { mode } = useThemeMode();
+  const { mode, accentId } = useThemeMode();
   const resolved =
     mode === "light" ? "light" : mode === "dark" ? "dark" : scheme === "dark" ? "dark" : "light";
-  return makeTheme(resolved);
+  return makeTheme(resolved, accentId);
 }
 
 export type { Theme } from "./theme";

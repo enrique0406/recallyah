@@ -62,6 +62,8 @@ const makeStyles = (t: Theme) =>
     tabActive: {
       backgroundColor: t.colors.accent,
       borderColor: t.colors.accent,
+      borderBottomWidth: 3,
+      borderBottomColor: t.colors.accentDeep,
     },
     tabIdle: {
       backgroundColor: t.colors.surface,
@@ -69,7 +71,7 @@ const makeStyles = (t: Theme) =>
     },
     label: {
       fontSize: t.fontSize.bodyLg,
-      fontFamily: brandFonts.body600,
+      fontFamily: brandFonts.h700,
     },
     labelActive: {
       color: t.colors.onAccent,

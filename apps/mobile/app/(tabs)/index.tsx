@@ -11,7 +11,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { Dumbbell, Plus, Sparkles, Sunrise, Sunset } from "lucide-react-native";
 import type { Item } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
-import { brand, tagInk } from "../../src/theme/theme";
+import { tagInk } from "../../src/theme/theme";
 import { brandFonts } from "../../src/theme/fonts";
 import { hexToRgb } from "../../src/features/habits/tags";
 import { useRoutines } from "../../src/features/routines/useRoutines";
@@ -232,7 +232,7 @@ export default function RutinasScreen() {
         accessibilityRole="button"
         accessibilityLabel="Crear"
       >
-        <Plus size={28} color={brand.tinta} />
+        <Plus size={28} color={t.colors.onAccent} />
       </Pressable>
 
       <CreateSheet
@@ -327,7 +327,12 @@ const makeStyles = (t: Theme) =>
       borderWidth: 1,
       borderColor: t.colors.border,
     },
-    pillOn: { backgroundColor: t.colors.text, borderColor: t.colors.text },
+    pillOn: {
+      backgroundColor: t.colors.accent,
+      borderColor: t.colors.accent,
+      borderBottomWidth: 3,
+      borderBottomColor: t.colors.accentDeep,
+    },
     pillText: {
       fontSize: t.fontSize.body,
       fontFamily: brandFonts.body600,
@@ -336,7 +341,7 @@ const makeStyles = (t: Theme) =>
       // el último glifo en texto auto-ancho. El padding propio del Text le da aire.
       paddingHorizontal: 9,
     },
-    pillTextOn: { color: t.colors.bg },
+    pillTextOn: { color: t.colors.onAccent },
 
     list: { paddingHorizontal: t.spacing.lg, paddingTop: 4 },
     group: { gap: t.spacing.sm },
@@ -381,9 +386,9 @@ const makeStyles = (t: Theme) =>
       width: 60,
       height: 60,
       borderRadius: 30,
-      backgroundColor: brand.dorado,
+      backgroundColor: t.colors.accent,
       borderBottomWidth: 4,
-      borderBottomColor: brand.doradoDeep,
+      borderBottomColor: t.colors.accentDeep,
       alignItems: "center",
       justifyContent: "center",
       ...t.shadow.raised,
@@ -398,6 +403,8 @@ const makeStyles = (t: Theme) =>
       backgroundColor: t.colors.surface,
       borderWidth: 1,
       borderColor: t.colors.border,
+      borderBottomWidth: 3,
+      borderBottomColor: t.colors.cardLip,
       borderRadius: t.radius.md,
       padding: 14,
       ...t.shadow.card,

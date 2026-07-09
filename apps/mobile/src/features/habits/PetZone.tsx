@@ -296,6 +296,8 @@ const makeStyles = (t: Theme) =>
       backgroundColor: t.colors.surface,
       borderWidth: 1,
       borderColor: t.colors.border,
+      borderBottomWidth: 3,
+      borderBottomColor: t.colors.cardLip,
       borderRadius: t.radius.lg,
       paddingTop: t.spacing.lg,
       paddingBottom: t.spacing.md,
@@ -343,7 +345,9 @@ const makeStyles = (t: Theme) =>
       top: 0,
       bottom: 0,
       borderRadius: t.radius.pill,
-      backgroundColor: t.colors.done,
+      backgroundColor: t.colors.accent,
+      borderBottomWidth: 3,
+      borderBottomColor: t.colors.accentDeep,
     },
     progressText: {
       textAlign: "center",
@@ -356,5 +360,5 @@ const makeStyles = (t: Theme) =>
     },
     dots: { flexDirection: "row", gap: t.spacing.sm, marginTop: t.spacing.xs },
     dot: { width: 10, height: 10, borderRadius: t.radius.full, backgroundColor: t.colors.surface2 },
-    dotOn: { backgroundColor: t.colors.streak },
+    dotOn: { backgroundColor: t.colors.accent },
   });

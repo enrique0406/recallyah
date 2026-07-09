@@ -28,7 +28,7 @@ export default function NotasScreen() {
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { notes, isLoading, isError, refetch } = useNotes();
+  const { notes, tags, isLoading, isError, refetch } = useNotes();
   const { addNote, deleteNote } = useNoteMutations();
 
   const [query, setQuery] = useState("");
@@ -128,6 +128,7 @@ export default function NotasScreen() {
                 <NoteRow
                   key={n.id}
                   nota={n}
+                  tags={tags}
                   onOpen={() => router.push({ pathname: "/nota/[id]", params: { id: n.id } })}
                   onDelete={() => requestDelete(n.id)}
                 />
@@ -216,6 +217,8 @@ const makeStyles = (t: Theme) =>
       height: 56,
       borderRadius: t.radius.full,
       backgroundColor: t.colors.accent,
+      borderBottomWidth: 4,
+      borderBottomColor: t.colors.accentDeep,
       alignItems: "center",
       justifyContent: "center",
       ...t.shadow.card,
