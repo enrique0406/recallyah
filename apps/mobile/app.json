@@ -30,7 +30,14 @@
           "resizeMode": "contain"
         }
       ],
-      "expo-audio"
+      "expo-audio",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Recallyah usa el micrófono para que dictes tus hábitos y rutinas.",
+          "speechRecognitionPermission": "Recallyah transcribe lo que dictás para crear tus hábitos y rutinas."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

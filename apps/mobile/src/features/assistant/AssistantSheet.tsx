@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -16,9 +15,8 @@ import { BottomSheet } from "../../shell/BottomSheet";
 import { useAuth } from "../../auth/AuthContext";
 import { useItemMutations, type NewItemInput } from "../routines/mutations";
 import { extractItems, MAX_INPUT_CHARS } from "./api";
-
-// Alturas de las 5 barras de la onda de audio (px), igual que el web (.chat-wave).
-const WAVE_BARS = [6, 12, 9, 14, 8];
+import { useDictation } from "./useDictation";
+import { VoiceWave } from "./VoiceWave";
 
 // Saludo rotativo (calca ChatSheet del web): captura, NO conversación.
 function pickGreeting(name?: string): string {
@@ -32,11 +30,11 @@ function pickGreeting(name?: string): string {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-// Asistente IA (fase 1, texto). Calca el diseño y el flujo del web `ChatSheet`:
-// hoja de alto fijo (45%) con borde superior acento, saludo grande centrado, y
-// una pill al fondo con [campo · onda de voz · enviar]. Extrae y crea TODOS los
-// items de una (sin preview), reusando la misma mutación del resto de la app. La
-// onda de voz está de diseño; el dictado real es fase 2 (RN no tiene SR nativo).
+// Asistente IA. Calca el diseño y el flujo del web `ChatSheet`: hoja de alto
+// fijo (45%) con borde superior acento, saludo grande centrado, y una pill al
+// fondo con [campo · onda de voz · enviar]. Extrae y crea TODOS los items de una
+// (sin preview), reusando la misma mutación del resto de la app. El dictado por
+// voz (es-ES, 12s) corre sobre el reconocedor nativo del sistema.
 export function AssistantSheet({
   visible,
   onClose,
@@ -59,19 +57,37 @@ export function AssistantSheet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const onDictationError = useCallback((message: string) => setError(message), []);
+  const {
+    supported: voiceSupported,
+    listening,
+    secondsLeft,
+    stop: stopListening,
+    toggle: toggleVoice,
+  } = useDictation({
+    onText: setInput,
+    onError: onDictationError,
+    maxChars: MAX_INPUT_CHARS,
+  });
+
   useEffect(() => {
-    if (!visible) return;
+    if (!visible) {
+      // Cerrar la hoja mientras dicta no debe dejar el micrófono abierto.
+      stopListening();
+      return;
+    }
     setGreeting(pickGreeting(user?.name ?? undefined));
     setInput("");
     setError(null);
     setBusy(false);
-  }, [visible, user?.name]);
+  }, [visible, user?.name, stopListening]);
 
   const canSend = input.trim().length > 0 && !busy;
 
   const submit = async () => {
     const text = input.trim().slice(0, MAX_INPUT_CHARS);
     if (!text || busy) return;
+    stopListening();
     setBusy(true);
     setError(null);
 
@@ -110,12 +126,11 @@ export function AssistantSheet({
     router.push(allHabits ? "/habitos" : "/");
   };
 
-  // Fase 2: dictado por voz (expo-speech-recognition). Por ahora, el diseño de la
-  // onda está pero avisa que llega pronto.
-  const onVoice = () =>
-    Alert.alert("Dictado por voz", "El dictado por voz llega pronto. Por ahora escribí tu pedido 🙌");
-
-  const headline = busy ? "Creando…" : greeting;
+  const headline = busy
+    ? "Creando…"
+    : listening
+      ? `Escuchando… ${secondsLeft}s`
+      : greeting;
 
   return (
     <BottomSheet visible={visible} onClose={onClose} heightPct={0.45} accentBorder>
@@ -135,7 +150,7 @@ export function AssistantSheet({
         <View style={styles.inputPill}>
           <TextInput
             style={styles.field}
-            placeholder="Decí qué hábito o rutina crear…"
+            placeholder={listening ? "Escuchando…" : "Decí qué hábito o rutina crear…"}
             placeholderTextColor={t.colors.textFaint}
             value={input}
             onChangeText={(v) => setInput(v.slice(0, MAX_INPUT_CHARS))}
@@ -144,16 +159,18 @@ export function AssistantSheet({
             returnKeyType="send"
             onSubmitEditing={submit}
           />
-          <Pressable
-            style={styles.wave}
-            onPress={onVoice}
-            accessibilityLabel="Dictar por voz"
-            hitSlop={6}
-          >
-            {WAVE_BARS.map((h, i) => (
-              <View key={i} style={[styles.waveBar, { height: h }]} />
-            ))}
-          </Pressable>
+          {voiceSupported ? (
+            <Pressable
+              style={styles.wave}
+              onPress={toggleVoice}
+              disabled={busy}
+              accessibilityLabel={listening ? "Detener dictado" : "Dictar por voz"}
+              accessibilityState={{ selected: listening }}
+              hitSlop={6}
+            >
+              <VoiceWave recording={listening} />
+            </Pressable>
+          ) : null}
           <Pressable
             style={[styles.send, !canSend && styles.sendDisabled]}
             disabled={!canSend}
@@ -218,17 +235,10 @@ const makeStyles = (t: Theme) =>
       paddingVertical: 6,
     },
     wave: {
-      flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 2.5,
       width: 38,
       height: 38,
-    },
-    waveBar: {
-      width: 3,
-      borderRadius: t.radius.pill,
-      backgroundColor: t.colors.textSoft,
     },
     send: {
       width: 38,
