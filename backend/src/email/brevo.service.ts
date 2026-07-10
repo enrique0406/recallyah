@@ -23,7 +23,29 @@ export class BrevoEmailService {
 
   constructor(private readonly config: ConfigService) {}
 
+  // SKIP_EMAILS: apaga TODO envío. Es para desarrollo: crear usuarios de prueba
+  // dispara verificación + bienvenida a direcciones que no existen, lo que gasta
+  // cuota de Brevo y genera rebotes que dañan la reputación del remitente.
+  //
+  // Se ignora en producción a propósito: un `.env` copiado de dev dejaría a los
+  // usuarios reales sin correo de restablecer contraseña, y ese fallo sería
+  // silencioso. Mejor gritar en los logs y mandar igual.
+  private shouldSkip(): boolean {
+    const raw = this.config.get<string>('SKIP_EMAILS')?.trim().toLowerCase();
+    if (raw !== '1' && raw !== 'true') return false;
+    if (this.config.get<string>('NODE_ENV') === 'production') {
+      this.logger.error('SKIP_EMAILS está activo en producción: se IGNORA y el correo se envía.');
+      return false;
+    }
+    return true;
+  }
+
   async send({ to, subject, html, text }: SendEmailInput): Promise<SendEmailResult> {
+    if (this.shouldSkip()) {
+      this.logger.warn(`SKIP_EMAILS activo: NO se envía "${subject}" a ${to}.`);
+      return { ok: false, error: 'email-skipped' };
+    }
+
     const apiKey = this.config.get<string>('BREVO_API_KEY');
     const senderEmail = this.config.get<string>('BREVO_SENDER_EMAIL') ?? 'noreply@recallyah.com';
     const senderName = this.config.get<string>('BREVO_SENDER_NAME') ?? 'Recallyah';
