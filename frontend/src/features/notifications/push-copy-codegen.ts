@@ -19,11 +19,17 @@ interface CopyEntry {
 type CharacterCatalog = Record<string, Record<string, Record<string, CopyEntry>>>;`;
 
 // String.raw: preserva los backslashes del regex sin tener que duplicarlos.
-const FOOTER = String.raw`function interpolate(text: string, params: Record<string, string | number>): string {
-  return text.replace(/\{(\w+)\}/g, (_, k: string) => {
-    const v = params[k];
-    return v === undefined || v === null ? '' : String(v);
-  });
+const FOOTER = String.raw`// Interpola {clave} y elige la forma correcta con {clave:singular|plural}
+// (singular cuando el valor numérico es 1). Igual que el frontend.
+function interpolate(text: string, params: Record<string, string | number>): string {
+  return text.replace(
+    /\{(\w+)(?::([^|{}]*)\|([^{}]*))?\}/g,
+    (_, k: string, one: string | undefined, many: string | undefined) => {
+      const v = params[k];
+      if (one !== undefined) return Number(v) === 1 ? one : (many ?? '');
+      return v === undefined || v === null ? '' : String(v);
+    },
+  );
 }
 
 // Resuelve {title, body} con fallback por personaje (igual que el frontend).
