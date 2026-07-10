@@ -10,6 +10,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "../src/auth/AuthContext";
 import { CounterSheetProvider } from "../src/features/habits/counterSheet";
 import { GeckoLayer } from "../src/features/notifications/GeckoLayer";
+import { RemindersSync } from "../src/features/reminders/RemindersSync";
 import { queryClient } from "../src/lib/query";
 import { useTheme } from "../src/theme/useTheme";
 import { ThemeModeProvider } from "../src/theme/ThemeMode";
@@ -121,6 +122,8 @@ export default function RootLayout() {
                   {fontsReady ? <ThemedStack /> : null}
                   {/* Toasts del gecko: por encima de las pantallas, bajo el splash. */}
                   {fontsReady ? <GeckoLayer /> : null}
+                  {/* Recordatorios de evento del SO (notificaciones locales). */}
+                  {fontsReady ? <RemindersSync /> : null}
                 </BootGate>
               </CounterSheetProvider>
             </AuthProvider>

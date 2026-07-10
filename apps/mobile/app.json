@@ -32,6 +32,13 @@
       ],
       "expo-audio",
       [
+        "expo-notifications",
+        {
+          "icon": "./assets/adaptive-icon.png",
+          "color": "#53c3f1"
+        }
+      ],
+      [
         "expo-speech-recognition",
         {
           "microphonePermission": "Recallyah usa el micrófono para que dictes tus hábitos y rutinas.",
