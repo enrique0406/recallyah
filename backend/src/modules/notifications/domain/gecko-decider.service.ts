@@ -15,6 +15,8 @@
 // =============================================================
 import { Injectable } from '@nestjs/common';
 import {
+  DAY_END_FROM_HOUR,
+  GECKO_TEASER_POINTS,
   MILESTONES,
   VARIANT_POOLS,
   type GeckoNotification,
@@ -40,12 +42,12 @@ export class GeckoDeciderService {
       };
     }
 
-    // Skin desbloqueado ayer => sustituye al morning, igual que milestone.
-    if (ctx.skinUnlockedYesterday) {
+    // Gecko nuevo desbloqueado => sustituye al morning, igual que milestone.
+    if (ctx.geckoUnlocked) {
       return {
         category: 'skin_unlock',
         i18nKey: 'notifications.skin_unlock.v1',
-        params: { skin: ctx.skinUnlockedYesterday },
+        params: { gecko: ctx.geckoUnlocked },
       };
     }
 
@@ -81,6 +83,18 @@ export class GeckoDeciderService {
 
     const dayIncomplete = ctx.doneToday < ctx.totalToday;
 
+    // Prioridad 0: el aviso más personalizado que tenemos — un hábito con
+    // contador que quedó a medias ("te faltan 4 de 9 vasos de agua").
+    if (ctx.counterHabit) {
+      const { habit, done, target } = ctx.counterHabit;
+      const variant = this.nextVariant(ctx, 'habit_counter');
+      return {
+        category: 'habit_counter',
+        i18nKey: `notifications.habit_counter.v${variant}`,
+        params: { habit, done, target, remaining: target - done },
+      };
+    }
+
     // Prioridad 1: proteger racha (solo si hay algo que proteger).
     if (dayIncomplete && ctx.streak >= 3 && ctx.topPendingHabit) {
       const variant = this.nextVariant(ctx, 'streak_saver');
@@ -106,13 +120,32 @@ export class GeckoDeciderService {
       };
     }
 
-    // Prioridad 3: skin a <= 3 días de racha.
-    if (ctx.daysToNextSkin !== null && ctx.daysToNextSkin <= 3 && ctx.nextSkinName) {
+    // Prioridad 3: se acaba el día y quedan hábitos sueltos.
+    if (dayIncomplete && ctx.localHour >= DAY_END_FROM_HOUR) {
+      const variant = this.nextVariant(ctx, 'day_end');
+      return {
+        category: 'day_end',
+        i18nKey: `notifications.day_end.v${variant}`,
+        params: {
+          pending: ctx.pendingToday,
+          done: ctx.doneToday,
+          total: ctx.totalToday,
+          hours: Math.max(1, 24 - ctx.localHour),
+        },
+      };
+    }
+
+    // Prioridad 4: el próximo gecko de la colección está a pocos puntos.
+    if (
+      ctx.pointsToNextGecko !== null &&
+      ctx.pointsToNextGecko <= GECKO_TEASER_POINTS &&
+      ctx.nextGeckoName
+    ) {
       const variant = this.nextVariant(ctx, 'skin_teaser');
       return {
         category: 'skin_teaser',
         i18nKey: `notifications.skin_teaser.v${variant}`,
-        params: { days: ctx.daysToNextSkin, skin: ctx.nextSkinName },
+        params: { points: ctx.pointsToNextGecko, gecko: ctx.nextGeckoName },
       };
     }
 

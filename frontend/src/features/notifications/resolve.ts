@@ -60,6 +60,8 @@ function tagFor(category: NotificationCategory, variant: string): string | undef
       return 'SEMANA';
     case 'evolution':
       return 'EVOLUCIÓN';
+    case 'day_end':
+      return 'FIN DEL DÍA';
     default:
       return undefined;
   }

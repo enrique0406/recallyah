@@ -10,7 +10,10 @@ export type NotificationCategory =
   | 'evolution'
   | 'winback'
   | 'skin_teaser'
-  | 'skin_unlock';
+  | 'skin_unlock'
+  // Avisos personalizados de la tarde:
+  | 'habit_counter' // "te faltan 4 vasos de agua"
+  | 'day_end'; // "quedan 3 horas y te faltan 2 hábitos"
 
 // Voz del copy (personaje asignado al usuario al registrarse). 'default' es el
 // fallback del catálogo i18n.
@@ -32,11 +35,17 @@ export interface UserHabitContext {
   daysAbsent: number; // días sin abrir la app
   milestoneReachedYesterday: number | null; // 3,7,14,30,60,100,365 o null
   characterId: CharacterId;
-  daysToNextSkin: number | null; // null si ya tiene todos
-  nextSkinName: string | null;
-  skinUnlockedYesterday: string | null;
+  localHour: number; // hora local del usuario (0..23)
+  // Geckos de la colección (mago/ninja/princesa). Se desbloquean por PUNTOS
+  // (GECKO_SPAN cada uno), no por racha: es lo que el usuario ve en la app.
+  pointsToNextGecko: number | null; // null si ya los tiene todos
+  nextGeckoName: string | null; // etiqueta visible del próximo, ej. 'Mago'
+  geckoUnlocked: string | null; // recién desbloqueado (nunca el de nacimiento)
   pushesSentToday: number;
   topPendingHabit: string | null;
+  pendingToday: number; // hábitos de hoy sin completar
+  // Hábito con contador (varias veces al día) que quedó a medias, si hay.
+  counterHabit: { habit: string; done: number; target: number } | null;
   weeklyDone: number;
   weeklyTotal: number;
   // índice de rotación por categoría, persistido en BD
@@ -51,22 +60,33 @@ export interface GeckoNotification {
 
 export const MILESTONES = [3, 7, 14, 30, 60, 100, 365] as const;
 
-// Umbrales de racha (días) que desbloquean un skin. Regla §5 del brief.
-export const SKIN_THRESHOLDS = [7, 14, 30, 60, 100, 365] as const;
+// Colección de geckos: se desbloquean por PUNTOS acumulados, uno detrás de otro
+// (espejo de `unlockedGeckoCount` en el front, domain/pet.ts). El primero es el
+// que nace: no se celebra como desbloqueo.
+export const GECKO_SPAN = 270; // puntos para completar un gecko
+export const GECKO_COUNT = 3;
 
-// Nombre visible del skin por umbral. Ajustable según arte final.
-export const SKIN_NAMES: Record<number, string> = {
-  7: 'explorador',
-  14: 'aventurero',
-  30: 'campeón',
-  60: 'leyenda',
-  100: 'maestro',
-  365: 'inmortal',
+// Etiqueta visible de cada gecko.
+export const GECKO_LABELS: Record<string, string> = {
+  princesa: 'Princesa',
+  mago: 'Mago',
+  ninja: 'Ninja',
 };
+
+// Orden de la colección tras el que nace (espejo de GECKO_SEQUENCE del front).
+export const GECKO_SEQUENCE = ['princesa', 'mago', 'ninja'] as const;
+
+// A cuántos puntos del próximo gecko se avisa ("ya casi").
+export const GECKO_TEASER_POINTS = 20;
+
+// Hora local a partir de la cual el aviso de fin de día tiene sentido.
+export const DAY_END_FROM_HOUR = 19;
 
 export const VARIANT_POOLS: Record<string, number> = {
   morning: 5,
   streak_saver: 5,
   evolution: 3,
   skin_teaser: 2,
+  habit_counter: 3,
+  day_end: 3,
 };

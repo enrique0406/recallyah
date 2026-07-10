@@ -11,8 +11,10 @@ import {
   type NotificationRepository,
 } from '../domain/notification.repository.port';
 import {
-  SKIN_NAMES,
-  SKIN_THRESHOLDS,
+  GECKO_COUNT,
+  GECKO_LABELS,
+  GECKO_SEQUENCE,
+  GECKO_SPAN,
   MILESTONES,
   type UserHabitContext,
 } from '../domain/notification.types';
@@ -23,7 +25,9 @@ const PHASE_BOUNDS = [0, 80, 160, 270];
 
 export interface BuiltContext {
   ctx: UserHabitContext;
-  // Skins recién cruzados que el servicio debe persistir (jamás se pierden).
+  // Geckos recién desbloqueados que el servicio debe persistir (jamás se pierden).
+  // Se siguen guardando en `user_skins`, ahora con el tipo ('mago') en vez del
+  // umbral de racha ('7') que usaba el modelo viejo.
   newlyUnlockedSkins: string[];
 }
 
@@ -61,8 +65,35 @@ export class ContextBuilderService {
     const dueHabits = activeHabits.filter((it) => isDueOn(it, todayWd));
     const dueHabitIds = new Set(dueHabits.map((it) => it.id));
 
+    // Veces hechas hoy por hábito (los de contador van de 0..target).
+    const todayCount = new Map<string, number>();
+    for (const c of completions) {
+      if (c.day === now.day) todayCount.set(c.itemId, c.count);
+    }
+    // Un hábito con contador (ej. "tomar agua" 9 veces) NO está hecho con una
+    // sola marca: está hecho cuando llega a su meta. El modelo viejo miraba solo
+    // si existía la fila, así que 1/9 contaba como completo.
+    const targetOf = (it: ItemEntity) =>
+      it.target?.type === 'daily' ? Math.max(1, it.target.count ?? 1) : 1;
+    const isDoneFully = (it: ItemEntity) =>
+      (todayCount.get(it.id) ?? 0) >= targetOf(it) ||
+      (targetOf(it) === 1 && doneDays.has(`${it.id}|${now.day}`));
+
     const totalToday = dueHabits.length;
-    const doneToday = dueHabits.filter((it) => doneDays.has(`${it.id}|${now.day}`)).length;
+    const doneToday = dueHabits.filter(isDoneFully).length;
+    const pendingToday = totalToday - doneToday;
+
+    // Hábito con contador a medias: el más lejos de su meta (más "avisable").
+    let counterHabit: UserHabitContext['counterHabit'] = null;
+    for (const it of dueHabits) {
+      const target = targetOf(it);
+      if (target <= 1) continue;
+      const done = todayCount.get(it.id) ?? 0;
+      if (done >= target) continue;
+      if (!counterHabit || target - done > counterHabit.target - counterHabit.done) {
+        counterHabit = { habit: it.text, done, target };
+      }
+    }
 
     // Silencio inteligente: ¿se completó TODO lo de hoy antes de mediodía local?
     // Requiere que cada completion de hoy tenga completedAt (filas viejas = null
@@ -87,7 +118,7 @@ export class ContextBuilderService {
     for (const h of activeHabits) {
       const s = tzCurrentStreak(h, comps, now.day);
       if (s > streak) streak = s;
-      const pendingToday = dueHabits.includes(h) && !doneDays.has(`${h.id}|${now.day}`);
+      const pendingToday = dueHabits.includes(h) && !isDoneFully(h);
       if (pendingToday && (!topPending || s > topPending.streak)) {
         topPending = { text: h.text, streak: s };
       }
@@ -116,18 +147,26 @@ export class ContextBuilderService {
       ? streak
       : null;
 
-    // Skins: próximo por desbloquear y los recién cruzados (a persistir).
+    // Colección de geckos: se desbloquean por PUNTOS (GECKO_SPAN cada uno),
+    // arrancando por el que nació. El primero NO se celebra: ya lo tenía.
     const unlockedSet = new Set(unlocked);
-    const newlyUnlockedSkins = SKIN_THRESHOLDS.filter(
-      (t) => streak >= t && !unlockedSet.has(String(t)),
-    ).map(String);
-    const nextThreshold = SKIN_THRESHOLDS.find((t) => streak < t) ?? null;
-    const daysToNextSkin = nextThreshold === null ? null : nextThreshold - streak;
-    const nextSkinName = nextThreshold === null ? null : (SKIN_NAMES[nextThreshold] ?? null);
-    const skinUnlockedYesterday =
-      newlyUnlockedSkins.length > 0
-        ? (SKIN_NAMES[Number(newlyUnlockedSkins[newlyUnlockedSkins.length - 1])] ?? null)
+    const order = geckoOrder(pet.tipo);
+    const unlockedCount = pet.eclosionado
+      ? Math.min(GECKO_COUNT, Math.floor(points / GECKO_SPAN) + 1)
+      : 0;
+    const unlockedGeckos = order.slice(0, unlockedCount);
+    // Se persisten todos (incluido el de nacimiento) para no re-detectarlos,
+    // pero solo se celebran los que vinieron después.
+    const newlyUnlockedSkins = unlockedGeckos.filter((g) => !unlockedSet.has(g));
+    const newlyCelebrable = unlockedGeckos.slice(1).filter((g) => !unlockedSet.has(g));
+    const geckoUnlocked =
+      newlyCelebrable.length > 0
+        ? (GECKO_LABELS[newlyCelebrable[newlyCelebrable.length - 1]] ?? null)
         : null;
+
+    const nextGecko = unlockedCount > 0 && unlockedCount < GECKO_COUNT ? order[unlockedCount] : null;
+    const pointsToNextGecko = nextGecko ? Math.max(0, unlockedCount * GECKO_SPAN - points) : null;
+    const nextGeckoName = nextGecko ? (GECKO_LABELS[nextGecko] ?? null) : null;
 
     // Resumen semanal (últimos 7 días locales sobre hábitos).
     const { weeklyDone, weeklyTotal } = weeklySummary(activeHabits, doneDays, now.day);
@@ -146,11 +185,14 @@ export class ContextBuilderService {
       daysAbsent,
       milestoneReachedYesterday,
       characterId: meta.characterId,
-      daysToNextSkin,
-      nextSkinName,
-      skinUnlockedYesterday,
+      localHour: now.hour,
+      pointsToNextGecko,
+      nextGeckoName,
+      geckoUnlocked,
       pushesSentToday: state.pushesSentToday,
       topPendingHabit: topPending?.text ?? null,
+      pendingToday,
+      counterHabit,
       weeklyDone,
       weeklyTotal,
       variantCursor: state.variantCursor,
@@ -199,6 +241,13 @@ function tzCurrentStreak(
     cursor = prevDayKey(cursor);
   }
   return streak;
+}
+
+// Orden de la colección: arranca por el gecko que nació (espejo de geckoOrder
+// del front). Sin gecko nacido, no hay colección.
+function geckoOrder(first: string | null): string[] {
+  if (!first) return [];
+  return [first, ...GECKO_SEQUENCE.filter((g) => g !== first)];
 }
 
 function phaseIndex(points: number): number {

@@ -24,10 +24,17 @@ describe('resolveCopy — pluralización', () => {
   });
 
   it('aplica el selector en el título, no solo en el cuerpo', () => {
-    const one = resolveCopy('skin_teaser', 'notifications.skin_teaser.v2', { days: 1, skin: 'astronauta' }, 'default');
-    const many = resolveCopy('skin_teaser', 'notifications.skin_teaser.v2', { days: 3, skin: 'astronauta' }, 'default');
-    expect(one.title).toBe('1 día para astronauta');
-    expect(many.title).toBe('3 días para astronauta');
+    const one = resolveCopy('skin_teaser', 'notifications.skin_teaser.v2', { points: 1, gecko: 'Mago' }, 'default');
+    const many = resolveCopy('skin_teaser', 'notifications.skin_teaser.v2', { points: 3, gecko: 'Mago' }, 'default');
+    expect(one.title).toBe('1 punto para Mago');
+    expect(many.title).toBe('3 puntos para Mago');
+  });
+
+  it('pluraliza los avisos nuevos (habit_counter y day_end)', () => {
+    const one = resolveCopy('habit_counter', 'notifications.habit_counter.v2', { habit: 'tomar agua', done: 8, target: 9, remaining: 1 }, 'default');
+    const many = resolveCopy('day_end', 'notifications.day_end.v1', { pending: 3, hours: 2, done: 1, total: 4 }, 'default');
+    expect(one.body).toContain('1 vez más');
+    expect(many.body).toContain('2 horas y faltan 3 hábitos');
   });
 
   it('sigue interpolando las claves simples y borra las que faltan', () => {
