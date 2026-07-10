@@ -29,10 +29,18 @@ Con tu cuenta el motor probablemente **no emita nada** (tus hábitos están arch
 
 ```bash
 # apps/mobile/.env
-EXPO_PUBLIC_GECKO_DEMO=milestone   # o morning|weekly|skin_unlock|winback|evolution|streak_saver|skin_teaser
+EXPO_PUBLIC_GECKO_DEMO=all         # las 8 categorías, una por vez
+# o una sola: morning|streak_saver|milestone|weekly|evolution|winback|skin_teaser|skin_unlock
 ```
-Reiniciá Metro (`npm run start`). A los ~1.2s de entrar aparece un toast de muestra
-arriba y centrado. Tocalo → animación de salida (400ms). Cambiá de tab → se descartan.
+Reiniciá Metro (`npm run start`). A los ~1.2s de entrar aparece el primer toast
+arriba y centrado. Tocalo (o cambiá de tab) → sale con su animación (400ms) y a los
+250ms entra el siguiente. Con `all` recorrés las 8 sin reiniciar nada; el ritmo lo
+ponés vos, no hay auto-avance.
+
+Mientras la demo está activa **NO se consulta el backend**: las muestras no traen
+`id`, así que tocarlas no llama a `/opened`, y el polling queda apagado para que no
+se mezcle una notificación real con el recorrido.
+
 Solo corre en `__DEV__`. **Borrá la línea del `.env` cuando termines.**
 
 Qué mirar: tarjeta clara (es un sticker, no sigue el tema oscuro), gecko a la izquierda,

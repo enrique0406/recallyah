@@ -50,13 +50,36 @@ export const DEMO_SAMPLES: Record<string, GeckoNotification> = {
   },
 };
 
-/** Categoría pedida por env, o null. `1`/`true` → milestone (tiene chip y color). */
-export function demoCategory(): GeckoNotification | null {
+// Orden del recorrido de `all`: primero las 6 normales, después las 2 de skins
+// (variante `corner`, la que más se puede haber roto al portar el CSS).
+const DEMO_ORDER = [
+  "morning",
+  "streak_saver",
+  "milestone",
+  "weekly",
+  "evolution",
+  "winback",
+  "skin_teaser",
+  "skin_unlock",
+] as const;
+
+/**
+ * Plan de demo pedido por env (solo dev):
+ *   - `all`            → las 8 categorías, una por vez (la siguiente aparece al
+ *                        descartar la anterior).
+ *   - `<categoría>`    → esa sola.
+ *   - `1` / `true`     → milestone (tiene chip y color).
+ * Devuelve null si no hay demo. Ninguna muestra trae `id`, así que tocarlas no
+ * llama al backend.
+ */
+export function demoPlan(): GeckoNotification[] | null {
   if (!__DEV__) return null;
   const raw = process.env.EXPO_PUBLIC_GECKO_DEMO?.trim();
   if (!raw) return null;
-  if (raw === "1" || raw === "true") return DEMO_SAMPLES.milestone;
-  return DEMO_SAMPLES[raw] ?? null;
+  if (raw === "all") return DEMO_ORDER.map((c) => DEMO_SAMPLES[c]);
+  if (raw === "1" || raw === "true") return [DEMO_SAMPLES.milestone];
+  const one = DEMO_SAMPLES[raw];
+  return one ? [one] : null;
 }
 
 export type ForcedSlot = "morning" | "evening" | "weekly";
