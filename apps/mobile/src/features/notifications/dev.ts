@@ -58,3 +58,20 @@ export function demoCategory(): GeckoNotification | null {
   if (raw === "1" || raw === "true") return DEMO_SAMPLES.milestone;
   return DEMO_SAMPLES[raw] ?? null;
 }
+
+export type ForcedSlot = "morning" | "evening" | "weekly";
+const SLOTS: ForcedSlot[] = ["morning", "evening", "weekly"];
+
+/**
+ * Slot forzado por env (solo dev). Hace que el backend compute ese slot
+ * ignorando la hora y el cap diario, así se puede probar el motor REAL sin
+ * esperar a la mañana.
+ *
+ * OJO: cada pull con slot forzado crea un `notification_event` de verdad.
+ * Usalo un rato y sacá la variable.
+ */
+export function forcedSlot(): ForcedSlot | undefined {
+  if (!__DEV__) return undefined;
+  const raw = process.env.EXPO_PUBLIC_GECKO_FORCE_SLOT?.trim() as ForcedSlot | undefined;
+  return raw && SLOTS.includes(raw) ? raw : undefined;
+}

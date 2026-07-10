@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { AppState } from "react-native";
 import { fetchPendingNotifications } from "./api";
-import { demoCategory } from "./dev";
+import { demoCategory, forcedSlot } from "./dev";
 import { showGecko } from "./store";
 import type { GeckoNotification } from "./types";
 
@@ -37,8 +37,11 @@ export function useGeckoFeed(enabled: boolean): void {
     if (!enabled) return;
 
     const staggerTimers = timers.current;
+    // En dev se puede forzar el slot para que el motor compute sin esperar la
+    // hora; en producción `forcedSlot()` siempre es undefined.
+    const slot = forcedSlot();
     const pull = () => {
-      void fetchPendingNotifications().then((list) => showNew(list, staggerTimers));
+      void fetchPendingNotifications(slot).then((list) => showNew(list, staggerTimers));
     };
 
     // Solo dev: dispara un toast de muestra para poder ver el diseño sin que el
