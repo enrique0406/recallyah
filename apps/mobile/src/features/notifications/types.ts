@@ -8,7 +8,10 @@ export type NotificationCategory =
   | 'evolution'
   | 'winback'
   | 'skin_teaser'
-  | 'skin_unlock';
+  | 'skin_unlock'
+  // Avisos personalizados de la tarde.
+  | 'habit_counter'
+  | 'day_end';
 
 // Voz del copy (personaje asignado al usuario al registrarse). 'default' es el
 // fallback cuando ese personaje no tiene variante para la categoría/clave.

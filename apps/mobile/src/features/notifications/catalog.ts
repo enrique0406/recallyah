@@ -60,14 +60,30 @@ export const ES_CATALOG: CharacterCatalog = {
       d14: { title: 'Última y no te molesto', body: 'Voy a estar aquí cuando vuelvas, fase {phase} y todo. Sin rencores. 🦎' },
     },
     skin_teaser: {
-      v1: { title: 'Se acerca un disfraz 👀', body: 'A {days} {days:día|días} de racha del traje de {skin}. Ya me estoy midiendo el sombrero.' },
-      v2: { title: '{days} {days:día|días} para {skin}', body: 'No es por presionar, pero me voy a ver INCREÍBLE.' },
+      v1: { title: 'Se acerca compañía 👀', body: 'A {points} {points:punto|puntos} de que aparezca {gecko}. Ya le estoy preparando el nido.' },
+      v2: { title: '{points} {points:punto|puntos} para {gecko}', body: 'No es por presionar, pero me muero por conocerlo.' },
     },
     skin_unlock: {
-      v1: { title: '¡Skin de {skin} desbloqueado! 🎉', body: 'Me queda perfecto. Tu racha lo hizo posible. Ven a verme.' },
+      v1: { title: '¡{gecko} se unió al equipo! 🎉', body: 'Ya está en la colección. Tus puntos lo trajeron. Ven a verlo.' },
+    },
+    habit_counter: {
+      v1: { title: 'Nos falta poco', body: 'Te {remaining:falta|faltan} {remaining} de {target} en {habit}. Vamos {done}/{target}.' },
+      v2: { title: '{done} de {target} 💪', body: '{habit}: {remaining} {remaining:vez|veces} más y lo cerramos.' },
+      v3: { title: 'Yo llevo la cuenta', body: '{remaining:Queda|Quedan} {remaining} {remaining:vez|veces} de {habit}. No me hagas contar solo.' },
+    },
+    day_end: {
+      v1: { title: 'Se nos va el día', body: 'Quedan {hours} {hours:hora|horas} y {pending:falta|faltan} {pending} {pending:hábito|hábitos}. Todavía se puede.' },
+      v2: { title: 'Última llamada 🌙', body: '{done} de {total} hoy. {pending:Falta|Faltan} {pending}. Cinco minutos y cerramos.' },
+      v3: { title: 'Antes de dormir', body: 'Te {pending:queda|quedan} {pending} {pending:hábito|hábitos} y {hours} {hours:hora|horas} de día. Yo espero despierto.' },
     },
   },
   blue: {
+    habit_counter: {
+      v1: { title: 'Registro parcial 📊', body: 'Van {done}/{target} en {habit}. {remaining:Falta|Faltan} {remaining}. Lo anoto igual.' },
+    },
+    day_end: {
+      v1: { title: 'Informe nocturno', body: 'Quedan {hours} {hours:hora|horas} y {pending} sin completar. Los números todavía dan.' },
+    },
     morning: {
       v1: { title: 'Informe de las 0800', body: 'Según mis registros, hoy {total:toca|tocan} {total} {total:hábito|hábitos}. Ya afilé el lápiz.' },
     },
@@ -90,6 +106,12 @@ export const ES_CATALOG: CharacterCatalog = {
     },
   },
   purple: {
+    habit_counter: {
+      v1: { title: '{remaining} {remaining:repetición|repeticiones} más', body: '{habit}: {done}/{target}. La última serie es la que cuenta.' },
+    },
+    day_end: {
+      v1: { title: 'NO AFLOJES', body: 'Quedan {hours} {hours:hora|horas} y {pending} {pending:pendiente|pendientes}. Vamos.' },
+    },
     morning: {
       v1: { title: 'ARRIBA, EQUIPO', body: '{total} {total:hábito|hábitos} hoy. Yo ya hice mi calentamiento. Dos veces.' },
     },
@@ -112,6 +134,12 @@ export const ES_CATALOG: CharacterCatalog = {
     },
   },
   green: {
+    habit_counter: {
+      v1: { title: '¡{done} DE {target}! ✨', body: '¡Solo {remaining} más de {habit}! ¡Cuento en voz alta para animarte!' },
+    },
+    day_end: {
+      v1: { title: '¡AÚN HAY DÍA! 🌙', body: '¡{pending} {pending:hábito|hábitos} y {hours} {hours:hora|horas}! ¡SÍ SE PUEDE!' },
+    },
     morning: {
       v1: { title: '¡¡BUENOS DÍAS!! ✨', body: '¡{total} {total:hábito|hábitos} hoy! ¡Va a ser el MEJOR día! Bueno, empatado con ayer. ¡Y con mañana!' },
     },
@@ -134,6 +162,12 @@ export const ES_CATALOG: CharacterCatalog = {
     },
   },
   pink: {
+    habit_counter: {
+      v1: { title: 'Marcador: {done}-{target}', body: 'Faltan {remaining} de {habit}. Los campeones no dejan el partido a medias.' },
+    },
+    day_end: {
+      v1: { title: 'Último cuarto 🏅', body: 'Quedan {hours} {hours:hora|horas} y {pending} {pending:hábito|hábitos}. Se gana al final.' },
+    },
     morning: {
       v1: { title: 'Día de competencia', body: '{total} {total:hábito|hábitos} en el calendario. El rival de hoy: el tú de ayer. Está fuerte, pero nosotros más.' },
     },
@@ -156,6 +190,12 @@ export const ES_CATALOG: CharacterCatalog = {
     },
   },
   yellow: {
+    habit_counter: {
+      v1: { title: 'Sin prisa', body: 'Van {done} de {target} en {habit}. {remaining:Queda|Quedan} {remaining}. Una a la vez.' },
+    },
+    day_end: {
+      v1: { title: 'Aún queda noche', body: 'Hay {hours} {hours:hora|horas} por delante y {pending:falta|faltan} {pending}. Tranquilo.' },
+    },
     morning: {
       v1: { title: 'Buen día', body: 'Hoy hay {total} {total:hábito|hábitos}. Sin prisa. Uno a la vez.' },
     },

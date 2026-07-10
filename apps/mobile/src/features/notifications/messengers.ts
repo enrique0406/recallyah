@@ -37,6 +37,8 @@ const CATEGORY_MESSENGER: Record<NotificationCategory, GeckoMessenger> = {
   winback: "yellow",
   skin_teaser: "general",
   skin_unlock: "general",
+  habit_counter: "blue",
+  day_end: "purple",
 };
 
 export function messengerFor(category: NotificationCategory): GeckoMessenger {
