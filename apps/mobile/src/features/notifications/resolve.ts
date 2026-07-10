@@ -13,11 +13,19 @@ export function parseI18nKey(i18nKey: string): { category: string; variant: stri
   return { category, variant };
 }
 
+// Interpola `{clave}` y, además, elige la forma correcta con
+// `{clave:singular|plural}`: usa el singular cuando el valor numérico es 1.
+// Sirve tanto para sustantivos ("1 hábito" / "3 hábitos") como para verbos
+// ("nos separa" / "nos separan").
 function interpolate(text: string, params: Record<string, string | number>): string {
-  return text.replace(/\{(\w+)\}/g, (_, key: string) => {
-    const v = params[key];
-    return v === undefined || v === null ? '' : String(v);
-  });
+  return text.replace(
+    /\{(\w+)(?::([^|{}]*)\|([^{}]*))?\}/g,
+    (_, key: string, one: string | undefined, many: string | undefined) => {
+      const v = params[key];
+      if (one !== undefined) return Number(v) === 1 ? one : (many ?? '');
+      return v === undefined || v === null ? '' : String(v);
+    },
+  );
 }
 
 // Busca la entrada con fallback al personaje 'default'.
