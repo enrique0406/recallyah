@@ -1,15 +1,10 @@
 import { useEffect } from "react";
-import {
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Image, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   Easing,
   interpolate,
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -28,6 +23,12 @@ import type { GeckoMessenger } from "./types";
 
 const ENTER_MS = 620;
 const EXIT_MS = 400;
+
+// Swipe para descartar: los toasts no se van solos, se quedan hasta que el
+// usuario los aparta. Se descarta al pasar el umbral o con un flick rápido.
+const SWIPE_OUT_MS = 220;
+const SWIPE_DISTANCE = 90;
+const SWIPE_VELOCITY = 700;
 
 // cubic-bezier de las animaciones gt-in / gt-out del web.
 const ENTER_EASING = Easing.bezier(0.18, 1.5, 0.4, 1);
@@ -63,7 +64,8 @@ export function GeckoToast({
   corner = false,
   delay = 0,
   leaving = false,
-  onDismiss,
+  onPress,
+  onSwipeOut,
 }: {
   messenger: GeckoMessenger;
   title: string;
@@ -73,7 +75,10 @@ export function GeckoToast({
   /** stagger en segundos */
   delay?: number;
   leaving?: boolean;
-  onDismiss?: () => void;
+  /** Toque en la tarjeta: la marca como abierta (CTR) y la cierra. */
+  onPress?: () => void;
+  /** El swipe terminó de sacarla de pantalla: hay que quitarla de la cola. */
+  onSwipeOut?: () => void;
 }) {
   const { width } = useWindowDimensions();
   // El sprite se escala con el viewport en vez de ir clavado a 52dp.
@@ -87,6 +92,8 @@ export function GeckoToast({
 
   const enter = useSharedValue(0);
   const exit = useSharedValue(0);
+  const swipeX = useSharedValue(0);
+  const swipedOut = useSharedValue(0);
 
   useEffect(() => {
     enter.value = withDelay(
@@ -99,19 +106,74 @@ export function GeckoToast({
     if (leaving) exit.value = withTiming(1, { duration: EXIT_MS, easing: EXIT_EASING });
   }, [leaving, exit]);
 
+  // Arrastre horizontal. Al pasar el umbral (o soltarlo con impulso) la tarjeta
+  // termina de salir por ese lado y recién ahí se la quita de la cola; si no,
+  // vuelve a su lugar.
+  const pan = Gesture.Pan()
+    .activeOffsetX([-12, 12])
+    .failOffsetY([-14, 14])
+    .enabled(!leaving)
+    .onFinalize(() => {
+      // Si el gesto se cancela sin llegar al umbral, la tarjeta vuelve sola.
+      if (!swipedOut.value) swipeX.value = withTiming(0, { duration: 180 });
+    })
+    .onUpdate((e) => {
+      swipeX.value = e.translationX;
+    })
+    .onEnd((e) => {
+      const far = Math.abs(e.translationX) > SWIPE_DISTANCE;
+      const fast = Math.abs(e.velocityX) > SWIPE_VELOCITY;
+      if (!far && !fast) {
+        swipeX.value = withTiming(0, { duration: 180 });
+        return;
+      }
+      const dir = (e.translationX || e.velocityX) < 0 ? -1 : 1;
+      swipedOut.value = 1;
+      swipeX.value = withTiming(dir * width * 1.1, { duration: SWIPE_OUT_MS }, (done) => {
+        if (done && onSwipeOut) runOnJS(onSwipeOut)();
+      });
+    });
+
+  // El `Pressable` de RN no se cancela cuando el Pan se activa: al soltar un
+  // swipe también disparaba el onPress, marcando la notificación como ABIERTA en
+  // el backend. Con `Exclusive` el tap solo corre si el pan no ganó.
+  const tap = Gesture.Tap()
+    .enabled(!leaving)
+    .maxDuration(300)
+    .onEnd((_e, success) => {
+      if (success && onPress) runOnJS(onPress)();
+    });
+
+  const gesture = Gesture.Exclusive(pan, tap);
+
   const animated = useAnimatedStyle(() => {
     // El fade de entrada es más rápido que el resorte (como el keyframe: ya está
     // opaco al 55%), y el de salida lo apaga del todo.
-    const opacity = Math.min(1, enter.value * 2.2) * (1 - exit.value);
+    const enterOpacity = Math.min(1, enter.value * 2.2) * (1 - exit.value);
+    // Al arrastrar, la tarjeta se desvanece con la distancia recorrida.
+    const dragFade = swipedOut.value
+      ? 1
+      : interpolate(Math.abs(swipeX.value), [0, width * 0.5], [1, 0.35], "clamp");
+    const outFade = swipedOut.value
+      ? interpolate(Math.abs(swipeX.value), [0, width * 0.6], [1, 0], "clamp")
+      : 1;
     const translateY =
       interpolate(enter.value, [0, 1], [-28, 0]) + interpolate(exit.value, [0, 1], [0, -30]);
     const scale =
       interpolate(enter.value, [0, 1], [0.86, 1]) * interpolate(exit.value, [0, 1], [1, 0.8]);
     const rotate =
-      interpolate(enter.value, [0, 1], [-2.5, 0]) + interpolate(exit.value, [0, 1], [0, -4]);
+      interpolate(enter.value, [0, 1], [-2.5, 0]) +
+      interpolate(exit.value, [0, 1], [0, -4]) +
+      // Rota levemente hacia donde se lo arrastra, como el sticker del web.
+      interpolate(swipeX.value, [-width, width], [-6, 6], "clamp");
     return {
-      opacity,
-      transform: [{ translateY }, { scale }, { rotate: `${rotate}deg` }],
+      opacity: enterOpacity * dragFade * outFade,
+      transform: [
+        { translateX: swipeX.value },
+        { translateY },
+        { scale },
+        { rotate: `${rotate}deg` },
+      ],
     };
   });
 
@@ -120,11 +182,18 @@ export function GeckoToast({
   const sprite = MESSENGER_SPRITE[messenger];
 
   return (
+    <GestureDetector gesture={gesture}>
     <Animated.View style={[styles.wrap, animated]} pointerEvents={leaving ? "none" : "auto"}>
-      <Pressable
-        onPress={onDismiss}
+      <View
+        accessible
         accessibilityRole="button"
         accessibilityLabel={`${title}. ${body}`}
+        accessibilityHint="Tocá para abrir, deslizá para descartar"
+        accessibilityActions={[{ name: "activate" }, { name: "dismiss" }]}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === "dismiss") onSwipeOut?.();
+          else onPress?.();
+        }}
         style={[
           styles.card,
           { backgroundColor: tint.bg, borderColor: tint.border },
@@ -163,8 +232,9 @@ export function GeckoToast({
           </Text>
           <Text style={styles.text}>{body}</Text>
         </View>
-      </Pressable>
+      </View>
     </Animated.View>
+    </GestureDetector>
   );
 }
 

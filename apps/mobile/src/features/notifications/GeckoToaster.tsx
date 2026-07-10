@@ -1,15 +1,15 @@
 import { useEffect, useRef } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { usePathname } from "expo-router";
 import { markNotificationOpened } from "./api";
 import { GeckoToast } from "./GeckoToast";
 import { useGeckoToasts } from "./store";
 
-// Capa global del gecko: renderiza la cola. Los toasts NO se auto-cierran: se
-// quedan hasta que el usuario los toca o cambia de pantalla. Se monta una vez
-// en el layout raíz. El toque marca la notificación como abierta en el backend
-// (mide CTR). EXIT_MS = duración de la animación de salida.
+// Capa global del gecko: renderiza la cola. Los toasts NO se auto-cierran ni
+// tienen límite de tiempo: se quedan —incluso al cambiar de pantalla— hasta que
+// el usuario los aparta con un swipe, o los toca. El toque marca la
+// notificación como abierta en el backend (mide CTR); el swipe la descarta sin
+// marcarla. EXIT_MS = duración de la animación de salida por toque.
 const EXIT_MS = 400;
 
 export function GeckoToaster() {
@@ -20,33 +20,21 @@ export function GeckoToaster() {
 
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const pathname = usePathname();
-  const firstPath = useRef(true);
 
   useEffect(() => {
     const t = timers.current;
     return () => Object.values(t).forEach(clearTimeout);
   }, []);
 
-  function dismiss(id: number, opened: boolean) {
+  // Toque: cuenta como "abierta" y la cierra con la animación de salida.
+  function open(id: number) {
     clearTimeout(timers.current[id]);
     const toast = useGeckoToasts.getState().toasts.find((x) => x.id === id);
     if (toast?.leaving) return; // ya está saliendo: no re-disparar
-    if (opened && toast?.eventId) void markNotificationOpened(toast.eventId);
+    if (toast?.eventId) void markNotificationOpened(toast.eventId);
     beginLeave(id);
     timers.current[id] = setTimeout(() => remove(id), EXIT_MS);
   }
-
-  // Al cambiar de pantalla los toasts visibles se descartan: no deben quedar
-  // flotando sobre la pantalla nueva (igual que el web en viewport móvil).
-  useEffect(() => {
-    if (firstPath.current) {
-      firstPath.current = false;
-      return;
-    }
-    for (const t of useGeckoToasts.getState().toasts) dismiss(t.id, false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
 
   if (toasts.length === 0) return null;
 
@@ -71,7 +59,8 @@ export function GeckoToaster() {
           corner={t.corner}
           delay={t.delay}
           leaving={t.leaving}
-          onDismiss={() => dismiss(t.id, true)}
+          onPress={() => open(t.id)}
+          onSwipeOut={() => remove(t.id)}
         />
       ))}
     </View>
