@@ -58,12 +58,16 @@ los tipos, y `POST /:id/opened` la saca de pendientes.
 5. Deuda: `assets/notifications/gecko-general.png` es un placeholder (copia de `lagarto-1.png`).
 
 ## ⚠️ Ojo / data
-- **`tomar agua` quedó archivada** (`archived=1`) durante la sesión, junto con un item
-  `hola` creado 18:07 y completado 18:10. No fue el asistente ni ningún script: alguien
-  usó el teléfono. Los datos están intactos (9 completions de hoy), solo no se listan.
-- Sigue pendiente la limpieza de data de prueba (cuenta `testoppo@recallyah.test`, nota
-  vacía `mrcdqf5758zzs67j`). Se sumaron usuarios descartables `gecko*@recallyah.test`
-  creados para verificar el endpoint de notificaciones.
+- `tomar agua` se archivó sola durante la sesión (alguien usó el teléfono: también
+  apareció un item `hola` creado 18:07 y completado 18:10). **Ya se desarchivó.**
+- **Limpieza hecha:** se borraron `testoppo@recallyah.test` y las 3 cuentas
+  `gecko*@recallyah.test`. El borrado cascadea a items/completions/notas/tags/
+  pet_states/notification_*. Queda pendiente la nota vacía `mrcdqf5758zzs67j`.
+- **REGLA: crear usuarios de prueba dispara correos reales por Brevo** (verificación
+  + bienvenida). Antes de registrar cuentas de test, poné `BREVO_API_KEY=""` en el
+  `.env` del backend: `brevo.service.ts` lo detecta y no envía, y el registro sigue
+  funcionando (los correos son best-effort). Verificar el email **no** es obligatorio
+  para usar la API. No hay flag de skip ni blocklist de dominios: habría que escribirla.
 
 ## 🔧 Cómo retomar el entorno (tras reiniciar la PC)
 Topología: backend+DB desde `C:\Users\david\recallyah`; Metro desde este repo.
