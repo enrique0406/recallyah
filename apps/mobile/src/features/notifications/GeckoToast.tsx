@@ -80,6 +80,10 @@ export function GeckoToast({
   const avatarW = Math.round(Math.min(52, width * 0.15));
   const avatarH = Math.round(avatarW * (64 / 52));
   const cornerW = Math.round(avatarW * (58 / 52));
+  // En el web (`.gt-corner`) el gecko arranca en `left:100%` con `margin-left:-50px`
+  // y mide 58px: sobresale solo 8px del borde de la tarjeta. Con más que eso se
+  // sale de la pantalla y queda cortado.
+  const cornerOverhang = Math.round(cornerW * (8 / 58));
 
   const enter = useSharedValue(0);
   const exit = useSharedValue(0);
@@ -124,12 +128,12 @@ export function GeckoToast({
         style={[
           styles.card,
           { backgroundColor: tint.bg, borderColor: tint.border },
-          corner ? { paddingRight: cornerW + 4, marginRight: 14 } : null,
+          corner ? { paddingRight: cornerW, marginRight: 14 } : null,
         ]}
       >
         {corner ? (
           <View
-            style={[styles.corner, { width: cornerW, right: -cornerW * 0.86, top: -16 }]}
+            style={[styles.corner, { width: cornerW, right: -cornerOverhang, top: -16 }]}
             pointerEvents="none"
           >
             <Image source={sprite} style={{ width: cornerW, height: cornerW * 1.23 }} resizeMode="contain" />
