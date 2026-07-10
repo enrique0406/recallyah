@@ -9,6 +9,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "../src/auth/AuthContext";
 import { CounterSheetProvider } from "../src/features/habits/counterSheet";
+import { GeckoLayer } from "../src/features/notifications/GeckoLayer";
 import { queryClient } from "../src/lib/query";
 import { useTheme } from "../src/theme/useTheme";
 import { ThemeModeProvider } from "../src/theme/ThemeMode";
@@ -118,6 +119,8 @@ export default function RootLayout() {
                 <BootGate fontsLoaded={fontsReady}>
                   {/* Montamos las pantallas SOLO con la fuente lista (anti-clip). */}
                   {fontsReady ? <ThemedStack /> : null}
+                  {/* Toasts del gecko: por encima de las pantallas, bajo el splash. */}
+                  {fontsReady ? <GeckoLayer /> : null}
                 </BootGate>
               </CounterSheetProvider>
             </AuthProvider>

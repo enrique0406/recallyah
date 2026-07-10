@@ -20,12 +20,14 @@ están hechos** en el móvil (el handoff viejo los daba por faltantes).
 
 | # | Feature | Backend | Web | Prioridad |
 |---|---------|:---:|:---:|:---:|
-| 1 | 🤖 Asistente IA (extractor texto → hábitos/rutinas) | ✅ | ✅ | **Alta** |
-| 2 | 🔔 Notificaciones del gecko (feed + toaster) | ✅ | ✅ | Media |
-| 3 | 💎 Pro / paywall | — | 🟡 sin checkout | Baja |
-| 4 | 🔑 Login con Google (UI) | ✅ | ✅ | Baja |
-| 5 | ✉️ Reset password / Verificar email (UI) | ✅ | ✅ | Baja |
-| 6 | 📄 Legal: reembolsos | — | ✅ | Baja (atada a #3) |
+| 1 | ~~🤖 Asistente IA (texto)~~ ✅ HECHO (2026-07-09) | ✅ | ✅ | — |
+| 2 | ~~🎤 Dictado por voz (fase 2)~~ ✅ HECHO, sin verificar en device | ✅ | ✅ | — |
+| 3 | ~~🔔 Notificaciones del gecko (feed + toaster)~~ ✅ HECHO, sin verificar en device | ✅ | ✅ | — |
+| 4 | 💎 Pro / paywall | — | 🟡 sin checkout | Baja |
+| 5 | 🔑 Login con Google (UI) | ✅ | ✅ | Baja |
+| 6 | ✉️ Reset password / Verificar email (UI) | ✅ | ✅ | Baja |
+| 7 | 📄 Legal: reembolsos | — | ✅ | Baja (atada a #4) |
+| 8 | ✏️ Editar nombre | ❌ **no hay endpoint** | ✅ | Bloqueada |
 
 ---
 
@@ -131,11 +133,24 @@ reusa `useItemMutations().createItem` + `NewItemInput`.
 
 ---
 
-## 2. 🔔 Notificaciones del gecko
-- Móvil: **cero** (grep limpio de feed/toaster/messenger).
-- Web: `frontend/src/features/notifications/*` (`useGeckoFeed`, `GeckoToaster`, `catalog.ts`, `messengers.ts`).
-- Backend: motor construido; **PENDIENTE correr la migración** (ver memoria `gecko-notificaciones`) + reemplazar el sprite del corner.
-- Alcance móvil: feed in-app + toaster del gecko. (Push nativo es tema aparte, ver `produccion-pendientes`.)
+## 2. 🔔 Notificaciones del gecko — HECHO (2026-07-09)
+- Backend: motor completo. La **migración YA está aplicada** (verificado contra
+  `_prisma_migrations`: `gecko_notifications_and_completed_at`, `push_subscriptions`,
+  `add_push_tokens` todas en `ok`). El doc viejo decía que estaba pendiente: era falso.
+- Contrato verificado por curl end-to-end: `GET /api/notifications/pending` devuelve
+  `{notifications:[{id,category,i18nKey,params,characterId}]}` y `POST /api/notifications/:id/opened`
+  la saca de pendientes.
+- Móvil: `src/features/notifications/*` — `types/catalog/resolve` copiados **literal** del web,
+  `messengers` adaptado a `require()` de RN, `store` (zustand), `GeckoToast` + `GeckoToaster`
+  (reanimated), `useGeckoFeed` (pull + polling 3 min + refetch al volver del background).
+  Montado en `app/_layout.tsx` vía `GeckoLayer`.
+- **Deuda:** `catalog.ts` está DUPLICADO (web y móvil). En el web es "fuente de verdad única"
+  y el push del backend se genera desde él → puede derivar. No se pudo compartir porque el web
+  con notificaciones vive en el repo `recallyah`, no en este monorepo (el `frontend/` de acá es
+  una copia vieja sin esa feature). Mover a `packages/` cuando se unifiquen.
+- **Sin portar:** el sonido (`sound.ts` usa Web Audio) y el push nativo (tema aparte, ver
+  `produccion-pendientes`). El sprite `gecko-general.png` sigue siendo un placeholder
+  (copia byte a byte de `lagarto-1.png`).
 
 ## 3. 💎 Pro / paywall
 - Incompleto **también en web** (`isPro()` hardcodeado `false`, sin checkout activo, `PRO_CHECKOUT_URL` por env).
@@ -169,10 +184,13 @@ reusa `useItemMutations().createItem` + `NewItemInput`.
 ---
 
 ## Orden sugerido
-1. **🤖 IA fase 1 (texto)** ← arrancamos acá. Mayor salto, backend+key listos, testeable en el cel hoy.
-2. 🤖 IA fase 2 (voz) — requiere recompilar nativo.
-3. 🔔 Notificaciones del gecko (+ migración pendiente).
-4. 🔑 Google login · ✉️ reset/verify · 💎 Pro (cuando haya checkout).
+1. ~~🤖 IA fase 1 (texto)~~ ✅
+2. ~~🎤 IA fase 2 (voz)~~ ✅ — **falta verificar la transcripción en un device con
+   servicios de Google.** El OPPO PKD130 de pruebas es del mercado chino y no expone
+   ningún `android.speech.RecognitionService`.
+3. ~~🔔 Notificaciones del gecko~~ ✅ — falta verificación visual del toast.
+4. 🔑 Google login · ✉️ reset/verify (pantallas; los wrappers del cliente ya existen).
+5. 💎 Pro — bloqueada aguas arriba: no hay checkout ni en el web.
 
 ---
 

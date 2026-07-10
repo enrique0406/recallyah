@@ -1,0 +1,60 @@
+import type { GeckoNotification } from "./types";
+
+// Muestras para probar el toast sin depender del motor (que solo emite si se
+// cumplen las reglas: hábitos de hoy, racha, ausencia...). Calca `geckoDemo`
+// de los helpers dev del web.
+//
+// Uso: poné EXPO_PUBLIC_GECKO_DEMO=<categoría> en apps/mobile/.env y reiniciá
+// Metro. Solo corre en __DEV__. Sin `id`, así que tocar el toast no llama al
+// backend.
+export const DEMO_SAMPLES: Record<string, GeckoNotification> = {
+  morning: {
+    category: "morning",
+    i18nKey: "notifications.morning.v1",
+    params: { total: 4, streak: 6, habit: "estirar" },
+  },
+  streak_saver: {
+    category: "streak_saver",
+    i18nKey: "notifications.streak_saver.v1",
+    params: { streak: 12, habit: "leer", done: 2, total: 3 },
+  },
+  milestone: {
+    category: "milestone",
+    i18nKey: "notifications.milestone.d7",
+    params: {},
+  },
+  weekly: {
+    category: "weekly",
+    i18nKey: "notifications.weekly.high",
+    params: { done: 18, total: 21 },
+  },
+  evolution: {
+    category: "evolution",
+    i18nKey: "notifications.evolution.v2",
+    params: { points: 12, phase: 2 },
+  },
+  winback: {
+    category: "winback",
+    i18nKey: "notifications.winback.d3",
+    params: { phase: "Ninja" },
+  },
+  skin_teaser: {
+    category: "skin_teaser",
+    i18nKey: "notifications.skin_teaser.v1",
+    params: { days: 2, skin: "astronauta" },
+  },
+  skin_unlock: {
+    category: "skin_unlock",
+    i18nKey: "notifications.skin_unlock.v1",
+    params: { skin: "astronauta" },
+  },
+};
+
+/** Categoría pedida por env, o null. `1`/`true` → milestone (tiene chip y color). */
+export function demoCategory(): GeckoNotification | null {
+  if (!__DEV__) return null;
+  const raw = process.env.EXPO_PUBLIC_GECKO_DEMO?.trim();
+  if (!raw) return null;
+  if (raw === "1" || raw === "true") return DEMO_SAMPLES.milestone;
+  return DEMO_SAMPLES[raw] ?? null;
+}

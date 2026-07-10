@@ -1,47 +1,61 @@
-# Handoff de sesión — 2026-07-09 (madrugada)
+# Handoff de sesión — 2026-07-09 (tarde)
 
-> Resumen de la sesión para retomar. Ver también `ROADMAP-PARIDAD.md` (mapa
-> completo web→móvil) y la memoria persistente `handoff-movil-notas-richtext`.
+> Ver también `ROADMAP-PARIDAD.md` (mapa completo web→móvil).
 
 ## ✅ Lo que se hizo esta sesión
-- Se levantó todo el entorno y se corrió la app en el cel (OPPO PKD130).
-- Se **mapeó la IA completa** (backend + web + móvil) → `ROADMAP-PARIDAD.md`.
-- Se **integró el asistente IA (fase 1, texto)** en el móvil, calcado del web
-  (flujo **y** diseño):
-  - `src/features/assistant/api.ts` — `extractItems()` → `POST /api/ai/extract`.
-  - `src/features/assistant/AssistantSheet.tsx` — hoja 45% + borde acento, saludo
-    rotativo 30px centrado, pill `[campo · onda 5 barras · enviar]`. Crea TODOS
-    los items de una (sin preview), reusando `useItemMutations().createItem`.
-  - `src/features/assistant/Assistant.tsx` — trigger circular global arriba-derecha
-    con el swirl (`assets/chatbot-icon.png`), montado en `app/(tabs)/_layout.tsx`.
-  - `src/shell/BottomSheet.tsx` — props nuevas `heightPct` + `accentBorder`.
-- **Commit:** `9c06605` en `scaffold/monorepo-mobile` (incluye WIP previo). Árbol limpio.
+- **🎤 Dictado por voz del asistente (fase 2)** — `useDictation.ts` + `VoiceWave.tsx`,
+  cableados en `AssistantSheet`. `expo-speech-recognition`, es-ES, corte a 12s.
+  Dev build recompilado (`prebuild --clean` + `run:android`).
+- **⌨️ Arreglo del teclado en las hojas** — el `BottomSheet` vive dentro de un
+  `Modal`, que en Android es una ventana aparte: el `KeyboardProvider` de la raíz
+  no llegaba y el teclado tapaba los inputs. Ahora hay un provider propio dentro
+  del Modal.
+- **🔔 Notificaciones del gecko (feed + toaster)** — `src/features/notifications/*`,
+  montado global en `app/_layout.tsx`.
 
-## ✅ Verificado
-- Endpoint `POST /api/ai/extract` funciona end-to-end (probado por curl con usuario
-  descartable: "meditar…y correr lun/mié" → 2 hábitos bien extraídos).
-- Typecheck `npx tsc --noEmit` = 0 errores.
-- El trigger (swirl arriba-derecha) renderiza en el cel.
+## ⏳ SIN verificar en device (te toca)
+1. **Transcripción por voz.** No se puede probar en el OPPO PKD130: es del mercado
+   chino, su ROM no expone ningún `android.speech.RecognitionService`
+   (`getSpeechRecognitionServices()` → `[]`, sin `com.google.android.tts` ni
+   `com.google.android.as`; Play responde *"Resource unavailable in your location"*).
+   Sí verificado: el módulo carga, `isRecognitionAvailable()` da `false`, y el
+   fallback degrada limpio (no se dibuja la onda, queda solo el campo de texto).
+   **Hace falta otro Android con servicios de Google, o un emulador con imagen Google APIs.**
+2. **El toast del gecko.** Nunca se vio en pantalla.
 
-## ⏳ SIN verificar en device (lo probás vos)
-- El flujo completo en el cel: escribir → enviar → crear → navegar. **No pude
-  manejarlo por adb**: el dev-server hace **fast-refresh al tipear** (expo-router
-  regenera `router.d.ts`) y reinicia la hoja. Con el teclado real anda; probalo.
-- La onda de voz es **solo diseño**: al tocarla avisa "llega pronto" (Alert).
+### Cómo probar el toast del gecko
+Con tu cuenta el motor probablemente **no emita nada** (tus hábitos están archivados →
+`totalToday=0` y `daysAbsent=0` → el decisor devuelve `null`). Para ver el diseño:
 
-## 🔜 Pendiente (en orden, ver ROADMAP-PARIDAD.md)
-1. 🎤 **Voz** del asistente (fase 2): `expo install expo-speech-recognition` +
-   **recompilar dev build** (`npx expo run:android`) + Metro `-c`. Cablear el
-   botón de onda (ya está el diseño) al dictado es-ES, 12s.
-2. 🔔 Notificaciones del gecko (feed + toaster; falta migración pendiente).
-3. 🔑 Google login · ✉️ reset/verify password (UI) · 💎 Pro (cuando haya checkout).
+```bash
+# apps/mobile/.env
+EXPO_PUBLIC_GECKO_DEMO=milestone   # o morning|weekly|skin_unlock|winback|evolution|streak_saver|skin_teaser
+```
+Reiniciá Metro (`npm run start`). A los ~1.2s de entrar aparece un toast de muestra
+arriba y centrado. Tocalo → animación de salida (400ms). Cambiá de tab → se descartan.
+Solo corre en `__DEV__`. **Borrá la línea del `.env` cuando termines.**
+
+Qué mirar: tarjeta clara (es un sticker, no sigue el tema oscuro), gecko a la izquierda,
+chip de color arriba (`DÍA 7` para milestone), entrada con rebote y salida rotando.
+La variante `skin_unlock`/`skin_teaser` cuelga el gecko del borde derecho.
+
+Verificado por curl (sin device): `/notifications/pending` devuelve el shape que esperan
+los tipos, y `POST /:id/opened` la saca de pendientes.
+
+## 🔜 Pendiente
+1. 🔑 Google login · ✉️ reset/verify password (pantallas; wrappers del cliente ya existen).
+2. 💎 Pro — bloqueada: no hay checkout ni en el web.
+3. ✏️ Editar nombre — bloqueada: no existe `PATCH /me` en el backend.
+4. Deuda: `catalog.ts` duplicado entre web y móvil (ver ROADMAP).
+5. Deuda: `assets/notifications/gecko-general.png` es un placeholder (copia de `lagarto-1.png`).
 
 ## ⚠️ Ojo / data
-- **Limpieza de data de prueba NO se hizo** (pediste no tocar): hábito "tomar agua"
-  con días 07-06/07/08 en 9/9, cuenta `testoppo@recallyah.test` (vacía), nota
-  vacía `<p></p>` (`mrcdqf5758zzs67j`). Todo intacto.
-- **Bump accidental:** durante los tests por adb, un tap a ciegas sumó 1 completion
-  a "tomar agua" (1076→1077). Revisar si molesta.
+- **`tomar agua` quedó archivada** (`archived=1`) durante la sesión, junto con un item
+  `hola` creado 18:07 y completado 18:10. No fue el asistente ni ningún script: alguien
+  usó el teléfono. Los datos están intactos (9 completions de hoy), solo no se listan.
+- Sigue pendiente la limpieza de data de prueba (cuenta `testoppo@recallyah.test`, nota
+  vacía `mrcdqf5758zzs67j`). Se sumaron usuarios descartables `gecko*@recallyah.test`
+  creados para verificar el endpoint de notificaciones.
 
 ## 🔧 Cómo retomar el entorno (tras reiniciar la PC)
 Topología: backend+DB desde `C:\Users\david\recallyah`; Metro desde este repo.
@@ -52,9 +66,10 @@ Topología: backend+DB desde `C:\Users\david\recallyah`; Metro desde este repo.
    (`.env` usa `localhost` → depende del reverse).
 5. Lanzar dev client: `adb shell am start -a android.intent.action.VIEW -d "recallyah://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081"`.
 
-### Gotchas de esta sesión
-- USB inestable: si cae a `offline` → `adb kill-server && adb start-server` + rearmar reverses.
-- `pm clear com.recallyah.app` **bloqueado** en este OPPO (ColorOS, SecurityException).
-- Primer bundle con caché limpio tarda ~30s; el `"Packager connection already open,
-  nooping"` del logcat es ruido, no el problema.
+### Gotchas
+- **Los `adb reverse` se caen al desconectar el USB** y la app cae a un bundle viejo
+  (redbox con `loadJSBundleFromAssets`). Rearmalos y reiniciá la app.
+- `TaskStop` sobre `npm run start` mata el `npm` pero **no el `node` hijo**: el 8081
+  queda ocupado y `expo start` pide otro puerto. Matá el PID a mano.
+- `pm clear com.recallyah.app` está **bloqueado** en este OPPO (ColorOS, SecurityException).
 - Cuenta logueada en el cel: **oscar wu** (`owu16100@gmail.com`).
