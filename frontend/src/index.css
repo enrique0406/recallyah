@@ -2018,6 +2018,14 @@ body.sheet-open .tabbar {
   display: flex;
   gap: 3px;
   margin-top: 8px;
+  /* Track neutro: en tarjetas con color de tag, los cuadritos (verdes/grises) se
+     camuflaban contra el fondo tintado. Sobre --surface se ven en cualquier
+     tarjeta, igual que en el heatmap del detalle. */
+  width: fit-content;
+  padding: 4px 5px;
+  border-radius: 7px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .mini-cell {
   width: 10px;
