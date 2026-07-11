@@ -38,23 +38,36 @@ export const DEMO_SAMPLES: Record<string, GeckoNotification> = {
     i18nKey: "notifications.winback.d3",
     params: { phase: "Ninja" },
   },
+  // Avisos personalizados de la tarde (params calcados del decider backend).
+  habit_counter: {
+    category: "habit_counter",
+    i18nKey: "notifications.habit_counter.v1",
+    params: { habit: "tomar agua", done: 5, target: 9, remaining: 4 },
+  },
+  day_end: {
+    category: "day_end",
+    i18nKey: "notifications.day_end.v1",
+    params: { pending: 3, done: 5, total: 8, hours: 4 },
+  },
   skin_teaser: {
     category: "skin_teaser",
     i18nKey: "notifications.skin_teaser.v1",
-    params: { days: 2, skin: "astronauta" },
+    params: { points: 40, gecko: "el ninja" },
   },
   skin_unlock: {
     category: "skin_unlock",
     i18nKey: "notifications.skin_unlock.v1",
-    params: { skin: "astronauta" },
+    params: { gecko: "El ninja" },
   },
 };
 
-// Orden del recorrido de `all`: primero las 6 normales, después las 2 de skins
+// Orden del recorrido de `all`: primero las 8 normales, después las 2 de skins
 // (variante `corner`, la que más se puede haber roto al portar el CSS).
 const DEMO_ORDER = [
   "morning",
   "streak_saver",
+  "habit_counter",
+  "day_end",
   "milestone",
   "weekly",
   "evolution",
@@ -65,7 +78,7 @@ const DEMO_ORDER = [
 
 /**
  * Plan de demo pedido por env (solo dev):
- *   - `all`            → las 8 categorías, una por vez (la siguiente aparece al
+ *   - `all`            → las 10 categorías, una por vez (la siguiente aparece al
  *                        descartar la anterior).
  *   - `<categoría>`    → esa sola.
  *   - `1` / `true`     → milestone (tiene chip y color).
