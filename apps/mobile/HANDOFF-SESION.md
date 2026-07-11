@@ -102,7 +102,12 @@ hábito dejaba la notificación con texto/enrutado viejos).
    in your location"*). El fallback degrada limpio: sin reconocedor, la onda no se
    dibuja y queda solo el campo de texto. **Hace falta otro Android con servicios
    de Google, o un emulador con imagen Google APIs.**
-3. **`habit_counter` y `day_end`** — el backend ya los emite, nunca se vieron.
+3. **`habit_counter` y `day_end`** — render **verificado** en device vía demo
+   (2026-07-10); faltaban en `DEMO_SAMPLES`/`DEMO_ORDER` de `dev.ts`, por eso
+   "nunca se veían" (arreglado). **Falta** verlos salir del **motor real**
+   (`EXPO_PUBLIC_GECKO_FORCE_SLOT=evening` con datos que cumplan las reglas:
+   habit_counter necesita un hábito con contador a medias; day_end, día
+   incompleto pasada la hora `DAY_END_FROM_HOUR` sin otra prioridad más alta).
 4. **Toasts del gecko con una notificación REAL** (con `EXPO_PUBLIC_GECKO_FORCE_SLOT`).
 
 ---
