@@ -135,6 +135,14 @@ export class AuthController {
     return this.auth.updateProfile(user.userId, dto);
   }
 
+  // Activa el plan Pro (v1 self-serve, sin cobro). Devuelve el usuario ya Pro.
+  @UseGuards(JwtAuthGuard)
+  @Post('pro')
+  @HttpCode(200)
+  activatePro(@CurrentUser() user: AuthUser): Promise<PublicUser> {
+    return this.auth.activatePro(user.userId);
+  }
+
   // Reenvía el correo de verificación al usuario autenticado. Límite estricto
   // (3 / 5 min) para no quemar la reputación del remitente ni permitir spam.
   @Throttle({ default: { ttl: 300000, limit: 3 } })

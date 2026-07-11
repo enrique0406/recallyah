@@ -36,6 +36,7 @@ export interface PublicUser {
   email: string;
   name: string | null;
   emailVerified: boolean;
+  isPro: boolean;
 }
 
 export interface AuthResult {
@@ -287,12 +288,23 @@ export class AuthService {
     return this.jwt.sign({ sub: user.id, email: user.email, tv: user.tokenVersion });
   }
 
+  // Activa el plan Pro del usuario. Hoy es self-serve (sin cobro); a futuro lo
+  // dispara el webhook del pago. Idempotente.
+  async activatePro(userId: string): Promise<PublicUser> {
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: { isPro: true },
+    });
+    return this.toPublic(user);
+  }
+
   private toPublic(user: User): PublicUser {
     return {
       id: user.id,
       email: user.email,
       name: user.name,
       emailVerified: user.emailVerified,
+      isPro: user.isPro,
     };
   }
 

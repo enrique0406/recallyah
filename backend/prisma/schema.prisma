@@ -60,6 +60,9 @@ model User {
   // Verificación de correo (no bloquea el login; informativa por ahora).
   emailVerified   Boolean   @default(false)
   emailVerifiedAt DateTime?
+  // Plan Pro. Hoy se activa self-serve (sin checkout); a futuro lo setea el
+  // webhook del pago. Cuando es true, se saltan los límites del plan gratis.
+  isPro        Boolean  @default(false)
   createdAt    DateTime @default(now())
 
   // Notificaciones del gecko.
