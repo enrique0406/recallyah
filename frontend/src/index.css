@@ -3470,9 +3470,25 @@ body.sheet-open .tabbar {
   background: var(--accent-soft);
   color: var(--accent-text);
 }
+.cfg-plan__badge--pro {
+  background: linear-gradient(135deg, #f7c948, #f0932b);
+  color: #2a1220;
+}
 .cfg-plan__now {
   font-size: 0.8125rem;
   color: var(--ink-soft);
+}
+
+/* Vista de éxito del modal Pro (tras activar) */
+.pro-modal--done {
+  text-align: center;
+  padding: 0.5rem 0.25rem 0.25rem;
+}
+.pro-modal__doneText {
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+  line-height: 1.5;
+  margin: 0 0 1.25rem;
 }
 .cfg-plan__text {
   margin: 0.625rem 0 0;

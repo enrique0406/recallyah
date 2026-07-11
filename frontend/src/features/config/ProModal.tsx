@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import Modal from '@/shared/ui/Modal';
 import { Check, Sparkles } from '@/shared/ui/icons';
-import { openProCheckout, FREE_LIMITS } from '@/shared/pro';
+import { FREE_LIMITS } from '@/shared/pro';
+import { activatePro } from '@/data/auth';
+import { notifyError } from '@/shared/ui/toast';
 
 // Modal de mejora a Pro (estilo apps de suscripción): compara el plan actual
 // (Gratis, con sus límites concretos) contra Pro (ilimitado + extras), resalta
@@ -23,6 +26,41 @@ const PRO_FEATURES = [
 ];
 
 export default function ProModal({ onClose }: { onClose: () => void }) {
+  const [activating, setActivating] = useState(false);
+  const [done, setDone] = useState(false);
+
+  async function upgrade() {
+    if (activating) return;
+    setActivating(true);
+    try {
+      await activatePro();
+      setDone(true);
+    } catch {
+      notifyError('No se pudo activar el plan. Probá de nuevo.');
+      setActivating(false);
+    }
+  }
+
+  // Recargar tras activar refleja Pro en toda la app (badge, límites) de una,
+  // sin cablear reactividad al usuario cacheado en cada pantalla.
+  const finish = () => window.location.reload();
+
+  if (done) {
+    return (
+      <Modal title="¡Ya sos Pro! ✨" onClose={finish}>
+        <div className="pro-modal pro-modal--done">
+          <p className="pro-modal__doneText">
+            Se destrabaron todos los límites: eventos, etiquetas e IA por voz sin tope. ¡A
+            disfrutarlo!
+          </p>
+          <button className="cfg-pro-btn" onClick={finish}>
+            Empezar
+          </button>
+        </div>
+      </Modal>
+    );
+  }
+
   return (
     <Modal title="Mejorá tu plan" onClose={onClose}>
       <div className="pro-modal">
@@ -58,8 +96,8 @@ export default function ProModal({ onClose }: { onClose: () => void }) {
                 </li>
               ))}
             </ul>
-            <button className="cfg-pro-btn" onClick={openProCheckout}>
-              Mejorar a Pro
+            <button className="cfg-pro-btn" onClick={upgrade} disabled={activating}>
+              {activating ? 'Activando…' : 'Mejorar a Pro'}
             </button>
           </div>
         </div>

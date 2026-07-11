@@ -22,6 +22,7 @@ import { useStore } from '@/data/store';
 import { notifyError, notifySuccess } from '@/shared/ui/toast';
 import Modal from '@/shared/ui/Modal';
 import { useProModal } from '@/data/proModal';
+import { isPro } from '@/shared/pro';
 
 const MODES: { id: ThemeMode; label: string; Icon: typeof Sun }[] = [
   { id: 'light', label: 'Claro', Icon: Sun },
@@ -112,6 +113,19 @@ export function SoundSection() {
 
 export function PlanSection() {
   const showPro = useProModal((s) => s.show);
+  if (isPro()) {
+    return (
+      <div className="cfg-plan">
+        <div className="cfg-plan__head">
+          <span className="cfg-plan__badge cfg-plan__badge--pro">Pro ✨</span>
+          <span className="cfg-plan__now">Tu plan actual</span>
+        </div>
+        <p className="cfg-plan__text">
+          Tenés <b>Pro</b>: eventos, etiquetas e IA por voz sin límites. ¡Gracias por el apoyo!
+        </p>
+      </div>
+    );
+  }
   return (
     <div className="cfg-plan">
       <div className="cfg-plan__head">

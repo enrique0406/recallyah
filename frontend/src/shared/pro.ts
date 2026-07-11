@@ -1,4 +1,5 @@
 import { notifyError } from '@/shared/ui/toast';
+import { getUser } from '@/data/auth';
 
 // Límites del PLAN GRATIS, centralizados (un solo lugar para enforcar + el copy
 // del modal de Pro). Quién los aplica:
@@ -11,11 +12,11 @@ export const FREE_LIMITS = {
   aiWords: 50,
 } as const;
 
-// Todavía no hay checkout activo, así que NADIE es Pro: los límites del plan
-// gratis aplican a todos y al toparse se ofrece Pro. Centralizado acá para
-// activarlo (devolver true según la suscripción real) cuando exista el pago.
+// ¿El usuario actual es Pro? Lee el estado real de la sesión (getUser). Los 3
+// gates del plan gratis (eventos, tags, palabras de IA) consultan esto al actuar,
+// así que en cuanto el usuario activa Pro dejan de bloquear.
 export function isPro(): boolean {
-  return false;
+  return getUser()?.isPro ?? false;
 }
 
 // Link de pago del plan Pro (Paddle / Stripe / etc.). Configurable en

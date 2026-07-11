@@ -8,6 +8,8 @@ export interface AuthUser {
   id: string;
   email: string | null;
   name: string | null;
+  // Plan Pro (self-serve por ahora). El backend lo manda en /auth/me y login.
+  isPro: boolean;
 }
 
 let cachedUser: AuthUser | null = null;
@@ -100,6 +102,13 @@ export async function resetPassword(token: string, password: string): Promise<vo
 // Marca el correo como verificado con el token del enlace del correo.
 export async function verifyEmailToken(token: string): Promise<void> {
   await apiFetch('/auth/verify-email', { method: 'POST', body: { token }, silent401: true });
+}
+
+// Activa el plan Pro (v1 self-serve, sin cobro). Actualiza el usuario cacheado
+// para que isPro() lo lea al toque.
+export async function activatePro(): Promise<AuthUser> {
+  const u = await apiFetch<AuthUser>('/auth/pro', { method: 'POST' });
+  return setUser(u)!;
 }
 
 export async function signOut(): Promise<void> {
