@@ -7,13 +7,14 @@
 
 ## 🎯 Por dónde seguir (lo primero)
 
-**Recordatorios de evento: ✅ VERIFICADOS en device (2026-07-10, la notificación
-sonó).** No disparaban en el OPPO por un bug de config nativa (ver abajo). Ya está
-arreglado. Lo siguiente por hacer, en orden:
+Al 2026-07-11 ya están verificados en device: recordatorios de evento (fix OPPO),
+`habit_counter`/`day_end` (demo + motor real), **reset de contraseña** y
+**verificación de correo** (banner + reenviar). Lo siguiente por hacer, en orden:
 
-1. **`habit_counter` y `day_end`** — el backend ya los emite, nunca se vieron en el
-   móvil. Decidir además si van por bandeja del SO o quedan como toast del gecko.
-2. **Google login · reset/verify password** — los wrappers del cliente ya existen.
+1. **Google login** — David lo dejó para más adelante (2026-07-11). Los wrappers
+   del cliente existen; falta el botón + Google Identity en nativo.
+2. Decidir si `habit_counter`/`day_end`/`streak_saver` van por bandeja del SO o
+   quedan como toast del gecko.
 3. Ver la lista completa en **🔜 Pendiente**.
 
 Para levantar el entorno: ver **🔧 Entorno** al final.
@@ -154,11 +155,16 @@ motor calla el resto del día (`completedBeforeNoon`).
 
 ## 🔜 Pendiente
 1. ✅ ~~Verificar recordatorios de evento~~ — hecho (2026-07-10).
-2. 🔑 Google login · ✉️ reset/verify password (wrappers del cliente ya existen).
+2. ✅ ~~reset/verify password~~ — hecho y verificado en device (2026-07-11):
+   pantalla "olvidé mi contraseña" en el login (apply en el web, no deep link por
+   seguridad) + banner de verificación en Ajustes con reenviar. En dev no llega el
+   correo por `SKIP_EMAILS=1` (es esperado). 🔑 Google login queda pendiente
+   (David lo pospuso).
 3. 💎 Pro — bloqueada: no hay checkout ni en el web.
 4. ✏️ Editar nombre — bloqueada: no existe `PATCH /me` en el backend.
-5. **Verificación de email**: se envía pero **no bloquea nada** (`JwtAuthGuard`
-   nunca lee `emailVerified`). Decidir si debe restringir algo o se elimina.
+5. ✅ ~~**Verificación de email**~~ — DECIDIDO (2026-07-11): recordatorio suave, NO
+   bloquea nada (a propósito; `JwtAuthGuard` no lee `emailVerified`). Descartado
+   bloquear o eliminar.
 6. Deuda: `catalog.ts` **duplicado** entre `recallyah/frontend` y el móvil. En el
    web es fuente de verdad y desde ahí se genera el push-copy del backend (con un
    test que falla si drifta) — ese test **no ve** la copia del móvil.
