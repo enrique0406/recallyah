@@ -200,6 +200,15 @@ export function createApiClient(config: ApiClientConfig) {
       });
     },
 
+    // Activa el plan Pro (v1 self-serve, sin cobro). Devuelve el usuario ya Pro
+    // para refrescar el estado de sesión.
+    async activatePro(): Promise<AuthUser> {
+      return await request<AuthUser>("/auth/pro", {
+        method: "POST",
+        schema: authUserSchema,
+      });
+    },
+
     // Cierra TODAS las demás sesiones. El backend rota `tokenVersion` y, en modo
     // nativo, devuelve el token NUEVO (el Bearer viejo de este equipo ya cayó).
     async logoutOtherSessions(): Promise<void> {

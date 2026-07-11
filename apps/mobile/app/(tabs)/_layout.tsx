@@ -2,6 +2,7 @@ import { View } from "react-native";
 import { Tabs } from "expo-router";
 import { AppTabBar } from "../../src/shell/AppTabBar";
 import { Assistant } from "../../src/features/assistant/Assistant";
+import { ProUpgrade } from "../../src/features/config/ProUpgrade";
 import { useTheme } from "../../src/theme/useTheme";
 
 // Navegación por tabs (isla flotante del web). El orden de <Tabs.Screen> fija el
@@ -25,6 +26,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="calendario" />
         <Tabs.Screen name="ajustes" />
       </Tabs>
+      <ProUpgrade />
       <Assistant />
     </View>
   );

@@ -22,6 +22,7 @@ import {
   Pencil,
   Shield,
   Smartphone,
+  Sparkles,
   Sun,
   Trash2,
   Volume2,
@@ -63,6 +64,20 @@ export default function AjustesScreen() {
   const [nameDraft, setNameDraft] = useState("");
   const [savingName, setSavingName] = useState(false);
   const [pwSheet, setPwSheet] = useState(false);
+  const [upgrading, setUpgrading] = useState(false);
+
+  const upgradePro = () => {
+    if (upgrading) return;
+    setUpgrading(true);
+    api
+      .activatePro()
+      .then((u) => {
+        setUser(u); // AuthContext reactivo: la UI pasa a Pro al toque
+        Alert.alert("¡Ya sos Pro! ✨", "Se destrabaron todos los límites. ¡A disfrutarlo!");
+      })
+      .catch(() => Alert.alert("Ups", "No se pudo activar el plan. Probá de nuevo."))
+      .finally(() => setUpgrading(false));
+  };
 
   const startEditName = () => {
     setNameDraft(user?.name ?? "");
@@ -248,6 +263,50 @@ export default function AjustesScreen() {
                 )}
               </Pressable>
             )}
+          </View>
+        )}
+
+        {/* Plan */}
+        <Text style={styles.section}>PLAN</Text>
+        {user?.isPro ? (
+          <View style={styles.proCard}>
+            <View style={styles.proHead}>
+              <Sparkles size={18} color={t.colors.accent} />
+              <Text style={styles.proTitle}>Recallyah Pro</Text>
+              <View style={styles.proBadge}>
+                <Text style={styles.proBadgeText}>ACTIVO</Text>
+              </View>
+            </View>
+            <Text style={styles.proText}>
+              Tenés Pro: eventos, etiquetas e IA por voz sin límites. ¡Gracias por el apoyo! ✨
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.proCard}>
+            <View style={styles.proHead}>
+              <Sparkles size={18} color={t.colors.accent} />
+              <Text style={styles.proTitle}>Mejorá a Pro</Text>
+            </View>
+            <Text style={styles.proText}>
+              Eventos ilimitados, IA por voz sin límites, tu gecko a tope y acceso anticipado a lo
+              nuevo.
+            </Text>
+            <Pressable
+              onPress={upgradePro}
+              disabled={upgrading}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.proBtn,
+                pressed && !upgrading && styles.proBtnPressed,
+                upgrading && { opacity: 0.7 },
+              ]}
+            >
+              {upgrading ? (
+                <ActivityIndicator color={t.colors.onAccent} />
+              ) : (
+                <Text style={styles.proBtnText}>Mejorar a Pro</Text>
+              )}
+            </Pressable>
           </View>
         )}
 
@@ -472,6 +531,40 @@ const makeStyles = (t: Theme) =>
     },
     verifyBtnPressed: { transform: [{ translateY: 2 }], borderBottomWidth: 1 },
     verifyBtnText: { fontSize: 14, fontFamily: brandFonts.h700, color: t.colors.onAccent },
+
+    // Card del plan Pro
+    proCard: {
+      backgroundColor: t.colors.surface,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      borderBottomWidth: 3,
+      borderBottomColor: t.colors.accentDeep,
+      borderRadius: t.radius.md,
+      padding: t.spacing.lg,
+      gap: 8,
+    },
+    proHead: { flexDirection: "row", alignItems: "center", gap: 8 },
+    proTitle: { fontSize: t.fontSize.card, fontFamily: brandFonts.h800, color: t.colors.text, flex: 1 },
+    proBadge: {
+      backgroundColor: t.colors.accentSoft,
+      borderRadius: t.radius.pill,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+    },
+    proBadgeText: { fontSize: 11, fontFamily: brandFonts.h800, letterSpacing: 0.5, color: t.colors.accentText },
+    proText: { fontSize: t.fontSize.meta, fontFamily: brandFonts.body, color: t.colors.textSoft, lineHeight: 18 },
+    proBtn: {
+      marginTop: 4,
+      height: 46,
+      borderRadius: t.radius.md,
+      backgroundColor: t.colors.accent,
+      borderBottomWidth: 3,
+      borderBottomColor: t.colors.accentDeep,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    proBtnPressed: { transform: [{ translateY: 2 }], borderBottomWidth: 1 },
+    proBtnText: { fontSize: 15, fontFamily: brandFonts.h800, color: t.colors.onAccent },
 
     section: {
       fontSize: 12,

@@ -12,6 +12,8 @@ export const authUserSchema = z.object({
   name: z.string().nullable(),
   // Si el backend no lo manda (respuestas legacy), asumimos no verificado.
   emailVerified: z.boolean().optional().default(false),
+  // Plan Pro (self-serve por ahora). Default false si el backend no lo manda.
+  isPro: z.boolean().optional().default(false),
 });
 export type AuthUser = z.infer<typeof authUserSchema>;
 
