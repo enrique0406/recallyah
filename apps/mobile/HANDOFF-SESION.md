@@ -161,7 +161,11 @@ motor calla el resto del día (`completedBeforeNoon`).
    correo por `SKIP_EMAILS=1` (es esperado). 🔑 Google login queda pendiente
    (David lo pospuso).
 3. 💎 Pro — bloqueada: no hay checkout ni en el web.
-4. ✏️ Editar nombre — bloqueada: no existe `PATCH /me` en el backend.
+4. ✅ ~~Editar nombre~~ — hecho (2026-07-11): `PATCH /auth/me` + edición inline en
+   el perfil de Ajustes. También se agregó **cambiar contraseña** (`POST
+   /auth/change-password`, hoja en Ajustes con ojo mostrar/ocultar; rota el token
+   y re-firma este device). Gestión de cuenta en el móvil queda bastante completa
+   (falta solo Google login).
 5. ✅ ~~**Verificación de email**~~ — DECIDIDO (2026-07-11): recordatorio suave, NO
    bloquea nada (a propósito; `JwtAuthGuard` no lee `emailVerified`). Descartado
    bloquear o eliminar.
