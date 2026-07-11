@@ -74,6 +74,7 @@ export default function HabitosScreen() {
               target={timesPerDayOf(item)}
               streak={currentStreak(item, completions)}
               tags={tags}
+              completions={completions}
             />
           )}
         />

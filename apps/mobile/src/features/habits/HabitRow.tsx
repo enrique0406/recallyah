@@ -1,10 +1,11 @@
 import { memo, useMemo } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import type { Item, Tag } from "@recallyah/schemas";
+import type { Completion, Item, Tag } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { tagInk } from "../../theme/theme";
+import { heatmap } from "../../domain/metrics";
 import { CountCheck } from "./CountCheck";
 import { useCompleteCheck } from "./useCompleteCheck";
 import { colorForTag, hexToRgb, stripTags } from "./tags";
@@ -17,6 +18,9 @@ interface Props {
   target: number;
   streak: number;
   tags: Tag[];
+  /** Todas las completions del usuario; la fila deriva sus últimos 14 días. Ref
+   * estable (del snapshot), así el memo sigue valiendo. */
+  completions: Completion[];
   /** Mantené presionado para reordenar (lo pasa DraggableFlatList). */
   onLongPress?: () => void;
   /** true mientras se está arrastrando esta fila. */
@@ -26,7 +30,7 @@ interface Props {
 // Fila de hábito (DESIGN-TOKENS §6.2): card con check contador a la izquierda +
 // cuerpo (nombre, racha 🔥, chips de #tag). El color del chip sale del tag; si no
 // está en el store cae al acento. memo: togglear un item no re-renderiza las demás.
-function HabitRowBase({ item, count, target, streak, tags, onLongPress, dragging }: Props) {
+function HabitRowBase({ item, count, target, streak, tags, completions, onLongPress, dragging }: Props) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const router = useRouter();
@@ -35,6 +39,8 @@ function HabitRowBase({ item, count, target, streak, tags, onLongPress, dragging
   const done = count >= target;
   const name = stripTags(item.text) || item.text;
   const itemTags = item.tags ?? [];
+  // Mini-heatmap de los últimos 14 días (mismo cálculo que el detalle).
+  const cells = useMemo(() => heatmap(item, completions, 14), [item, completions]);
 
   // Misma "herencia" que la card de rutina (ItemCard): la card se tiñe con el
   // color del primer tag; el texto va en su tono oscurecido para contraste.
@@ -83,6 +89,21 @@ function HabitRowBase({ item, count, target, streak, tags, onLongPress, dragging
               </View>
             );
           })}
+        </View>
+
+        {/* Cuadritos: track neutro para que se vean también en tarjetas teñidas
+            por el color del tag (si no, las celdas se camuflan en el fondo). */}
+        <View style={styles.miniHeat}>
+          {cells.map((c) => (
+            <View
+              key={c.day}
+              style={[
+                styles.miniCell,
+                { backgroundColor: t.heat[c.level] },
+                !c.isTarget && styles.miniCellOff,
+              ]}
+            />
+          ))}
         </View>
       </Pressable>
       </View>
@@ -146,5 +167,24 @@ const makeStyles = (t: Theme) =>
     chipText: {
       fontSize: t.fontSize.meta,
       fontFamily: brandFonts.h700,
+    },
+    miniHeat: {
+      flexDirection: "row",
+      gap: 3,
+      alignSelf: "flex-start",
+      marginTop: 2,
+      padding: 4,
+      borderRadius: 7,
+      backgroundColor: t.colors.surface,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+    },
+    miniCell: {
+      width: 9,
+      height: 9,
+      borderRadius: 2,
+    },
+    miniCellOff: {
+      opacity: 0.4,
     },
   });
