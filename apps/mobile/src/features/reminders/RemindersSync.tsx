@@ -46,9 +46,14 @@ export function RemindersSync() {
 
     // Solo lo que afecta a un recordatorio: reprogramar en cada refetch del
     // snapshot (cada palomeo lo invalida) sería tirar y rehacer sin motivo.
+    // Incluye startTime (va en el cuerpo) e isHabit (decide el destino del toque):
+    // si cambian sin tocar el recordatorio, la notificación quedaría stale.
     const next = items
       .filter((it) => !it.archived && it.reminderTime)
-      .map((it) => `${it.id}|${it.reminderTime}|${it.date ?? ""}|${(it.days ?? []).join(",")}|${it.text}`)
+      .map(
+        (it) =>
+          `${it.id}|${it.reminderTime}|${it.date ?? ""}|${(it.days ?? []).join(",")}|${it.startTime ?? ""}|${it.isHabit ? "h" : ""}|${it.text}`,
+      )
       .sort()
       .join(";");
     if (next === signature.current) return;
