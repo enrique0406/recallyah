@@ -210,6 +210,21 @@ export function createApiClient(config: ApiClientConfig) {
       if (authMode === "token" && res.token) await setToken(res.token);
     },
 
+    // Cambia la contraseña (exige la actual). El backend rota el token de sesión
+    // y, en modo nativo, devuelve el NUEVO — hay que reemplazarlo o el Bearer
+    // viejo cae en la siguiente request.
+    async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+      const res = await request<{ ok: true; token?: string }>(
+        "/auth/change-password",
+        {
+          method: "POST",
+          body: { currentPassword, newPassword },
+          schema: logoutAllResponseSchema,
+        },
+      );
+      if (authMode === "token" && res.token) await setToken(res.token);
+    },
+
     // Borra la cuenta y TODO su contenido (irreversible) y olvida la sesión local.
     async deleteAccount(): Promise<void> {
       try {

@@ -15,6 +15,7 @@ import {
   Check,
   ChevronRight,
   FileText,
+  KeyRound,
   LogOut,
   MailWarning,
   Moon,
@@ -35,6 +36,7 @@ import { api } from "../../src/lib/api";
 import { queryClient } from "../../src/lib/query";
 import { isSoundMuted, setSoundMuted } from "../../src/lib/sound";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
+import { ChangePasswordSheet } from "../../src/auth/ChangePasswordSheet";
 
 const MODES: { id: ThemeMode; label: string; Icon: typeof Sun }[] = [
   { id: "light", label: "Claro", Icon: Sun },
@@ -60,6 +62,7 @@ export default function AjustesScreen() {
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
   const [savingName, setSavingName] = useState(false);
+  const [pwSheet, setPwSheet] = useState(false);
 
   const startEditName = () => {
     setNameDraft(user?.name ?? "");
@@ -309,6 +312,14 @@ export default function AjustesScreen() {
         {/* Cuenta */}
         <Text style={styles.section}>CUENTA</Text>
         <View style={styles.card}>
+          <Pressable style={styles.actionRow} onPress={() => setPwSheet(true)}>
+            <View style={styles.rowLead}>
+              <KeyRound size={19} color={t.colors.textSoft} />
+              <Text style={styles.rowLabel}>Cambiar contraseña</Text>
+            </View>
+            <ChevronRight size={18} color={t.colors.textFaint} />
+          </Pressable>
+          <View style={styles.divider} />
           <Pressable style={styles.actionRow} onPress={confirmSignOut}>
             <View style={styles.rowLead}>
               <LogOut size={19} color={t.colors.textSoft} />
@@ -364,6 +375,15 @@ export default function AjustesScreen() {
 
         <Text style={styles.version}>Recallyah · Fase 5</Text>
       </ScrollView>
+
+      <ChangePasswordSheet
+        visible={pwSheet}
+        onClose={() => setPwSheet(false)}
+        onDone={() => {
+          setPwSheet(false);
+          Alert.alert("Listo", "Tu contraseña quedó actualizada.");
+        }}
+      />
     </SafeAreaView>
   );
 }
