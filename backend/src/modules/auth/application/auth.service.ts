@@ -227,6 +227,15 @@ export class AuthService {
     return user ? this.toPublic(user) : null;
   }
 
+  // Actualiza el perfil del usuario autenticado. Hoy solo el nombre; vacío o solo
+  // espacios lo borra (null), igual que en el alta.
+  async updateProfile(userId: string, patch: { name?: string }): Promise<PublicUser> {
+    const data: { name?: string | null } = {};
+    if (patch.name !== undefined) data.name = patch.name.trim() || null;
+    const user = await this.prisma.user.update({ where: { id: userId }, data });
+    return this.toPublic(user);
+  }
+
   // Borra la cuenta y TODO su contenido de forma permanente. Todas las relaciones
   // del schema cuelgan de User con onDelete: Cascade (items, completions, notas,
   // tags, pet, skins, app_days, estados/eventos de notificación y push subs), así

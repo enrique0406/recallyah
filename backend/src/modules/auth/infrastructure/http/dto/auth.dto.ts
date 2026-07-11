@@ -55,3 +55,11 @@ export class VerifyEmailDto {
   @IsString()
   token!: string;
 }
+
+export class UpdateProfileDto {
+  // Nombre visible. Vacío o solo espacios => se borra (null). Mismo tope que el alta.
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  name?: string;
+}

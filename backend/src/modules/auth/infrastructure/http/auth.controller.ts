@@ -5,6 +5,7 @@ import {
   Get,
   Headers,
   HttpCode,
+  Patch,
   Post,
   Res,
   UseGuards,
@@ -20,6 +21,7 @@ import {
   LoginDto,
   RegisterDto,
   ResetPasswordDto,
+  UpdateProfileDto,
   VerifyEmailDto,
 } from './dto/auth.dto';
 import { JwtAuthGuard } from '../../../../shared/auth/jwt-auth.guard';
@@ -120,6 +122,16 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: AuthUser): Promise<PublicUser | null> {
     return this.auth.me(user.userId);
+  }
+
+  // Actualiza el perfil (hoy solo el nombre) del usuario autenticado.
+  @UseGuards(JwtAuthGuard)
+  @Patch('me')
+  updateProfile(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: UpdateProfileDto,
+  ): Promise<PublicUser> {
+    return this.auth.updateProfile(user.userId, dto);
   }
 
   // Reenvía el correo de verificación al usuario autenticado. Límite estricto
