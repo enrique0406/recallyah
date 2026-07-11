@@ -50,6 +50,7 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [focused, setFocused] = useState<string | null>(null);
+  const [screen, setScreen] = useState<"auth" | "forgot">("auth");
 
   // Teclado: KeyboardAwareScrollView (react-native-keyboard-controller) mantiene
   // el input enfocado visible sobre el teclado en iOS y Android de forma nativa
@@ -111,6 +112,10 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
         <StatusBar style="dark" />
       </SafeAreaView>
     );
+  }
+
+  if (screen === "forgot") {
+    return <ForgotPasswordView presetEmail={email} onBack={() => setScreen("auth")} />;
   }
 
   return (
@@ -255,6 +260,20 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
               returnKeyType="go"
             />
 
+            {!isSignup && (
+              <Pressable
+                onPress={() => {
+                  setError("");
+                  setScreen("forgot");
+                }}
+                hitSlop={8}
+                style={styles.forgotLink}
+                accessibilityRole="button"
+              >
+                <Text style={styles.forgotLinkText}>¿Olvidaste tu contraseña?</Text>
+              </Pressable>
+            )}
+
             {error ? <Text style={styles.error}>{error}</Text> : null}
 
             <Pressable
@@ -281,6 +300,142 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
       </KeyboardAwareScrollView>
 
       <PolicyModal visible={showPolicy} onClose={() => setShowPolicy(false)} />
+    </SafeAreaView>
+  );
+}
+
+// Recuperar contraseña: pide el correo y dispara el enlace de reset. El cambio
+// de contraseña se completa en el enlace del correo (web, HTTPS) — no en la app:
+// meter el token de reset en un deep link `recallyah://` lo dejaría expuesto a que
+// otra app registre el mismo esquema y lo intercepte.
+function ForgotPasswordView({
+  presetEmail,
+  onBack,
+}: {
+  presetEmail: string;
+  onBack: () => void;
+}) {
+  const [email, setEmail] = useState(presetEmail);
+  const [loading, setLoading] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
+  const [focused, setFocused] = useState(false);
+
+  async function submit() {
+    setError("");
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      setError("Escribí tu correo.");
+      return;
+    }
+    setLoading(true);
+    try {
+      // El backend responde igual exista o no la cuenta (anti-enumeración), así
+      // que el mensaje de éxito es siempre el mismo, sin revelar nada.
+      await api.requestPasswordReset(cleanEmail);
+      setSent(true);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <StatusBar style="dark" />
+      <KeyboardAwareScrollView
+        style={styles.flex}
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        bottomOffset={24}
+      >
+        <View style={styles.card}>
+          <View style={styles.brand}>
+            <Image
+              source={require("../../assets/logo.png")}
+              style={styles.brandLogo}
+              resizeMode="contain"
+              accessibilityLabel="Recallyah"
+            />
+            <Text style={styles.brandName}>Recallyah</Text>
+          </View>
+
+          {sent ? (
+            <>
+              <Text style={styles.title}>Revisá tu correo</Text>
+              <Text style={styles.subtitle}>
+                Si hay una cuenta con ese correo, te enviamos un enlace para crear una
+                contraseña nueva. Abrilo desde tu correo y seguí los pasos.
+              </Text>
+              <Pressable
+                onPress={onBack}
+                style={({ pressed }) => [
+                  styles.submit,
+                  { marginTop: 24 },
+                  pressed && styles.submitPressed,
+                ]}
+                accessibilityRole="button"
+              >
+                <Text style={styles.submitTxt}>Volver a iniciar sesión</Text>
+              </Pressable>
+            </>
+          ) : (
+            <>
+              <Text style={styles.title}>Recuperá tu contraseña</Text>
+              <Text style={styles.subtitle}>
+                Escribí tu correo y te enviamos un enlace para crear una nueva.
+              </Text>
+
+              <View style={styles.form}>
+                <Text style={styles.label}>Correo</Text>
+                <TextInput
+                  style={[styles.input, focused && styles.inputFocused]}
+                  placeholder="vos@correo.com"
+                  placeholderTextColor={brand.tintaFaint}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="email"
+                  textContentType="emailAddress"
+                  value={email}
+                  onChangeText={setEmail}
+                  onFocus={() => setFocused(true)}
+                  onBlur={() => setFocused(false)}
+                  onSubmitEditing={submit}
+                  returnKeyType="send"
+                  autoFocus
+                />
+
+                {error ? <Text style={styles.error}>{error}</Text> : null}
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: loading, busy: loading }}
+                  disabled={loading}
+                  onPress={submit}
+                  style={({ pressed }) => [
+                    styles.submit,
+                    pressed && !loading && styles.submitPressed,
+                    loading && styles.submitDisabled,
+                  ]}
+                >
+                  {loading ? (
+                    <ActivityIndicator color={brand.tinta} />
+                  ) : (
+                    <Text style={styles.submitTxt}>Enviar enlace</Text>
+                  )}
+                </Pressable>
+
+                <Pressable onPress={onBack} hitSlop={8} style={styles.backLink}>
+                  <Text style={styles.backLinkText}>Volver a iniciar sesión</Text>
+                </Pressable>
+              </View>
+            </>
+          )}
+        </View>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }
@@ -412,6 +567,12 @@ const styles = StyleSheet.create({
   },
   inputFocused: { borderColor: brand.azul },
   error: { marginTop: 10, fontSize: 13, fontFamily: brandFonts.body600, color: brand.coralDeep },
+
+  // Enlaces (recuperar contraseña / volver)
+  forgotLink: { alignSelf: "flex-end", marginTop: 12 },
+  forgotLinkText: { fontSize: 13, fontFamily: brandFonts.body700, color: brand.coralDeep },
+  backLink: { alignSelf: "center", marginTop: 18, paddingVertical: 4 },
+  backLinkText: { fontSize: 14, fontFamily: brandFonts.body700, color: brand.coralDeep },
 
   // Submit (sticker: labio dorado-deep abajo)
   submit: {
