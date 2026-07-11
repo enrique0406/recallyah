@@ -63,3 +63,14 @@ export class UpdateProfileDto {
   @MaxLength(80)
   name?: string;
 }
+
+export class ChangePasswordDto {
+  @IsString()
+  @MaxLength(72)
+  currentPassword!: string;
+
+  @IsString()
+  @MinLength(8, { message: 'La contraseña debe tener al menos 8 caracteres.' })
+  @MaxLength(72, { message: 'La contraseña es demasiado larga.' })
+  newPassword!: string;
+}

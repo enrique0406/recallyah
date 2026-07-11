@@ -164,6 +164,29 @@ export class AuthService {
     });
   }
 
+  // Cambia la contraseña del usuario autenticado. Exige la actual. Rota
+  // tokenVersion (cierra las demás sesiones) y re-firma para ESTE dispositivo,
+  // igual que revokeOtherSessions, así el que cambió la clave sigue adentro.
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<{ token: string }> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user?.passwordHash) {
+      // Cuentas solo-Google no tienen contraseña que cambiar.
+      throw new BadRequestException('Tu cuenta no usa contraseña.');
+    }
+    const ok = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!ok) throw new UnauthorizedException('La contraseña actual no es correcta.');
+    const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+    const updated = await this.prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash, tokenVersion: { increment: 1 } },
+    });
+    return { token: this.sign(updated) };
+  }
+
   // Verifica firma + expiración + propósito de un token de un solo uso.
   private verifyPurposeToken(token: string, purpose: PurposeToken['purpose']): PurposeToken {
     let payload: PurposeToken;

@@ -16,6 +16,7 @@ import type { CookieOptions, Response } from 'express';
 import { AuthService } from '../../application/auth.service';
 import type { PublicUser } from '../../application/auth.service';
 import {
+  ChangePasswordDto,
   ForgotPasswordDto,
   GoogleDto,
   LoginDto,
@@ -143,6 +144,26 @@ export class AuthController {
   async resendVerification(@CurrentUser() user: AuthUser): Promise<{ ok: true }> {
     await this.auth.resendVerification(user.userId);
     return { ok: true };
+  }
+
+  // Cambia la contraseña del usuario autenticado (exige la actual). Rota el token
+  // de sesión: cierra las demás y re-emite el de este dispositivo.
+  @UseGuards(JwtAuthGuard)
+  @Post('change-password')
+  @HttpCode(200)
+  async changePassword(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: ChangePasswordDto,
+    @Res({ passthrough: true }) res: Response,
+    @Headers('x-auth-mode') authMode?: string,
+  ): Promise<{ ok: true; token?: string }> {
+    const { token } = await this.auth.changePassword(
+      user.userId,
+      dto.currentPassword,
+      dto.newPassword,
+    );
+    this.setSessionCookie(res, token);
+    return authMode === 'token' ? { ok: true, token } : { ok: true };
   }
 
   // Cierra TODAS las sesiones (otros dispositivos / token comprometido) y deja
