@@ -5,24 +5,44 @@
 
 ---
 
-## 🎯 Por dónde seguir mañana (lo primero)
+## 🎯 Por dónde seguir (lo primero)
 
-**Verificar los recordatorios de evento** (`95dd7c6`). Es lo último que se hizo y
-lo único que quedó sin correr en el teléfono.
+**Recordatorios de evento: ✅ VERIFICADOS en device (2026-07-10, la notificación
+sonó).** No disparaban en el OPPO por un bug de config nativa (ver abajo). Ya está
+arreglado. Lo siguiente por hacer, en orden:
 
-1. Metro está caído: `cd apps/mobile && npm run start` (el `.env` ya está limpio,
-   sin `EXPO_PUBLIC_GECKO_DEMO`).
-2. Rearmar reverses: `adb reverse tcp:8787 tcp:8787 && adb reverse tcp:8081 tcp:8081`.
-3. El dev build **ya está recompilado e instalado** con `expo-notifications`.
-4. En la app: crear un evento (FAB `+` → hora exacta) con **recordatorio 2 minutos
-   en el futuro**. Cerrar la app del todo.
-5. Debería aparecer una notificación del sistema en la bandeja a esa hora, con el
-   nombre del evento. Al tocarla, la app abre en Rutinas (o en el detalle si es
-   hábito).
-6. Android puede pedir permiso de notificaciones la primera vez. Aceptar.
+1. **`habit_counter` y `day_end`** — el backend ya los emite, nunca se vieron en el
+   móvil. Decidir además si van por bandeja del SO o quedan como toast del gecko.
+2. **Google login · reset/verify password** — los wrappers del cliente ya existen.
+3. Ver la lista completa en **🔜 Pendiente**.
 
-Si no dispara: mirar `adb shell dumpsys alarm | grep recallyah` y los logs de
-`RemindersSync`.
+Para levantar el entorno: ver **🔧 Entorno** al final.
+
+---
+
+## 🔔 Fix: los recordatorios no disparaban en OPPO/ColorOS
+
+Síntoma: se creaba el recordatorio, se agendaba la alarma, pero **nunca llegaba la
+notificación**. Causa raíz: `expo-notifications` (`ExpoSchedulingDelegate.kt`) usa
+`setExactAndAllowWhileIdle` **solo si** `canScheduleExactAlarms()`; sin permiso caía
+a `setAndAllowWhileIdle` (**inexacta**) y **ColorOS la difería ~3 días** (visible en
+`dumpsys alarm`: `whenElapsed` empujado +72 h, `flags 0x20`, sin `exactAllowReason`).
+
+Arreglo (verificado): agregado `android.permission.USE_EXACT_ALARM` en
+`app.json → expo.android.permissions`. Se auto-otorga al instalar. Es permiso
+**nativo** → hubo que **recompilar el dev client** (`npx expo run:android`). Tras el
+fix la alarma sale `flags=0x4` + `exactAllowReason=policy_permission` (exacta) y
+dispara puntual con la app cerrada.
+
+Gotchas encontrados: `android/` está gitignored (CNG, fuente = `app.json`);
+`expo run:android` **no re-corre el prebuild** si `android/` ya existe (el primer
+build salió sin el permiso — se editó el manifest a mano y se recompiló); y
+**reinstalar la app tira el `adb reverse` de 8787** → arranca en modo *invitado* y
+`RemindersSync` no programa nada (rearmar el reverse y relanzar).
+
+Además se corrigió `RemindersSync`: la firma que decide cuándo reprogramar ahora
+incluye `startTime` e `isHabit` (antes, editar solo la hora de inicio o el toggle de
+hábito dejaba la notificación con texto/enrutado viejos).
 
 ---
 
@@ -75,7 +95,7 @@ Si no dispara: mirar `adb shell dumpsys alarm | grep recallyah` y los logs de
 
 ## ⏳ SIN verificar en device
 
-1. **Recordatorios de evento** — ver arriba. Es la tarea de mañana.
+1. ~~**Recordatorios de evento**~~ — ✅ verificados 2026-07-10 (ver fix arriba).
 2. **Transcripción por voz.** El OPPO PKD130 es del mercado chino y su ROM no
    expone ningún `android.speech.RecognitionService`
    (`getSpeechRecognitionServices()` → `[]`; Play responde *"Resource unavailable
@@ -127,7 +147,7 @@ motor calla el resto del día (`completedBeforeNoon`).
 ---
 
 ## 🔜 Pendiente
-1. Verificar recordatorios de evento (mañana).
+1. ✅ ~~Verificar recordatorios de evento~~ — hecho (2026-07-10).
 2. 🔑 Google login · ✉️ reset/verify password (wrappers del cliente ya existen).
 3. 💎 Pro — bloqueada: no hay checkout ni en el web.
 4. ✏️ Editar nombre — bloqueada: no existe `PATCH /me` en el backend.
@@ -140,6 +160,9 @@ motor calla el resto del día (`completedBeforeNoon`).
    byte de `lagarto-1.png`).
 8. Deuda: el push nativo del gecko nunca llega. `push_tokens` está vacía y el
    móvil no registra token. El backend ya tiene `ExpoPushService` y un cron horario.
+9. Producción: `USE_EXACT_ALARM` requiere en Google Play un **formulario de
+   declaración** (la app debe calificar como recordatorio/alarma de función central).
+   Antes de publicar, completarlo o evaluar `SCHEDULE_EXACT_ALARM` con permiso runtime.
 
 ---
 
