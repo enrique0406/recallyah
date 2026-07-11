@@ -122,6 +122,17 @@ export class AuthController {
     return this.auth.me(user.userId);
   }
 
+  // Reenvía el correo de verificación al usuario autenticado. Límite estricto
+  // (3 / 5 min) para no quemar la reputación del remitente ni permitir spam.
+  @Throttle({ default: { ttl: 300000, limit: 3 } })
+  @UseGuards(JwtAuthGuard)
+  @Post('resend-verification')
+  @HttpCode(200)
+  async resendVerification(@CurrentUser() user: AuthUser): Promise<{ ok: true }> {
+    await this.auth.resendVerification(user.userId);
+    return { ok: true };
+  }
+
   // Cierra TODAS las sesiones (otros dispositivos / token comprometido) y deja
   // logueado SOLO este dispositivo con una cookie nueva (tv actualizado).
   @UseGuards(JwtAuthGuard)

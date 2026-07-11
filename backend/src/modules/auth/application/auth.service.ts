@@ -35,6 +35,7 @@ export interface PublicUser {
   id: string;
   email: string;
   name: string | null;
+  emailVerified: boolean;
 }
 
 export interface AuthResult {
@@ -116,6 +117,14 @@ export class AuthService {
       where: { id: user.id },
       data: { emailVerified: true, emailVerifiedAt: new Date() },
     });
+  }
+
+  // Reenvía el correo de verificación al usuario autenticado. Idempotente: si ya
+  // está verificado no manda nada. Best-effort: no revienta si Brevo falla.
+  async resendVerification(userId: string): Promise<void> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || user.emailVerified) return;
+    await this.sendVerificationEmail(user);
   }
 
   // --- Restablecer contraseña ----------------------------------------------
@@ -247,7 +256,12 @@ export class AuthService {
   }
 
   private toPublic(user: User): PublicUser {
-    return { id: user.id, email: user.email, name: user.name };
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      emailVerified: user.emailVerified,
+    };
   }
 
   private normalizeEmail(email: string): string {
