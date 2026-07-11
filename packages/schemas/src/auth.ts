@@ -10,6 +10,8 @@ export const authUserSchema = z.object({
   id: z.string(),
   email: z.string().nullable(),
   name: z.string().nullable(),
+  // Si el backend no lo manda (respuestas legacy), asumimos no verificado.
+  emailVerified: z.boolean().optional().default(false),
 });
 export type AuthUser = z.infer<typeof authUserSchema>;
 

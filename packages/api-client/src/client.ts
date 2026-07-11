@@ -236,6 +236,15 @@ export function createApiClient(config: ApiClientConfig) {
       });
     },
 
+    // Reenvía el correo de verificación al usuario autenticado (idempotente en el
+    // backend: no hace nada si ya está verificado).
+    async resendVerification(): Promise<void> {
+      await request("/auth/resend-verification", {
+        method: "POST",
+        schema: okSchema,
+      });
+    },
+
     // --- Lectura del estado (GET /api/data) ---
     // Trae el snapshot completo del usuario (items, completions, notes, pet,
     // appDays, tags), validado contra dataSnapshotSchema. Requiere sesión: un

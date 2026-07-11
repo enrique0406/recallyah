@@ -14,6 +14,7 @@ import {
   ChevronRight,
   FileText,
   LogOut,
+  MailWarning,
   Moon,
   Shield,
   Smartphone,
@@ -50,6 +51,18 @@ export default function AjustesScreen() {
   const [soundOn, setSoundOn] = useState(!isSoundMuted());
   const [revoking, setRevoking] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resent, setResent] = useState(false);
+
+  const resendVerification = () => {
+    if (resending || resent) return;
+    setResending(true);
+    api
+      .resendVerification()
+      .then(() => setResent(true))
+      .catch(() => Alert.alert("Ups", "No se pudo reenviar el correo. Probá más tarde."))
+      .finally(() => setResending(false));
+  };
 
   const displayName = user?.name?.trim() || "Tu cuenta";
   const initial = (user?.name?.trim() || user?.email || "?").charAt(0).toUpperCase();
@@ -127,6 +140,41 @@ export default function AjustesScreen() {
             </Text>
           </View>
         </View>
+
+        {/* Verificación de correo: solo si la cuenta no está verificada. */}
+        {user && !user.emailVerified && (
+          <View style={styles.verifyBanner}>
+            <View style={styles.verifyLead}>
+              <MailWarning size={19} color={brand.doradoDeep} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.verifyTitle}>Verificá tu correo</Text>
+                <Text style={styles.verifyBody}>
+                  {resent
+                    ? "Te reenviamos el enlace. Revisá tu bandeja (y el spam)."
+                    : "Te enviamos un enlace para confirmar tu cuenta. Ábrilo desde tu correo."}
+                </Text>
+              </View>
+            </View>
+            {!resent && (
+              <Pressable
+                onPress={resendVerification}
+                disabled={resending}
+                style={({ pressed }) => [
+                  styles.verifyBtn,
+                  pressed && !resending && styles.verifyBtnPressed,
+                  resending && { opacity: 0.7 },
+                ]}
+                accessibilityRole="button"
+              >
+                {resending ? (
+                  <ActivityIndicator color={t.colors.onAccent} />
+                ) : (
+                  <Text style={styles.verifyBtnText}>Reenviar</Text>
+                )}
+              </Pressable>
+            )}
+          </View>
+        )}
 
         {/* Tema */}
         <Text style={styles.section}>TEMA</Text>
@@ -287,6 +335,37 @@ const makeStyles = (t: Theme) =>
     avatarText: { fontSize: 24, fontFamily: brandFonts.h800, color: t.colors.onAccent },
     profileName: { fontSize: t.fontSize.card, fontFamily: brandFonts.h800, color: t.colors.text },
     profileMail: { fontSize: t.fontSize.meta, fontFamily: brandFonts.body600, color: t.colors.textSoft, marginTop: 2 },
+
+    // Aviso de verificación de correo (labio dorado = atención, no error).
+    verifyBanner: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: t.spacing.md,
+      backgroundColor: t.colors.surface,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      borderBottomWidth: 3,
+      borderBottomColor: brand.doradoDeep,
+      borderRadius: t.radius.md,
+      padding: t.spacing.lg,
+      marginBottom: t.spacing.sm,
+    },
+    verifyLead: { flexDirection: "row", alignItems: "flex-start", gap: t.spacing.md, flex: 1, minWidth: 0 },
+    verifyTitle: { fontSize: t.fontSize.card, fontFamily: brandFonts.h700, color: t.colors.text },
+    verifyBody: { fontSize: t.fontSize.meta, fontFamily: brandFonts.body, color: t.colors.textSoft, marginTop: 2 },
+    verifyBtn: {
+      backgroundColor: t.colors.accent,
+      borderBottomWidth: 3,
+      borderBottomColor: t.colors.accentDeep,
+      borderRadius: t.radius.sm,
+      paddingHorizontal: 14,
+      paddingVertical: 9,
+      minWidth: 88,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    verifyBtnPressed: { transform: [{ translateY: 2 }], borderBottomWidth: 1 },
+    verifyBtnText: { fontSize: 14, fontFamily: brandFonts.h700, color: t.colors.onAccent },
 
     section: {
       fontSize: 12,
