@@ -1,5 +1,6 @@
 import {
   authResponseSchema,
+  authUserSchema,
   dataSnapshotSchema,
   logoutAllResponseSchema,
   loginInputSchema,
@@ -188,6 +189,15 @@ export function createApiClient(config: ApiClientConfig) {
       } finally {
         await setToken(null);
       }
+    },
+
+    // Actualiza el perfil (hoy solo el nombre). Devuelve el usuario actualizado.
+    async updateProfile(patch: { name?: string }): Promise<AuthUser> {
+      return await request<AuthUser>("/auth/me", {
+        method: "PATCH",
+        body: patch,
+        schema: authUserSchema,
+      });
     },
 
     // Cierra TODAS las demás sesiones. El backend rota `tokenVersion` y, en modo

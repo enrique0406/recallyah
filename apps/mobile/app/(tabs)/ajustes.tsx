@@ -7,20 +7,24 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  Check,
   ChevronRight,
   FileText,
   LogOut,
   MailWarning,
   Moon,
+  Pencil,
   Shield,
   Smartphone,
   Sun,
   Trash2,
   Volume2,
+  X,
 } from "lucide-react-native";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { brand, ACCENTS } from "../../src/theme/theme";
@@ -53,6 +57,32 @@ export default function AjustesScreen() {
   const [deleting, setDeleting] = useState(false);
   const [resending, setResending] = useState(false);
   const [resent, setResent] = useState(false);
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
+  const [savingName, setSavingName] = useState(false);
+
+  const startEditName = () => {
+    setNameDraft(user?.name ?? "");
+    setEditingName(true);
+  };
+
+  const saveName = () => {
+    if (savingName) return;
+    const next = nameDraft.trim();
+    if (next === (user?.name?.trim() ?? "")) {
+      setEditingName(false); // sin cambios
+      return;
+    }
+    setSavingName(true);
+    api
+      .updateProfile({ name: next })
+      .then((updated) => {
+        setUser(updated);
+        setEditingName(false);
+      })
+      .catch(() => Alert.alert("Ups", "No se pudo guardar el nombre. Probá de nuevo."))
+      .finally(() => setSavingName(false));
+  };
 
   const resendVerification = () => {
     if (resending || resent) return;
@@ -132,9 +162,51 @@ export default function AjustesScreen() {
             <Text style={styles.avatarText}>{initial}</Text>
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.profileName} numberOfLines={1}>
-              {displayName}
-            </Text>
+            {editingName ? (
+              <View style={styles.nameEditRow}>
+                <TextInput
+                  style={styles.nameInput}
+                  value={nameDraft}
+                  onChangeText={setNameDraft}
+                  placeholder="Tu nombre"
+                  placeholderTextColor={t.colors.textFaint}
+                  autoFocus
+                  maxLength={80}
+                  autoCapitalize="words"
+                  returnKeyType="done"
+                  onSubmitEditing={saveName}
+                  editable={!savingName}
+                />
+                <Pressable onPress={saveName} disabled={savingName} hitSlop={8} style={styles.nameIconBtn}>
+                  {savingName ? (
+                    <ActivityIndicator size="small" color={t.colors.accent} />
+                  ) : (
+                    <Check size={20} color={t.colors.accent} />
+                  )}
+                </Pressable>
+                <Pressable
+                  onPress={() => setEditingName(false)}
+                  disabled={savingName}
+                  hitSlop={8}
+                  style={styles.nameIconBtn}
+                >
+                  <X size={20} color={t.colors.textFaint} />
+                </Pressable>
+              </View>
+            ) : (
+              <Pressable
+                onPress={startEditName}
+                style={styles.nameRow}
+                hitSlop={4}
+                accessibilityRole="button"
+                accessibilityLabel="Editar nombre"
+              >
+                <Text style={styles.profileName} numberOfLines={1}>
+                  {displayName}
+                </Text>
+                <Pencil size={15} color={t.colors.textFaint} />
+              </Pressable>
+            )}
             <Text style={styles.profileMail} numberOfLines={1}>
               {user?.email ?? "—"}
             </Text>
@@ -333,8 +405,22 @@ const makeStyles = (t: Theme) =>
       justifyContent: "center",
     },
     avatarText: { fontSize: 24, fontFamily: brandFonts.h800, color: t.colors.onAccent },
-    profileName: { fontSize: t.fontSize.card, fontFamily: brandFonts.h800, color: t.colors.text },
+    profileName: { fontSize: t.fontSize.card, fontFamily: brandFonts.h800, color: t.colors.text, flexShrink: 1 },
     profileMail: { fontSize: t.fontSize.meta, fontFamily: brandFonts.body600, color: t.colors.textSoft, marginTop: 2 },
+    nameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+    nameEditRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+    nameInput: {
+      flex: 1,
+      minWidth: 0,
+      fontSize: t.fontSize.card,
+      fontFamily: brandFonts.h800,
+      color: t.colors.text,
+      paddingVertical: 2,
+      paddingHorizontal: 0,
+      borderBottomWidth: 2,
+      borderBottomColor: t.colors.accent,
+    },
+    nameIconBtn: { padding: 4 },
 
     // Aviso de verificación de correo (labio dorado = atención, no error).
     verifyBanner: {
