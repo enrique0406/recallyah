@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  FlatList,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -29,6 +30,9 @@ import { formatToday, todayKey, weekdayOf } from "../../src/domain/dates";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
 
 type Lens = RoutineFilter | "tags";
+
+// Fila de la lista virtualizada: o una cabecera de franja, o una tarjeta.
+type Row = { kind: "head"; label: string } | { kind: "card"; item: Item };
 const FILTERS: { key: Lens; label: string }[] = [
   { key: "hoy", label: "Hoy" },
   { key: "semana", label: "Semana" },
@@ -125,6 +129,23 @@ export default function RutinasScreen() {
   const grouped = filter === "hoy" || filter === "horario";
   const bottomPad = TAB_BAR_CLEARANCE + insets.bottom;
 
+  // La lista va VIRTUALIZADA (FlatList), no en un ScrollView: antes montaba las
+  // ~70 tarjetas de golpe —cada una con su gesture handler y su check animado—
+  // y ese costo se pagaba entero al entrar a la sección.
+  //
+  // Como la lista es agrupada (por franja horaria), se APLANA a filas: cada
+  // cabecera de franja es una fila más. Así la FlatList puede virtualizar todo.
+  const rows = useMemo<Row[]>(() => {
+    if (filter === "tags") return [];
+    if (!grouped) return visible.map((item) => ({ kind: "card", item }));
+    const out: Row[] = [];
+    for (const g of groupByDaypart(visible)) {
+      out.push({ kind: "head", label: g.label });
+      for (const item of g.items) out.push({ kind: "card", item });
+    }
+    return out;
+  }, [filter, grouped, visible]);
+
   // Card memoizada de verdad: `onEdit` es una ref ESTABLE (antes era una closure
   // nueva por card en cada render → el React.memo de ItemCard nunca acertaba) y el
   // conteo sale del índice en O(1) (antes: un escaneo lineal de las ~950
@@ -143,6 +164,23 @@ export default function RutinasScreen() {
       />
     ),
     [index, day, tags, openEdit, filter],
+  );
+
+  // Cabecera de franja ("Mañana", "Tarde"…) o tarjeta. El separador de la lista
+  // pone el aire: antes lo daban los `gap` de los contenedores que ya no existen.
+  const renderRow = useCallback(
+    ({ item: row }: { item: Row }) =>
+      row.kind === "head" ? (
+        <Text style={styles.daypartHead}>{row.label}</Text>
+      ) : (
+        renderCard(row.item)
+      ),
+    [renderCard, styles.daypartHead],
+  );
+
+  const keyExtractor = useCallback(
+    (row: Row) => (row.kind === "head" ? `head:${row.label}` : row.item.id),
+    [],
   );
 
   // Aplica una plantilla: crea cada bloque como item (con su tag si tiene).
@@ -204,25 +242,21 @@ export default function RutinasScreen() {
             <Text style={styles.retryText}>Reintentar</Text>
           </Pressable>
         </View>
-      ) : (
+      ) : filter === "tags" ? (
+        // Lente #tags: son 5 cuadros, no hace falta virtualizar.
         <ScrollView
           style={styles.flex}
           contentContainerStyle={[styles.list, { paddingBottom: bottomPad }]}
           showsVerticalScrollIndicator={false}
-          // La lista va agrupada por franja horaria, así que no es una FlatList
-          // plana. Al menos que Android despegue de la jerarquía nativa lo que
-          // queda fuera de pantalla en vez de mantener las ~70 tarjetas vivas.
-          removeClippedSubviews
         >
-          {filter === "tags" ? (
-            tagStats.length === 0 ? (
-              <EmptyMini t={t}>Todavía no tenés etiquetas.</EmptyMini>
-            ) : (
-              <>
-                <Text style={styles.tagHint}>
-                  Tocá una etiqueta para filtrar. Mantenela apretada para borrarla.
-                </Text>
-                <View style={styles.tagGrid}>
+          {tagStats.length === 0 ? (
+            <EmptyMini t={t}>Todavía no tenés etiquetas.</EmptyMini>
+          ) : (
+            <>
+              <Text style={styles.tagHint}>
+                Tocá una etiqueta para filtrar. Mantenela apretada para borrarla.
+              </Text>
+              <View style={styles.tagGrid}>
                 {tagStats.map((s) => {
                   const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
                   return (
@@ -250,24 +284,32 @@ export default function RutinasScreen() {
                     </Pressable>
                   );
                 })}
-                </View>
-              </>
-            )
-          ) : showEmpty ? (
-            <EmptyTemplates t={t} onPick={applyTemplate} />
-          ) : visible.length === 0 ? (
-            <EmptyMini t={t}>Nada en esta lente todavía.</EmptyMini>
-          ) : grouped ? (
-            groupByDaypart(visible).map((g) => (
-              <View key={g.label} style={styles.daypart}>
-                <Text style={styles.daypartHead}>{g.label}</Text>
-                <View style={styles.group}>{g.items.map(renderCard)}</View>
               </View>
-            ))
-          ) : (
-            <View style={styles.group}>{visible.map(renderCard)}</View>
+            </>
           )}
         </ScrollView>
+      ) : (
+        <FlatList
+          data={rows}
+          keyExtractor={keyExtractor}
+          renderItem={renderRow}
+          style={styles.flex}
+          contentContainerStyle={[styles.list, { paddingBottom: bottomPad }]}
+          showsVerticalScrollIndicator={false}
+          // Entrar a la sección ya no monta las ~70 tarjetas: se crean las que
+          // entran en pantalla y el resto llega al hacer scroll.
+          initialNumToRender={8}
+          maxToRenderPerBatch={8}
+          windowSize={5}
+          removeClippedSubviews
+          ListEmptyComponent={
+            showEmpty ? (
+              <EmptyTemplates t={t} onPick={applyTemplate} />
+            ) : (
+              <EmptyMini t={t}>Nada en esta lente todavía.</EmptyMini>
+            )
+          }
+        />
       )}
 
       {/* FAB */}
@@ -396,7 +438,9 @@ const makeStyles = (t: Theme) =>
     },
     pillTextOn: { color: t.colors.onAccent },
 
-    list: { paddingHorizontal: t.spacing.lg, paddingTop: 4 },
+    // `gap` separa las filas de la lista aplanada (antes ese aire lo daban los
+    // contenedores de grupo, que ya no existen: ahora cada fila es un item).
+    list: { paddingHorizontal: t.spacing.lg, paddingTop: 4, gap: t.spacing.sm },
     group: { gap: t.spacing.sm },
     daypart: { marginBottom: t.spacing.lg },
     daypartHead: {
@@ -405,7 +449,8 @@ const makeStyles = (t: Theme) =>
       color: t.colors.textFaint,
       textTransform: "uppercase",
       letterSpacing: 0.5,
-      marginBottom: t.spacing.sm,
+      // Aire ANTES de cada franja (separa un grupo del anterior).
+      marginTop: t.spacing.md,
     },
 
     center: { flex: 1, alignItems: "center", justifyContent: "center", gap: t.spacing.md, padding: t.spacing.xxl },
