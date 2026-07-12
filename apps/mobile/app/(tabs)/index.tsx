@@ -209,6 +209,10 @@ export default function RutinasScreen() {
           style={styles.flex}
           contentContainerStyle={[styles.list, { paddingBottom: bottomPad }]}
           showsVerticalScrollIndicator={false}
+          // La lista va agrupada por franja horaria, así que no es una FlatList
+          // plana. Al menos que Android despegue de la jerarquía nativa lo que
+          // queda fuera de pantalla en vez de mantener las ~70 tarjetas vivas.
+          removeClippedSubviews
         >
           {filter === "tags" ? (
             tagStats.length === 0 ? (

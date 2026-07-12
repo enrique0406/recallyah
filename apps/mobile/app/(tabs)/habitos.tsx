@@ -86,6 +86,12 @@ export default function HabitosScreen() {
           style={styles.flex}
           contentContainerStyle={[styles.list, { paddingBottom: bottomPad }]}
           showsVerticalScrollIndicator={false}
+          // Montar la pantalla no debe costar 30 filas de una: cada una trae su
+          // SwipeRow (gesture handler), su check animado y 14 celdas de heatmap.
+          initialNumToRender={6}
+          maxToRenderPerBatch={6}
+          windowSize={5}
+          removeClippedSubviews
           ListHeaderComponent={header}
           ListEmptyComponent={
             <View style={styles.empty}>

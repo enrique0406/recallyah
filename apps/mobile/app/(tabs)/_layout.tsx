@@ -23,9 +23,20 @@ export default function TabsLayout() {
           screenOptions={{
             headerShown: false,
             sceneStyle: { backgroundColor: t.colors.bg },
-            // Desplazamiento lateral entre secciones: acompaña al gesto en vez de
-            // aparecer de golpe.
-            animation: "shift",
+            // PERF (esto es lo que hacía que cambiar de sección se pegara):
+            //
+            // · freezeOnBlur: las tabs NO se desmontan al salir, y sin esto las 5
+            //   quedaban vivas y suscritas al snapshot → cada palomeo, cada refetch
+            //   y cada transición re-renderizaba TAMBIÉN las pantallas que no ves
+            //   (con sus 70 tarjetas, su heatmap y su gecko). Congeladas, React ni
+            //   las visita.
+            //
+            // · animation "none": la animación "shift" anima las DOS pantallas a la
+            //   vez; con listas de este tamaño, eso es componer dos árboles pesados
+            //   en cada cambio. El cambio instantáneo se siente MÁS rápido que una
+            //   transición que se traba a la mitad.
+            freezeOnBlur: true,
+            animation: "none",
           }}
         >
           <Tabs.Screen name="index" />
