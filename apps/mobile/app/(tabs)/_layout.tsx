@@ -1,53 +1,121 @@
-import { View } from "react-native";
-import { Tabs } from "expo-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import PagerView from "react-native-pager-view";
+import { Freeze } from "react-freeze";
+import { useTabsWithTriggers } from "expo-router/ui";
 import { AppTabBar } from "../../src/shell/AppTabBar";
-import { TabSwipe } from "../../src/shell/TabSwipe";
 import { Assistant } from "../../src/features/assistant/Assistant";
 import { ProUpgrade } from "../../src/features/config/ProUpgrade";
 import { useTheme } from "../../src/theme/useTheme";
 
-// Navegación por tabs (isla flotante del web). El orden de <Tabs.Screen> fija el
-// orden de la barra: Rutinas (home) · Hábitos · Notas · Calendario · Ajustes.
-// El <Assistant/> se monta como overlay global (trigger arriba-derecha en todas
-// las tabs), igual que el web monta el ChatSheet globalmente.
+// Navegación por secciones. El orden fija el de la barra:
+// Rutinas (home) · Hábitos · Notas · Calendario · Ajustes.
+// (El tipo ScreenTrigger no está exportado en el barrel de expo-router/ui, así que
+// se describe acá: `internal` = ruta de la app, con su href.)
+const TRIGGERS: { type: "internal"; name: string; href: "/" | "/habitos" | "/notas" | "/calendario" | "/ajustes" }[] = [
+  { type: "internal", name: "index", href: "/" },
+  { type: "internal", name: "habitos", href: "/habitos" },
+  { type: "internal", name: "notas", href: "/notas" },
+  { type: "internal", name: "calendario", href: "/calendario" },
+  { type: "internal", name: "ajustes", href: "/ajustes" },
+];
+
+// POR QUÉ ESTE LAYOUT ES "A MANO" Y NO EL <Tabs> de siempre:
+//
+// Queremos el swipe INTERACTIVO (arrastrás y ves las dos secciones moverse con el
+// dedo, y podés soltar a mitad de camino). Eso exige tener las pantallas puestas
+// una al lado de la otra dentro de un pager; el <Tabs> normal solo renderiza la
+// enfocada, así que nunca puede mostrar la de al lado.
+//
+// El camino habitual (@react-navigation/material-top-tabs) NO sirve: desde SDK 56
+// expo-router trae su PROPIO fork de react-navigation y rechaza los paquetes
+// externos (falla el bundle con "no longer compatible with react-navigation").
+// Lo que sí expone es esta API headless (expo-router/ui): nos da el estado y los
+// descriptores de las rutas, y el render lo hacemos nosotros — acá, dentro de un
+// PagerView nativo. Las pantallas se siguen definiendo por archivo y el router
+// sigue mandando; solo cambia CÓMO se pintan.
 export default function TabsLayout() {
   const t = useTheme();
+  const { state, descriptors, navigation, NavigationContent } = useTabsWithTriggers({
+    triggers: TRIGGERS,
+  });
+
+  const pagerRef = useRef<PagerView>(null);
+  const index = state.index;
+
+  // Montaje perezoso: entrar a la app no debe construir las 5 secciones. Se monta
+  // la enfocada y sus VECINAS (el pager tiene que poder mostrarlas mientras
+  // arrastrás), y lo ya montado se queda montado.
+  const [mounted, setMounted] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    setMounted((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      for (let i = index - 1; i <= index + 1; i++) {
+        const route = state.routes[i];
+        if (route && !next[route.key]) {
+          next[route.key] = true;
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [index, state.routes]);
+
+  // Tocar un ícono de la barra mueve el pager (con animación); arrastrar el pager
+  // avisa al router (abajo, en onPageSelected). Los dos sentidos quedan en sync.
+  useEffect(() => {
+    pagerRef.current?.setPage(index);
+  }, [index]);
+
+  const pages = useMemo(
+    () =>
+      state.routes.map((route, i) => {
+        const isMounted = !!mounted[route.key];
+        // Congelamos lo que está a más de una sección de distancia: sigue VISIBLE
+        // (Freeze conserva lo último pintado), pero React deja de re-renderizarlo.
+        // Sin esto, las 5 pantallas seguirían vivas y suscritas al snapshot, y cada
+        // palomeo re-renderizaría también las que no ves.
+        const far = Math.abs(i - index) > 1;
+        return (
+          <View key={route.key} style={styles.page} collapsable={false}>
+            {isMounted ? (
+              <Freeze freeze={far}>{descriptors[route.key].render()}</Freeze>
+            ) : null}
+          </View>
+        );
+      }),
+    [state.routes, descriptors, mounted, index],
+  );
+
   return (
-    <View style={{ flex: 1 }}>
-      {/* Deslizar en horizontal cambia de sección, en el orden de la barra. Envuelve
-          SOLO a las tabs: los overlays (Pro, asistente) quedan fuera para que el
-          gesto no se dispare al arrastrar sobre ellos. */}
-      <TabSwipe>
-        <Tabs
-          tabBar={(props) => <AppTabBar {...props} />}
-          screenOptions={{
-            headerShown: false,
-            sceneStyle: { backgroundColor: t.colors.bg },
-            // PERF (esto es lo que hacía que cambiar de sección se pegara):
-            //
-            // · freezeOnBlur: las tabs NO se desmontan al salir, y sin esto las 5
-            //   quedaban vivas y suscritas al snapshot → cada palomeo, cada refetch
-            //   y cada transición re-renderizaba TAMBIÉN las pantallas que no ves
-            //   (con sus 70 tarjetas, su heatmap y su gecko). Congeladas, React ni
-            //   las visita.
-            //
-            // · animation "none": la animación "shift" anima las DOS pantallas a la
-            //   vez; con listas de este tamaño, eso es componer dos árboles pesados
-            //   en cada cambio. El cambio instantáneo se siente MÁS rápido que una
-            //   transición que se traba a la mitad.
-            freezeOnBlur: true,
-            animation: "none",
+    <NavigationContent>
+      <View style={[styles.root, { backgroundColor: t.colors.bg }]}>
+        <PagerView
+          ref={pagerRef}
+          style={styles.root}
+          initialPage={index}
+          // `overdrag` da el rebote en los extremos en vez de un tope seco.
+          overdrag
+          onPageSelected={(e) => {
+            const next = e.nativeEvent.position;
+            const route = state.routes[next];
+            if (route && next !== state.index) navigation.navigate(route.name);
           }}
         >
-          <Tabs.Screen name="index" />
-          <Tabs.Screen name="habitos" />
-          <Tabs.Screen name="notas" />
-          <Tabs.Screen name="calendario" />
-          <Tabs.Screen name="ajustes" />
-        </Tabs>
-      </TabSwipe>
+          {pages}
+        </PagerView>
+
+        {/* La isla flotante de siempre: misma barra, mismo look. */}
+        <AppTabBar state={state} navigation={navigation} />
+      </View>
       <ProUpgrade />
       <Assistant />
-    </View>
+    </NavigationContent>
   );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  page: { flex: 1 },
+});
