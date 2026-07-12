@@ -8,7 +8,14 @@ import { brandFonts } from "../../theme/fonts";
 import { fetchSnapshot, SNAPSHOT_KEY } from "../habits/api";
 import { useItemMutations } from "../routines/mutations";
 
-// Sección "Eventos archivados" de Ajustes. Archivar es lo BLANDO: el evento sale
+/** Cuántos eventos archivados tiene (para la fila de Ajustes que lleva acá). */
+export function useArchivedCount(): number {
+  const { data: snap } = useQuery({ queryKey: SNAPSHOT_KEY, queryFn: fetchSnapshot });
+  return (snap?.items ?? []).filter((it) => it.archived).length;
+}
+
+// Lista de archivados. La usa la pantalla `/archivados` (se entra desde Ajustes).
+// Archivar es lo BLANDO: el evento sale
 // de las listas y libera cupo del plan, pero conserva su historial. Acá se puede:
 //   · Restaurar → vuelve a las listas y vuelve a ocupar cupo (puede dar 403 si el
 //     plan gratis ya está lleno; ahí la mutación abre la hoja Pro).

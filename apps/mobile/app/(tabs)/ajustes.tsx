@@ -11,7 +11,9 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import {
+  Archive,
   Check,
   ChevronRight,
   FileText,
@@ -38,7 +40,7 @@ import { queryClient } from "../../src/lib/query";
 import { isSoundMuted, setSoundMuted } from "../../src/lib/sound";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
 import { ChangePasswordSheet } from "../../src/auth/ChangePasswordSheet";
-import { ArchivedItems } from "../../src/features/config/ArchivedItems";
+import { useArchivedCount } from "../../src/features/config/ArchivedItems";
 import { FREE_LIMITS, MAX_TAGS_PRO, PRO_AI_DAILY, showPro } from "../../src/features/config/pro";
 
 const MODES: { id: ThemeMode; label: string; Icon: typeof Sun }[] = [
@@ -54,6 +56,8 @@ export default function AjustesScreen() {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const archivedCount = useArchivedCount();
   const { user, signOut, setUser } = useAuth();
   const { mode, setMode, accentId, setAccent } = useThemeMode();
 
@@ -296,9 +300,32 @@ export default function AjustesScreen() {
         )}
 
         {/* Eventos archivados: la "papelera" blanda. Archivar libera cupo del
-            plan; desde acá se restauran (vuelve a ocupar cupo) o se borran. */}
-        <Text style={styles.section}>EVENTOS ARCHIVADOS</Text>
-        <ArchivedItems />
+            plan; desde su pantalla se restauran (vuelve a ocupar cupo) o se
+            borran. Acá solo la puerta de entrada: la lista puede ser larga. */}
+        <Text style={styles.section}>EVENTOS</Text>
+        <Pressable
+          style={styles.navRow}
+          onPress={() => router.push("/archivados")}
+          accessibilityRole="button"
+        >
+          <Archive size={18} color={t.colors.textSoft} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.navTitle}>Eventos archivados</Text>
+            <Text style={styles.navSub}>
+              {archivedCount === 0
+                ? "No tenés nada archivado"
+                : archivedCount === 1
+                  ? "1 evento guardado"
+                  : `${archivedCount} eventos guardados`}
+            </Text>
+          </View>
+          {archivedCount > 0 ? (
+            <View style={styles.navBadge}>
+              <Text style={styles.navBadgeText}>{archivedCount}</Text>
+            </View>
+          ) : null}
+          <ChevronRight size={18} color={t.colors.textFaint} />
+        </Pressable>
 
         {/* Tema */}
         <Text style={styles.section}>TEMA</Text>
@@ -521,6 +548,35 @@ const makeStyles = (t: Theme) =>
     },
     verifyBtnPressed: { transform: [{ translateY: 2 }], borderBottomWidth: 1 },
     verifyBtnText: { fontSize: 14, fontFamily: brandFonts.h700, color: t.colors.onAccent },
+
+    // Fila que lleva a otra pantalla (hoy: eventos archivados).
+    navRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      backgroundColor: t.colors.surface,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      borderRadius: t.radius.md,
+      paddingVertical: 14,
+      paddingHorizontal: t.spacing.lg,
+    },
+    navTitle: { fontSize: 15, fontFamily: brandFonts.h700, color: t.colors.text },
+    navSub: {
+      fontSize: 12,
+      fontFamily: brandFonts.body,
+      color: t.colors.textFaint,
+      marginTop: 2,
+    },
+    navBadge: {
+      minWidth: 24,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: t.radius.pill,
+      backgroundColor: t.colors.accentSoft,
+      alignItems: "center",
+    },
+    navBadgeText: { fontSize: 12, fontFamily: brandFonts.h800, color: t.colors.accentText },
 
     // Card del plan Pro
     proCard: {

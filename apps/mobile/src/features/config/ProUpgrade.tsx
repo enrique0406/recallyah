@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -7,7 +7,17 @@ import {
   StyleSheet,
   Text,
   View,
+  type StyleProp,
+  type ViewStyle,
 } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Check, Lock, Sparkles } from "lucide-react-native";
 import type { AuthUser } from "@recallyah/schemas";
@@ -85,15 +95,7 @@ export function ProUpgrade() {
 
   return (
     <>
-      <Pressable
-        style={[styles.fab, { top: insets.top + 12 }]}
-        onPress={() => show(null)}
-        accessibilityRole="button"
-        accessibilityLabel="Mejorar a Pro"
-      >
-        <Sparkles size={13} color={t.colors.onAccent} />
-        <Text style={styles.fabText}>Pro</Text>
-      </Pressable>
+      <ProFab style={[styles.fab, { top: insets.top + 12 }]} onPress={() => show(null)} />
 
       <ProSheet
         visible={open}
@@ -105,6 +107,66 @@ export function ProUpgrade() {
         }}
       />
     </>
+  );
+}
+
+// Botón "Pro" — calca el `.pro-fab` del web: píldora con el FONDO de la app y un
+// BORDE de gradiente arcoíris que gira (4s, lineal). En CSS eso es un
+// conic-gradient rotando su ángulo; RN no tiene conic, así que se hace igual que
+// se hacía antes en la web: un cuadrado con el gradiente girando, RECORTADO por
+// la píldora (overflow hidden), y encima un relleno del color de superficie que
+// deja solo 2px de aro visible.
+//
+// Con react-native-svg + reanimated a propósito: los dos ya se usan en la app
+// (ProgressRing, BootSplash). Skia está en package.json pero no lo usa nadie:
+// no me apoyo en un módulo nativo sin probar.
+const FAB_W = 66;
+const FAB_H = 38;
+const FAB_R = 12;
+const BORDER = 2;
+const GRAD = Math.ceil(Math.sqrt(FAB_W * FAB_W + FAB_H * FAB_H)); // tapa el giro
+const RAINBOW = ["#f6c453", "#ff7eb3", "#7afcff", "#9e5dff", "#f6c453"]; // = el del web
+
+function ProFab({ style, onPress }: { style: StyleProp<ViewStyle>; onPress: () => void }) {
+  const t = useTheme();
+  const styles = useMemo(() => makeStyles(t), [t]);
+  const spin = useSharedValue(0);
+
+  useEffect(() => {
+    spin.value = withRepeat(
+      withTiming(1, { duration: 4000, easing: Easing.linear }),
+      -1, // infinito
+      false,
+    );
+  }, [spin]);
+
+  const spinStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${spin.value * 360}deg` }],
+  }));
+
+  return (
+    <Pressable
+      style={({ pressed }) => [style, styles.fab, pressed && styles.fabPressed]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Mejorar a Pro"
+    >
+      <Animated.View style={[styles.fabSpin, spinStyle]}>
+        <Svg width={GRAD} height={GRAD}>
+          <Defs>
+            <LinearGradient id="proRing" x1="0" y1="0" x2="1" y2="1">
+              {RAINBOW.map((c, i) => (
+                <Stop key={c + i} offset={`${(i / (RAINBOW.length - 1)) * 100}%`} stopColor={c} />
+              ))}
+            </LinearGradient>
+          </Defs>
+          <Rect width={GRAD} height={GRAD} fill="url(#proRing)" />
+        </Svg>
+      </Animated.View>
+      {/* Relleno interior: deja el gradiente asomando solo como borde. */}
+      <View style={styles.fabInner} />
+      <Text style={styles.fabText}>Pro</Text>
+    </Pressable>
   );
 }
 
@@ -222,22 +284,41 @@ function Row({
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    // Botón flotante (pill) a la izquierda del asistente (que está en right:14, w:42).
+    // Botón flotante a la izquierda del asistente (que está en right:14, w:42).
+    // Calca el .pro-fab del web: mismo lugar, mismo tamaño, mismo aro arcoíris.
     fab: {
       position: "absolute",
       right: 64,
-      height: 42,
-      paddingHorizontal: 14,
-      borderRadius: t.radius.full,
-      backgroundColor: t.colors.accent,
-      flexDirection: "row",
+      width: FAB_W,
+      height: FAB_H,
+      borderRadius: FAB_R,
       alignItems: "center",
-      gap: 5,
+      justifyContent: "center",
+      overflow: "hidden", // recorta el gradiente girando → queda como borde
       zIndex: 35,
       ...t.shadow.card,
       elevation: 8,
     },
-    fabText: { fontSize: 14, fontFamily: brandFonts.h800, color: t.colors.onAccent },
+    fabPressed: { transform: [{ scale: 0.97 }] }, // igual que .pro-fab:active
+    // El cuadrado del gradiente: más grande que el botón para que al girar no
+    // deje esquinas vacías. Centrado sobre el botón.
+    fabSpin: {
+      position: "absolute",
+      width: GRAD,
+      height: GRAD,
+      left: (FAB_W - GRAD) / 2,
+      top: (FAB_H - GRAD) / 2,
+    },
+    fabInner: {
+      position: "absolute",
+      left: BORDER,
+      right: BORDER,
+      top: BORDER,
+      bottom: BORDER,
+      borderRadius: FAB_R - BORDER,
+      backgroundColor: t.colors.surface,
+    },
+    fabText: { fontSize: 13, fontFamily: brandFonts.h800, color: t.colors.text },
 
     // Hoja
     head: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 },
