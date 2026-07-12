@@ -20,6 +20,11 @@ const TRIGGERS: { type: "internal"; name: string; href: "/" | "/habitos" | "/not
   { type: "internal", name: "ajustes", href: "/ajustes" },
 ];
 
+// FUENTE DE VERDAD del orden (barra + pager). Los triggers no lo garantizan: el
+// router registra las rutas por su cuenta y `state.routes` venía en otro orden
+// (Ajustes quedaba antes que Calendario). Ajustes va SIEMPRE al final.
+const TAB_ORDER = ["index", "habitos", "notas", "calendario", "ajustes"];
+
 // POR QUÉ ESTE LAYOUT ES "A MANO" Y NO EL <Tabs> de siempre:
 //
 // Queremos el swipe INTERACTIVO (arrastrás y ves las dos secciones moverse con el
@@ -41,7 +46,28 @@ export default function TabsLayout() {
   });
 
   const pagerRef = useRef<PagerView>(null);
-  const index = state.index;
+
+  // El ORDEN lo mandamos NOSOTROS (TAB_ORDER), no el router: `state.routes` viene
+  // en el orden en que el router registró los archivos, que no es el de la barra
+  // (por eso Ajustes aparecía antes que Calendario). Acá se reordenan las rutas una
+  // vez y TODO —el pager, la barra y el índice— trabaja sobre esa lista.
+  const routes = useMemo(
+    () =>
+      TAB_ORDER.map((name) => state.routes.find((r) => r.name === name)).filter(
+        (r): r is (typeof state.routes)[number] => !!r,
+      ),
+    [state.routes],
+  );
+
+  // Índice de la sección enfocada DENTRO de nuestro orden.
+  const focusedName = state.routes[state.index]?.name;
+  const index = Math.max(
+    0,
+    routes.findIndex((r) => r.name === focusedName),
+  );
+
+  // La barra recibe un estado con NUESTRO orden (mismo shape que espera).
+  const barState = useMemo(() => ({ index, routes }), [index, routes]);
 
   // Montaje perezoso: entrar a la app no debe construir las 5 secciones. Se monta
   // la enfocada y sus VECINAS (el pager tiene que poder mostrarlas mientras
@@ -52,7 +78,7 @@ export default function TabsLayout() {
       const next = { ...prev };
       let changed = false;
       for (let i = index - 1; i <= index + 1; i++) {
-        const route = state.routes[i];
+        const route = routes[i];
         if (route && !next[route.key]) {
           next[route.key] = true;
           changed = true;
@@ -60,7 +86,7 @@ export default function TabsLayout() {
       }
       return changed ? next : prev;
     });
-  }, [index, state.routes]);
+  }, [index, routes]);
 
   // Tocar un ícono de la barra mueve el pager (con animación); arrastrar el pager
   // avisa al router (abajo, en onPageSelected). Los dos sentidos quedan en sync.
@@ -70,7 +96,7 @@ export default function TabsLayout() {
 
   const pages = useMemo(
     () =>
-      state.routes.map((route, i) => {
+      routes.map((route, i) => {
         const isMounted = !!mounted[route.key];
         // Congelamos lo que está a más de una sección de distancia: sigue VISIBLE
         // (Freeze conserva lo último pintado), pero React deja de re-renderizarlo.
@@ -85,7 +111,7 @@ export default function TabsLayout() {
           </View>
         );
       }),
-    [state.routes, descriptors, mounted, index],
+    [routes, descriptors, mounted, index],
   );
 
   return (
@@ -99,15 +125,15 @@ export default function TabsLayout() {
           overdrag
           onPageSelected={(e) => {
             const next = e.nativeEvent.position;
-            const route = state.routes[next];
-            if (route && next !== state.index) navigation.navigate(route.name);
+            const route = routes[next];
+            if (route && next !== index) navigation.navigate(route.name);
           }}
         >
           {pages}
         </PagerView>
 
         {/* La isla flotante de siempre: misma barra, mismo look. */}
-        <AppTabBar state={state} navigation={navigation} />
+        <AppTabBar state={barState} navigation={navigation} />
       </View>
       <ProUpgrade />
       <Assistant />
