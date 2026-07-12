@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Dumbbell, Plus, Sparkles, Sunrise, Sunset } from "lucide-react-native";
-import type { Item } from "@recallyah/schemas";
+import type { Item, Tag } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { tagInk } from "../../src/theme/theme";
 import { brandFonts } from "../../src/theme/fonts";
@@ -18,6 +18,7 @@ import { useRoutines } from "../../src/features/routines/useRoutines";
 import { useItemMutations } from "../../src/features/routines/mutations";
 import { CreateSheet } from "../../src/features/routines/CreateSheet";
 import { ItemCard } from "../../src/features/routines/ItemCard";
+import { TagOptionsSheet } from "../../src/features/routines/TagOptionsSheet";
 import { usePlan } from "../../src/features/config/pro";
 import { TEMPLATES } from "../../src/domain/templates";
 import { byTime, isScheduledOn, timesPerDayOf, type RoutineFilter } from "../../src/domain/lens";
@@ -54,6 +55,8 @@ export default function RutinasScreen() {
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editItem, setEditItem] = useState<Item | null>(null);
+  // Etiqueta cuyo menú de opciones está abierto (+ cuántos eventos la usan).
+  const [tagMenu, setTagMenu] = useState<{ tag: Tag; items: number } | null>(null);
   const wd = weekdayOf(new Date());
 
   // Crear cuesta un cupo del plan: si no queda, `canAddItems` abre la hoja Pro
@@ -72,13 +75,22 @@ export default function RutinasScreen() {
     setEditItem(null);
   };
 
-  // Progreso de hoy por etiqueta (para los cuadros de #tags).
+  // Progreso de hoy por etiqueta (para los cuadros de #tags). `items` es el total
+  // de eventos que la tienen (no solo los de hoy): es lo que se borraría con ella.
   const tagStats = useMemo(() => {
     const today = active.filter((it) => isScheduledOn(it, wd));
     return tags.map((tg) => {
       const its = today.filter((it) => (it.tags ?? []).includes(tg.name));
       const done = its.filter((it) => doneToday.has(it.id)).length;
-      return { name: tg.name, color: tg.color, ink: tagInk(hexToRgb(tg.color)), done, total: its.length };
+      return {
+        tag: tg,
+        name: tg.name,
+        color: tg.color,
+        ink: tagInk(hexToRgb(tg.color)),
+        done,
+        total: its.length,
+        items: active.filter((it) => (it.tags ?? []).includes(tg.name)).length,
+      };
     });
   }, [tags, active, wd, doneToday]);
 
@@ -190,7 +202,11 @@ export default function RutinasScreen() {
             tagStats.length === 0 ? (
               <EmptyMini t={t}>Todavía no tenés etiquetas.</EmptyMini>
             ) : (
-              <View style={styles.tagGrid}>
+              <>
+                <Text style={styles.tagHint}>
+                  Tocá una etiqueta para filtrar. Mantenela apretada para borrarla.
+                </Text>
+                <View style={styles.tagGrid}>
                 {tagStats.map((s) => {
                   const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
                   return (
@@ -201,6 +217,10 @@ export default function RutinasScreen() {
                         setTagFilter(s.name);
                         setFilter("hoy");
                       }}
+                      // Mantener apretado = gestionar la etiqueta (opciones de
+                      // borrado). El toque simple sigue filtrando, como antes.
+                      onLongPress={() => setTagMenu({ tag: s.tag, items: s.items })}
+                      delayLongPress={350}
                     >
                       <Text style={[styles.tagName, { color: s.ink }]} numberOfLines={1}>
                         #{s.name}
@@ -214,7 +234,8 @@ export default function RutinasScreen() {
                     </Pressable>
                   );
                 })}
-              </View>
+                </View>
+              </>
             )
           ) : showEmpty ? (
             <EmptyTemplates t={t} onPick={applyTemplate} />
@@ -249,6 +270,12 @@ export default function RutinasScreen() {
         nextOrder={active.length}
         tags={tags}
         item={editItem}
+      />
+
+      <TagOptionsSheet
+        tag={tagMenu?.tag ?? null}
+        itemCount={tagMenu?.items ?? 0}
+        onClose={() => setTagMenu(null)}
       />
     </SafeAreaView>
   );
@@ -374,6 +401,12 @@ const makeStyles = (t: Theme) =>
     retryText: { color: t.colors.textSoft, fontFamily: brandFonts.h700 },
 
     // Tag grid
+    tagHint: {
+      fontSize: 12,
+      fontFamily: brandFonts.body,
+      color: t.colors.textFaint,
+      marginBottom: 10,
+    },
     tagGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
     tagCard: {
       width: "47.5%",

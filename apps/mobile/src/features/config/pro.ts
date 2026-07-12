@@ -4,17 +4,21 @@ import { fetchSnapshot, SNAPSHOT_KEY } from "../habits/api";
 import { useAuth } from "../../auth/AuthContext";
 import { TAG_PALETTE } from "../../theme/theme";
 
-// Límites del plan gratis. Espejan `frontend/src/shared/pro.ts` y los que el
-// backend REALMENTE aplica (FREE_ITEM_LIMIT=15 en items, MAX_TAGS_FREE=5 en tags).
-// Si cambian allá, cambian acá.
-export const FREE_LIMITS = { events: 15, tags: 5, aiWords: 50 } as const;
+// Los CUATRO límites del plan gratis. Espejan lo que el backend REALMENTE aplica:
+// FREE_ITEM_LIMIT=15 (items), MAX_TAGS_FREE=5 (tags), FREE_AI_DAILY=3 (guard de
+// la IA). `aiWords` es el único que hoy solo vive en el cliente. Si cambian allá,
+// cambian acá.
+export const FREE_LIMITS = { events: 15, tags: 5, aiPerDay: 3, aiWords: 50 } as const;
 
-// Techo de etiquetas de Pro = la paleta (12). NO son ilimitadas ni pagando: el
-// color es único por tag en la DB (@@unique([userId, color])). Espeja MAX_TAGS_PRO.
-export const MAX_TAGS_PRO = TAG_PALETTE.length;
+// Lo que destraba Pro. Ojo con los dos que NO son infinitos:
+//  · tags: el color es único por tag en la DB → el techo es la paleta (12).
+//  · aiPerDay: 100 es un tope de COSTO (una cuenta robada no te quema la API),
+//    no una palanca de precio. Nadie hace 100 pedidos por día de verdad.
+export const MAX_TAGS_PRO = TAG_PALETTE.length; // 12
+export const PRO_AI_DAILY = 100;
 
 /** Por qué se abrió la hoja: define el aviso de tope que se muestra arriba. */
-export type ProReason = "events" | "tags" | "ai" | null;
+export type ProReason = "events" | "tags" | "ai" | "aiDaily" | null;
 
 interface ProModalState {
   open: boolean;

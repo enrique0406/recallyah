@@ -16,41 +16,55 @@ import { brandFonts } from "../../theme/fonts";
 import { BottomSheet } from "../../shell/BottomSheet";
 import { useAuth } from "../../auth/AuthContext";
 import { api } from "../../lib/api";
-import { FREE_LIMITS, MAX_TAGS_PRO, useProModal, type ProReason } from "./pro";
+import {
+  FREE_LIMITS,
+  MAX_TAGS_PRO,
+  PRO_AI_DAILY,
+  useProModal,
+  type ProReason,
+} from "./pro";
 
-// Lo que incluye cada plan (espeja el ProModal del web).
+// Las dos listas dicen el MISMO número para lo mismo, en el mismo orden: así el
+// beneficio se lee de un vistazo (15 → sin tope · 5 → 12 · 3 → 100 · 50 → sin tope).
 const FREE = [
-  `${FREE_LIMITS.events} eventos (rutinas + hábitos)`,
+  `${FREE_LIMITS.events} eventos activos (rutinas + hábitos)`,
   `${FREE_LIMITS.tags} etiquetas con color`,
-  `IA por voz: hasta ${FREE_LIMITS.aiWords} palabras por pedido`,
-  "Recordatorios y calendario",
-  "Tu gecko, rachas y medallas",
+  `${FREE_LIMITS.aiPerDay} pedidos a la IA por día`,
+  `Dictado de hasta ${FREE_LIMITS.aiWords} palabras`,
+  "Recordatorios, calendario y notas",
+];
+
+// NADA de "skins exclusivos" ni "gecko a tope": el gecko, las rachas y los skins
+// se ganan con HÁBITOS, no se compran (no es pay-to-win). Pro solo levanta topes
+// de uso. Y las etiquetas no son "ilimitadas": el color es único por tag en la DB,
+// así que el techo real es la paleta (12).
+const PRO = [
+  "Eventos activos ilimitados",
+  `${MAX_TAGS_PRO} etiquetas (todos los colores)`,
+  `${PRO_AI_DAILY} pedidos a la IA por día`,
+  "Dictado sin límite de palabras",
+  "Recordatorios, calendario y notas",
 ];
 
 // Aviso de tope: solo cuando la hoja se abrió porque el usuario CHOCÓ un límite.
 const LIMIT_COPY: Record<Exclude<ProReason, null>, { title: string; body: string }> = {
   events: {
     title: `Llegaste a los ${FREE_LIMITS.events} eventos del plan gratis`,
-    body: "Pasá a Pro para crear todos los que quieras — o archivá alguno para hacer lugar.",
+    body: "Con Pro creás los que quieras — o archivá alguno para hacer lugar.",
   },
   tags: {
     title: `Llegaste a las ${FREE_LIMITS.tags} etiquetas del plan gratis`,
     body: `Con Pro llegás hasta ${MAX_TAGS_PRO}, una por cada color de la paleta.`,
   },
   ai: {
-    title: `El plan gratis permite ${FREE_LIMITS.aiWords} palabras por pedido`,
-    body: "Pasá a Pro para dictarle a la IA sin límite.",
+    title: `El plan gratis dicta hasta ${FREE_LIMITS.aiWords} palabras por pedido`,
+    body: "Con Pro le dictás a la IA sin límite de largo.",
+  },
+  aiDaily: {
+    title: `Usaste tus ${FREE_LIMITS.aiPerDay} pedidos a la IA de hoy`,
+    body: `Con Pro tenés ${PRO_AI_DAILY} por día. Si no, vuelven mañana.`,
   },
 };
-// El copy de etiquetas NO dice "ilimitadas": el color es único por tag en la DB,
-// así que el techo real es la paleta (12). Prometer infinito sería mentir.
-const PRO = [
-  "Eventos ilimitados",
-  `Hasta ${MAX_TAGS_PRO} etiquetas con color`,
-  "IA por voz sin límite",
-  "Tu gecko a tope + skins exclusivos",
-  "Acceso anticipado a lo nuevo",
-];
 
 // Botón "Pro" flotante a la izquierda del asistente (mismo lugar que el web) +
 // la hoja que muestra qué incluye el plan y activa. Se oculta si ya sos Pro.
@@ -158,6 +172,11 @@ function ProSheet({
           <Row key={f} text={f} styles={styles} t={t} />
         ))}
 
+        <Text style={styles.note}>
+          Tu gecko, las rachas, las medallas y los skins se ganan con hábitos: no se compran.
+          Pro solo levanta los topes de uso.
+        </Text>
+
         <Pressable
           onPress={upgrade}
           disabled={busy}
@@ -251,6 +270,13 @@ const makeStyles = (t: Theme) =>
       color: t.colors.textFaint,
       marginTop: 8,
       marginBottom: 8,
+    },
+    note: {
+      fontSize: 12,
+      fontFamily: brandFonts.body,
+      color: t.colors.textFaint,
+      lineHeight: 17,
+      marginTop: 12,
     },
     featRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 5 },
     featText: { flex: 1, fontSize: 14, fontFamily: brandFonts.body600, color: t.colors.text },

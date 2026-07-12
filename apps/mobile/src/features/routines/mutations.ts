@@ -96,6 +96,34 @@ export function useItemMutations() {
     invalidate();
   }
 
+  // Desarchivar. Vuelve a ocupar un cupo del plan → el server puede devolver 403
+  // (y ahí ofrecemos Pro, igual que al crear).
+  async function restoreItem(id: string): Promise<void> {
+    await api
+      .request(`/items/${id}/restore`, { method: "PATCH" })
+      .catch((e: unknown) => {
+        if (e instanceof ApiError && e.status === 403) showPro("events");
+        throw e;
+      });
+    invalidate();
+  }
+
+  // Borrado DEFINITIVO: se lleva el historial de completions del item. Archivar
+  // es lo blando; esto no tiene vuelta atrás.
+  async function deleteItem(id: string): Promise<void> {
+    await api.request(`/items/${id}`, { method: "DELETE" });
+    invalidate();
+  }
+
+  // Borra un tag. withItems=false (default) solo lo despega de sus eventos;
+  // withItems=true BORRA también esos eventos (definitivo).
+  async function deleteTag(id: string, withItems = false): Promise<void> {
+    await api.request(`/tags/${id}${withItems ? "?withItems=true" : ""}`, {
+      method: "DELETE",
+    });
+    invalidate();
+  }
+
   // Reemplaza el set de tags del item (resuelve/crea por nombre, adjunta por id).
   async function setItemTags(id: string, tagNames: string[]): Promise<void> {
     const tagIds = tagNames.length ? await resolveTagIds(tagNames) : [];
@@ -120,5 +148,14 @@ export function useItemMutations() {
     invalidate();
   }
 
-  return { createItem, updateItem, archiveItem, setItemTags, reorderItems };
+  return {
+    createItem,
+    updateItem,
+    archiveItem,
+    restoreItem,
+    deleteItem,
+    deleteTag,
+    setItemTags,
+    reorderItems,
+  };
 }

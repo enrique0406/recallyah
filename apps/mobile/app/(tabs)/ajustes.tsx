@@ -38,6 +38,8 @@ import { queryClient } from "../../src/lib/query";
 import { isSoundMuted, setSoundMuted } from "../../src/lib/sound";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
 import { ChangePasswordSheet } from "../../src/auth/ChangePasswordSheet";
+import { ArchivedItems } from "../../src/features/config/ArchivedItems";
+import { FREE_LIMITS, MAX_TAGS_PRO, PRO_AI_DAILY, showPro } from "../../src/features/config/pro";
 
 const MODES: { id: ThemeMode; label: string; Icon: typeof Sun }[] = [
   { id: "light", label: "Claro", Icon: Sun },
@@ -64,20 +66,8 @@ export default function AjustesScreen() {
   const [nameDraft, setNameDraft] = useState("");
   const [savingName, setSavingName] = useState(false);
   const [pwSheet, setPwSheet] = useState(false);
-  const [upgrading, setUpgrading] = useState(false);
-
-  const upgradePro = () => {
-    if (upgrading) return;
-    setUpgrading(true);
-    api
-      .activatePro()
-      .then((u) => {
-        setUser(u); // AuthContext reactivo: la UI pasa a Pro al toque
-        Alert.alert("¡Ya sos Pro! ✨", "Se destrabaron todos los límites. ¡A disfrutarlo!");
-      })
-      .catch(() => Alert.alert("Ups", "No se pudo activar el plan. Probá de nuevo."))
-      .finally(() => setUpgrading(false));
-  };
+  // La activación vive en la hoja Pro (ProUpgrade), montada en el layout de tabs:
+  // desde acá solo la abrimos. Un único lugar donde enchufar el pago cuando haya.
 
   const startEditName = () => {
     setNameDraft(user?.name ?? "");
@@ -278,7 +268,8 @@ export default function AjustesScreen() {
               </View>
             </View>
             <Text style={styles.proText}>
-              Tenés Pro: eventos, etiquetas e IA por voz sin límites. ¡Gracias por el apoyo! ✨
+              Eventos ilimitados, {MAX_TAGS_PRO} etiquetas y {PRO_AI_DAILY} pedidos a la IA por día.
+              ¡Gracias por el apoyo! ✨
             </Text>
           </View>
         ) : (
@@ -288,27 +279,26 @@ export default function AjustesScreen() {
               <Text style={styles.proTitle}>Mejorá a Pro</Text>
             </View>
             <Text style={styles.proText}>
-              Eventos ilimitados, IA por voz sin límites, tu gecko a tope y acceso anticipado a lo
-              nuevo.
+              Hoy tenés {FREE_LIMITS.events} eventos, {FREE_LIMITS.tags} etiquetas y{" "}
+              {FREE_LIMITS.aiPerDay} pedidos a la IA por día. Con Pro: sin tope de eventos,{" "}
+              {MAX_TAGS_PRO} etiquetas y {PRO_AI_DAILY} pedidos diarios.
             </Text>
+            {/* Abre la MISMA hoja que el botón flotante (comparación + activar):
+                una sola fuente de verdad para el copy y para el flujo de pago. */}
             <Pressable
-              onPress={upgradePro}
-              disabled={upgrading}
+              onPress={() => showPro(null)}
               accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.proBtn,
-                pressed && !upgrading && styles.proBtnPressed,
-                upgrading && { opacity: 0.7 },
-              ]}
+              style={({ pressed }) => [styles.proBtn, pressed && styles.proBtnPressed]}
             >
-              {upgrading ? (
-                <ActivityIndicator color={t.colors.onAccent} />
-              ) : (
-                <Text style={styles.proBtnText}>Mejorar a Pro</Text>
-              )}
+              <Text style={styles.proBtnText}>Ver el plan Pro</Text>
             </Pressable>
           </View>
         )}
+
+        {/* Eventos archivados: la "papelera" blanda. Archivar libera cupo del
+            plan; desde acá se restauran (vuelve a ocupar cupo) o se borran. */}
+        <Text style={styles.section}>EVENTOS ARCHIVADOS</Text>
+        <ArchivedItems />
 
         {/* Tema */}
         <Text style={styles.section}>TEMA</Text>

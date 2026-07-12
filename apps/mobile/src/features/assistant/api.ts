@@ -16,7 +16,7 @@ export interface ExtractedItem {
 
 export type ExtractResult =
   | { ok: true; items: ExtractedItem[] }
-  | { ok: false; message: string };
+  | { ok: false; message: string; quotaExceeded?: boolean };
 
 // El backend acota el texto a 500; lo cortamos también del lado del cliente.
 export const MAX_INPUT_CHARS = 500;
@@ -36,11 +36,17 @@ export async function extractItems(
     });
   } catch (err) {
     const status = (err as { status?: number })?.status;
-    const message =
-      status === 429
-        ? (err as { message?: string }).message ||
-          "Llegaste al límite del asistente por hoy. Probá de nuevo mañana."
-        : "No me pude conectar. Probá de nuevo.";
-    return { ok: false, message };
+    // 429 = se acabó la cuota DIARIA del plan (3 en gratis). La UI lo distingue
+    // de un error de red para ofrecer Pro en vez de "reintentá".
+    if (status === 429) {
+      return {
+        ok: false,
+        quotaExceeded: true,
+        message:
+          (err as { message?: string }).message ||
+          "Llegaste al límite del asistente por hoy. Probá de nuevo mañana.",
+      };
+    }
+    return { ok: false, message: "No me pude conectar. Probá de nuevo." };
   }
 }

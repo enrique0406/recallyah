@@ -112,6 +112,8 @@ export function AssistantSheet({
         (!res.ok && res.message) || "No entendí el pedido, probá de otra forma.",
       );
       setBusy(false);
+      // Se acabaron los pedidos del día (3 en gratis) → ofrecer Pro, no "reintentá".
+      if (!res.ok && res.quotaExceeded) showPro("aiDaily");
       return;
     }
 
