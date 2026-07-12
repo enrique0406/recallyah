@@ -9,22 +9,39 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Check, Sparkles } from "lucide-react-native";
+import { Check, Lock, Sparkles } from "lucide-react-native";
 import type { AuthUser } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { BottomSheet } from "../../shell/BottomSheet";
 import { useAuth } from "../../auth/AuthContext";
 import { api } from "../../lib/api";
+import { FREE_LIMITS, useProModal, type ProReason } from "./pro";
 
 // Lo que incluye cada plan (espeja el ProModal del web).
 const FREE = [
-  "15 eventos (rutinas + hábitos)",
-  "5 etiquetas con color",
-  "IA por voz: hasta 50 palabras por pedido",
+  `${FREE_LIMITS.events} eventos (rutinas + hábitos)`,
+  `${FREE_LIMITS.tags} etiquetas con color`,
+  `IA por voz: hasta ${FREE_LIMITS.aiWords} palabras por pedido`,
   "Recordatorios y calendario",
   "Tu gecko, rachas y medallas",
 ];
+
+// Aviso de tope: solo cuando la hoja se abrió porque el usuario CHOCÓ un límite.
+const LIMIT_COPY: Record<Exclude<ProReason, null>, { title: string; body: string }> = {
+  events: {
+    title: `Llegaste a los ${FREE_LIMITS.events} eventos del plan gratis`,
+    body: "Pasá a Pro para crear todos los que quieras — o archivá alguno para hacer lugar.",
+  },
+  tags: {
+    title: `Llegaste a las ${FREE_LIMITS.tags} etiquetas del plan gratis`,
+    body: "Con Pro tenés etiquetas y colores ilimitados.",
+  },
+  ai: {
+    title: `El plan gratis permite ${FREE_LIMITS.aiWords} palabras por pedido`,
+    body: "Pasá a Pro para dictarle a la IA sin límite.",
+  },
+};
 const PRO = [
   "Eventos ilimitados",
   "Etiquetas y colores ilimitados",
@@ -35,21 +52,26 @@ const PRO = [
 
 // Botón "Pro" flotante a la izquierda del asistente (mismo lugar que el web) +
 // la hoja que muestra qué incluye el plan y activa. Se oculta si ya sos Pro.
-// Se monta una vez en el layout de tabs, junto a <Assistant/>.
+// Se monta una vez en el layout de tabs, junto a <Assistant/>: por eso el botón
+// sale en TODAS las secciones sin repetirlo en cada pantalla.
+//
+// La hoja NO la abre solo el botón: vive en el store `useProModal`, así que
+// cualquier gate de límite (crear evento #16, etiqueta #6, dictado largo) la
+// abre con showPro(motivo) y aparece con el aviso de tope arriba.
 export function ProUpgrade() {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const { user, setUser } = useAuth();
-  const [open, setOpen] = useState(false);
+  const { open, reason, show, hide } = useProModal();
 
-  if (user?.isPro) return null; // ya es Pro: nada que ofrecer
+  if (user?.isPro) return null; // ya es Pro: nada que ofrecer (y no hay topes)
 
   return (
     <>
       <Pressable
         style={[styles.fab, { top: insets.top + 12 }]}
-        onPress={() => setOpen(true)}
+        onPress={() => show(null)}
         accessibilityRole="button"
         accessibilityLabel="Mejorar a Pro"
       >
@@ -59,10 +81,11 @@ export function ProUpgrade() {
 
       <ProSheet
         visible={open}
-        onClose={() => setOpen(false)}
+        reason={reason}
+        onClose={hide}
         onActivated={(u) => {
           setUser(u);
-          setOpen(false);
+          hide();
         }}
       />
     </>
@@ -71,16 +94,19 @@ export function ProUpgrade() {
 
 function ProSheet({
   visible,
+  reason,
   onClose,
   onActivated,
 }: {
   visible: boolean;
+  reason: ProReason;
   onClose: () => void;
   onActivated: (u: AuthUser) => void;
 }) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const [busy, setBusy] = useState(false);
+  const limit = reason ? LIMIT_COPY[reason] : null;
 
   const upgrade = () => {
     if (busy) return;
@@ -110,6 +136,16 @@ function ProSheet({
         showsVerticalScrollIndicator={false}
         style={styles.body}
       >
+        {limit ? (
+          <View style={styles.limitCard}>
+            <Lock size={18} color={t.colors.accentText} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.limitTitle}>{limit.title}</Text>
+              <Text style={styles.limitBody}>{limit.body}</Text>
+            </View>
+          </View>
+        ) : null}
+
         <Text style={styles.planLabel}>PRO — todo, sin límites</Text>
         {PRO.map((f) => (
           <Row key={f} text={f} on styles={styles} t={t} />
@@ -188,6 +224,24 @@ const makeStyles = (t: Theme) =>
     price: { fontSize: 18, fontFamily: brandFonts.h800, color: t.colors.text },
     priceUnit: { fontSize: 12, fontFamily: brandFonts.body600, color: t.colors.textSoft },
     body: { maxHeight: 440 },
+    // Aviso de tope (solo si la hoja se abrió por chocar un límite).
+    limitCard: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 10,
+      backgroundColor: t.colors.accentSoft,
+      borderRadius: t.radius.md,
+      padding: 12,
+      marginTop: 10,
+    },
+    limitTitle: { fontSize: 14, fontFamily: brandFonts.h800, color: t.colors.accentText },
+    limitBody: {
+      fontSize: 13,
+      fontFamily: brandFonts.body600,
+      color: t.colors.accentText,
+      opacity: 0.85,
+      marginTop: 2,
+    },
     planLabel: {
       fontSize: 12,
       fontFamily: brandFonts.h700,

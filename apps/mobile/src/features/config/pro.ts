@@ -1,0 +1,82 @@
+import { useQuery } from "@tanstack/react-query";
+import { create } from "zustand";
+import { fetchSnapshot, SNAPSHOT_KEY } from "../habits/api";
+import { useAuth } from "../../auth/AuthContext";
+
+// Límites del plan gratis. Espejan `frontend/src/shared/pro.ts` y los que el
+// backend REALMENTE aplica (FREE_ITEM_LIMIT=15 en items, MAX_TAGS_FREE=5 en tags).
+// Si cambian allá, cambian acá.
+export const FREE_LIMITS = { events: 15, tags: 5, aiWords: 50 } as const;
+
+/** Por qué se abrió la hoja: define el aviso de tope que se muestra arriba. */
+export type ProReason = "events" | "tags" | "ai" | null;
+
+interface ProModalState {
+  open: boolean;
+  reason: ProReason;
+  show: (reason?: ProReason) => void;
+  hide: () => void;
+}
+
+// Store desacoplado de React (como el toaster del gecko): cualquier módulo puede
+// abrir la hoja con showPro(...), incluso desde un catch de la capa de red.
+export const useProModal = create<ProModalState>((set) => ({
+  open: false,
+  reason: null,
+  show: (reason = null) => set({ open: true, reason }),
+  hide: () => set({ open: false, reason: null }),
+}));
+
+/** Abre la hoja Pro desde cualquier lado (no necesita hook ni contexto). */
+export function showPro(reason: ProReason = null): void {
+  useProModal.getState().show(reason);
+}
+
+interface Plan {
+  isPro: boolean;
+  /** Items activos que cuenta el backend: rutinas + hábitos + eventos, sin archivar. */
+  activeItems: number;
+  tagCount: number;
+  /**
+   * ¿Puede crear `n` items más? Si no, abre la hoja Pro con el aviso de tope y
+   * devuelve false — el caller solo tiene que hacer `if (!canAddItems()) return;`.
+   */
+  canAddItems: (n?: number) => boolean;
+  canAddTags: (n?: number) => boolean;
+  /** Cupo de items que le queda (Infinity si es Pro). */
+  remainingItems: number;
+  /** Palabras que puede dictarle a la IA de una (Infinity si es Pro). */
+  aiWordLimit: number;
+}
+
+export function usePlan(): Plan {
+  const { user } = useAuth();
+  // Misma queryKey que el resto: lee del caché, no dispara un fetch extra.
+  const { data: snap } = useQuery({ queryKey: SNAPSHOT_KEY, queryFn: fetchSnapshot });
+  const isPro = !!user?.isPro;
+
+  const activeItems = (snap?.items ?? []).filter((it) => !it.archived).length;
+  const tagCount = (snap?.tags ?? []).length;
+
+  const gate = (used: number, cap: number, reason: ProReason) => (n = 1) => {
+    if (isPro) return true;
+    if (used + n <= cap) return true;
+    showPro(reason);
+    return false;
+  };
+
+  return {
+    isPro,
+    activeItems,
+    tagCount,
+    canAddItems: gate(activeItems, FREE_LIMITS.events, "events"),
+    canAddTags: gate(tagCount, FREE_LIMITS.tags, "tags"),
+    remainingItems: isPro ? Infinity : Math.max(0, FREE_LIMITS.events - activeItems),
+    aiWordLimit: isPro ? Infinity : FREE_LIMITS.aiWords,
+  };
+}
+
+/** Cuenta palabras de un dictado/pedido a la IA (igual que el ChatSheet del web). */
+export function countWords(text: string): number {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}

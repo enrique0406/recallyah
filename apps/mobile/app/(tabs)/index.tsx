@@ -18,6 +18,7 @@ import { useRoutines } from "../../src/features/routines/useRoutines";
 import { useItemMutations } from "../../src/features/routines/mutations";
 import { CreateSheet } from "../../src/features/routines/CreateSheet";
 import { ItemCard } from "../../src/features/routines/ItemCard";
+import { usePlan } from "../../src/features/config/pro";
 import { TEMPLATES } from "../../src/domain/templates";
 import { byTime, isScheduledOn, timesPerDayOf, type RoutineFilter } from "../../src/domain/lens";
 import { groupByDaypart } from "../../src/domain/dayparts";
@@ -47,6 +48,7 @@ export default function RutinasScreen() {
   const { active, tags, completions, doneToday, isLoading, isError, refetch } = useRoutines();
   const day = todayKey();
   const { createItem } = useItemMutations();
+  const { canAddItems } = usePlan();
 
   const [filter, setFilter] = useState<Lens>("hoy");
   const [tagFilter, setTagFilter] = useState<string | null>(null);
@@ -54,7 +56,10 @@ export default function RutinasScreen() {
   const [editItem, setEditItem] = useState<Item | null>(null);
   const wd = weekdayOf(new Date());
 
+  // Crear cuesta un cupo del plan: si no queda, `canAddItems` abre la hoja Pro
+  // con el aviso de tope y NO se abre el formulario (nada de escribir para nada).
   const openCreate = () => {
+    if (!canAddItems()) return;
     setEditItem(null);
     setSheetOpen(true);
   };
@@ -117,7 +122,10 @@ export default function RutinasScreen() {
   );
 
   // Aplica una plantilla: crea cada bloque como item (con su tag si tiene).
+  // La plantilla entra ENTERA o no entra: si no hay cupo para todos los bloques,
+  // hoja Pro y no se crea ninguno (mejor que dejarla a medias).
   const applyTemplate = async (blocks: (typeof TEMPLATES)[number]["blocks"]) => {
+    if (!canAddItems(blocks.length)) return;
     for (let i = 0; i < blocks.length; i++) {
       const b = blocks[i];
       await createItem(

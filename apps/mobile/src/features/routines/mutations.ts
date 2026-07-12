@@ -1,7 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { ApiError } from "@recallyah/api-client";
 import type { DataSnapshot, HabitTarget, Weekday } from "@recallyah/schemas";
 import { api } from "../../lib/api";
 import { SNAPSHOT_KEY } from "../habits/api";
+import { showPro } from "../config/pro";
 import { TAG_PALETTE } from "../../theme/theme";
 
 // Payload de creación de un item (el server genera id/createdAt).
@@ -58,10 +60,16 @@ export function useItemMutations() {
 
   async function createItem(input: NewItemInput, tags: string[]): Promise<void> {
     const tagIds = tags.length ? await resolveTagIds(tags) : [];
-    const item = await api.request<{ id: string }>("/items", {
-      method: "POST",
-      body: input,
-    });
+    // Red de seguridad del tope: los gates de la UI miran el snapshot cacheado,
+    // que puede estar viejo (creaste en otro device, o `isPro` quedó stale). El
+    // server es la verdad: su 403 abre la hoja Pro en vez de un "no se pudo
+    // guardar" genérico. Se relanza igual para que el caller aborte.
+    const item = await api
+      .request<{ id: string }>("/items", { method: "POST", body: input })
+      .catch((e: unknown) => {
+        if (e instanceof ApiError && e.status === 403) showPro("events");
+        throw e;
+      });
     if (tagIds.length) {
       await api.request(`/items/${item.id}/tags`, { method: "PUT", body: { tagIds } });
     }

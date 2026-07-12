@@ -11,6 +11,7 @@ import { extractTags, deriveTitle, noteColor } from "../../src/domain/notes";
 import { useCalendar } from "../../src/features/calendar/useCalendar";
 import { ItemCard } from "../../src/features/routines/ItemCard";
 import { CreateSheet } from "../../src/features/routines/CreateSheet";
+import { usePlan } from "../../src/features/config/pro";
 import { byTime, isScheduledOn, timesPerDayOf } from "../../src/domain/lens";
 import { groupByDaypart } from "../../src/domain/dayparts";
 import { completionCountOf } from "../../src/domain/metrics";
@@ -72,6 +73,7 @@ export default function CalendarioScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { items, completions, tags, notes, isLoading, isError, refetch } = useCalendar();
+  const { canAddItems } = usePlan();
 
   const today = todayKey();
   const [viewMonth, setViewMonth] = useState(() => {
@@ -333,10 +335,14 @@ export default function CalendarioScreen() {
         </ScrollView>
       )}
 
-      {/* Crear EVENTO de fecha fija en el día seleccionado. */}
+      {/* Crear EVENTO de fecha fija en el día seleccionado. Los eventos cuentan
+          para el cupo del plan gratis: sin cupo, hoja Pro en vez del formulario. */}
       <Pressable
         style={[styles.fab, { bottom: bottomPad - 8, right: t.spacing.lg }]}
-        onPress={() => setSheetOpen(true)}
+        onPress={() => {
+          if (!canAddItems()) return;
+          setSheetOpen(true);
+        }}
         accessibilityRole="button"
         accessibilityLabel="Crear evento"
       >

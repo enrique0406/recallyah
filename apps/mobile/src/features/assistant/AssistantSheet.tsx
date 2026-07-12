@@ -14,6 +14,7 @@ import { brandFonts } from "../../theme/fonts";
 import { BottomSheet } from "../../shell/BottomSheet";
 import { useAuth } from "../../auth/AuthContext";
 import { useItemMutations, type NewItemInput } from "../routines/mutations";
+import { countWords, showPro, usePlan } from "../config/pro";
 import { extractItems, MAX_INPUT_CHARS } from "./api";
 import { useDictation } from "./useDictation";
 import { VoiceWave } from "./VoiceWave";
@@ -51,6 +52,7 @@ export function AssistantSheet({
   const router = useRouter();
   const { user } = useAuth();
   const { createItem } = useItemMutations();
+  const { canAddItems, remainingItems, aiWordLimit } = usePlan();
 
   const [input, setInput] = useState("");
   const [greeting, setGreeting] = useState("");
@@ -88,6 +90,19 @@ export function AssistantSheet({
     const text = input.trim().slice(0, MAX_INPUT_CHARS);
     if (!text || busy) return;
     stopListening();
+
+    // Los dos topes del plan gratis, ANTES de gastar una llamada a la IA:
+    // el largo del pedido y que quede al menos un cupo de item.
+    if (countWords(text) > aiWordLimit) {
+      setError(`El plan gratis permite ${aiWordLimit} palabras por pedido.`);
+      showPro("ai");
+      return;
+    }
+    if (!canAddItems()) {
+      onClose();
+      return; // canAddItems ya abrió la hoja Pro con el aviso de tope
+    }
+
     setBusy(true);
     setError(null);
 
@@ -100,9 +115,14 @@ export function AssistantSheet({
       return;
     }
 
+    // La IA puede devolver más items de los que entran en el cupo: se crean los
+    // que caben y la hoja Pro explica por qué el resto no.
+    const fit = res.items.slice(0, remainingItems);
+    const dropped = res.items.length - fit.length;
+
     try {
-      for (let i = 0; i < res.items.length; i++) {
-        const e = res.items[i];
+      for (let i = 0; i < fit.length; i++) {
+        const e = fit[i];
         const item: NewItemInput = {
           text: e.text,
           startTime: e.startTime,
@@ -121,9 +141,10 @@ export function AssistantSheet({
       return;
     }
 
-    const allHabits = res.items.every((e) => e.isHabit);
+    const allHabits = fit.every((e) => e.isHabit);
     onClose();
     router.push(allHabits ? "/habitos" : "/");
+    if (dropped > 0) showPro("events");
   };
 
   const headline = busy
