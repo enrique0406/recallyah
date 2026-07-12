@@ -12,11 +12,13 @@ import { CounterSheetProvider } from "../src/features/habits/counterSheet";
 import { GeckoLayer } from "../src/features/notifications/GeckoLayer";
 import { RemindersSync } from "../src/features/reminders/RemindersSync";
 import { queryClient } from "../src/lib/query";
+import { fetchSnapshot, SNAPSHOT_KEY } from "../src/features/habits/api";
 import { useTheme } from "../src/theme/useTheme";
 import { ThemeModeProvider } from "../src/theme/ThemeMode";
 import { useBrandFonts } from "../src/theme/fonts";
 import { BootSplash } from "../src/features/boot/BootSplash";
 import { bootMark } from "../src/lib/boottrace";
+import { warmUpSound } from "../src/lib/sound";
 
 // Puerta de arranque (portada del BootGate del web): muestra el BootSplash
 // animado ENCIMA de la app hasta que (a) pasó un mínimo de marca (~1.1s) y
@@ -28,11 +30,13 @@ function BootGate({ children, fontsLoaded }: { children: ReactNode; fontsLoaded:
   const [phase, setPhase] = useState<"splash" | "leaving" | "done">("splash");
   const [minDone, setMinDone] = useState(false);
 
+  // Mínimo de marca: garantiza que el splash no "parpadee". Bajado de 600ms a
+  // 300ms — con el prefetch del snapshot, esperar más solo era tiempo regalado.
   useEffect(() => {
     const t = setTimeout(() => {
-      bootMark("mínimo de marca cumplido (600ms)");
+      bootMark("mínimo de marca cumplido (300ms)");
       setMinDone(true);
-    }, 600);
+    }, 300);
     return () => clearTimeout(t);
   }, []);
 
@@ -103,6 +107,19 @@ export default function RootLayout() {
   // el BootSplash JS por encima), para que el handoff nativo→JS sea sin cortes.
   useEffect(() => {
     SplashScreen.hideAsync().catch(() => {});
+  }, []);
+
+  // ARRANQUE: el snapshot se pide YA, sin esperar a las fuentes.
+  // Antes, el `useQuery(SNAPSHOT_KEY)` vivía dentro de las pantallas, y las
+  // pantallas solo se montan con `fontsReady` → la cadena real era
+  // fuentes → montar Stack → useRoutines → GET /data, todo EN SERIE. Con el
+  // prefetch, la red corre en paralelo con la carga de fuentes y el snapshot suele
+  // estar listo antes de que el splash termine: la lista aparece sin spinner.
+  // (El api-client resuelve el token de forma perezosa dentro de request(), así que
+  // no hay que esperar al AuthProvider.)
+  useEffect(() => {
+    void queryClient.prefetchQuery({ queryKey: SNAPSHOT_KEY, queryFn: fetchSnapshot });
+    warmUpSound(); // construye el AudioPlayer nativo ahora, no en el primer palomeo
   }, []);
 
   useEffect(() => {

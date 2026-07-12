@@ -22,6 +22,24 @@ export function useCompleteCheck() {
     const snap = qc.getQueryData<DataSnapshot>(SNAPSHOT_KEY);
     const target = timesPerDayOf(item);
     const cur = completionCountOf(item.id, day, snap?.completions ?? []);
+
+    // 1 vez/día → el check es un TOGGLE puro: marca, y si ya estaba marcado,
+    // desmarca. No se abre nada.
+    //
+    // Antes se abría el medio-modal en TODO toque, incluso acá, donde no hay nada
+    // que contar: montaba un Modal nativo entero (su KeyboardProvider, un spring y
+    // un anillo animado de 600 ms) solo para decir "¡Completo! 🎉". Ese era el
+    // tirón que se sentía al palomear. Ojo: el modal era además el único lugar con
+    // el "−", así que sin este toggle quedarías sin forma de desmarcar.
+    if (target <= 1) {
+      const done = cur >= 1;
+      setCount(item.id, day, done ? 0 : 1);
+      playToggle(!done);
+      tapHaptic();
+      return;
+    }
+
+    // Varias veces/día → suma una y abre el contador para seguir sumando/restando.
     const next = Math.min(cur + 1, target);
     if (next !== cur) setCount(item.id, day, next);
     playToggle(true);

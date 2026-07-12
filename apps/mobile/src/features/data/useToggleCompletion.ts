@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { DataSnapshot } from "@recallyah/schemas";
 import { SNAPSHOT_KEY, toggleCompletion } from "../habits/api";
+import { scheduleSnapshotRefresh } from "./refresh";
 import { todayKey } from "../../domain/dates";
 
 // Toggle de completado con optimistic update sobre el cache del snapshot.
@@ -31,8 +32,9 @@ export function useToggleCompletion(): (itemId: string) => void {
     onError: (_err, _itemId, context) => {
       if (context?.previous) qc.setQueryData(SNAPSHOT_KEY, context.previous);
     },
+    // Reconciliación diferida (no un GET /data por cada palomeo).
     onSettled: () => {
-      qc.invalidateQueries({ queryKey: SNAPSHOT_KEY });
+      scheduleSnapshotRefresh(qc);
     },
   });
   return (itemId: string) => mutation.mutate(itemId);

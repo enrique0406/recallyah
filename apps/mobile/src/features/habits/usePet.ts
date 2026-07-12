@@ -1,5 +1,6 @@
+import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { GeckoType, Pet } from "@recallyah/schemas";
+import type { Completion, GeckoType, Pet } from "@recallyah/schemas";
 import { api } from "../../lib/api";
 import { SNAPSHOT_KEY, fetchSnapshot } from "./api";
 import {
@@ -32,18 +33,26 @@ export interface PetView {
   hatch: () => void;
 }
 
+const NO_COMPLETIONS: Completion[] = [];
+const NO_APP_DAYS: string[] = [];
+
 // Estado y progreso de la mascota, derivado del snapshot (pet/appDays/completions).
 export function usePet(): PetView {
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: SNAPSHOT_KEY, queryFn: fetchSnapshot });
+  // Refs ESTABLES cuando no hay datos: `?? []` devolvía arrays nuevos por render y
+  // rompía los memos de abajo justo durante el arranque.
   const pet = data?.pet ?? EMPTY_PET;
-  const appDays = data?.appDays ?? [];
-  const completions = data?.completions ?? [];
+  const appDays = data?.appDays ?? NO_APP_DAYS;
+  const completions = data?.completions ?? NO_COMPLETIONS;
 
-  const incubated = incubationDayCount(appDays);
-  const connStreak = connectionStreak(appDays);
-  const points = petPoints(completions);
-  const order = geckoOrder(pet.tipo);
+  // Memoizado: `petPoints` recorre TODAS las completions (~950) y esto se calculaba
+  // en cada render de PetZone — que re-renderiza con cada palomeo, y encima mientras
+  // el gecko anima. Ahora solo se recalcula si cambia el snapshot.
+  const incubated = useMemo(() => incubationDayCount(appDays), [appDays]);
+  const connStreak = useMemo(() => connectionStreak(appDays), [appDays]);
+  const points = useMemo(() => petPoints(completions), [completions]);
+  const order = useMemo(() => geckoOrder(pet.tipo), [pet.tipo]);
   const unlocked = unlockedGeckoCount(points);
   const currentType = order[unlocked - 1] ?? pet.tipo;
   const within = withinGeckoPoints(points);

@@ -45,6 +45,20 @@ function getPlayer(kind: "check" | "uncheck"): AudioPlayer | null {
   }
 }
 
+// Precalienta el audio FUERA del camino del toque. El primer palomeo de la sesión
+// construía el AudioPlayer nativo (+ setAudioModeAsync) dentro del handler, en el
+// JS thread: se sentía como un tirón justo en el gesto. Se llama una vez al montar
+// la app (app/_layout.tsx), cuando ese costo no lo ve nadie.
+export function warmUpSound(): void {
+  try {
+    ensureAudioMode();
+    getPlayer("check");
+    getPlayer("uncheck");
+  } catch {
+    // sin sonido si el nativo no está: no es motivo para romper el arranque
+  }
+}
+
 function fire(kind: "check" | "uncheck") {
   if (muted) return;
   try {

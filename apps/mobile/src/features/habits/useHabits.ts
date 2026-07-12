@@ -1,7 +1,9 @@
 import { useMemo } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { Completion, DataSnapshot, Item } from "@recallyah/schemas";
-import { fetchSnapshot, SNAPSHOT_KEY, toggleCompletion } from "./api";
+import { fetchSnapshot, SNAPSHOT_KEY } from "./api";
+import { buildDaysByItem, type DaysByItem } from "./streak";
+import { buildCompletionIndex, type CompletionIndex } from "../../domain/metrics";
 import { todayKey } from "./dates";
 
 export interface HabitView {
@@ -13,23 +15,25 @@ export interface HabitView {
 interface UseHabits {
   habits: Item[];
   completions: Completion[];
+  /** "itemId|day" → veces hechas. Lectura O(1) por card (ver domain/metrics). */
+  index: CompletionIndex;
+  /** itemId → días completados. Para las rachas, sin re-escanear completions. */
+  daysByItem: DaysByItem;
   tags: DataSnapshot["tags"];
   doneToday: Set<string>;
   isLoading: boolean;
   isError: boolean;
   refetch: () => void;
-  toggle: (itemId: string) => void;
-  isToggling: boolean;
 }
 
+// Array vacío ESTABLE: `?? []` devolvía uno nuevo en cada render mientras cargaba,
+// rompiendo los memos de todos los consumidores.
+const NO_COMPLETIONS: Completion[] = [];
+
+// NOTA: acá vivía una SEGUNDA mutación de toggle, copia de useToggleCompletion.
+// Nadie la usaba (habitos.tsx usa la de features/data) — borrada.
 export function useHabits(): UseHabits {
-  const qc = useQueryClient();
-
-  const query = useQuery({
-    queryKey: SNAPSHOT_KEY,
-    queryFn: fetchSnapshot,
-  });
-
+  const query = useQuery({ queryKey: SNAPSHOT_KEY, queryFn: fetchSnapshot });
   const snapshot = query.data;
 
   // Solo hábitos activos, en el orden del usuario.
@@ -41,7 +45,13 @@ export function useHabits(): UseHabits {
     [snapshot?.items],
   );
 
-  const completions = snapshot?.completions ?? [];
+  const completions = snapshot?.completions ?? NO_COMPLETIONS;
+
+  // Los dos índices se arman UNA vez por snapshot y se pasan a las filas. Antes
+  // cada fila recorría las ~950 completions para su conteo, su heatmap y su racha,
+  // y lo hacía en CADA render.
+  const index = useMemo(() => buildCompletionIndex(completions), [completions]);
+  const daysByItem = useMemo(() => buildDaysByItem(completions), [completions]);
 
   // Set de itemIds con completion HOY (para el estado del check).
   const doneToday = useMemo(() => {
@@ -49,50 +59,15 @@ export function useHabits(): UseHabits {
     return new Set(completions.filter((c) => c.day === tKey).map((c) => c.itemId));
   }, [completions]);
 
-  const mutation = useMutation({
-    mutationFn: (itemId: string) => toggleCompletion(itemId),
-    // Optimistic update sobre el cache del snapshot: flip inmediato del check.
-    onMutate: async (itemId: string) => {
-      await qc.cancelQueries({ queryKey: SNAPSHOT_KEY });
-      const previous = qc.getQueryData<DataSnapshot>(SNAPSHOT_KEY);
-      const tKey = todayKey();
-
-      qc.setQueryData<DataSnapshot>(SNAPSHOT_KEY, (curr) => {
-        if (!curr) return curr;
-        const isDone = curr.completions.some(
-          (c) => c.itemId === itemId && c.day === tKey,
-        );
-        const completions = isDone
-          ? curr.completions.filter((c) => !(c.itemId === itemId && c.day === tKey))
-          : [
-              ...curr.completions,
-              // Completion sintética: id temporal hasta que el refetch traiga la real.
-              { id: `optimistic-${itemId}-${tKey}`, itemId, day: tKey, count: 1 },
-            ];
-        return { ...curr, completions };
-      });
-
-      return { previous };
-    },
-    onError: (_err, _itemId, context) => {
-      // Rollback al estado previo si el toggle falló.
-      if (context?.previous) qc.setQueryData(SNAPSHOT_KEY, context.previous);
-    },
-    onSettled: () => {
-      // Reconciliar con el server (trae la completion real / confirma el borrado).
-      qc.invalidateQueries({ queryKey: SNAPSHOT_KEY });
-    },
-  });
-
   return {
     habits,
     completions,
+    index,
+    daysByItem,
     tags: snapshot?.tags ?? [],
     doneToday,
     isLoading: query.isLoading,
     isError: query.isError,
     refetch: () => void query.refetch(),
-    toggle: (itemId: string) => mutation.mutate(itemId),
-    isToggling: mutation.isPending,
   };
 }

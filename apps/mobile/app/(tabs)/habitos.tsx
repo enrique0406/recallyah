@@ -1,6 +1,7 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import type { Item } from "@recallyah/schemas";
 import { Button } from "../../src/components";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { brandFonts } from "../../src/theme/fonts";
@@ -8,8 +9,8 @@ import { useHabits } from "../../src/features/habits/useHabits";
 import { HabitRow } from "../../src/features/habits/HabitRow";
 import { PetZone } from "../../src/features/habits/PetZone";
 import { ProgressCard } from "../../src/features/habits/ProgressCard";
-import { currentStreak } from "../../src/features/habits/streak";
-import { completionCountOf } from "../../src/domain/metrics";
+import { currentStreakFrom } from "../../src/features/habits/streak";
+import { countOf } from "../../src/domain/metrics";
 import { timesPerDayOf } from "../../src/domain/lens";
 import { todayKey } from "../../src/domain/dates";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
@@ -21,10 +22,37 @@ export default function HabitosScreen() {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
-  const { habits, completions, tags, isLoading, isError, refetch } = useHabits();
+  const { habits, completions, index, daysByItem, tags, isLoading, isError, refetch } =
+    useHabits();
   const day = todayKey();
 
   const bottomPad = TAB_BAR_CLEARANCE + insets.bottom;
+
+  // renderItem ESTABLE (antes se recreaba en cada render y anulaba el memo de
+  // HabitRow). Depende solo de refs que cambian con el snapshot.
+  const renderItem = useCallback(
+    ({ item }: { item: Item }) => (
+      <HabitRow
+        item={item}
+        count={countOf(index, item.id, day)}
+        target={timesPerDayOf(item)}
+        streak={currentStreakFrom(item, daysByItem)}
+        tags={tags}
+        index={index}
+      />
+    ),
+    [index, daysByItem, tags, day],
+  );
+
+  const header = useMemo(
+    () => (
+      <View style={styles.progressWrap}>
+        <PetZone />
+        <ProgressCard habits={habits} completions={completions} daysByItem={daysByItem} />
+      </View>
+    ),
+    [styles.progressWrap, habits, completions, daysByItem],
+  );
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -52,12 +80,7 @@ export default function HabitosScreen() {
           style={styles.flex}
           contentContainerStyle={[styles.list, { paddingBottom: bottomPad }]}
           showsVerticalScrollIndicator={false}
-          ListHeaderComponent={
-            <View style={styles.progressWrap}>
-              <PetZone />
-              <ProgressCard habits={habits} completions={completions} />
-            </View>
-          }
+          ListHeaderComponent={header}
           ListEmptyComponent={
             <View style={styles.empty}>
               <Text style={styles.emptyMark}>🦎</Text>
@@ -67,16 +90,7 @@ export default function HabitosScreen() {
               </Text>
             </View>
           }
-          renderItem={({ item }) => (
-            <HabitRow
-              item={item}
-              count={completionCountOf(item.id, day, completions)}
-              target={timesPerDayOf(item)}
-              streak={currentStreak(item, completions)}
-              tags={tags}
-              completions={completions}
-            />
-          )}
+          renderItem={renderItem}
         />
       )}
     </SafeAreaView>

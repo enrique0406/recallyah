@@ -11,7 +11,7 @@ import type { Completion, Item } from "@recallyah/schemas";
 import { Flame } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { todayProgress, weeklyTrend } from "../../domain/metrics";
-import { currentStreak } from "./streak";
+import { currentStreakFrom, type DaysByItem } from "./streak";
 import { ProgressRing } from "./ProgressRing";
 import { brandFonts } from "../../theme/fonts";
 
@@ -36,9 +36,12 @@ function motivationalGecko(ratio: number, total: number): ImageSourcePropType {
 export function ProgressCard({
   habits,
   completions,
+  daysByItem,
 }: {
   habits: Item[];
   completions: Completion[];
+  /** Índice de días completados por item (ver useHabits): evita re-escanear. */
+  daysByItem: DaysByItem;
 }) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
@@ -48,7 +51,12 @@ export function ProgressCard({
   const geckoSize = Math.round(Math.min(84, Math.max(60, width * 0.2)));
   const progress = useMemo(() => todayProgress(habits, completions), [habits, completions]);
   const trend = useMemo(() => weeklyTrend(habits, completions), [habits, completions]);
-  const activeStreaks = habits.filter((h) => currentStreak(h, completions) > 0).length;
+  // Sin memo, esto recalculaba la racha de TODOS los hábitos (cada una un escaneo
+  // de las ~950 completions) en cada render de la card.
+  const activeStreaks = useMemo(
+    () => habits.filter((h) => currentStreakFrom(h, daysByItem) > 0).length,
+    [habits, daysByItem],
+  );
 
   const arrow = trend === "up" ? "↑" : trend === "down" ? "↓" : "→";
   const arrowColor = trend === "up" ? t.colors.done : trend === "down" ? t.colors.danger : t.colors.textSoft;

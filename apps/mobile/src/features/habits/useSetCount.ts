@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { DataSnapshot } from "@recallyah/schemas";
 import { SNAPSHOT_KEY, setCompletionCount } from "./api";
+import { scheduleSnapshotRefresh } from "../data/refresh";
 
 interface Vars {
   itemId: string;
@@ -38,8 +39,10 @@ export function useSetCount(): (itemId: string, day: string, count: number) => v
     onError: (_err, _vars, context) => {
       if (context?.previous) qc.setQueryData(SNAPSHOT_KEY, context.previous);
     },
+    // El optimistic ya dejó el cache correcto: reconciliamos con el server recién
+    // cuando el usuario deja de tocar (ver features/data/refresh.ts).
     onSettled: () => {
-      qc.invalidateQueries({ queryKey: SNAPSHOT_KEY });
+      scheduleSnapshotRefresh(qc);
     },
   });
   return (itemId: string, day: string, count: number) =>

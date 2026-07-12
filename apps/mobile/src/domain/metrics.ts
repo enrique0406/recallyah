@@ -23,7 +23,30 @@ function isTargetDay(target: HabitTarget, weekday: Weekday): boolean {
   }
 }
 
-// Veces hechas en un día concreto (0 si no hay marca).
+// ÍNDICE de completions: "itemId|day" → veces hechas.
+//
+// Sin esto, cada card llamaba a completionCountOf, que es un .find() LINEAL sobre
+// TODAS las completions del usuario (~950 y creciendo) — y lo hacía en cada
+// render, por card. Con 30 cards visibles eran ~28.000 comparaciones por pasada
+// de render, varias veces por toque. El índice se construye UNA vez por snapshot
+// (en un useMemo colgado de `completions`) y las lecturas pasan a O(1).
+export type CompletionIndex = ReadonlyMap<string, number>;
+
+const cellKey = (itemId: string, day: string) => `${itemId}|${day}`;
+
+export function buildCompletionIndex(completions: Completion[]): CompletionIndex {
+  const m = new Map<string, number>();
+  for (const c of completions) m.set(cellKey(c.itemId, c.day), c.count ?? 1);
+  return m;
+}
+
+/** Veces hechas en un día concreto, por índice (O(1)). */
+export function countOf(index: CompletionIndex, itemId: string, day: string): number {
+  return index.get(cellKey(itemId, day)) ?? 0;
+}
+
+// Veces hechas en un día concreto (0 si no hay marca). Escaneo lineal: usalo solo
+// fuera del render (o donde no haya índice a mano). En listas, usá countOf.
 export function completionCountOf(
   itemId: string,
   day: string,
@@ -144,7 +167,8 @@ export interface HeatCell {
   weekday: Weekday;
 }
 
-export function heatmap(item: Item, completions: Completion[], span: number): HeatCell[] {
+// Por índice (O(span)). El de abajo es el mismo cálculo desde el array crudo.
+export function heatmapFrom(item: Item, index: CompletionIndex, span: number): HeatCell[] {
   const target = defaultTarget(item);
   const perDay = timesPerDayOf(item);
   const today = new Date();
@@ -153,7 +177,7 @@ export function heatmap(item: Item, completions: Completion[], span: number): He
     const d = addDays(today, -i);
     const key = toDayKey(d);
     const wd = weekdayOf(d);
-    const count = completionCountOf(item.id, key, completions);
+    const count = countOf(index, item.id, key);
     const ratio = perDay > 0 ? Math.min(count, perDay) / perDay : 0;
     const level: HeatCell["level"] = ratio <= 0 ? 0 : ratio >= 1 ? 3 : ratio >= 0.5 ? 2 : 1;
     cells.push({
@@ -167,6 +191,11 @@ export function heatmap(item: Item, completions: Completion[], span: number): He
     });
   }
   return cells;
+}
+
+/** Igual, desde el array crudo (pantallas que ya lo tienen y llaman una sola vez). */
+export function heatmap(item: Item, completions: Completion[], span: number): HeatCell[] {
+  return heatmapFrom(item, buildCompletionIndex(completions), span);
 }
 
 export interface TodayProgress {

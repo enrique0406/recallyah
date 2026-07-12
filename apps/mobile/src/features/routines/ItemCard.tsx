@@ -18,7 +18,10 @@ interface Props {
   count: number;
   target: number;
   tags: Tag[];
-  onEdit?: () => void;
+  /** Recibe el item para que la pantalla pueda pasar un callback ESTABLE (si fuera
+   * `() => void`, la lista crearía una closure nueva por card en cada render y el
+   * memo de abajo no acertaría nunca). */
+  onEdit?: (item: Item) => void;
   showLens?: boolean;
   /** Día (DayKey) sobre el que se registra la completación. Default: hoy. */
   day?: string;
@@ -71,7 +74,7 @@ function ItemCardBase({ item, count, target, tags, onEdit, showLens, day, locked
         ]}
       >
         <CountCheck count={count} target={target} onOpen={() => completeCheck(item, day)} disabled={locked} />
-      <Pressable style={styles.body} onPress={onEdit} disabled={!onEdit}>
+      <Pressable style={styles.body} onPress={() => onEdit?.(item)} disabled={!onEdit}>
         <Text
           style={[styles.name, { color: ink }, done && styles.done]}
           numberOfLines={2}

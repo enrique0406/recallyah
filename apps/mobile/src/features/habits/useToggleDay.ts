@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { DataSnapshot } from "@recallyah/schemas";
 import { SNAPSHOT_KEY, toggleCompletion } from "./api";
+import { scheduleSnapshotRefresh } from "../data/refresh";
 
 // Toggle de completion de un día ARBITRARIO (no solo hoy), para corregir el
 // pasado desde el heatmap del detalle. Optimistic sobre el snapshot; el toggle
@@ -31,8 +32,10 @@ export function useToggleDay(): (itemId: string, day: string) => void {
     onError: (_err, _vars, context) => {
       if (context?.previous) qc.setQueryData(SNAPSHOT_KEY, context.previous);
     },
+    // Reconciliación diferida: corregir 10 días del heatmap seguidos no debe
+    // disparar 10 GET /data.
     onSettled: () => {
-      qc.invalidateQueries({ queryKey: SNAPSHOT_KEY });
+      scheduleSnapshotRefresh(qc);
     },
   });
   return (itemId: string, day: string) => mutation.mutate({ itemId, day });

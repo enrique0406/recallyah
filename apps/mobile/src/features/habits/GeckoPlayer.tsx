@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import {
   Image,
   StyleSheet,
@@ -7,6 +7,13 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  type SharedValue,
+} from "react-native-reanimated";
+
+const AnimatedImage = Animated.createAnimatedComponent(Image);
 
 // Reproductor de frames (GeckoPlayer del web): cicla una lista de imágenes a
 // `fps`. `loop` para el idle; sin loop reproduce una vez y llama `onEnd`.
@@ -15,6 +22,12 @@ import {
 // re-decodifica y muestra un blanco entre frames), se montan TODOS los frames
 // superpuestos y solo se alterna la opacidad del activo → ningún re-decode,
 // cambio instantáneo. `fadeDuration=0` evita el fundido de carga inicial.
+//
+// PERF: el frame activo vive en un shared value de reanimated, NO en un useState.
+// Antes, el gecko hacía 7-11 setState por segundo → otros tantos renders de React
+// por segundo mientras la pantalla de Hábitos estuviera visible, compitiendo en el
+// JS thread justo cuando el usuario palomea. Ahora el cambio de opacidad ocurre en
+// el hilo de UI y React no re-renderiza nada.
 export function GeckoPlayer({
   frames,
   fps,
@@ -30,12 +43,12 @@ export function GeckoPlayer({
   style?: StyleProp<ViewStyle>;
   tint?: string; // color de silueta (fases bloqueadas)
 }) {
-  const [i, setI] = useState(0);
+  const current = useSharedValue(0);
   const onEndRef = useRef(onEnd);
   onEndRef.current = onEnd;
 
   useEffect(() => {
-    setI(0);
+    current.value = 0;
     if (frames.length === 0) return;
     if (frames.length === 1) {
       if (!loop) {
@@ -46,7 +59,10 @@ export function GeckoPlayer({
     }
     const interval = Math.max(1, Math.round(1000 / fps));
     const id = setInterval(() => {
-      setI((prev) => (loop ? (prev + 1) % frames.length : Math.min(prev + 1, frames.length - 1)));
+      const prev = current.value;
+      current.value = loop
+        ? (prev + 1) % frames.length
+        : Math.min(prev + 1, frames.length - 1);
     }, interval);
     let endTo: ReturnType<typeof setTimeout> | undefined;
     if (!loop) {
@@ -59,20 +75,36 @@ export function GeckoPlayer({
       clearInterval(id);
       if (endTo) clearTimeout(endTo);
     };
-  }, [frames, fps, loop]);
+  }, [frames, fps, loop, current]);
 
   return (
     <View style={style}>
       {frames.map((src, idx) => (
-        <Image
-          key={idx}
-          source={src}
-          style={[styles.frame, idx === i ? styles.on : styles.off, !!tint && { tintColor: tint }]}
-          resizeMode="contain"
-          fadeDuration={0}
-        />
+        <Frame key={idx} src={src} index={idx} current={current} tint={tint} />
       ))}
     </View>
+  );
+}
+
+function Frame({
+  src,
+  index,
+  current,
+  tint,
+}: {
+  src: ImageSourcePropType;
+  index: number;
+  current: SharedValue<number>;
+  tint?: string;
+}) {
+  const opacity = useAnimatedStyle(() => ({ opacity: current.value === index ? 1 : 0 }));
+  return (
+    <AnimatedImage
+      source={src}
+      style={[styles.frame, opacity, !!tint && { tintColor: tint }]}
+      resizeMode="contain"
+      fadeDuration={0}
+    />
   );
 }
 
@@ -80,6 +112,4 @@ const styles = StyleSheet.create({
   // Ancho/alto explícito (no solo absoluteFill): en Android la Image posicionada
   // absoluta sin tamaño no computa el `contain` y sale en blanco.
   frame: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
-  on: { opacity: 1 },
-  off: { opacity: 0 },
 });

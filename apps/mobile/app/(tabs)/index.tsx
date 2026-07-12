@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -23,7 +23,7 @@ import { usePlan } from "../../src/features/config/pro";
 import { TEMPLATES } from "../../src/domain/templates";
 import { byTime, isScheduledOn, timesPerDayOf, type RoutineFilter } from "../../src/domain/lens";
 import { groupByDaypart } from "../../src/domain/dayparts";
-import { completionCountOf } from "../../src/domain/metrics";
+import { countOf } from "../../src/domain/metrics";
 import { formatToday, todayKey, weekdayOf } from "../../src/domain/dates";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
 
@@ -46,7 +46,7 @@ export default function RutinasScreen() {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
-  const { active, tags, completions, doneToday, isLoading, isError, refetch } = useRoutines();
+  const { active, tags, index, doneToday, isLoading, isError, refetch } = useRoutines();
   const day = todayKey();
   const { createItem } = useItemMutations();
   const { canAddItems } = usePlan();
@@ -66,10 +66,11 @@ export default function RutinasScreen() {
     setEditItem(null);
     setSheetOpen(true);
   };
-  const openEdit = (it: Item) => {
+  // Estable: es una prop de cada ItemCard (ver renderCard).
+  const openEdit = useCallback((it: Item) => {
     setEditItem(it);
     setSheetOpen(true);
-  };
+  }, []);
   const closeSheet = () => {
     setSheetOpen(false);
     setEditItem(null);
@@ -121,16 +122,23 @@ export default function RutinasScreen() {
   const grouped = filter === "hoy" || filter === "horario";
   const bottomPad = TAB_BAR_CLEARANCE + insets.bottom;
 
-  const renderCard = (item: Item) => (
-    <ItemCard
-      key={item.id}
-      item={item}
-      count={completionCountOf(item.id, day, completions)}
-      target={timesPerDayOf(item)}
-      tags={tags}
-      onEdit={() => openEdit(item)}
-      showLens={filter !== "hoy"}
-    />
+  // Card memoizada de verdad: `onEdit` es una ref ESTABLE (antes era una closure
+  // nueva por card en cada render → el React.memo de ItemCard nunca acertaba) y el
+  // conteo sale del índice en O(1) (antes: un escaneo lineal de las ~950
+  // completions POR CARD Y POR RENDER).
+  const renderCard = useCallback(
+    (item: Item) => (
+      <ItemCard
+        key={item.id}
+        item={item}
+        count={countOf(index, item.id, day)}
+        target={timesPerDayOf(item)}
+        tags={tags}
+        onEdit={openEdit}
+        showLens={filter !== "hoy"}
+      />
+    ),
+    [index, day, tags, openEdit, filter],
   );
 
   // Aplica una plantilla: crea cada bloque como item (con su tag si tiene).
