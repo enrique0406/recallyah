@@ -6,6 +6,10 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../../shared/prisma/prisma.service';
+import {
+  ITEM_REPOSITORY,
+  type ItemRepository,
+} from '../../../items/domain/item.repository.port';
 import { TAG_REPOSITORY, type TagRepository } from '../../domain/tag.repository.port';
 import {
   MAX_TAGS_FREE,
@@ -98,11 +102,22 @@ export class UpdateTagColorUseCase {
 
 @Injectable()
 export class DeleteTagUseCase {
-  constructor(@Inject(TAG_REPOSITORY) private readonly repo: TagRepository) {}
+  constructor(
+    @Inject(TAG_REPOSITORY) private readonly repo: TagRepository,
+    @Inject(ITEM_REPOSITORY) private readonly items: ItemRepository,
+  ) {}
 
-  // Borra el tag; el ON DELETE CASCADE limpia item_tags = lo quita de TODOS los
-  // eventos. La confirmación "#gym está en N eventos" la maneja el frontend.
-  execute(userId: string, id: string): Promise<void> {
+  // Borra el tag. Por defecto (withItems=false) el ON DELETE CASCADE solo limpia
+  // item_tags: el tag se despega de sus eventos y LOS EVENTOS SIGUEN VIVOS.
+  //
+  // Con withItems=true se borran TAMBIÉN los eventos que lo tenían — definitivo,
+  // se van con sus completions. La confirmación ("#gym está en N eventos") la
+  // maneja el cliente; acá solo se ejecuta lo que pidió.
+  async execute(userId: string, id: string, withItems = false): Promise<void> {
+    if (withItems) {
+      const itemIds = await this.items.findIdsByTag(userId, id);
+      for (const itemId of itemIds) await this.items.delete(userId, itemId);
+    }
     return this.repo.delete(userId, id);
   }
 }

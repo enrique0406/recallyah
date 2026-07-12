@@ -22,6 +22,21 @@ export class PrismaItemRepository implements ItemRepository {
     return toDomain(row);
   }
 
+  // Borrado definitivo. Las completions y las filas item_tags caen solas
+  // (ON DELETE CASCADE en el schema): el historial del item se va con él.
+  async delete(userId: string, id: string): Promise<void> {
+    await this.ensureOwned(userId, id);
+    await this.prisma.item.delete({ where: { id } });
+  }
+
+  async findIdsByTag(userId: string, tagId: string): Promise<string[]> {
+    const rows = await this.prisma.itemTag.findMany({
+      where: { tagId, item: { userId } },
+      select: { itemId: true },
+    });
+    return rows.map((r) => r.itemId);
+  }
+
   async findById(userId: string, id: string): Promise<ItemEntity | null> {
     const row = await this.prisma.item.findFirst({ where: { id, userId } });
     return row ? toDomain(row) : null;

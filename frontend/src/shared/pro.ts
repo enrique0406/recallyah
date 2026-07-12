@@ -10,8 +10,15 @@ import { getUser } from '@/data/auth';
 export const FREE_LIMITS = {
   events: 15,
   tags: 5,
+  aiPerDay: 3, // pedidos diarios a la IA (lo aplica AiQuotaGuard en el backend)
   aiWords: 50,
 } as const;
+
+// Lo que destraba Pro. Los dos que NO son infinitos, y por qué:
+//  · tags: el color es único por tag en la DB → el techo es la paleta (MAX_TAGS_PRO).
+//  · aiPerDay: 100 es un tope de COSTO (una cuenta robada no quema la API), no de
+//    precio. Espeja PRO_AI_DAILY del backend.
+export const PRO_AI_DAILY = 100;
 
 // ¿El usuario actual es Pro? Lee el estado real de la sesión (getUser). Los 3
 // gates del plan gratis (eventos, tags, palabras de IA) consultan esto al actuar,

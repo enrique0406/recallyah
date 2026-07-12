@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../../shared/auth/jwt-auth.guard';
@@ -48,9 +49,15 @@ export class TagsController {
     return this.updateColorUC.execute(user.userId, id, dto.color);
   }
 
+  // ?withItems=true borra TAMBIÉN los eventos que tenían el tag (definitivo).
+  // Sin el flag, solo se despega de ellos: los eventos quedan.
   @Delete(':id')
-  async remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
-    await this.deleteUC.execute(user.userId, id);
+  async remove(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Query('withItems') withItems?: string,
+  ) {
+    await this.deleteUC.execute(user.userId, id, withItems === 'true');
     return { ok: true };
   }
 }

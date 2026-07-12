@@ -1,6 +1,7 @@
 ﻿import {
   Body,
   Controller,
+  Delete,
   Param,
   Patch,
   Post,
@@ -19,7 +20,9 @@ import {
 import {
   ArchiveItemUseCase,
   CreateItemUseCase,
+  DeleteItemUseCase,
   ReorderItemsUseCase,
+  RestoreItemUseCase,
   SetItemTagsUseCase,
   UpdateItemUseCase,
 } from '../../application/use-cases/item.use-cases';
@@ -53,6 +56,8 @@ export class ItemsController {
     private readonly createUC: CreateItemUseCase,
     private readonly updateUC: UpdateItemUseCase,
     private readonly archiveUC: ArchiveItemUseCase,
+    private readonly restoreUC: RestoreItemUseCase,
+    private readonly deleteUC: DeleteItemUseCase,
     private readonly reorderUC: ReorderItemsUseCase,
     private readonly setTagsUC: SetItemTagsUseCase,
   ) {}
@@ -71,6 +76,19 @@ export class ItemsController {
   @Patch(':id/archive')
   archive(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.archiveUC.execute(user.userId, id);
+  }
+
+  // Desarchivar: vuelve a contar para el cupo del plan (403 si no hay lugar).
+  @Patch(':id/restore')
+  restore(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.restoreUC.execute(user.userId, id);
+  }
+
+  // Borrado DEFINITIVO (se lleva completions e item_tags). Archivar es lo blando.
+  @Delete(':id')
+  async remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    await this.deleteUC.execute(user.userId, id);
+    return { ok: true };
   }
 
   // Reemplaza el set de tags del item (item_tags). Idempotente.

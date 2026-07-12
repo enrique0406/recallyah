@@ -5,8 +5,10 @@ import { ITEM_REPOSITORY } from './domain/item.repository.port';
 import {
   ArchiveItemUseCase,
   CreateItemUseCase,
+  DeleteItemUseCase,
   ListItemsUseCase,
   ReorderItemsUseCase,
+  RestoreItemUseCase,
   SetItemTagsUseCase,
   UpdateItemUseCase,
 } from './application/use-cases/item.use-cases';
@@ -20,6 +22,8 @@ const repoProvider = { provide: ITEM_REPOSITORY, useClass: PrismaItemRepository 
     CreateItemUseCase,
     UpdateItemUseCase,
     ArchiveItemUseCase,
+    RestoreItemUseCase,
+    DeleteItemUseCase,
     ReorderItemsUseCase,
     SetItemTagsUseCase,
     ListItemsUseCase,

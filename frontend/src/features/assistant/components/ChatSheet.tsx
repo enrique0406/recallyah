@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'framer-motion';
 import { ArrowUp } from '@/shared/ui/icons';
 import { extractItems, MAX_INPUT_CHARS, type ExtractedItem } from '@/data/ai';
+import { ApiError } from '@/data/http';
 import { useStore } from '@/data/store';
 import { useTags } from '@/data/tagStore';
 import { useTheme } from '@/data/theme';
@@ -163,8 +164,16 @@ export default function ChatSheet() {
     let res;
     try {
       res = await extractItems(text, currentTags());
-    } catch {
-      setError('No me pude conectar. Probá de nuevo.');
+    } catch (e) {
+      // 429 = se acabaron los pedidos del día (3 en gratis) → ofrecer Pro, que es
+      // la salida real; "probá de nuevo" sería mentirle, hoy no va a andar.
+      const quotaExceeded = e instanceof ApiError && e.status === 429;
+      setError(
+        quotaExceeded
+          ? (e as ApiError).message
+          : 'No me pude conectar. Probá de nuevo.',
+      );
+      if (quotaExceeded && !isPro()) showPro();
       setBusy(false);
       return;
     }

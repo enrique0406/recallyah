@@ -4,6 +4,11 @@ import type { ItemData, ItemEntity } from './item.entity';
 export interface ItemRepository {
   create(userId: string, data: ItemData): Promise<ItemEntity>;
   update(userId: string, id: string, patch: ItemData): Promise<ItemEntity>;
+  // Borrado DEFINITIVO (no es archivar). Arrastra completions e item_tags por
+  // ON DELETE CASCADE: se pierde el historial del item. No tiene vuelta atrás.
+  delete(userId: string, id: string): Promise<void>;
+  // Ids de los items que tienen ESE tag (para "borrar el tag y sus eventos").
+  findIdsByTag(userId: string, tagId: string): Promise<string[]>;
   findById(userId: string, id: string): Promise<ItemEntity | null>;
   findAllByUser(userId: string): Promise<ItemEntity[]>;
   // Cantidad de items activos (no archivados) del usuario. Para el cupo del plan gratis.
