@@ -11,6 +11,9 @@ Al 2026-07-11 ya están verificados en device: recordatorios de evento (fix OPPO
 `habit_counter`/`day_end` (demo + motor real), **reset de contraseña** y
 **verificación de correo** (banner + reenviar). Lo siguiente por hacer, en orden:
 
+0. **Verificar el paywall de Pro en el device** (recién hecho, 2026-07-11 — ver
+   punto 3 de 🔜 Pendiente). Ojo: la cuenta de prueba tiene 15 items? Contar
+   ANTES de probar el tope de eventos.
 1. **Google login** — David lo dejó para más adelante (2026-07-11). Los wrappers
    del cliente existen; falta el botón + Google Identity en nativo.
 2. Decidir si `habit_counter`/`day_end`/`streak_saver` van por bandeja del SO o
@@ -160,7 +163,19 @@ motor calla el resto del día (`completedBeforeNoon`).
    seguridad) + banner de verificación en Ajustes con reenviar. En dev no llega el
    correo por `SKIP_EMAILS=1` (es esperado). 🔑 Google login queda pendiente
    (David lo pospuso).
-3. 💎 Pro — bloqueada: no hay checkout ni en el web.
+3. 💎 Pro — **paywall hecho (2026-07-11)**. Botón "Pro" global (montado en el
+   layout de tabs junto al asistente → sale en las 5 secciones), sección PLAN en
+   Ajustes, y **al chocar un límite del plan gratis se abre la hoja Pro** con el
+   aviso de tope: crear evento #16 (FAB de Rutinas / FAB de Calendario /
+   plantilla que no entra entera), etiqueta #6, o pedido de IA de +50 palabras.
+   El 403 del server al crear un item también la abre (red de seguridad si el
+   snapshot cacheado quedó viejo). Sigue **sin checkout**: activar es self-serve
+   (`POST /auth/pro`), no cobra.
+   ⚠️ Se corrigió una promesa falsa: el copy decía "etiquetas ilimitadas" pero el
+   cap de tags no miraba `isPro`. Ahora **gratis 5 → Pro 12**; 12 es el techo real
+   porque el color es único por tag en la DB (`@@unique([userId, color])`) y la
+   paleta tiene 12 colores. La paleta del móvil (tenía 5) se sincronizó con la del
+   web. Sin migración: es solo lógica de negocio.
 4. ✅ ~~Editar nombre~~ — hecho (2026-07-11): `PATCH /auth/me` + edición inline en
    el perfil de Ajustes. También se agregó **cambiar contraseña** (`POST
    /auth/change-password`, hoja en Ajustes con ojo mostrar/ocultar; rota el token
