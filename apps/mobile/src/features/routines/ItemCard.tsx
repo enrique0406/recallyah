@@ -22,6 +22,9 @@ interface Props {
    * `() => void`, la lista crearía una closure nueva por card en cada render y el
    * memo de abajo no acertaría nunca). */
   onEdit?: (item: Item) => void;
+  /** Mantener apretada la tarjeta → hoja de opciones (editar / archivar / borrar).
+   * Igual que las etiquetas. También recibe el item, para que sea una ref estable. */
+  onOptions?: (item: Item) => void;
   showLens?: boolean;
   /** Día (DayKey) sobre el que se registra la completación. Default: hoy. */
   day?: string;
@@ -33,7 +36,17 @@ interface Props {
 // texto + meta (hora / recordatorio / días / #tags / hábito / lente). Si tiene
 // tags, la card se tiñe con el color del primer tag (texto en su tono
 // oscurecido). Tap en el cuerpo edita (abre el CreateSheet).
-function ItemCardBase({ item, count, target, tags, onEdit, showLens, day, locked }: Props) {
+function ItemCardBase({
+  item,
+  count,
+  target,
+  tags,
+  onEdit,
+  onOptions,
+  showLens,
+  day,
+  locked,
+}: Props) {
   const t = useTheme();
   const completeCheck = useCompleteCheck();
   const { archiveItem } = useItemMutations();
@@ -74,7 +87,13 @@ function ItemCardBase({ item, count, target, tags, onEdit, showLens, day, locked
         ]}
       >
         <CountCheck count={count} target={target} onOpen={() => completeCheck(item, day)} disabled={locked} />
-      <Pressable style={styles.body} onPress={() => onEdit?.(item)} disabled={!onEdit}>
+      <Pressable
+        style={styles.body}
+        onPress={() => onEdit?.(item)}
+        onLongPress={() => onOptions?.(item)}
+        delayLongPress={350}
+        disabled={!onEdit && !onOptions}
+      >
         <Text
           style={[styles.name, { color: ink }, done && styles.done]}
           numberOfLines={2}

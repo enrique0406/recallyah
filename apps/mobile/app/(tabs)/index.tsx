@@ -19,6 +19,7 @@ import { useItemMutations } from "../../src/features/routines/mutations";
 import { CreateSheet } from "../../src/features/routines/CreateSheet";
 import { ItemCard } from "../../src/features/routines/ItemCard";
 import { TagOptionsSheet } from "../../src/features/routines/TagOptionsSheet";
+import { ItemOptionsSheet } from "../../src/features/routines/ItemOptionsSheet";
 import { usePlan } from "../../src/features/config/pro";
 import { TEMPLATES } from "../../src/domain/templates";
 import { byTime, isScheduledOn, timesPerDayOf, type RoutineFilter } from "../../src/domain/lens";
@@ -57,6 +58,8 @@ export default function RutinasScreen() {
   const [editItem, setEditItem] = useState<Item | null>(null);
   // Etiqueta cuyo menú de opciones está abierto (+ cuántos eventos la usan).
   const [tagMenu, setTagMenu] = useState<{ tag: Tag; items: number } | null>(null);
+  // Evento cuyo menú de opciones está abierto (mantener apretada la tarjeta).
+  const [itemMenu, setItemMenu] = useState<Item | null>(null);
   const wd = weekdayOf(new Date());
 
   // Crear cuesta un cupo del plan: si no queda, `canAddItems` abre la hoja Pro
@@ -135,6 +138,7 @@ export default function RutinasScreen() {
         target={timesPerDayOf(item)}
         tags={tags}
         onEdit={openEdit}
+        onOptions={setItemMenu}
         showLens={filter !== "hoy"}
       />
     ),
@@ -285,6 +289,8 @@ export default function RutinasScreen() {
         itemCount={tagMenu?.items ?? 0}
         onClose={() => setTagMenu(null)}
       />
+
+      <ItemOptionsSheet item={itemMenu} onEdit={openEdit} onClose={() => setItemMenu(null)} />
     </SafeAreaView>
   );
 }

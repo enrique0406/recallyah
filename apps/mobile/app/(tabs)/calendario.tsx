@@ -11,6 +11,7 @@ import { extractTags, deriveTitle, noteColor } from "../../src/domain/notes";
 import { useCalendar } from "../../src/features/calendar/useCalendar";
 import { ItemCard } from "../../src/features/routines/ItemCard";
 import { CreateSheet } from "../../src/features/routines/CreateSheet";
+import { ItemOptionsSheet } from "../../src/features/routines/ItemOptionsSheet";
 import { usePlan } from "../../src/features/config/pro";
 import { byTime, isScheduledOn, timesPerDayOf } from "../../src/domain/lens";
 import { groupByDaypart } from "../../src/domain/dayparts";
@@ -84,6 +85,9 @@ export default function CalendarioScreen() {
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  // Evento cuyo menú de opciones está abierto (mantener apretada la tarjeta).
+  // Sin "Editar": el calendario no monta el formulario de edición.
+  const [itemMenu, setItemMenu] = useState<Item | null>(null);
 
   const locked = selected > today; // futuro → no se puede completar
 
@@ -300,6 +304,7 @@ export default function CalendarioScreen() {
                         tags={tags}
                         day={selected}
                         locked={locked}
+                        onOptions={setItemMenu}
                       />
                       {it.days && it.days.length > 0 && (
                         <Text style={styles.recur}>se repite {recurrenceLabel(it.days)}</Text>
@@ -357,6 +362,8 @@ export default function CalendarioScreen() {
         item={null}
         defaultDate={selected}
       />
+
+      <ItemOptionsSheet item={itemMenu} onClose={() => setItemMenu(null)} />
     </SafeAreaView>
   );
 }

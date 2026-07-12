@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { Tabs } from "expo-router";
 import { AppTabBar } from "../../src/shell/AppTabBar";
+import { TabSwipe } from "../../src/shell/TabSwipe";
 import { Assistant } from "../../src/features/assistant/Assistant";
 import { ProUpgrade } from "../../src/features/config/ProUpgrade";
 import { useTheme } from "../../src/theme/useTheme";
@@ -13,19 +14,27 @@ export default function TabsLayout() {
   const t = useTheme();
   return (
     <View style={{ flex: 1 }}>
-      <Tabs
-        tabBar={(props) => <AppTabBar {...props} />}
-        screenOptions={{
-          headerShown: false,
-          sceneStyle: { backgroundColor: t.colors.bg },
-        }}
-      >
-        <Tabs.Screen name="index" />
-        <Tabs.Screen name="habitos" />
-        <Tabs.Screen name="notas" />
-        <Tabs.Screen name="calendario" />
-        <Tabs.Screen name="ajustes" />
-      </Tabs>
+      {/* Deslizar en horizontal cambia de sección, en el orden de la barra. Envuelve
+          SOLO a las tabs: los overlays (Pro, asistente) quedan fuera para que el
+          gesto no se dispare al arrastrar sobre ellos. */}
+      <TabSwipe>
+        <Tabs
+          tabBar={(props) => <AppTabBar {...props} />}
+          screenOptions={{
+            headerShown: false,
+            sceneStyle: { backgroundColor: t.colors.bg },
+            // Desplazamiento lateral entre secciones: acompaña al gesto en vez de
+            // aparecer de golpe.
+            animation: "shift",
+          }}
+        >
+          <Tabs.Screen name="index" />
+          <Tabs.Screen name="habitos" />
+          <Tabs.Screen name="notas" />
+          <Tabs.Screen name="calendario" />
+          <Tabs.Screen name="ajustes" />
+        </Tabs>
+      </TabSwipe>
       <ProUpgrade />
       <Assistant />
     </View>

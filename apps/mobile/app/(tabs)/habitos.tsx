@@ -1,7 +1,9 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import type { Item } from "@recallyah/schemas";
+import { ItemOptionsSheet } from "../../src/features/routines/ItemOptionsSheet";
 import { Button } from "../../src/components";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { brandFonts } from "../../src/theme/fonts";
@@ -24,7 +26,10 @@ export default function HabitosScreen() {
   const insets = useSafeAreaInsets();
   const { habits, completions, index, daysByItem, tags, isLoading, isError, refetch } =
     useHabits();
+  const router = useRouter();
   const day = todayKey();
+  // Hábito cuyo menú de opciones está abierto (mantener apretada la fila).
+  const [itemMenu, setItemMenu] = useState<Item | null>(null);
 
   const bottomPad = TAB_BAR_CLEARANCE + insets.bottom;
 
@@ -39,6 +44,7 @@ export default function HabitosScreen() {
         streak={currentStreakFrom(item, daysByItem)}
         tags={tags}
         index={index}
+        onLongPress={() => setItemMenu(item)}
       />
     ),
     [index, daysByItem, tags, day],
@@ -93,6 +99,14 @@ export default function HabitosScreen() {
           renderItem={renderItem}
         />
       )}
+
+      {/* "Editar" acá lleva al detalle del hábito (esta pantalla no monta el
+          formulario de creación). */}
+      <ItemOptionsSheet
+        item={itemMenu}
+        onEdit={(it) => router.push({ pathname: "/habito/[id]", params: { id: it.id } })}
+        onClose={() => setItemMenu(null)}
+      />
     </SafeAreaView>
   );
 }
