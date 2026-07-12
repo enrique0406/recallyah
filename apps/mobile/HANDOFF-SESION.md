@@ -11,9 +11,17 @@ Al 2026-07-11 ya están verificados en device: recordatorios de evento (fix OPPO
 `habit_counter`/`day_end` (demo + motor real), **reset de contraseña** y
 **verificación de correo** (banner + reenviar). Lo siguiente por hacer, en orden:
 
-0. **Verificar el paywall de Pro en el device** (recién hecho, 2026-07-11 — ver
-   punto 3 de 🔜 Pendiente). Ojo: la cuenta de prueba tiene 15 items? Contar
-   ANTES de probar el tope de eventos.
+0. 🚀 **LEER `LANZAMIENTO.md`** (raíz del monorepo, escrito 2026-07-12). Es el plan
+   completo para salir a las tiendas: qué causa rechazo (ojo: `USE_EXACT_ALARM`
+   BLOQUEA la publicación en Play), qué se cae con carga real, cómo implementar la
+   compra, y el timeline (la cuenta personal de Play exige 12 testers × 14 días).
+   Trae un "Plan para mañana" con el orden sugerido.
+
+   Estado de esta sesión: la cuenta `owu16100@gmail.com` quedó en **free**
+   (`isPro=0`) para probar el paywall. El `.env` del móvil apunta a la **wifi**
+   (`192.168.100.77`), no a localhost — si cambia la IP por DHCP hay que
+   actualizarlo. Se recompiló el dev client (se agregó `react-native-pager-view`).
+0b. **Verificar el paywall de Pro en el device** (ver punto 3 de 🔜 Pendiente).
 1. **Google login** — David lo dejó para más adelante (2026-07-11). Los wrappers
    del cliente existen; falta el botón + Google Identity en nativo.
 2. Decidir si `habit_counter`/`day_end`/`streak_saver` van por bandeja del SO o
