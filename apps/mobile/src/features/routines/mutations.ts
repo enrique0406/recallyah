@@ -3,7 +3,7 @@ import { ApiError } from "@recallyah/api-client";
 import type { DataSnapshot, HabitTarget, Weekday } from "@recallyah/schemas";
 import { api } from "../../lib/api";
 import { SNAPSHOT_KEY } from "../habits/api";
-import { showPro } from "../config/pro";
+import { showPro, usePlan } from "../config/pro";
 import { TAG_PALETTE } from "../../theme/theme";
 
 // Payload de creación de un item (el server genera id/createdAt).
@@ -28,24 +28,34 @@ export interface NewItemInput {
 // existe en el server).
 export function useItemMutations() {
   const qc = useQueryClient();
+  const { maxTags } = usePlan();
   const invalidate = () => qc.invalidateQueries({ queryKey: SNAPSHOT_KEY });
 
   // Resuelve nombres de tag → ids, creando los que falten con el primer color
-  // libre de la paleta (máx 5). Devuelve los ids a adjuntar.
+  // libre de la paleta. Devuelve los ids a adjuntar.
   async function resolveTagIds(names: string[]): Promise<string[]> {
     const snap = qc.getQueryData<DataSnapshot>(SNAPSHOT_KEY);
     const existing = snap?.tags ?? [];
     const nameToId = new Map(existing.map((t) => [t.name, t.id]));
     const used = new Set(existing.map((t) => t.color));
+    let count = existing.length;
     const ids: string[] = [];
     for (const raw of names) {
       const name = raw.trim().toLowerCase();
       if (!name) continue;
       let id = nameToId.get(name);
       if (!id) {
+        // Tope del PLAN, no de la paleta: en gratis (5) sobran colores libres,
+        // así que sin este corte el POST /tags rebotaría 409 y se caería la
+        // creación del item entero. Se omite el tag y se ofrece Pro.
+        if (count >= maxTags) {
+          showPro("tags");
+          continue;
+        }
         const color = TAG_PALETTE.find((c) => !used.has(c.value))?.value;
-        if (!color) continue; // sin color libre (tope de 5) → se omite
+        if (!color) continue; // paleta agotada (no debería: count ya cortó antes)
         used.add(color);
+        count++;
         const tag = await api.request<{ id: string }>("/tags", {
           method: "POST",
           body: { name, color },

@@ -16,7 +16,7 @@ import { brandFonts } from "../../theme/fonts";
 import { BottomSheet } from "../../shell/BottomSheet";
 import { useAuth } from "../../auth/AuthContext";
 import { api } from "../../lib/api";
-import { FREE_LIMITS, useProModal, type ProReason } from "./pro";
+import { FREE_LIMITS, MAX_TAGS_PRO, useProModal, type ProReason } from "./pro";
 
 // Lo que incluye cada plan (espeja el ProModal del web).
 const FREE = [
@@ -35,16 +35,18 @@ const LIMIT_COPY: Record<Exclude<ProReason, null>, { title: string; body: string
   },
   tags: {
     title: `Llegaste a las ${FREE_LIMITS.tags} etiquetas del plan gratis`,
-    body: "Con Pro tenés etiquetas y colores ilimitados.",
+    body: `Con Pro llegás hasta ${MAX_TAGS_PRO}, una por cada color de la paleta.`,
   },
   ai: {
     title: `El plan gratis permite ${FREE_LIMITS.aiWords} palabras por pedido`,
     body: "Pasá a Pro para dictarle a la IA sin límite.",
   },
 };
+// El copy de etiquetas NO dice "ilimitadas": el color es único por tag en la DB,
+// así que el techo real es la paleta (12). Prometer infinito sería mentir.
 const PRO = [
   "Eventos ilimitados",
-  "Etiquetas y colores ilimitados",
+  `Hasta ${MAX_TAGS_PRO} etiquetas con color`,
   "IA por voz sin límite",
   "Tu gecko a tope + skins exclusivos",
   "Acceso anticipado a lo nuevo",

@@ -2,11 +2,16 @@ import { useQuery } from "@tanstack/react-query";
 import { create } from "zustand";
 import { fetchSnapshot, SNAPSHOT_KEY } from "../habits/api";
 import { useAuth } from "../../auth/AuthContext";
+import { TAG_PALETTE } from "../../theme/theme";
 
 // Límites del plan gratis. Espejan `frontend/src/shared/pro.ts` y los que el
 // backend REALMENTE aplica (FREE_ITEM_LIMIT=15 en items, MAX_TAGS_FREE=5 en tags).
 // Si cambian allá, cambian acá.
 export const FREE_LIMITS = { events: 15, tags: 5, aiWords: 50 } as const;
+
+// Techo de etiquetas de Pro = la paleta (12). NO son ilimitadas ni pagando: el
+// color es único por tag en la DB (@@unique([userId, color])). Espeja MAX_TAGS_PRO.
+export const MAX_TAGS_PRO = TAG_PALETTE.length;
 
 /** Por qué se abrió la hoja: define el aviso de tope que se muestra arriba. */
 export type ProReason = "events" | "tags" | "ai" | null;
@@ -43,6 +48,8 @@ interface Plan {
    */
   canAddItems: (n?: number) => boolean;
   canAddTags: (n?: number) => boolean;
+  /** Tope de etiquetas de SU plan (5 gratis / 12 Pro = la paleta). */
+  maxTags: number;
   /** Cupo de items que le queda (Infinity si es Pro). */
   remainingItems: number;
   /** Palabras que puede dictarle a la IA de una (Infinity si es Pro). */
@@ -70,7 +77,15 @@ export function usePlan(): Plan {
     activeItems,
     tagCount,
     canAddItems: gate(activeItems, FREE_LIMITS.events, "events"),
-    canAddTags: gate(tagCount, FREE_LIMITS.tags, "tags"),
+    // Ojo: el gate genérico deja pasar TODO si sos Pro, pero las etiquetas sí
+    // tienen techo en Pro (la paleta). Por eso el cap propio para ese caso.
+    canAddTags: (n = 1) => {
+      const cap = isPro ? MAX_TAGS_PRO : FREE_LIMITS.tags;
+      if (tagCount + n <= cap) return true;
+      if (!isPro) showPro("tags"); // a un Pro no hay nada que venderle acá
+      return false;
+    },
+    maxTags: isPro ? MAX_TAGS_PRO : FREE_LIMITS.tags,
     remainingItems: isPro ? Infinity : Math.max(0, FREE_LIMITS.events - activeItems),
     aiWordLimit: isPro ? Infinity : FREE_LIMITS.aiWords,
   };

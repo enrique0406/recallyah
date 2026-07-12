@@ -3,14 +3,15 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { Tag } from "@recallyah/schemas";
 import { Plus } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
-import { tagInk, TAG_PALETTE } from "../../theme/theme";
+import { tagInk } from "../../theme/theme";
 import { hexToRgb } from "../habits/tags";
 import { brandFonts } from "../../theme/fonts";
+import { showPro, usePlan } from "../config/pro";
 
 // Selector de #tags para el sheet: chips de los tags existentes (tap = adjuntar/
 // quitar) + input para crear uno nuevo (nombre nuevo → se crea al guardar, con
-// el primer color libre). Máx 5 tags distintos. Versión simple; recolorear/
-// gestionar color queda para después.
+// el primer color libre). El tope es del PLAN (5 gratis / 12 Pro): al chocarlo
+// en gratis se ofrece Pro. Versión simple; recolorear queda para después.
 export function TagPicker({
   available,
   selected,
@@ -22,12 +23,15 @@ export function TagPicker({
 }) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
+  const { isPro, maxTags } = usePlan();
   const [input, setInput] = useState("");
 
   const known = useMemo(() => new Map(available.map((tg) => [tg.name, tg.color])), [available]);
   const pending = selected.filter((n) => !known.has(n)); // nuevos, aún sin crear
+  // Los `pending` todavía no existen en el server, pero ya ocupan cupo: contarlos
+  // evita ofrecer un tag más que después el POST rebota con 409.
   const distinctCount = new Set([...available.map((a) => a.name), ...selected]).size;
-  const canAdd = distinctCount < TAG_PALETTE.length;
+  const canAdd = distinctCount < maxTags;
 
   const toggle = (name: string) =>
     onChange(selected.includes(name) ? selected.filter((x) => x !== name) : [...selected, name]);
@@ -96,8 +100,16 @@ export function TagPicker({
             <Plus size={18} color={t.colors.onAccent} />
           </Pressable>
         </View>
+      ) : isPro ? (
+        // Un Pro llenó la paleta: no hay nada que ofrecerle, solo el dato.
+        <Text style={styles.limit}>Llegaste al máximo de {maxTags} etiquetas (una por color).</Text>
       ) : (
-        <Text style={styles.limit}>Llegaste al máximo de {TAG_PALETTE.length} etiquetas.</Text>
+        <Pressable style={styles.limitCta} onPress={() => showPro("tags")} hitSlop={6}>
+          <Text style={styles.limit}>
+            Llegaste a las {maxTags} etiquetas del plan gratis.{" "}
+            <Text style={styles.limitLink}>Pasá a Pro</Text>
+          </Text>
+        </Pressable>
       )}
     </View>
   );
@@ -135,5 +147,7 @@ const makeStyles = (t: Theme) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    limit: { fontSize: 13, color: t.colors.textFaint },
+    limitCta: { paddingVertical: 2 },
+    limit: { fontSize: 13, fontFamily: brandFonts.body, color: t.colors.textFaint },
+    limitLink: { fontFamily: brandFonts.h700, color: t.colors.accentText },
   });

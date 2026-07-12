@@ -346,12 +346,23 @@ export interface TagColor {
   name: string;
 }
 
+// ESPEJO EXACTO de `frontend/src/domain/tags.ts` (mismo orden: el server guarda
+// el hex y ambos clientes asignan "el primer color libre" en esta secuencia).
+// El color es ÚNICO por tag en la DB → el largo de esta paleta ES el techo de
+// etiquetas (12 = MAX_TAGS_PRO del backend; el plan gratis corta antes, en 5).
 export const TAG_PALETTE: readonly TagColor[] = [
   { value: "#f4a6b6", rgb: "244,166,182", name: "fresa" },
-  { value: "#9fd9bf", rgb: "159,217,191", name: "menta" },
+  { value: "#f59e8e", rgb: "245,158,142", name: "coral" },
   { value: "#f7c293", rgb: "247,194,147", name: "durazno" },
+  { value: "#f3d27a", rgb: "243,210,122", name: "amarillo" },
+  { value: "#a8e0a0", rgb: "168,224,160", name: "verde" },
+  { value: "#9fd9bf", rgb: "159,217,191", name: "menta" },
+  { value: "#8fd9d0", rgb: "143,217,208", name: "turquesa" },
   { value: "#a8cdf0", rgb: "168,205,240", name: "cielo" },
+  { value: "#93b4f0", rgb: "147,180,240", name: "azul" },
   { value: "#c4b3ee", rgb: "196,179,238", name: "lavanda" },
+  { value: "#f0a6dd", rgb: "240,166,221", name: "rosa" },
+  { value: "#cdd2dc", rgb: "205,210,220", name: "gris" },
 ] as const;
 
 /**
