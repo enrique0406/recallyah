@@ -3,6 +3,7 @@ import { TAG_PALETTE, toTagColor, type TagColor } from '../domain/tags';
 import type { Tag } from '../domain/types';
 import { repository } from './repositoryInstance';
 import { notifyError } from '../shared/ui/toast';
+import { FREE_LIMITS, isPro } from '../shared/pro';
 import { newUuid } from './uuid';
 
 // FUENTE DE VERDAD de las etiquetas (PLAN GRATIS) = el SERVER. Este store
@@ -10,8 +11,11 @@ import { newUuid } from './uuid';
 // que items/completions): actualiza el estado primero y luego sincroniza; si el
 // sync falla, console.warn SIN revertir (mismo comportamiento que items).
 //
-// El color PERTENECE al tag y es ÚNICO entre tags. Tope = tamaño de la paleta.
-export const MAX_TAGS = TAG_PALETTE.length; // 5
+// El color PERTENECE al tag y es ÚNICO entre tags, así que el techo ABSOLUTO es
+// el tamaño de la paleta (12) — ese es el tope de Pro. El plan gratis corta antes
+// (5). Espeja MAX_TAGS_FREE / MAX_TAGS_PRO del backend, que es quien manda.
+export const MAX_TAGS_PRO = TAG_PALETTE.length; // 12
+export const maxTags = (): number => (isPro() ? MAX_TAGS_PRO : FREE_LIMITS.tags);
 
 // Normaliza lo que la persona escribe en el campo (#Gym → "gym").
 export function normalizeTagName(raw: string): string {
@@ -81,7 +85,7 @@ export const useTags = create<TagsState>((set, get) => ({
     if (!norm) return { ok: false, reason: 'empty' };
     const { tags, has, firstFreeColor, usedColors } = get();
     if (has(norm)) return { ok: false, reason: 'exists' };
-    if (tags.length >= MAX_TAGS) return { ok: false, reason: 'cap' };
+    if (tags.length >= maxTags()) return { ok: false, reason: 'cap' };
     // Color elegido si está libre; si no, el primer color libre de la paleta.
     const used = usedColors();
     const color = preferColor && !used.has(preferColor) ? preferColor : firstFreeColor();
@@ -133,7 +137,7 @@ export const useTags = create<TagsState>((set, get) => ({
     return get().tags.find((t) => t.name === norm);
   },
   has: (name) => get().tags.some((t) => t.name === normalizeTagName(name)),
-  isFull: () => get().tags.length >= MAX_TAGS,
+  isFull: () => get().tags.length >= maxTags(),
   colorOf: (name) => {
     const t = get().find(name);
     // Fallback suave para nombres huérfanos (no debería pasar): primer color.

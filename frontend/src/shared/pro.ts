@@ -4,7 +4,8 @@ import { getUser } from '@/data/auth';
 // Límites del PLAN GRATIS, centralizados (un solo lugar para enforcar + el copy
 // del modal de Pro). Quién los aplica:
 //   - events: rutinas + hábitos ACTIVOS combinados → data/store.addItem
-//   - tags:   espeja MAX_TAGS (data/tagStore) → bloqueo al crear tags
+//   - tags:   tope del plan gratis; Pro sube a MAX_TAGS_PRO (data/tagStore), que
+//             es el tamaño de la paleta: el color es único por tag, no hay más
 //   - aiWords: palabras por pedido de la IA por voz/texto → el asistente
 export const FREE_LIMITS = {
   events: 15,

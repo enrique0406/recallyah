@@ -5,9 +5,11 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { PrismaService } from '../../../../shared/prisma/prisma.service';
 import { TAG_REPOSITORY, type TagRepository } from '../../domain/tag.repository.port';
 import {
   MAX_TAGS_FREE,
+  MAX_TAGS_PRO,
   normalizeTagName,
   type CreateTagData,
   type TagEntity,
@@ -20,14 +22,14 @@ export type TagErrorCode = 'empty' | 'exists' | 'cap' | 'color-taken';
 const TAG_ERROR_MESSAGES: Record<TagErrorCode, string> = {
   empty: 'El nombre de la etiqueta no puede estar vacío',
   exists: 'Ya existe una etiqueta con ese nombre',
-  cap: 'Llegaste al máximo de 5 etiquetas del plan gratis',
+  cap: `Llegaste al máximo de ${MAX_TAGS_FREE} etiquetas del plan gratis`,
   'color-taken': 'Ese color ya lo usa otra etiqueta',
 };
 
 // Lanza un error HTTP con cuerpo { code, message } (legible por máquina), no un
 // 500 feo. 'empty' es 400; el resto son conflictos (409).
-function throwTagError(code: TagErrorCode): never {
-  const body = { code, message: TAG_ERROR_MESSAGES[code] };
+function throwTagError(code: TagErrorCode, message = TAG_ERROR_MESSAGES[code]): never {
+  const body = { code, message };
   if (code === 'empty') throw new BadRequestException(body);
   throw new ConflictException(body);
 }
@@ -45,15 +47,31 @@ function mapUniqueViolation(e: unknown): never {
 
 @Injectable()
 export class CreateTagUseCase {
-  constructor(@Inject(TAG_REPOSITORY) private readonly repo: TagRepository) {}
+  constructor(
+    @Inject(TAG_REPOSITORY) private readonly repo: TagRepository,
+    private readonly prisma: PrismaService,
+  ) {}
 
   async execute(userId: string, data: CreateTagData): Promise<TagEntity> {
     const name = normalizeTagName(data.name);
     if (!name) throwTagError('empty');
 
-    // TOPE de 5 (regla de negocio, no schema): contar antes de insertar.
+    // TOPE por plan (regla de negocio, no schema): contar antes de insertar.
+    // Mismo criterio que los items: consulta puntual de isPro solo al crear.
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { isPro: true },
+    });
+    const cap = user?.isPro ? MAX_TAGS_PRO : MAX_TAGS_FREE;
     const count = await this.repo.countByUser(userId);
-    if (count >= MAX_TAGS_FREE) throwTagError('cap');
+    if (count >= cap) {
+      throwTagError(
+        'cap',
+        user?.isPro
+          ? `Llegaste al máximo de ${MAX_TAGS_PRO} etiquetas (una por color de la paleta).`
+          : `Llegaste al máximo de ${MAX_TAGS_FREE} etiquetas del plan gratis. Con Pro tenés hasta ${MAX_TAGS_PRO}.`,
+      );
+    }
 
     // Unicidad (nombre y color) la FUERZA la DB; capturamos el constraint y
     // devolvemos un code limpio en vez de un 500.

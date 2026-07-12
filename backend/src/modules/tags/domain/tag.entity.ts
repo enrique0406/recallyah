@@ -13,9 +13,13 @@ export interface CreateTagData {
   color: string;
 }
 
-// Tope del PLAN GRATIS. La unicidad de color en DB ya acota a 5; este número da
-// el error 'cap' explícito y, en PRO, será lo único que cambie.
+// Topes por plan. PRO = tamaño de la paleta (12 colores): la unicidad de color
+// en DB (@@unique([userId, color])) hace que un color = un tag, así que 12 es el
+// techo REAL, no una decisión de precio. Si se amplía la paleta, sube este número
+// (y el de la paleta de los dos clientes: `frontend/src/domain/tags.ts` y
+// `apps/mobile/src/theme/theme.ts`).
 export const MAX_TAGS_FREE = 5;
+export const MAX_TAGS_PRO = 12;
 
 // Normaliza lo que la persona escribe (#Gym → "gym"). MISMO criterio que el
 // front (normalizeTagName) para que la clave sea idéntica de los dos lados.

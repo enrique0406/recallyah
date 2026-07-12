@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Modal from '@/shared/ui/Modal';
 import { Check, Sparkles } from '@/shared/ui/icons';
 import { FREE_LIMITS } from '@/shared/pro';
+import { MAX_TAGS_PRO } from '@/data/tagStore';
 import { activatePro } from '@/data/auth';
 import { notifyError } from '@/shared/ui/toast';
 
@@ -17,9 +18,11 @@ const FREE_FEATURES = [
   'Tu gecko, rachas y medallas',
 ];
 
+// OJO con el copy de etiquetas: NO son ilimitadas ni pagando. El color es único
+// por tag (@@unique([userId, color]) en la DB), así que el techo es la paleta.
 const PRO_FEATURES = [
   'Eventos ilimitados (rutinas + hábitos)',
-  'Etiquetas y colores ilimitados',
+  `Hasta ${MAX_TAGS_PRO} etiquetas (#tags) con color`,
   'IA por voz sin límite de palabras',
   'Tu gecko a tope + skins exclusivos',
   'Acceso anticipado a lo nuevo',
@@ -50,8 +53,8 @@ export default function ProModal({ onClose }: { onClose: () => void }) {
       <Modal title="¡Ya sos Pro! ✨" onClose={finish}>
         <div className="pro-modal pro-modal--done">
           <p className="pro-modal__doneText">
-            Se destrabaron todos los límites: eventos, etiquetas e IA por voz sin tope. ¡A
-            disfrutarlo!
+            Se destrabaron los límites: eventos e IA por voz sin tope, y hasta {MAX_TAGS_PRO}{' '}
+            etiquetas. ¡A disfrutarlo!
           </p>
           <button className="cfg-pro-btn" onClick={finish}>
             Empezar

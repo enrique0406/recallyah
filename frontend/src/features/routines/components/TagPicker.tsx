@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { TAG_PALETTE, tagInk, toTagColor } from '@/domain/tags';
-import { useTags } from '@/data/tagStore';
+import { MAX_TAGS_PRO, useTags } from '@/data/tagStore';
+import { useProModal } from '@/data/proModal';
+import { FREE_LIMITS, isPro } from '@/shared/pro';
 import { Check, TagIco } from '@/shared/ui/icons';
 
 interface Props {
@@ -73,7 +75,14 @@ export default function TagPicker({ selected, onChange }: Props) {
       setInput('');
       setNotice(null);
     } else if (res.reason === 'cap') {
-      setNotice('Llegaste al máximo de 5 etiquetas del plan gratis');
+      // Tope del plan gratis → el modal de Pro (igual que al crear el evento 16).
+      // Un Pro que llena la paleta sí ve el aviso: ahí no hay nada que vender.
+      if (isPro()) {
+        setNotice(`Llegaste al máximo de ${MAX_TAGS_PRO} etiquetas (una por color).`);
+      } else {
+        setNotice(`Llegaste a las ${FREE_LIMITS.tags} etiquetas del plan gratis`);
+        useProModal.getState().show();
+      }
     } else {
       setInput('');
     }
