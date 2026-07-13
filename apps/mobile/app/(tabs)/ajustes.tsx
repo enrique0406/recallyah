@@ -13,6 +13,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import {
+  AlarmClock,
   Archive,
   Check,
   ChevronRight,
@@ -42,6 +43,8 @@ import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
 import { ChangePasswordSheet } from "../../src/auth/ChangePasswordSheet";
 import { useArchivedCount } from "../../src/features/config/ArchivedItems";
 import { FREE_LIMITS, MAX_TAGS_PRO, PRO_AI_DAILY, showPro } from "../../src/features/config/pro";
+import { useExactAlarm } from "../../src/features/reminders/useExactAlarm";
+import { openExactAlarmSettings } from "../../modules/exact-alarm";
 
 const MODES: { id: ThemeMode; label: string; Icon: typeof Sun }[] = [
   { id: "light", label: "Claro", Icon: Sun },
@@ -62,6 +65,9 @@ export default function AjustesScreen() {
   const { mode, setMode, accentId, setAccent } = useThemeMode();
 
   const [soundOn, setSoundOn] = useState(!isSoundMuted());
+  // Se reconsulta al volver a la app: el permiso se concede en Ajustes del SISTEMA,
+  // así que cuando cambia, Recallyah está en segundo plano.
+  const exactAlarm = useExactAlarm();
   const [revoking, setRevoking] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [resending, setResending] = useState(false);
@@ -383,6 +389,31 @@ export default function AjustesScreen() {
               <View style={[styles.knob, soundOn && styles.knobOn]} />
             </Pressable>
           </View>
+
+          {/* Alarma exacta: SOLO si el sistema lo soporta y NO está concedido. Ya
+              concedido, esta fila sería ruido — no hay nada que hacer.
+
+              Sin esta fila, quien tocó "Ahora no" en la hoja no tendría forma de
+              volver atrás desde la app: nunca más se le vuelve a preguntar, y sus
+              recordatorios llegarían tarde para siempre sin que entienda por qué. */}
+          {exactAlarm.supported && !exactAlarm.granted && (
+            <Pressable
+              style={styles.actionRow}
+              onPress={() => void openExactAlarmSettings()}
+              accessibilityRole="button"
+            >
+              <View style={styles.rowLead}>
+                <AlarmClock size={19} color={t.colors.streak} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.rowLabel}>Recordatorios a la hora exacta</Text>
+                  <Text style={styles.rowHint}>
+                    Sin este permiso, pueden llegar tarde. Tocá para activarlo.
+                  </Text>
+                </View>
+              </View>
+              <ChevronRight size={18} color={t.colors.textFaint} />
+            </Pressable>
+          )}
         </View>
 
         {/* Cuenta */}
@@ -668,6 +699,13 @@ const makeStyles = (t: Theme) =>
     },
     rowLead: { flexDirection: "row", alignItems: "center", gap: t.spacing.md, flex: 1, minWidth: 0 },
     rowLabel: { fontSize: t.fontSize.card, fontFamily: brandFonts.body600, color: t.colors.text, flexShrink: 1 },
+    rowHint: {
+      fontSize: t.fontSize.small,
+      fontFamily: brandFonts.body,
+      color: t.colors.textFaint,
+      marginTop: 2,
+      lineHeight: 17,
+    },
     actionRow: {
       flexDirection: "row",
       alignItems: "center",
