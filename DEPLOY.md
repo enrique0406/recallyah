@@ -119,7 +119,57 @@ Después seguí el resto del checklist de seguridad (§2–§4) y la verificaci�
   | `BREVO_API_KEY` | (nueva, rotada) | — |
 
 - [ ] `npm run prisma:deploy` (aplica migraciones) antes de arrancar.
-- [ ] **Backups automáticos de MySQL** activados en el hosting/DB (sin esto, un borrado o fallo = datos perdidos).
+
+### 1.1 Backups de MySQL — **hacelo ANTES de tener usuarios reales**
+
+Perder la base es perder el producto. No hay vuelta atrás, y no hay usuario que
+te perdone eso. El script está en `deploy/backup-mysql.sh`.
+
+```bash
+# Instalar (una vez, en el VPS)
+sudo install -m 700 deploy/backup-mysql.sh /usr/local/bin/recallyah-backup
+sudo mkdir -p /var/backups/recallyah && sudo chmod 700 /var/backups/recallyah
+
+# Cron diario a las 3:17 AM (la hora "rara" es a propósito: en punto es cuando
+# todo el mundo agenda sus cosas y el servidor se llena de picos)
+sudo crontab -e
+17 3 * * *  DB_PASS='…' /usr/local/bin/recallyah-backup >> /var/log/recallyah-backup.log 2>&1
+```
+
+Qué hace, y por qué cada cosa:
+
+- `mysqldump --single-transaction`: volcado **consistente sin bloquear
+  escrituras** (InnoDB). Sin eso, el backup nocturno traba la app.
+- Comprime y **verifica** antes de darlo por bueno: tamaño mínimo creíble, gzip
+  íntegro, y que el volcado **termine en `Dump completed`**. Este último es el que
+  importa: un dump truncado (disco lleno, red cortada) **pasa el chequeo de gzip
+  como si estuviera sano** — solo se lo caza por el cierre que falta. Verificado.
+- Retención de 14 días, **rotando después de verificar** el nuevo: si el backup de
+  hoy falla, no queremos haber borrado ya el de hace dos semanas.
+- Falla ruidosamente (`set -e`). Un backup que falla en silencio es peor que no
+  tener backup: te da confianza sin darte datos.
+
+- [ ] Correrlo **a mano una vez** y **restaurarlo en una base de prueba**. Un
+      backup no verificado no es un backup:
+      ```bash
+      gunzip -c /var/backups/recallyah/recallyah-AAAA-MM-DD.sql.gz | mysql -u… -p… restore_test
+      ```
+- [ ] **Copia FUERA del servidor** (`OFFSITE_DEST`, vía rclone a S3/Backblaze/Drive).
+      Un backup que vive en el mismo disco que la base no te salva del caso que más
+      importa: que se muera el VPS, o que alguien entre y borre todo.
+
+### 1.2 Rotación de los logs de PM2
+
+PM2 escribe a `./backend/logs/*.log` y **no los rota**: crecen hasta llenar el
+disco del VPS — y con el disco lleno, MySQL deja de escribir.
+
+```bash
+pm2 install pm2-logrotate
+pm2 set pm2-logrotate:max_size 10M        # rota al llegar a 10 MB
+pm2 set pm2-logrotate:retain 14           # conserva 14 archivos
+pm2 set pm2-logrotate:compress true       # los viejos, comprimidos
+pm2 set pm2-logrotate:rotateInterval '0 0 * * *'   # y además, a diario
+```
 
 ---
 
@@ -157,7 +207,9 @@ Después seguí el resto del checklist de seguridad (§2–§4) y la verificaci�
 - [ ] "Cerrar todas las sesiones" bota los otros dispositivos (tras ≤30s por el cache).
 - [ ] Un body enorme (>100 KB) devuelve 413.
 - [ ] Rate limit: muchas peticiones seguidas devuelven 429.
-- [ ] Backups: confirmar que corrió al menos un snapshot.
+- [ ] Backups: confirmar que corrió al menos un snapshot **y que restaura** (ver 1.1).
+- [ ] `GET /api/health` devuelve `{"status":"ok","db":"ok"}` — y **503 si MySQL se cae**
+      (ahora el healthcheck toca la base; apagá MySQL un segundo y comprobalo).
 
 ---
 
