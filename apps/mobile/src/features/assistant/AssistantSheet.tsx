@@ -8,16 +8,37 @@ import {
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
-import { ArrowUp } from "lucide-react-native";
+import { ArrowUp, Check, Flag } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { BottomSheet } from "../../shell/BottomSheet";
 import { useAuth } from "../../auth/AuthContext";
 import { useItemMutations, type NewItemInput } from "../routines/mutations";
 import { countWords, showPro, usePlan } from "../config/pro";
-import { extractItems, MAX_INPUT_CHARS } from "./api";
+import {
+  extractItems,
+  reportExtraction,
+  MAX_INPUT_CHARS,
+  type ExtractedItem,
+} from "./api";
 import { useDictation } from "./useDictation";
 import { VoiceWave } from "./VoiceWave";
+
+// Lo que la IA acaba de crear. Se guarda para poder MOSTRARLO (antes la hoja se
+// cerraba sin enseñar nada) y para poder reportarlo: un reporte sin el input ni
+// el output no sirve para nada.
+interface Result {
+  input: string;
+  items: ExtractedItem[];
+  dropped: number;
+}
+
+function resumen(items: ExtractedItem[]): string {
+  const n = items.length;
+  if (items.every((e) => e.isHabit)) return `Creé ${n} ${n === 1 ? "hábito" : "hábitos"}`;
+  if (items.every((e) => !e.isHabit)) return `Creé ${n} ${n === 1 ? "evento" : "eventos"}`;
+  return `Creé ${n} cosas`;
+}
 
 // Saludo rotativo (calca ChatSheet del web): captura, NO conversación.
 function pickGreeting(name?: string): string {
@@ -58,6 +79,9 @@ export function AssistantSheet({
   const [greeting, setGreeting] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
+  const [reportStep, setReportStep] = useState<"none" | "form" | "sent">("none");
+  const [reason, setReason] = useState("");
 
   const onDictationError = useCallback((message: string) => setError(message), []);
   const {
@@ -82,6 +106,9 @@ export function AssistantSheet({
     setInput("");
     setError(null);
     setBusy(false);
+    setResult(null);
+    setReportStep("none");
+    setReason("");
   }, [visible, user?.name, stopListening]);
 
   const canSend = input.trim().length > 0 && !busy;
@@ -143,10 +170,33 @@ export function AssistantSheet({
       return;
     }
 
-    const allHabits = fit.every((e) => e.isHabit);
+    // Antes esto cerraba la hoja y navegaba de una. Ahora mostramos QUÉ creó la
+    // IA: es donde vive el botón de reportar (Play exige poder marcar contenido
+    // generado por IA), y de paso el usuario ve el resultado antes de irse.
+    setBusy(false);
+    setResult({ input: text, items: fit, dropped });
+  };
+
+  // Cierra la hoja y lleva al usuario a donde quedó lo que creó la IA.
+  const irAlResultado = () => {
+    if (!result) return;
+    const allHabits = result.items.every((e) => e.isHabit);
     onClose();
     router.push(allHabits ? "/habitos" : "/");
-    if (dropped > 0) showPro("events");
+    if (result.dropped > 0) showPro("events");
+  };
+
+  const enviarReporte = async () => {
+    if (!result || busy) return;
+    setBusy(true);
+    const ok = await reportExtraction(result.input, result.items, reason);
+    setBusy(false);
+    if (!ok) {
+      setError("No se pudo enviar el reporte. Probá de nuevo.");
+      return;
+    }
+    setError(null);
+    setReportStep("sent");
   };
 
   const headline = busy
@@ -154,6 +204,96 @@ export function AssistantSheet({
     : listening
       ? `Escuchando… ${secondsLeft}s`
       : greeting;
+
+  // --- Resultado: lo que la IA creó, con la vía para reportarlo ---
+  if (result) {
+    return (
+      <BottomSheet visible={visible} onClose={onClose} heightPct={0.45} accentBorder>
+        <View style={styles.root}>
+          {reportStep === "sent" ? (
+            <View style={styles.body}>
+              <Text style={styles.doneTitle}>Gracias por avisar</Text>
+              <Text style={styles.doneBody}>
+                Vamos a revisar este resultado. Los hábitos que no quieras podés borrarlos como
+                cualquier otro.
+              </Text>
+            </View>
+          ) : reportStep === "form" ? (
+            <View style={styles.body}>
+              <Text style={styles.doneTitle}>Reportar este resultado</Text>
+              <TextInput
+                style={styles.reasonField}
+                placeholder="¿Qué salió mal? (opcional)"
+                placeholderTextColor={t.colors.textFaint}
+                value={reason}
+                onChangeText={(v) => setReason(v.slice(0, 500))}
+                multiline
+                editable={!busy}
+              />
+            </View>
+          ) : (
+            <View style={styles.resultBody}>
+              <Text style={styles.resultTitle}>{resumen(result.items)}</Text>
+              {result.items.slice(0, 4).map((e, i) => (
+                <View key={`${e.text}-${i}`} style={styles.resultRow}>
+                  <Check size={16} color={t.colors.accentText} strokeWidth={3} />
+                  <Text style={styles.resultText} numberOfLines={1}>
+                    {e.text}
+                  </Text>
+                </View>
+              ))}
+              {result.items.length > 4 ? (
+                <Text style={styles.resultMore}>y {result.items.length - 4} más</Text>
+              ) : null}
+            </View>
+          )}
+
+          {error ? (
+            <View style={styles.errorPill}>
+              <Text style={styles.errorText}>{error}</Text>
+            </View>
+          ) : null}
+
+          <Pressable
+            style={styles.primary}
+            onPress={reportStep === "form" ? enviarReporte : irAlResultado}
+            disabled={busy}
+            accessibilityRole="button"
+          >
+            {busy ? (
+              <ActivityIndicator color={t.colors.onAccent} size="small" />
+            ) : (
+              <Text style={styles.primaryText}>
+                {reportStep === "form" ? "Enviar reporte" : "Ver lo que creé"}
+              </Text>
+            )}
+          </Pressable>
+
+          {reportStep === "none" ? (
+            <Pressable
+              style={styles.reportRow}
+              onPress={() => setReportStep("form")}
+              accessibilityRole="button"
+            >
+              <Flag size={14} color={t.colors.textFaint} />
+              <Text style={styles.reportText}>Reportar este resultado</Text>
+            </Pressable>
+          ) : reportStep === "form" ? (
+            <Pressable
+              style={styles.reportRow}
+              onPress={() => {
+                setReportStep("none");
+                setError(null);
+              }}
+              accessibilityRole="button"
+            >
+              <Text style={styles.reportText}>Cancelar</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </BottomSheet>
+    );
+  }
 
   return (
     <BottomSheet visible={visible} onClose={onClose} heightPct={0.45} accentBorder>
@@ -222,6 +362,81 @@ const makeStyles = (t: Theme) =>
       color: t.colors.text,
       textAlign: "center",
       lineHeight: 38,
+    },
+    resultBody: { flex: 1, justifyContent: "center", padding: 16, gap: 8 },
+    resultTitle: {
+      fontSize: 24,
+      fontFamily: brandFonts.h700,
+      color: t.colors.text,
+      marginBottom: 4,
+    },
+    resultRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+    resultText: {
+      flex: 1,
+      fontSize: 15,
+      fontFamily: brandFonts.body500,
+      color: t.colors.textSoft,
+    },
+    resultMore: {
+      fontSize: 13,
+      fontFamily: brandFonts.body,
+      color: t.colors.textFaint,
+      marginLeft: 24,
+    },
+    doneTitle: {
+      fontSize: 22,
+      fontFamily: brandFonts.h700,
+      color: t.colors.text,
+      textAlign: "center",
+      marginBottom: 8,
+    },
+    doneBody: {
+      fontSize: t.fontSize.body,
+      fontFamily: brandFonts.body,
+      color: t.colors.textSoft,
+      textAlign: "center",
+      lineHeight: 21,
+    },
+    reasonField: {
+      alignSelf: "stretch",
+      minHeight: 80,
+      maxHeight: 120,
+      backgroundColor: t.colors.surface2,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      borderRadius: t.radius.md,
+      padding: 12,
+      fontSize: 15,
+      fontFamily: brandFonts.body,
+      color: t.colors.text,
+      textAlignVertical: "top",
+    },
+    primary: {
+      alignSelf: "stretch",
+      height: 50,
+      borderRadius: t.radius.lg,
+      backgroundColor: t.colors.accent,
+      borderBottomWidth: 4,
+      borderBottomColor: t.colors.accentDeep,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    primaryText: {
+      fontSize: t.fontSize.button,
+      fontFamily: brandFonts.h700,
+      color: t.colors.onAccent,
+    },
+    reportRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      paddingVertical: 12,
+    },
+    reportText: {
+      fontSize: 13,
+      fontFamily: brandFonts.body600,
+      color: t.colors.textFaint,
     },
     errorPill: {
       alignSelf: "center",

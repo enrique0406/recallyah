@@ -50,3 +50,30 @@ export async function extractItems(
     return { ok: false, message: "No me pude conectar. Probá de nuevo." };
   }
 }
+
+// POST /api/ai/report — marcar un resultado de la IA como ofensivo o mal extraído.
+// Lo exige la política de contenido generado por IA de Google Play: tiene que
+// haber una forma de reportar DESDE la app. Mandamos la entrada y la salida para
+// que el reporte se pueda auditar sin depender de logs.
+//
+// No lanza: un reporte que falla no puede romperle la pantalla al usuario que ya
+// estaba molesto con el resultado. Devuelve si se pudo o no.
+export async function reportExtraction(
+  inputText: string,
+  output: unknown,
+  reason?: string,
+): Promise<boolean> {
+  try {
+    await api.request("/ai/report", {
+      method: "POST",
+      body: {
+        inputText: inputText.slice(0, MAX_INPUT_CHARS),
+        output: JSON.stringify(output).slice(0, 4000),
+        reason: reason?.trim() ? reason.trim().slice(0, 500) : undefined,
+      },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}

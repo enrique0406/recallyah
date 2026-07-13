@@ -82,7 +82,16 @@ En `apps/mobile/app.json`:
 - Escuchar `ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` para reprogramar
   alarmas si el usuario revoca y vuelve a conceder.
 
-### B2. Consentimiento para IA de terceros (regla Apple 5.1.2(i))
+### B2. Consentimiento para IA de terceros (regla Apple 5.1.2(i)) ✅ HECHO (2026-07-13)
+
+> Implementado tal cual: modal la primera vez que se toca el asistente
+> (`AiConsentSheet`), switch en **Ajustes → PRIVACIDAD**, persistido en el
+> **servidor** (`aiConsent` + `aiConsentAt` en `users`), y `AiConsentGuard`
+> rechaza `POST /ai/extract` con 403 si no hay consentimiento. La Política de
+> Privacidad del sitio ya nombra a OpenAI y explica qué se envía y cómo revocarlo.
+> ⚠️ Las cuentas que YA existían quedan en `aiConsent = false`: el modal les va a
+> aparecer la próxima vez que abran el asistente. Es lo correcto — nunca dieron
+> ese consentimiento.
 
 **Estrategia de divulgación:** la UI usa redacción genérica ("proveedor externo de
 inteligencia artificial" / "Recallyah AI"); el nombre concreto (OpenAI) se declara
@@ -137,22 +146,48 @@ En `apps/mobile/app.json`, agregar `ios.privacyManifests` con las required reaso
 Luego `npx expo prebuild --clean`. Nota: hay que copiar los reasons de las libs al
 manifest propio (Apple no parsea bien los de dependencias estáticas).
 
-### B4. Registro del push token (¡las notificaciones hoy se mandan al vacío!)
+### B4. Registro del push token ✅ CÓDIGO HECHO (2026-07-13) — falta credencial de FCM
+
+> El circuito está cerrado del lado del código: `PushTokenSync` registra el token
+> cuando hay sesión **y el permiso ya está concedido** (nunca pide en frío),
+> `RemindersSync` lo registra apenas el usuario concede el permiso al poner su
+> primer recordatorio, hay un switch **Avisos de Recallyah** en Ajustes que lo
+> pide con contexto, y el logout hace `DELETE /push-tokens` **antes** de tirar el
+> JWT. El backend ya tenía el endpoint y el cron.
+>
+> ⚠️ **Dos cosas de infraestructura sin las cuales NO llega un solo push:**
+> 1. `npx eas init` — hoy `app.json` no tiene `extra.eas.projectId`, y sin él
+>    `getExpoPushTokenAsync` no devuelve token (el código degrada limpio: avisa por
+>    consola y sigue).
+> 2. **Credenciales de FCM en EAS** (Android): hay que crear el proyecto de
+>    Firebase y subir la credencial con `eas credentials`. Sin eso, Expo no tiene
+>    por dónde entregar el push. En iOS lo mismo con APNs, pero eso ya depende de
+>    la cuenta de Apple.
 El backend tiene el cron y el servicio de push, pero el móvil NUNCA registra su token
 (`push_tokens` está vacía). Implementar en el móvil:
 - Pedir permiso de notificaciones (con contexto, no en frío al abrir la app).
 - Obtener el token de Expo Push y enviarlo al backend (endpoint ya existe o crearlo).
 - Re-registrar en cada arranque si cambió, y borrar al hacer logout.
 
-### B5. Botón "reportar" en resultados de IA
-Botón simple de reportar/marcar contenido en la respuesta del asistente de IA
-(cubre la política de contenido generado por IA de Google Play). Puede ser un
-endpoint mínimo que guarde el reporte en DB.
+### B5. Botón "reportar" en resultados de IA ✅ HECHO (2026-07-13)
 
-### B6. Página web de borrado de cuenta
-Terminar la página pública (ya está medio hecha) en el sitio web:
-`recallyah.com/borrar-cuenta` — instrucciones o formulario para pedir borrado sin
-instalar la app. Requerida por Data Safety de Google Play.
+> Para que hubiera algo que reportar, hubo que cambiar el flujo: la hoja del
+> asistente creaba los items y se cerraba **sin mostrar nunca lo que la IA había
+> devuelto**. Ahora, al terminar, muestra qué creó, con un botón **"Ver lo que
+> creé"** y un **"Reportar este resultado"** (con campo opcional de motivo).
+> El reporte va a `POST /ai/report` y se guarda en `ai_reports` con el input y el
+> output — un reporte sin eso no se puede auditar. Ese endpoint a propósito NO
+> exige `aiConsent`: quien revoca el consentimiento justo por un resultado feo
+> tiene que poder reportarlo igual.
+
+### B6. Página web de borrado de cuenta ✅ HECHO (2026-07-13)
+
+> Ojo: la página **no existía** (lo que estaba hecho era el borrado *dentro* de la
+> app, que no le sirve a Play). Nueva ruta pública `/borrar-cuenta`, fuera del
+> gating de sesión, en `frontend/src/features/auth/screens/DeleteAccountScreen.tsx`.
+> Pide correo + contraseña, inicia sesión y llama a `DELETE /auth/account` (que ya
+> existía y borra en cascada). La verificación de identidad no es opcional: sin
+> ella, cualquiera podría borrar la cuenta de otro escribiendo su correo.
 
 ---
 

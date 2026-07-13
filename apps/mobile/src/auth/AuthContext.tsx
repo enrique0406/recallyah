@@ -10,6 +10,7 @@ import { useRouter, useSegments, type Href } from "expo-router";
 import type { AuthUser } from "@recallyah/schemas";
 import { api } from "../lib/api";
 import { bootMark } from "../lib/boottrace";
+import { unregisterPushToken } from "../features/notifications/pushToken";
 
 type Status = "loading" | "authed" | "guest";
 
@@ -67,6 +68,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     try {
+      // ANTES del logout: el DELETE necesita el JWT que `api.logout()` borra. Sin
+      // esto, el teléfono seguiría recibiendo los push del gecko de la cuenta que
+      // acaba de cerrar sesión.
+      await unregisterPushToken();
       await api.logout();
     } finally {
       setUser(null);

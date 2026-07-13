@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { useRoutines } from "../routines/useRoutines";
 import { AssistantSheet } from "./AssistantSheet";
+import { AiConsentSheet } from "./AiConsentSheet";
+import { useAiConsent } from "./consent";
 
 // El swirl verde de marca (mismo asset que el web: public/chatbot-icon.png).
 const ICON = require("../../../assets/chatbot-icon.png");
@@ -16,18 +18,36 @@ export function Assistant() {
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
+  const [askConsent, setAskConsent] = useState(false);
   const { active, tags } = useRoutines();
+  const { granted } = useAiConsent();
+
+  // El gate del consentimiento: sin él, el asistente ni se abre (y el backend
+  // rechazaría igual). Si ya lo dio, esto es transparente.
+  const abrir = () => {
+    if (granted) setOpen(true);
+    else setAskConsent(true);
+  };
 
   return (
     <>
       <Pressable
         style={[styles.trigger, { top: insets.top + 12 }]}
-        onPress={() => setOpen(true)}
+        onPress={abrir}
         accessibilityRole="button"
         accessibilityLabel="Crear por voz o texto"
       >
         <Image source={ICON} style={styles.icon} resizeMode="cover" />
       </Pressable>
+
+      <AiConsentSheet
+        visible={askConsent}
+        onClose={() => setAskConsent(false)}
+        onAccepted={() => {
+          setAskConsent(false);
+          setOpen(true); // aceptó: lo llevamos a donde quería ir
+        }}
+      />
 
       <AssistantSheet
         visible={open}

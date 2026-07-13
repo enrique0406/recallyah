@@ -7,18 +7,25 @@
 
 ## 🔜 AHORA (esta semana, mientras Claude Code hace el Bloque B)
 
-- [ ] **Cuenta de Sentry** — sentry.io, plan gratis, proyecto Node.js/NestJS,
-      copiar el DSN y pasárselo a Claude Code para cerrar A8.
-- [ ] **Cuenta de Backblaze B2** — bucket privado `recallyah-backups`,
-      Application Key restringida al bucket. Pasar keyID + applicationKey para
-      el OFFSITE_DEST del backup.
-      ⚠️ Verificar que un dump real llegue al bucket (no solo que el script corra).
-      ⚠️ Credenciales al `.env` del servidor, NUNCA commiteadas.
-- [ ] **Confirmar con Claude Code** el estado de A1 (4 timeouts), A6
-      (validación de existingTags) y pm2-logrotate — no aparecían en su tabla
-      de verificación del Bloque A.
+- [x] ~~**Cuenta de Sentry**~~ — hecha y verificada: los 5xx llegan con contexto
+      de request. A8 cerrado.
+- [x] ~~**Cuenta de Backblaze B2**~~ — hecha y verificada: un dump real llegó al
+      bucket. A2 cerrado. Las credenciales viven en el `.env` del servidor.
+- [x] ~~**Confirmar el estado de A1, A6 y pm2-logrotate**~~ — los tres están
+      hechos: timeouts en las 4 llamadas externas, `@ArrayMaxSize(50)` +
+      `@MaxLength(30)` en `existingTags`, y `pm2-logrotate` configurado.
 - [ ] **Decidir el límite de hábitos del plan Free** (típico: 3–7). Es la
       variable de todo el sistema de congelamiento del downgrade (D4).
+      ⬅️ **Es el único pendiente vivo de esta sección.**
+- [ ] **Aplicar la migración `add_ai_consent_and_reports`** — está escrita pero
+      NO corrida (Docker estaba apagado): prendé Docker y corré
+      `npx prisma migrate deploy` en `recallyah/backend`. Sin eso, el backend
+      arranca pero `/auth/me` y `/ai/*` revientan (columna inexistente).
+- [ ] **`npx eas init`** en `apps/mobile` — escribe `extra.eas.projectId` en
+      `app.json`. Sin ese id no hay token de push posible (B4).
+- [ ] **Credenciales de FCM para el push de Android** — crear el proyecto de
+      Firebase y subirlas con `eas credentials`. El código ya registra el token,
+      pero Expo no tiene por dónde entregar el push hasta que esto exista.
 
 ## 📦 CUANDO SE COMPREN LAS CUENTAS DE DESARROLLADOR
 
@@ -78,6 +85,14 @@
 - [ ] **`TRUST_CF_HEADER=true`** si el API queda detrás de Cloudflare — si se
       olvida, el rate limiter ve la IP del proxy y TODO el tráfico mundial
       cuenta como una sola IP (fallo silencioso y catastrófico).
+- [ ] **Instalar `rclone` en el VPS** — el script de backup lo usa para subir el
+      dump a Backblaze. Sin él, el dump se hace pero nunca sale del servidor.
+- [ ] **El cron del backup tiene que cargar el `.env`** — cron corre con un
+      entorno pelado: no hereda las variables de la shell. Sin eso, el script
+      arranca sin credenciales de Backblaze y falla en silencio.
+- [ ] **Rotar la llave de Backblaze el día del deploy** — la actual se usó en
+      desarrollo; crear una Application Key limpia, restringida al bucket, y
+      poner esa en el `.env` del servidor.
 - [ ] Verificar que Sentry reciba un error de prueba en producción.
 - [ ] Verificar que el backup diario corra en producción y llegue a Backblaze.
 - [ ] Confirmar que las migraciones de Prisma corran en el deploy (hoy no son

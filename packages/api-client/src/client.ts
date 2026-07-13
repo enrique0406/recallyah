@@ -191,8 +191,9 @@ export function createApiClient(config: ApiClientConfig) {
       }
     },
 
-    // Actualiza el perfil (hoy solo el nombre). Devuelve el usuario actualizado.
-    async updateProfile(patch: { name?: string }): Promise<AuthUser> {
+    // Actualiza el perfil: el nombre y el consentimiento de IA. Devuelve el
+    // usuario actualizado (la fuente de verdad de `aiConsent` es el servidor).
+    async updateProfile(patch: { name?: string; aiConsent?: boolean }): Promise<AuthUser> {
       return await request<AuthUser>("/auth/me", {
         method: "PATCH",
         body: patch,
@@ -275,6 +276,27 @@ export function createApiClient(config: ApiClientConfig) {
     async resendVerification(): Promise<void> {
       await request("/auth/resend-verification", {
         method: "POST",
+        schema: okSchema,
+      });
+    },
+
+    // --- Push nativo (Expo) ---
+    // Registra el token de ESTE dispositivo. El backend hace upsert por token, así
+    // que llamarlo en cada arranque es barato e idempotente.
+    async registerPushToken(pushToken: string, platform: "ios" | "android"): Promise<void> {
+      await request("/push-tokens", {
+        method: "POST",
+        body: { token: pushToken, platform },
+        schema: okSchema,
+      });
+    },
+
+    // Da de baja el token al cerrar sesión: si no, el próximo dueño del teléfono
+    // (o la misma app con otra cuenta) seguiría recibiendo los push del anterior.
+    async deletePushToken(pushToken: string): Promise<void> {
+      await request("/push-tokens", {
+        method: "DELETE",
+        body: { token: pushToken },
         schema: okSchema,
       });
     },

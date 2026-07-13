@@ -11,6 +11,7 @@ import { AuthProvider, useAuth } from "../src/auth/AuthContext";
 import { CounterSheetProvider } from "../src/features/habits/counterSheet";
 import { GeckoLayer } from "../src/features/notifications/GeckoLayer";
 import { RemindersSync } from "../src/features/reminders/RemindersSync";
+import { PushTokenSync } from "../src/features/notifications/PushTokenSync";
 import { queryClient } from "../src/lib/query";
 import { fetchSnapshot, SNAPSHOT_KEY } from "../src/features/habits/api";
 import { useTheme } from "../src/theme/useTheme";
@@ -153,6 +154,8 @@ export default function RootLayout() {
                     {fontsReady ? <GeckoLayer /> : null}
                     {/* Recordatorios de evento del SO (notificaciones locales). */}
                     {fontsReady ? <RemindersSync /> : null}
+                    {/* Push del gecko: registra el token si ya hay permiso. */}
+                    {fontsReady ? <PushTokenSync /> : null}
                   </BootGate>
                 </SkeletonWindowProvider>
               </CounterSheetProvider>

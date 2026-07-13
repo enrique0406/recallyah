@@ -7,6 +7,7 @@ import { useAuth } from "../../auth/AuthContext";
 import { fetchSnapshot, SNAPSHOT_KEY } from "../habits/api";
 import { useSkeletonWindowOpen } from "../boot/useSkeletonGate";
 import { cancelAllReminders, ensureChannel, ensurePermission, syncReminders } from "./local";
+import { syncPushToken } from "../notifications/pushToken";
 import { useExactAlarm } from "./useExactAlarm";
 import { ExactAlarmSheet } from "./ExactAlarmSheet";
 
@@ -98,6 +99,9 @@ export function RemindersSync() {
       await ensureChannel();
       if (!(await ensurePermission())) return;
       await syncReminders(items);
+      // El usuario acaba de conceder el permiso de notificaciones (o ya lo tenía):
+      // aprovechamos para registrar el token de push del gecko. Es idempotente.
+      void syncPushToken();
     })();
   }, [authed, items, granted]);
 

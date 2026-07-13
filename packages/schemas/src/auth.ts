@@ -14,6 +14,10 @@ export const authUserSchema = z.object({
   emailVerified: z.boolean().optional().default(false),
   // Plan Pro (self-serve por ahora). Default false si el backend no lo manda.
   isPro: z.boolean().optional().default(false),
+  // Consentimiento para mandar texto/voz al proveedor externo de IA. El default
+  // false es deliberado: ante un backend viejo que no mande el campo, la app
+  // vuelve a pedir el consentimiento en vez de asumir que ya lo dio.
+  aiConsent: z.boolean().optional().default(false),
 });
 export type AuthUser = z.infer<typeof authUserSchema>;
 

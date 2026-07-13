@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -15,6 +15,7 @@ import { useRouter } from "expo-router";
 import {
   AlarmClock,
   Archive,
+  Bell,
   Check,
   ChevronRight,
   FileText,
@@ -45,6 +46,13 @@ import { useArchivedCount } from "../../src/features/config/ArchivedItems";
 import { FREE_LIMITS, MAX_TAGS_PRO, PRO_AI_DAILY, showPro } from "../../src/features/config/pro";
 import { useExactAlarm } from "../../src/features/reminders/useExactAlarm";
 import { openExactAlarmSettings } from "../../modules/exact-alarm";
+import { useAiConsent } from "../../src/features/assistant/consent";
+import {
+  enablePush,
+  hasPushToken,
+  unregisterPushToken,
+} from "../../src/features/notifications/pushToken";
+import { PRIVACY_URL, TERMS_URL } from "../../src/lib/links";
 
 const MODES: { id: ThemeMode; label: string; Icon: typeof Sun }[] = [
   { id: "light", label: "Claro", Icon: Sun },
@@ -52,8 +60,6 @@ const MODES: { id: ThemeMode; label: string; Icon: typeof Sun }[] = [
   { id: "system", label: "Sistema", Icon: Smartphone },
 ];
 
-const PRIVACY_URL = "https://app.recallyah.com/legal/privacidad";
-const TERMS_URL = "https://app.recallyah.com/legal/terminos";
 
 export default function AjustesScreen() {
   const t = useTheme();
@@ -78,6 +84,57 @@ export default function AjustesScreen() {
   const [pwSheet, setPwSheet] = useState(false);
   // La activación vive en la hoja Pro (ProUpgrade), montada en el layout de tabs:
   // desde acá solo la abrimos. Un único lugar donde enchufar el pago cuando haya.
+
+  // Avisos del gecko (push del servidor). El switch refleja si ESTE dispositivo
+  // tiene un token registrado en el backend — que es lo único que decide si los
+  // push llegan o no.
+  const [pushOn, setPushOn] = useState(false);
+  const [savingPush, setSavingPush] = useState(false);
+
+  useEffect(() => {
+    void hasPushToken().then(setPushOn);
+  }, []);
+
+  const togglePush = async () => {
+    if (savingPush) return;
+    setSavingPush(true);
+    if (pushOn) {
+      await unregisterPushToken();
+      setPushOn(false);
+    } else {
+      const ok = await enablePush();
+      setPushOn(ok);
+      // Denegado desde el sistema: la app no puede volver a preguntar, así que la
+      // única salida honesta es mandarlo a Ajustes del SO.
+      if (!ok) {
+        Alert.alert(
+          "Activá las notificaciones",
+          "Recallyah no tiene permiso para avisarte. Activalo en los ajustes del sistema.",
+          [
+            { text: "Ahora no", style: "cancel" },
+            { text: "Ir a Ajustes", onPress: () => void Linking.openSettings() },
+          ],
+        );
+      }
+    }
+    setSavingPush(false);
+  };
+
+  // Consentimiento del asistente de IA. Vive en el servidor (`aiConsent`), no acá:
+  // el switch solo lo refleja.
+  const { granted: aiConsent, setConsent } = useAiConsent();
+  const [savingConsent, setSavingConsent] = useState(false);
+
+  const toggleAiConsent = async () => {
+    if (savingConsent) return;
+    setSavingConsent(true);
+    const ok = await setConsent(!aiConsent);
+    setSavingConsent(false);
+    // Si el servidor no confirmó, el switch NO se mueve: mostrar "apagado" cuando
+    // el backend sigue teniendo el consentimiento activo sería mentir sobre lo que
+    // se está enviando.
+    if (!ok) Alert.alert("Ups", "No se pudo guardar el cambio. Probá de nuevo.");
+  };
 
   const startEditName = () => {
     setNameDraft(user?.name ?? "");
@@ -390,6 +447,33 @@ export default function AjustesScreen() {
             </Pressable>
           </View>
 
+          <View style={styles.divider} />
+
+          <View style={styles.actionRow}>
+            <View style={styles.rowLead}>
+              <Bell size={19} color={t.colors.textSoft} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowLabel}>Avisos de Recallyah</Text>
+                <Text style={styles.rowHint}>
+                  Los mensajes del gecko: rachas, hitos y recordatorios de que hoy te falta algo.
+                </Text>
+              </View>
+            </View>
+            {savingPush ? (
+              <ActivityIndicator color={t.colors.textFaint} />
+            ) : (
+              <Pressable
+                style={[styles.switch, pushOn && styles.switchOn]}
+                onPress={togglePush}
+                accessibilityRole="switch"
+                accessibilityLabel="Avisos de Recallyah"
+                accessibilityState={{ checked: pushOn }}
+              >
+                <View style={[styles.knob, pushOn && styles.knobOn]} />
+              </Pressable>
+            )}
+          </View>
+
           {/* Alarma exacta: SOLO si el sistema lo soporta y NO está concedido. Ya
               concedido, esta fila sería ruido — no hay nada que hacer.
 
@@ -414,6 +498,37 @@ export default function AjustesScreen() {
               <ChevronRight size={18} color={t.colors.textFaint} />
             </Pressable>
           )}
+        </View>
+
+        {/* Privacidad — el consentimiento de IA es revocable (Apple 5.1.2(i)) y
+            este switch es la única vía para apagarlo. */}
+        <Text style={styles.section}>PRIVACIDAD</Text>
+        <View style={styles.card}>
+          <View style={styles.actionRow}>
+            <View style={styles.rowLead}>
+              <Sparkles size={19} color={t.colors.textSoft} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowLabel}>Asistente de IA</Text>
+                <Text style={styles.rowHint}>
+                  Permite enviar tu texto y voz a un proveedor externo de IA para crear hábitos
+                  automáticamente.
+                </Text>
+              </View>
+            </View>
+            {savingConsent ? (
+              <ActivityIndicator color={t.colors.textFaint} />
+            ) : (
+              <Pressable
+                style={[styles.switch, aiConsent && styles.switchOn]}
+                onPress={toggleAiConsent}
+                accessibilityRole="switch"
+                accessibilityLabel="Asistente de IA"
+                accessibilityState={{ checked: aiConsent }}
+              >
+                <View style={[styles.knob, aiConsent && styles.knobOn]} />
+              </Pressable>
+            )}
+          </View>
         </View>
 
         {/* Cuenta */}
