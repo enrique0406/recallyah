@@ -28,11 +28,20 @@ El `fetch` de Node no tiene timeout. Agregar `AbortSignal.timeout(10_000)` en:
   documentar el cron en `DEPLOY.md`. Ideal: copiar el dump fuera del VPS.
 - Instalar y configurar `pm2-logrotate` (los logs actuales en `./logs/*.log` no rotan).
 
-### A3. `GET /data` acotado
-- En `prisma-completion.repository.ts:55`: filtrar completions a los **últimos 120 días**
-  (es todo lo que la UI muestra). Hoy trae el historial completo sin límite.
+### A3. `GET /data` acotado ✅ HECHO — pero con **400 días, no 120**
+- Filtrar completions por fecha. Hoy traía el historial completo sin límite.
 - Agregar índice `(userId, order)` en la tabla `items` (el índice actual
   `(userId, archived, order)` no sirve para la query real → filesort).
+
+> ⚠️ **Corrección al spec original.** Los 120 días **rompen la racha**: se calcula
+> **en el cliente** a partir de estas filas, y el hito más largo es de **365 días**.
+> Con 120, una racha de 200 días se vería como 120 y el hito de 365 no podría
+> existir nunca. Los puntos no corrían peligro (salen de `pet.puntos`, persistido),
+> pero la racha sí.
+>
+> Se implementó con **400 días**: cubre el hito de 365 con margen y aun así corta el
+> crecimiento infinito (un usuario de 5 años ya no manda 5 años de historial en cada
+> arranque). Ver la deuda **F4** para bajarlo de verdad.
 
 ### A4. Cron de notificaciones del gecko
 En `gecko-notification.scheduler.ts:24-43`:
@@ -262,13 +271,39 @@ Marcar en el código con `// TODO(cuentas):`
 
 ## BLOQUE F — Deuda menor
 
-- `catalog.ts` duplicado entre web y móvil: unificar o hacer que el test de drift
+- **F1.** `catalog.ts` duplicado entre web y móvil: unificar o hacer que el test de drift
   cubra también la copia del móvil.
-- `gecko-general.png` es copia byte a byte de `lagarto-1.png`: reemplazar por el
+- **F2.** `gecko-general.png` es copia byte a byte de `lagarto-1.png`: reemplazar por el
   asset real.
-- Tests: el backend tiene CERO tests. Mínimo: tests unitarios de `POST /billing/verify`
+- **F3.** Tests: el backend tiene CERO tests. Mínimo: tests unitarios de `POST /billing/verify`
   (con las respuestas de tienda mockeadas) y de la validación de downgrade (D4),
   que es donde un bug cuesta plata.
+
+### F4. Mover el cálculo de la racha al SERVIDOR — **antes del mes 12 post-lanzamiento**
+
+**Deadline real, no aspiracional.** Hoy la racha se calcula **en el cliente**, a partir
+de las completions que vienen en `GET /data`. Eso es lo que obliga a mandar una ventana
+de **400 días** (ver A3): el hito más largo es de 365, y el cliente no puede calcular
+una racha que no ve.
+
+Mientras nadie tenga 400 días de historia, la ventana no aprieta. **El problema aparece
+solo cuando los primeros usuarios cumplan un año.** Ahí, cada arranque de la app va a
+seguir arrastrando el máximo de la ventana, para siempre — y la ventana ya no se puede
+bajar sin romperles la racha a los usuarios más valiosos, que son justo los que llevan
+más tiempo.
+
+**Qué hay que hacer:**
+- El backend calcula la racha por hábito (ya tiene la lógica: `currentStreak` en
+  `metrics/domain/metrics.ts`, y el motor de notificaciones la usa con el historial
+  completo) y la manda **ya resuelta** en el snapshot.
+- Con eso, el cliente deja de necesitar historia larga y la ventana de `GET /data` puede
+  bajar a lo que la UI realmente **dibuja** (heatmap de 14 días, calendario del mes) →
+  **~120 días**, que era la intención original del spec.
+- Ojo: hoy la lógica de racha está **duplicada** (cliente y servidor). Este cambio la
+  deja en un solo lado, que además es el lado que no se puede falsear desde el cliente.
+
+**Por qué antes del mes 12:** después es una migración con usuarios que ya dependen del
+comportamiento viejo. Antes, es un cambio de payload que nadie nota.
 
 ---
 
