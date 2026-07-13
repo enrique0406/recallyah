@@ -1,10 +1,12 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { SentryModule } from '@sentry/nestjs/setup';
 import { HealthController } from './core/health.controller';
 import { AllExceptionsFilter } from './core/all-exceptions.filter';
+import { RequestIdMiddleware } from './core/request-id.middleware';
 import { CfThrottlerGuard } from './core/cf-throttler.guard';
 import { PrismaModule } from './shared/prisma/prisma.module';
 import { SharedAuthModule } from './shared/auth/shared-auth.module';
@@ -25,6 +27,9 @@ import { EmailModule } from './email/email.module';
 
 @Module({
   imports: [
+    // Sentry. La init de verdad vive en instrument.ts (que se importa ANTES que
+    // nada en main.ts); esto solo engancha el SDK al ciclo de vida de Nest.
+    SentryModule.forRoot(),
     ConfigModule.forRoot({ isGlobal: true }),
     // Tareas programadas (barrido horario de notificaciones del gecko).
     ScheduleModule.forRoot(),
@@ -55,4 +60,14 @@ import { EmailModule } from './email/email.module';
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  // El request-id se asigna en TODA petición: es el hilo que ata el error de
+  // Sentry con la línea del log y con lo que vio el usuario.
+  configure(consumer: MiddlewareConsumer): void {
+    // '{*splat}' y no '*': Nest 11 va sobre Express 5 / path-to-regexp v8, donde el
+    // comodín pelado ya no es válido. Con '*' arranca igual —lo auto-convierte— pero
+    // deja un WARN en cada boot y depende de una capa de compatibilidad que en algún
+    // momento se va a ir.
+    consumer.apply(RequestIdMiddleware).forRoutes('{*splat}');
+  }
+}

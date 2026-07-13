@@ -1,3 +1,8 @@
+// PRIMERO DE TODO, antes de cualquier otro import: Sentry instrumenta parcheando
+// módulos cuando se cargan (http, express, Nest). Si Nest se importa antes, ya
+// quedó cargado sin parchear y Sentry no ve nada — y falla en silencio.
+import './instrument';
+
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
