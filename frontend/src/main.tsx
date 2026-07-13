@@ -7,6 +7,7 @@ import App from '@/app/App';
 import AuthScreen from '@/features/auth/screens/AuthScreen';
 import ResetPasswordScreen from '@/features/auth/screens/ResetPasswordScreen';
 import VerifyEmailScreen from '@/features/auth/screens/VerifyEmailScreen';
+import DeleteAccountScreen from '@/features/auth/screens/DeleteAccountScreen';
 import LandingPage from '@/features/landing/LandingPage';
 import WhitelistPage from '@/features/landing/WhitelistPage';
 import PrivacyScreen from '@/features/legal/screens/PrivacyScreen';
@@ -206,19 +207,29 @@ function Root() {
         <Route path="/legal/privacidad" element={<PrivacyScreen />} />
         <Route path="/legal/terminos" element={<TermsScreen />} />
         <Route path="/legal/reembolsos" element={<RefundScreen />} />
+        {/* Play exige que esta URL responda siempre, aunque el deploy esté en
+            modo waitlist: si cae al landing, el revisor la marca como rota. */}
+        <Route path="/borrar-cuenta" element={<DeleteAccountScreen />} />
         <Route path="*" element={<LandingPage />} />
       </Routes>
     );
   }
 
-  // Páginas de acción por token (enlaces de los correos). Son standalone y NO
-  // dependen del estado de sesión: van ANTES del gating para que no las redirija
-  // (App fuerza Rutinas al entrar) ni queden tapadas por el landing.
-  if (pathname === '/restablecer-contrasena' || pathname === '/verificar-correo') {
+  // Páginas de acción standalone. NO dependen del estado de sesión: van ANTES del
+  // gating para que no las redirija (App fuerza Rutinas al entrar) ni queden
+  // tapadas por el landing. Las dos primeras son enlaces de los correos;
+  // /borrar-cuenta es la URL pública que exige Google Play (Data Safety) para
+  // pedir el borrado sin instalar la app.
+  if (
+    pathname === '/restablecer-contrasena' ||
+    pathname === '/verificar-correo' ||
+    pathname === '/borrar-cuenta'
+  ) {
     return (
       <Routes>
         <Route path="/restablecer-contrasena" element={<ResetPasswordScreen />} />
         <Route path="/verificar-correo" element={<VerifyEmailScreen />} />
+        <Route path="/borrar-cuenta" element={<DeleteAccountScreen />} />
       </Routes>
     );
   }

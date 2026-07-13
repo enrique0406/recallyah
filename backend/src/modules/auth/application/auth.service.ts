@@ -37,6 +37,7 @@ export interface PublicUser {
   name: string | null;
   emailVerified: boolean;
   isPro: boolean;
+  aiConsent: boolean;
 }
 
 export interface AuthResult {
@@ -262,11 +263,22 @@ export class AuthService {
     return user ? this.toPublic(user) : null;
   }
 
-  // Actualiza el perfil del usuario autenticado. Hoy solo el nombre; vacío o solo
-  // espacios lo borra (null), igual que en el alta.
-  async updateProfile(userId: string, patch: { name?: string }): Promise<PublicUser> {
-    const data: { name?: string | null } = {};
+  // Actualiza el perfil del usuario autenticado: el nombre (vacío o solo espacios
+  // lo borra, igual que en el alta) y el consentimiento de IA.
+  //
+  // `aiConsentAt` guarda CUÁNDO se aceptó: si Apple o Play preguntan cómo se
+  // obtuvo el consentimiento, la fecha es la prueba. Al revocar se limpia, para
+  // que un consentimiento viejo no quede colgado como si siguiera vigente.
+  async updateProfile(
+    userId: string,
+    patch: { name?: string; aiConsent?: boolean },
+  ): Promise<PublicUser> {
+    const data: { name?: string | null; aiConsent?: boolean; aiConsentAt?: Date | null } = {};
     if (patch.name !== undefined) data.name = patch.name.trim() || null;
+    if (patch.aiConsent !== undefined) {
+      data.aiConsent = patch.aiConsent;
+      data.aiConsentAt = patch.aiConsent ? new Date() : null;
+    }
     const user = await this.prisma.user.update({ where: { id: userId }, data });
     return this.toPublic(user);
   }
@@ -316,6 +328,7 @@ export class AuthService {
       name: user.name,
       emailVerified: user.emailVerified,
       isPro: user.isPro,
+      aiConsent: user.aiConsent,
     };
   }
 

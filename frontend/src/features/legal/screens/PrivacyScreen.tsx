@@ -100,13 +100,11 @@ export default function PrivacyScreen() {
           <li>
             Podés <strong>cerrar sesión</strong> en cualquier momento.
           </li>
-          {/* Sin el enlace a /borrar-cuenta: esa página (DeleteAccountScreen) todavía no
-              está en este deploy, y una política que promete una URL que cae en 404 es
-              justo lo que Play marca. Vuelve cuando se despliegue la rama completa. */}
           <li>
             Podés <strong>eliminar tu cuenta y todo su contenido</strong> del servidor de forma
-            permanente desde <strong>Configuración → Cuenta → Eliminar cuenta</strong>. El borrado
-            es inmediato e irreversible. Si preferís, también podés escribirnos a{' '}
+            permanente desde <strong>Configuración → Cuenta → Eliminar cuenta</strong>, o sin
+            instalar la app desde <a href="/borrar-cuenta">recallyah.com/borrar-cuenta</a>. El
+            borrado es inmediato e irreversible. Si preferís, también podés escribirnos a{' '}
             <a href="mailto:recalliaofficial@gmail.com">recalliaofficial@gmail.com</a>.
           </li>
         </ul>

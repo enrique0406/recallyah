@@ -63,6 +63,11 @@ model User {
   // Plan Pro. Hoy se activa self-serve (sin checkout); a futuro lo setea el
   // webhook del pago. Cuando es true, se saltan los límites del plan gratis.
   isPro        Boolean  @default(false)
+  // Consentimiento para mandar lo que el usuario escribe o dicta a un proveedor
+  // externo de IA (OpenAI). Apple 5.1.2(i) exige que sea explícito y revocable.
+  // Arranca en false: sin esto, /ai/extract responde 403.
+  aiConsent    Boolean   @default(false)
+  aiConsentAt  DateTime?
   createdAt    DateTime @default(now())
 
   // Notificaciones del gecko.
@@ -84,8 +89,26 @@ model User {
   skins       UserSkin[]
   pushSubs    PushSubscription[]
   pushTokens  PushToken[]
+  aiReports   AiReport[]
 
   @@map("users")
+}
+
+// Reporte de un resultado de la IA (Play exige un canal para marcar contenido
+// generado por IA que sea ofensivo o esté mal). Guardamos la entrada y lo que
+// devolvió el modelo: sin eso, el reporte no se puede auditar después.
+model AiReport {
+  id        String   @id @default(uuid())
+  userId    String
+  inputText String   @db.Text
+  output    Json? // los items que devolvió el modelo, tal cual
+  reason    String?  @db.VarChar(500)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("ai_reports")
 }
 
 // Suscripción Web Push de un navegador/dispositivo (PWA). Un usuario puede tener

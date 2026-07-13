@@ -1,4 +1,11 @@
-import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsEmail,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
 export class RegisterDto {
   @IsEmail({}, { message: 'Correo inválido.' })
@@ -62,6 +69,12 @@ export class UpdateProfileDto {
   @IsString()
   @MaxLength(80)
   name?: string;
+
+  // Consentimiento para el asistente de IA (proveedor externo). Se acepta desde
+  // el modal la primera vez, y se prende/apaga desde Ajustes → Privacidad.
+  @IsOptional()
+  @IsBoolean()
+  aiConsent?: boolean;
 }
 
 export class ChangePasswordDto {
