@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { StatusBar } from "expo-status-bar";
+import { Eye, EyeOff } from "lucide-react-native";
 import { ApiError } from "@recallyah/api-client";
 import { useAuth } from "./AuthContext";
 import { api } from "../lib/api";
@@ -43,6 +44,7 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
   const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -246,19 +248,36 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
             />
 
             <Text style={styles.label}>Contraseña</Text>
-            <TextInput
-              style={inputStyle("password")}
-              secureTextEntry
-              autoCapitalize="none"
-              autoComplete={isSignup ? "new-password" : "current-password"}
-              textContentType={isSignup ? "newPassword" : "password"}
-              value={password}
-              onChangeText={setPassword}
-              onFocus={onFieldFocus("password")}
-              onBlur={() => setFocused(null)}
-              onSubmitEditing={submit}
-              returnKeyType="go"
-            />
+            {/* La caja pasa al contenedor y el input queda "pelado" adentro: es lo
+                que deja meter el ojo dentro del borde, en vez de al lado. */}
+            <View style={[styles.passwordWrap, focused === "password" && styles.inputFocused]}>
+              <TextInput
+                style={styles.passwordInput}
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                autoComplete={isSignup ? "new-password" : "current-password"}
+                textContentType={isSignup ? "newPassword" : "password"}
+                value={password}
+                onChangeText={setPassword}
+                onFocus={onFieldFocus("password")}
+                onBlur={() => setFocused(null)}
+                onSubmitEditing={submit}
+                returnKeyType="go"
+              />
+              <Pressable
+                onPress={() => setShowPassword((s) => !s)}
+                hitSlop={10}
+                style={styles.eyeBtn}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+              >
+                {showPassword ? (
+                  <EyeOff size={20} color={brand.tintaFaint} />
+                ) : (
+                  <Eye size={20} color={brand.tintaFaint} />
+                )}
+              </Pressable>
+            </View>
 
             {!isSignup && (
               <Pressable
@@ -566,6 +585,29 @@ const styles = StyleSheet.create({
     color: brand.tinta,
   },
   inputFocused: { borderColor: brand.azul },
+
+  // Contraseña: misma caja que `input` (mismo alto/borde/relleno, así no
+  // desentona con Correo), pero en fila, para que el ojo viva DENTRO del borde.
+  passwordWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    height: 48,
+    borderWidth: 2,
+    borderColor: brand.tintaBorder,
+    borderRadius: 11,
+    backgroundColor: brand.white,
+    paddingHorizontal: 14,
+  },
+  passwordInput: {
+    flex: 1,
+    fontSize: 16,
+    fontFamily: brandFonts.body,
+    color: brand.tinta,
+    // Sin esto Android le mete padding vertical propio y el texto queda alto
+    // dentro de la caja de 48 (el input suelto no lo sufría: ocupaba toda la caja).
+    paddingVertical: 0,
+  },
+  eyeBtn: { paddingLeft: 10 },
   error: { marginTop: 10, fontSize: 13, fontFamily: brandFonts.body600, color: brand.coralDeep },
 
   // Enlaces (recuperar contraseña / volver)
