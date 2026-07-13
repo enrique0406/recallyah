@@ -5,6 +5,7 @@ import type {
   NotificationRepository,
   NotifStateEntity,
   NotifUserMeta,
+  NotifUserMetaWithId,
   PendingEvent,
   WebPushSub,
 } from '../../domain/notification.repository.port';
@@ -29,9 +30,18 @@ function coerceCharacter(id: string | null): CharacterId {
 export class PrismaNotificationRepository implements NotificationRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async allUserIds(): Promise<string[]> {
-    const rows = await this.prisma.user.findMany({ select: { id: true } });
-    return rows.map((r) => r.id);
+  // Una sola query con la metadata de todos: el cron descarta por zona horaria sin
+  // volver a la base por cada usuario (ver el puerto).
+  async allUserMeta(): Promise<NotifUserMetaWithId[]> {
+    const rows = await this.prisma.user.findMany({
+      select: { id: true, locale: true, timezone: true, characterId: true },
+    });
+    return rows.map((u) => ({
+      userId: u.id,
+      locale: u.locale,
+      timezone: u.timezone,
+      characterId: coerceCharacter(u.characterId),
+    }));
   }
 
   async getUserMeta(userId: string): Promise<NotifUserMeta | null> {

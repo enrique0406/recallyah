@@ -16,6 +16,8 @@ export interface NotifUserMeta {
   characterId: CharacterId;
 }
 
+export type NotifUserMetaWithId = NotifUserMeta & { userId: string };
+
 export interface PendingEvent {
   id: string;
   category: NotificationCategory;
@@ -27,8 +29,13 @@ export interface PendingEvent {
 
 // PUERTO de persistencia de notificaciones (estado/rotación, eventos, skins).
 export interface NotificationRepository {
-  // Ids de usuarios candidatos a recibir notificaciones (para el barrido horario).
-  allUserIds(): Promise<string[]>;
+  // Metadata de TODOS los usuarios, en UNA query (para el barrido horario).
+  //
+  // Antes el cron pedía los ids y después la metadata de a uno: un N+1 que con
+  // 5.000 usuarios eran 5.001 queries por hora, la mayoría solo para descubrir que
+  // el usuario ni siquiera está en franja. La zona horaria es justamente lo que
+  // hace falta para descartarlo, así que viene en la misma pasada.
+  allUserMeta(): Promise<NotifUserMetaWithId[]>;
   getUserMeta(userId: string): Promise<NotifUserMeta | null>;
 
   getState(userId: string): Promise<NotifStateEntity>;
