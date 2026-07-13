@@ -154,9 +154,27 @@ Qué hace, y por qué cada cosa:
       ```bash
       gunzip -c /var/backups/recallyah/recallyah-AAAA-MM-DD.sql.gz | mysql -u… -p… restore_test
       ```
-- [ ] **Copia FUERA del servidor** (`OFFSITE_DEST`, vía rclone a S3/Backblaze/Drive).
-      Un backup que vive en el mismo disco que la base no te salva del caso que más
-      importa: que se muera el VPS, o que alguien entre y borre todo.
+
+**Copia fuera del servidor — Backblaze B2.** Ya configurada. Es lo que convierte el
+backup en un backup: una copia en el mismo disco que la base se va con la base.
+
+- [ ] Instalar rclone en el VPS: `sudo -v ; curl https://rclone.org/install.sh | sudo bash`
+- [ ] Las credenciales (`B2_BUCKET`, `B2_ENDPOINT`, `B2_KEY_ID`, `B2_APP_KEY`) van en
+      `backend/.env`. El cron tiene que **cargarlas**:
+      ```bash
+      17 3 * * *  set -a; . /ruta/a/backend/.env; set +a; /usr/local/bin/recallyah-backup >> /var/log/recallyah-backup.log 2>&1
+      ```
+- [ ] La `applicationKey` de Backblaze debe estar **acotada a ese bucket** (App Keys →
+      "Allow access to bucket: recallyah-backups"), no ser la clave maestra.
+
+El script **falla (exit 1) si faltan las credenciales o si la copia no llega**: sube,
+y después **verifica que el objeto exista en el bucket con el tamaño exacto**. Un
+`rclone copy` puede salir con código 0 sin haber subido nada (por ejemplo con una key
+de solo-listado), y ese es justo el fallo que no querés descubrir el día del desastre.
+Rota a 14 días también en el bucket, para que la factura no crezca sola.
+
+> Verificado de punta a punta: base → dump → Backblaze → **descarga** (checksum SHA-256
+> idéntico) → **restauración en una base limpia** con los datos intactos.
 
 ### 1.2 Rotación de los logs de PM2
 

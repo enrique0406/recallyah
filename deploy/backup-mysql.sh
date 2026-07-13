@@ -89,14 +89,50 @@ log "OK: ${out} ($(du -h "$out" | cut -f1))"
 deleted="$(find "$DEST" -name "${DB_NAME}-*.sql.gz" -mtime "+${RETENTION_DAYS}" -print -delete | wc -l)"
 log "Rotación: ${deleted} backup(s) de más de ${RETENTION_DAYS} días eliminados."
 
-# --- Copia fuera del servidor ------------------------------------------------
-# CRÍTICO y todavía sin hacer: un backup que vive en el MISMO disco que la base no
-# te salva del caso que más importa (se muere el VPS, o alguien entra y borra
-# todo). Definí OFFSITE_DEST para copiarlo afuera (rclone a S3/Backblaze/Drive,
-# o scp a otra máquina).
-if [ -n "${OFFSITE_DEST:-}" ]; then
-  log "Copiando a ${OFFSITE_DEST}…"
-  rclone copy "$out" "$OFFSITE_DEST" && log "Copia externa OK."
-else
-  log "AVISO: OFFSITE_DEST sin definir — el backup vive SOLO en este servidor."
+# --- Copia FUERA del servidor (Backblaze B2) ----------------------------------
+#
+# Esto es lo que convierte el backup en un backup de verdad. Una copia que vive en
+# el mismo disco que la base no te salva del caso que más importa: que se muera el
+# VPS, que el disco falle, o que alguien entre y borre todo. En esos escenarios —
+# los únicos en los que de verdad necesitás un backup — la copia local se va con
+# la base.
+#
+# B2 se habla por su API compatible con S3. rclone se configura por VARIABLES DE
+# ENTORNO (RCLONE_CONFIG_<REMOTO>_*), sin archivo de config: así las credenciales
+# viven en un solo lugar (el .env del backend) y no hay un segundo archivo con
+# secretos que alguien tenga que acordarse de proteger.
+if [ -z "${B2_BUCKET:-}" ] || [ -z "${B2_KEY_ID:-}" ] || [ -z "${B2_APP_KEY:-}" ]; then
+  log "ERROR: faltan las credenciales de B2 (B2_BUCKET / B2_KEY_ID / B2_APP_KEY)."
+  log "       El backup local quedó bien, pero NO hay copia fuera del servidor."
+  exit 1   # falla ruidosamente: un backup sin copia externa no está terminado
 fi
+
+export RCLONE_CONFIG_B2_TYPE="s3"
+export RCLONE_CONFIG_B2_PROVIDER="Other"          # B2 vía API S3, no el backend b2 nativo
+export RCLONE_CONFIG_B2_ENDPOINT="${B2_ENDPOINT:-https://s3.us-east-005.backblazeb2.com}"
+export RCLONE_CONFIG_B2_ACCESS_KEY_ID="$B2_KEY_ID"
+export RCLONE_CONFIG_B2_SECRET_ACCESS_KEY="$B2_APP_KEY"
+# B2 no soporta ACLs de S3; sin esto rclone manda una y la subida falla.
+export RCLONE_S3_NO_CHECK_BUCKET="true"
+export RCLONE_CONFIG_B2_ACL=""
+
+remote="B2:${B2_BUCKET}/mysql"
+
+log "Subiendo a Backblaze (${B2_BUCKET})…"
+rclone copy "$out" "$remote" --s3-no-check-bucket
+
+# VERIFICAR QUE LLEGÓ. `rclone copy` puede salir con 0 y no haber subido nada
+# (permisos de solo-listado, por ejemplo). Comprobamos que el objeto EXISTE y que
+# su tamaño coincide con el del archivo local — si no, no hay copia externa y hay
+# que enterarse HOY, no el día del desastre.
+remote_size="$(rclone size "${remote}/$(basename "$out")" --json 2>/dev/null | grep -o '"bytes":[0-9]*' | cut -d: -f2 || echo 0)"
+if [ "$remote_size" != "$size" ]; then
+  log "ERROR: la copia externa no coincide (local=${size}B, remoto=${remote_size:-0}B)."
+  exit 1
+fi
+log "Copia externa OK y verificada (${size} bytes en B2)."
+
+# Rotación TAMBIÉN en el bucket: si no, los backups se acumulan allá para siempre
+# y la factura crece sola. Misma retención que en local.
+rclone delete "$remote" --min-age "${RETENTION_DAYS}d" 2>/dev/null || true
+log "Rotación en B2: eliminados los de más de ${RETENTION_DAYS} días."
