@@ -56,6 +56,18 @@ export class PrismaCompletionRepository implements CompletionRepository {
     return this.prisma.completion.findMany({ where: { userId } });
   }
 
+  // Completions desde `sinceDay` (inclusive). `day` es "YYYY-MM-DD", así que el
+  // orden lexicográfico ES el cronológico y `gte` sobre el string alcanza — sin
+  // castear a fecha, que impediría usar el índice.
+  //
+  // Sirve al snapshot (GET /data): `findAllByUser` traía TODO el historial en cada
+  // arranque de la app. Usa el índice (userId, day) que ya existía.
+  findRecentByUser(userId: string, sinceDay: string): Promise<CompletionEntity[]> {
+    return this.prisma.completion.findMany({
+      where: { userId, day: { gte: sinceDay } },
+    });
+  }
+
   findByItem(userId: string, itemId: string): Promise<CompletionEntity[]> {
     return this.prisma.completion.findMany({ where: { userId, itemId } });
   }

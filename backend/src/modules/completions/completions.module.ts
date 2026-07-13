@@ -4,6 +4,7 @@ import { PrismaCompletionRepository } from './infrastructure/persistence/prisma-
 import { COMPLETION_REPOSITORY } from './domain/completion.repository.port';
 import {
   ListCompletionsUseCase,
+  ListRecentCompletionsUseCase,
   SetCompletionCountUseCase,
   ToggleCompletionUseCase,
 } from './application/use-cases/completion.use-cases';
@@ -20,7 +21,10 @@ const repoProvider = {
     ToggleCompletionUseCase,
     SetCompletionCountUseCase,
     ListCompletionsUseCase,
+    ListRecentCompletionsUseCase,
   ],
-  exports: [repoProvider, ListCompletionsUseCase],
+  // ListCompletions → historial completo (notificaciones: racha e hitos).
+  // ListRecentCompletions → ventana acotada (snapshot de la app).
+  exports: [repoProvider, ListCompletionsUseCase, ListRecentCompletionsUseCase],
 })
 export class CompletionsModule {}

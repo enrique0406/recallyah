@@ -193,6 +193,10 @@ model Item {
   itemTags    ItemTag[]
 
   @@index([userId, archived, order])
+  // El snapshot (GET /data) hace `where userId` + `order by order`, SIN filtrar por
+  // archived. En el índice de arriba `order` va detrás de `archived`, así que MySQL
+  // no puede usarlo para ordenar y resuelve con filesort en cada carga de la app.
+  @@index([userId, order])
   @@map("items")
 }
 

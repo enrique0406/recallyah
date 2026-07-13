@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ListItemsUseCase } from '../../items/application/use-cases/item.use-cases';
-import { ListCompletionsUseCase } from '../../completions/application/use-cases/completion.use-cases';
+import { ListRecentCompletionsUseCase } from '../../completions/application/use-cases/completion.use-cases';
 import { ListNotesUseCase } from '../../notes/application/use-cases/note.use-cases';
 import { GetPetUseCase } from '../../pet/application/use-cases/pet.use-cases';
 import { ListAppDaysUseCase } from '../../app-days/application/use-cases/app-day.use-cases';
@@ -70,7 +70,12 @@ function toPetDto(p: PetStateEntity) {
 export class GetSnapshotUseCase {
   constructor(
     private readonly listItems: ListItemsUseCase,
-    private readonly listCompletions: ListCompletionsUseCase,
+    // ACOTADO (últimos SNAPSHOT_WINDOW_DAYS días), no el historial completo: este
+    // snapshot se pide en CADA arranque de la app, y traía todas las completions
+    // de siempre — una cuenta de un año pasa las 1.000 filas y una intensa llega a
+    // 10.000, o sea ~1 MB de JSON por carga, más el costo de serializarlo en el
+    // event loop.
+    private readonly listCompletions: ListRecentCompletionsUseCase,
     private readonly listNotes: ListNotesUseCase,
     private readonly getPet: GetPetUseCase,
     private readonly listAppDays: ListAppDaysUseCase,

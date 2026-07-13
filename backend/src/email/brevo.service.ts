@@ -14,6 +14,10 @@ export interface SendEmailResult {
   error?: string;
 }
 
+// Techo de la llamada HTTP a Brevo. Un correo que tarda más de 10s ya no va a
+// llegar a tiempo para nadie, y mientras tanto retiene el proceso.
+const HTTP_TIMEOUT_MS = 10_000;
+
 // Transporte de bajo nivel: envío transaccional vía la API HTTP de Brevo (NO
 // SMTP, NO plantillas de Brevo: el HTML va en el body). El remitente sale de
 // BREVO_SENDER_EMAIL (debe ser verificado en Brevo, en un dominio autenticado).
@@ -70,6 +74,10 @@ export class BrevoEmailService {
           htmlContent: html,
           textContent: text,
         }),
+        // El `fetch` de Node no tiene timeout, y esta llamada es BLOQUEANTE:
+        // `POST /auth/forgot-password` se cuelga con ella. Si Brevo se degrada,
+        // sin esto la petición queda ocupando el proceso hasta que nginx corta.
+        signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
       });
 
       if (!res.ok) {

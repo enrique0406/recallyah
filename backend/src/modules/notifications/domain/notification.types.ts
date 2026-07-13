@@ -60,6 +60,12 @@ export interface GeckoNotification {
 
 export const MILESTONES = [3, 7, 14, 30, 60, 100, 365] as const;
 
+// Techo de avisos por día local: el gecko no es un spammer. Lo aplica el decider
+// (corta la decisión) y TAMBIÉN NotificationsService ANTES de armar el contexto,
+// para no pagar 6 queries + el historial de completions en un slot que ya no
+// puede enviar nada.
+export const MAX_PUSHES_PER_DAY = 2;
+
 // Colección de geckos: se desbloquean por PUNTOS acumulados, uno detrás de otro
 // (espejo de `unlockedGeckoCount` en el front, domain/pet.ts). El primero es el
 // que nace: no se celebra como desbloqueo.

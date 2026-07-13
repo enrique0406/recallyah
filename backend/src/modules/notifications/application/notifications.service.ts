@@ -9,7 +9,7 @@ import {
   type PendingEvent,
   type WebPushSub,
 } from '../domain/notification.repository.port';
-import type { GeckoNotification } from '../domain/notification.types';
+import { MAX_PUSHES_PER_DAY, type GeckoNotification } from '../domain/notification.types';
 import { localNow, slotForHour, isQuietHour, type Slot } from '../domain/tz';
 
 @Injectable()
@@ -29,22 +29,38 @@ export class NotificationsService {
   // y (si hay algo) registra el evento + actualiza cursor/cap. Devuelve el id del
   // evento creado o null. Es el punto único que comparten scheduler y endpoint.
   async runSlotForUser(userId: string, slot: Slot, deliverPush = false): Promise<string | null> {
+    // EL CAP SE MIRA PRIMERO. Antes se evaluaba dentro del decider, o sea DESPUÉS
+    // de `build()` — que son 6 queries más el historial de completions. Como el
+    // feed in-app llama acá en cada poll (cada 3 min, durante las ~5 horas de
+    // franja), con el cupo agotado se armaba el contexto entero para tirarlo:
+    // ~600 queries por día y por usuario, de puro trámite.
+    //
+    // Cuesta dos selects de una fila (meta + estado) contra los ~7 que evita.
+    const meta = await this.repo.getUserMeta(userId);
+    if (!meta) return null;
+    const today = localNow(meta.timezone).day;
+    const state = await this.repo.getState(userId);
+    // El cupo es por día LOCAL: si el contador quedó de ayer, arranca en cero.
+    const sentToday = state.lastSlotDay === today ? state.pushesSentToday : 0;
+    if (sentToday >= MAX_PUSHES_PER_DAY) return null;
+
     const built = await this.builder.build(userId);
     if (!built) return null;
     const { ctx, newlyUnlockedSkins } = built;
-
-    // Reset del cap diario si cambió el día local.
-    const today = localNow(ctx.timezone).day;
-    const state = await this.repo.getState(userId);
-    if (state.lastSlotDay !== today) {
-      ctx.pushesSentToday = 0;
-    }
+    ctx.pushesSentToday = sentToday;
 
     const notif = this.pick(ctx, slot);
 
-    // Los skins recién cruzados se persisten SIEMPRE (jamás se pierden), aunque
-    // el slot no envíe nada. Se hace después de decidir para que el morning de
-    // skin_unlock alcance a dispararse una vez.
+    // Los skins recién cruzados se persisten aunque el slot no envíe nada, y
+    // después de decidir, para que el morning de skin_unlock alcance a
+    // dispararse una vez.
+    //
+    // Salir temprano por el cap NO los pierde: `UserSkin` no es la colección que
+    // ve el usuario (esa se deriva de los puntos, y la tabla no se lee fuera de
+    // este módulo) sino un marcador de "ya lo celebré". Sin marcar, el skin se
+    // vuelve a detectar en el próximo slot con cupo y ahí SÍ se celebra. Antes
+    // pasaba lo contrario: un skin cruzado con el cupo agotado se marcaba igual y
+    // se perdía la celebración para siempre.
     for (const skin of newlyUnlockedSkins) {
       await this.repo.unlockSkin(userId, skin);
     }
@@ -54,7 +70,7 @@ export class NotificationsService {
     const eventId = await this.repo.recordEvent(userId, notif, ctx.characterId);
     await this.repo.saveState(userId, {
       variantCursor: ctx.variantCursor,
-      pushesSentToday: ctx.pushesSentToday + 1,
+      pushesSentToday: sentToday + 1,
       lastSlotDay: today,
     });
     // Solo el barrido del cron entrega push (el feed in-app no, para no duplicar

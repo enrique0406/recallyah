@@ -17,6 +17,7 @@ import { Injectable } from '@nestjs/common';
 import {
   DAY_END_FROM_HOUR,
   GECKO_TEASER_POINTS,
+  MAX_PUSHES_PER_DAY,
   MILESTONES,
   VARIANT_POOLS,
   type GeckoNotification,
@@ -28,7 +29,7 @@ import {
 export class GeckoDeciderService {
   // ===== SLOT MAÑANA — decide entre winback | skin_unlock | milestone | morning
   decideMorningSlot(ctx: UserHabitContext): GeckoNotification | null {
-    if (ctx.pushesSentToday >= 2) return null;
+    if (ctx.pushesSentToday >= MAX_PUSHES_PER_DAY) return null;
     if (ctx.totalToday === 0 && ctx.daysAbsent === 0) return null;
 
     // Win-back tiene su propio calendario (1, 3, 7, 14) y excluye lo demás.
@@ -77,7 +78,7 @@ export class GeckoDeciderService {
 
   // ===== SLOT TARDE (19:00–21:00 local) — streak_saver | evolution | skin_teaser
   decideEveningSlot(ctx: UserHabitContext): GeckoNotification | null {
-    if (ctx.pushesSentToday >= 2) return null;
+    if (ctx.pushesSentToday >= MAX_PUSHES_PER_DAY) return null;
     if (ctx.completedBeforeNoon) return null; // regla 4: hoy no molestamos
     if (ctx.daysAbsent >= 1) return null; // win-back vive en el slot de mañana
 

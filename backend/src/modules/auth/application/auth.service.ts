@@ -47,6 +47,9 @@ export interface AuthResult {
 // Auth nativo: el backend es la autoridad de identidad. Email+contraseña con
 // bcrypt y Google vía verificación del ID token. En todos los casos emite un
 // JWT propio que el controller mete en una cookie httpOnly.
+// Techo de la verificación del id_token contra Google (ver el constructor).
+const GOOGLE_TIMEOUT_MS = 10_000;
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger('Auth');
@@ -60,7 +63,15 @@ export class AuthService {
     private readonly email: EmailService,
   ) {
     this.googleClientId = this.config.get<string>('GOOGLE_CLIENT_ID') ?? '';
-    this.google = new OAuth2Client(this.googleClientId);
+    // `verifyIdToken` sale a la red (baja los certificados públicos de Google), y
+    // sin timeout esa llamada puede quedar colgada ocupando el proceso. La lib no
+    // usa `fetch`, así que el techo va por gaxios (su transporte), donde sí aborta
+    // el socket de verdad. Hoy Google login está apagado (GOOGLE_CLIENT_ID vacío);
+    // esto lo deja protegido para cuando se encienda.
+    this.google = new OAuth2Client({
+      clientId: this.googleClientId,
+      transporterOptions: { timeout: GOOGLE_TIMEOUT_MS },
+    });
   }
 
   async register(email: string, password: string, name?: string): Promise<AuthResult> {

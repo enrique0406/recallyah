@@ -14,6 +14,10 @@ interface SiteVerifyResponse {
   'error-codes'?: string[];
 }
 
+// Techo de la verificación contra Cloudflare. Corto a propósito: siteverify es
+// una llamada de ~100ms, y este guard está en el camino crítico del registro.
+const SITEVERIFY_TIMEOUT_MS = 5_000;
+
 // Verifica el token de Cloudflare Turnstile (CAPTCHA invisible) en endpoints
 // públicos abusables (registro, olvido de contraseña, waitlist): frena bots que
 // crean cuentas en masa o disparan correos para quemar la cuota/reputación.
@@ -63,6 +67,11 @@ export class TurnstileGuard implements CanActivate {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
           body: form,
+          // Sin timeout, un hipo de Cloudflare cuelga el registro entero: este
+          // guard falla CERRADO, así que la petición se queda esperando y encima
+          // termina rechazando. Cortamos rápido (siteverify responde en ~100ms):
+          // el usuario reintenta en vez de mirar una pantalla congelada.
+          signal: AbortSignal.timeout(SITEVERIFY_TIMEOUT_MS),
         },
       );
       const data = (await res.json()) as SiteVerifyResponse;
