@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useRouter } from "expo-router";
@@ -27,6 +27,8 @@ import {
   WEEKDAY_ORDER,
 } from "../../src/domain/dates";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
+import { CalendarSkeleton } from "../../src/features/boot/Skeletons";
+import { useSkeletonGate } from "../../src/features/boot/useSkeletonGate";
 
 type TypeFilter = "all" | "rutinas" | "habitos" | "eventos";
 const TYPE_FILTERS: { key: TypeFilter; label: string }[] = [
@@ -74,6 +76,7 @@ export default function CalendarioScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { items, completions, tags, notes, isLoading, isError, refetch } = useCalendar();
+  const showSkeleton = useSkeletonGate(isLoading);
   const { canAddItems } = usePlan();
 
   const today = todayKey();
@@ -150,9 +153,11 @@ export default function CalendarioScreen() {
         <Text style={styles.title}>Calendario</Text>
       </View>
 
-      {isLoading ? (
-        <View style={[styles.center, { paddingBottom: bottomPad }]}>
-          <ActivityIndicator color={t.colors.accent} size="large" />
+      {showSkeleton ? (
+        // Acá el armazón incluye la barra de mes y la grilla: en esta pantalla el
+        // `isLoading` tapa el ScrollView entero, no solo la agenda.
+        <View style={styles.flex}>
+          <CalendarSkeleton />
         </View>
       ) : isError ? (
         <View style={[styles.center, { paddingBottom: bottomPad }]}>

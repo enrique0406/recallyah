@@ -1,13 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Dumbbell, Plus, Sparkles, Sunrise, Sunset } from "lucide-react-native";
 import type { Item, Tag } from "@recallyah/schemas";
@@ -22,6 +14,8 @@ import { ItemCard } from "../../src/features/routines/ItemCard";
 import { TagOptionsSheet } from "../../src/features/routines/TagOptionsSheet";
 import { ItemOptionsSheet } from "../../src/features/routines/ItemOptionsSheet";
 import { usePlan } from "../../src/features/config/pro";
+import { RoutinesSkeleton } from "../../src/features/boot/Skeletons";
+import { useSkeletonGate } from "../../src/features/boot/useSkeletonGate";
 import { TEMPLATES } from "../../src/domain/templates";
 import { byTime, isScheduledOn, timesPerDayOf, type RoutineFilter } from "../../src/domain/lens";
 import { groupByDaypart } from "../../src/domain/dayparts";
@@ -52,6 +46,7 @@ export default function RutinasScreen() {
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const { active, tags, index, doneToday, isLoading, isError, refetch } = useRoutines();
+  const showSkeleton = useSkeletonGate(isLoading);
   const day = todayKey();
   const { createItem } = useItemMutations();
   const { canAddItems } = usePlan();
@@ -231,9 +226,11 @@ export default function RutinasScreen() {
         })}
       </View>
 
-      {isLoading ? (
-        <View style={[styles.center, { paddingBottom: bottomPad }]}>
-          <ActivityIndicator color={t.colors.accent} size="large" />
+      {showSkeleton ? (
+        // Armazón de la lista (no una ruedita): las tarjetas aparecen donde ya
+        // estaba su hueco, así que al llegar el snapshot la pantalla no salta.
+        <View style={styles.flex}>
+          <RoutinesSkeleton />
         </View>
       ) : isError ? (
         <View style={[styles.center, { paddingBottom: bottomPad }]}>

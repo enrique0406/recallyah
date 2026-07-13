@@ -1,13 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Plus, Search } from "lucide-react-native";
@@ -20,6 +12,8 @@ import { useNoteMutations } from "../../src/features/notes/mutations";
 import { NoteRow } from "../../src/features/notes/NoteRow";
 import { groupOf, matchesQuery, NOTE_GROUP_LABEL, type NoteGroupKey } from "../../src/domain/notes";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
+import { NotesSkeleton } from "../../src/features/boot/Skeletons";
+import { useSkeletonGate } from "../../src/features/boot/useSkeletonGate";
 
 const ts = (n: Note) => new Date(n.updatedAt).getTime();
 
@@ -29,6 +23,7 @@ export default function NotasScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { notes, tags, isLoading, isError, refetch } = useNotes();
+  const showSkeleton = useSkeletonGate(isLoading);
   const { addNote, deleteNote } = useNoteMutations();
 
   const [query, setQuery] = useState("");
@@ -97,9 +92,11 @@ export default function NotasScreen() {
         </View>
       </View>
 
-      {isLoading ? (
-        <View style={[styles.center, { paddingBottom: bottomPad }]}>
-          <ActivityIndicator color={t.colors.accent} size="large" />
+      {showSkeleton ? (
+        // El buscador de arriba es real (vive en la cabecera): el armazón cubre
+        // solo los grupos de notas.
+        <View style={styles.flex}>
+          <NotesSkeleton />
         </View>
       ) : isError ? (
         <View style={[styles.center, { paddingBottom: bottomPad }]}>
@@ -161,6 +158,7 @@ export default function NotasScreen() {
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: t.colors.bg },
+    flex: { flex: 1 },
     header: { paddingHorizontal: t.spacing.lg, paddingTop: t.spacing.sm, gap: t.spacing.md },
     title: { fontSize: t.fontSize.titleLg, fontFamily: brandFonts.h800, color: t.colors.text },
     search: {

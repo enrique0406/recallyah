@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import type { Item } from "@recallyah/schemas";
@@ -16,6 +16,8 @@ import { countOf } from "../../src/domain/metrics";
 import { timesPerDayOf } from "../../src/domain/lens";
 import { todayKey } from "../../src/domain/dates";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
+import { HabitsSkeleton } from "../../src/features/boot/Skeletons";
+import { useSkeletonGate } from "../../src/features/boot/useSkeletonGate";
 
 // Tab Hábitos: lista real de hábitos (DESIGN-TOKENS §6). Datos vía snapshot del
 // api-client; marcar/desmarcar con optimistic update. PetZone y card de progreso
@@ -26,6 +28,7 @@ export default function HabitosScreen() {
   const insets = useSafeAreaInsets();
   const { habits, completions, index, daysByItem, tags, isLoading, isError, refetch } =
     useHabits();
+  const showSkeleton = useSkeletonGate(isLoading);
   const router = useRouter();
   const day = todayKey();
   // Hábito cuyo menú de opciones está abierto (mantener apretada la fila).
@@ -67,9 +70,11 @@ export default function HabitosScreen() {
         <Text style={styles.subtitle}>Lo que importa es la constancia.</Text>
       </View>
 
-      {isLoading ? (
-        <View style={[styles.center, { paddingBottom: bottomPad }]}>
-          <ActivityIndicator color={t.colors.accent} size="large" />
+      {showSkeleton ? (
+        // Armazón con la zona de la mascota, la card de progreso y las filas: es
+        // la pantalla más pesada, y la que peor se sentía con una ruedita sola.
+        <View style={styles.flex}>
+          <HabitsSkeleton />
         </View>
       ) : isError ? (
         <View style={[styles.center, { paddingBottom: bottomPad }]}>

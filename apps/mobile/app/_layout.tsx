@@ -17,6 +17,10 @@ import { useTheme } from "../src/theme/useTheme";
 import { ThemeModeProvider } from "../src/theme/ThemeMode";
 import { useBrandFonts } from "../src/theme/fonts";
 import { BootSplash } from "../src/features/boot/BootSplash";
+import {
+  SkeletonWindowProvider,
+  useStartSkeletonWindow,
+} from "../src/features/boot/useSkeletonGate";
 import { bootMark } from "../src/lib/boottrace";
 import { warmUpSound } from "../src/lib/sound";
 
@@ -29,6 +33,10 @@ function BootGate({ children, fontsLoaded }: { children: ReactNode; fontsLoaded:
   const { status } = useAuth();
   const [phase, setPhase] = useState<"splash" | "leaving" | "done">("splash");
   const [minDone, setMinDone] = useState(false);
+  // El armazón toma la posta del splash: la ventana se abre justo cuando el
+  // splash termina de disolverse, no antes (si no, el mínimo se consumiría tapado
+  // por el splash y no se vería nada).
+  const startSkeletonWindow = useStartSkeletonWindow();
 
   // Mínimo de marca: garantiza que el splash no "parpadee". Bajado de 600ms a
   // 300ms — con el prefetch del snapshot, esperar más solo era tiempo regalado.
@@ -59,8 +67,9 @@ function BootGate({ children, fontsLoaded }: { children: ReactNode; fontsLoaded:
           leaving={phase === "leaving"}
           fontsReady={fontsLoaded}
           onExited={() => {
-            bootMark("splash desmontado → APP VISIBLE");
+            bootMark("splash desmontado → ARMAZÓN VISIBLE");
             setPhase("done");
+            startSkeletonWindow();
           }}
         />
       )}
@@ -134,14 +143,18 @@ export default function RootLayout() {
           <QueryClientProvider client={queryClient}>
             <AuthProvider>
               <CounterSheetProvider>
-                <BootGate fontsLoaded={fontsReady}>
-                  {/* Montamos las pantallas SOLO con la fuente lista (anti-clip). */}
-                  {fontsReady ? <ThemedStack /> : null}
-                  {/* Toasts del gecko: por encima de las pantallas, bajo el splash. */}
-                  {fontsReady ? <GeckoLayer /> : null}
-                  {/* Recordatorios de evento del SO (notificaciones locales). */}
-                  {fontsReady ? <RemindersSync /> : null}
-                </BootGate>
+                {/* La ventana del armazón de carga: envuelve al BootGate (que la
+                    abre al irse el splash) y a las pantallas (que la leen). */}
+                <SkeletonWindowProvider>
+                  <BootGate fontsLoaded={fontsReady}>
+                    {/* Montamos las pantallas SOLO con la fuente lista (anti-clip). */}
+                    {fontsReady ? <ThemedStack /> : null}
+                    {/* Toasts del gecko: por encima de las pantallas, bajo el splash. */}
+                    {fontsReady ? <GeckoLayer /> : null}
+                    {/* Recordatorios de evento del SO (notificaciones locales). */}
+                    {fontsReady ? <RemindersSync /> : null}
+                  </BootGate>
+                </SkeletonWindowProvider>
               </CounterSheetProvider>
             </AuthProvider>
           </QueryClientProvider>
