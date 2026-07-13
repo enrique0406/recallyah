@@ -201,15 +201,24 @@ export class ItemExtractorService {
       signal: deadline,
     };
 
-    let res = await fetch(url, init);
-    if (res.status === 429 || res.status === 503) {
-      await sleep(700);
-      // Si el presupuesto ya se agotó, devolvemos el 429/503 tal cual en vez de
-      // lanzar un abort: el llamador lo loguea con su status real.
-      if (deadline.aborted) return res;
-      res = await fetch(url, init);
+    const first = await fetch(url, init);
+    if (first.status !== 429 && first.status !== 503) return first;
+
+    await sleep(700);
+    // El presupuesto se agotó en la pausa: ni intentamos.
+    if (deadline.aborted) return first;
+
+    try {
+      return await fetch(url, init);
+    } catch (e) {
+      // El presupuesto se agotó DURANTE el reintento. El techo de tiempo se
+      // respetó igual (que es lo que importa), pero no tiramos a la basura el
+      // 429/503 que ya teníamos en la mano: devolverlo hace que el log diga "OpenAI
+      // saturado" y no "error de red", que es lo que realmente pasó. Para el
+      // usuario el desenlace es el mismo (mensaje neutral).
+      if (deadline.aborted) return first;
+      throw e; // fallo de red de verdad: que lo trate el llamador
     }
-    return res;
   }
 }
 
