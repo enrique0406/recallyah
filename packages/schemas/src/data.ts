@@ -122,3 +122,8 @@ export const dataSnapshotSchema = z.object({
   tags: z.array(tagSchema),
 });
 export type DataSnapshot = z.infer<typeof dataSnapshotSchema>;
+
+// --- POST /api/app-days/touch ---
+export const appDaysResponseSchema = z.object({
+  appDays: z.array(dayKeySchema),
+});

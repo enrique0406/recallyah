@@ -1,4 +1,5 @@
 import {
+  appDaysResponseSchema,
   authResponseSchema,
   authUserSchema,
   dataSnapshotSchema,
@@ -278,6 +279,21 @@ export function createApiClient(config: ApiClientConfig) {
         method: "POST",
         schema: okSchema,
       });
+    },
+
+    // --- Días de uso (racha de conexión) ---
+    // Registra que HOY se usó la app. El día va SIEMPRE explícito y calculado en
+    // el cliente: si se omite, el backend cae a su propio `todayKey()`, que corre
+    // en la zona horaria del SERVIDOR (UTC en el VPS) — y a un usuario de Costa
+    // Rica le registraría el día siguiente a partir de las 18:00. Devuelve la
+    // lista completa de días.
+    async touchAppDay(day: string): Promise<string[]> {
+      const res = await request<{ appDays: string[] }>("/app-days/touch", {
+        method: "POST",
+        body: { day },
+        schema: appDaysResponseSchema,
+      });
+      return res.appDays;
     },
 
     // --- Push nativo (Expo) ---
