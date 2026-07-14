@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { BillingModule } from '../billing/billing.module';
 import { AuthService } from './application/auth.service';
+import { LoginBackoffService } from './application/login-backoff.service';
 import { AuthController } from './infrastructure/http/auth.controller';
 
 // JwtModule y PrismaModule son globales (ver SharedAuthModule / PrismaModule),
@@ -11,6 +12,6 @@ import { AuthController } from './infrastructure/http/auth.controller';
 @Module({
   imports: [BillingModule],
   controllers: [AuthController],
-  providers: [AuthService],
+  providers: [AuthService, LoginBackoffService],
 })
 export class AuthModule {}

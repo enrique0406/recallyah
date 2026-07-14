@@ -93,7 +93,21 @@ async function bootstrap(): Promise<void> {
 
   const port = Number(config.get<string>('PORT') ?? 8787);
   await app.listen(port, '0.0.0.0');
-  new Logger('Bootstrap').log(`API de Recallyah en http://0.0.0.0:${port}/api`);
+  const log = new Logger('Bootstrap');
+  log.log(`API de Recallyah en http://0.0.0.0:${port}/api`);
+
+  // El fallo silencioso más caro del deploy: en producción, detrás de Cloudflare,
+  // con TRUST_CF_HEADER apagado, el rate limiter ve SIEMPRE la IP del proxy. O sea:
+  // TODO el tráfico del mundo cuenta como una sola IP, el límite se agota en
+  // segundos y la API queda dando 429 a todo el mundo. Y no rompe nada en el
+  // arranque, así que nadie se entera hasta que los usuarios se quejan.
+  if (isProd && config.get<string>('TRUST_CF_HEADER') !== 'true') {
+    log.warn(
+      '⚠️  TRUST_CF_HEADER no está en "true". Si el API está detrás de Cloudflare (o de cualquier proxy), ' +
+        'el rate limit ve la IP del PROXY y trata a todos los usuarios como uno solo. ' +
+        'Poné TRUST_CF_HEADER=true en el .env del servidor. Si el API es directo a internet, ignorá esto.',
+    );
+  }
 }
 
 void bootstrap();

@@ -13,6 +13,7 @@ import type { User } from '@prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { EmailService } from '../../../email/email.service';
 import { PlanService } from '../../billing/application/plan.service';
+import { LoginBackoffService } from './login-backoff.service';
 
 // Coste de bcrypt. 12 rondas es el mínimo recomendado para 2026 (más lento de
 // forzar por fuerza bruta sin penalizar de forma perceptible el login).
@@ -64,6 +65,7 @@ export class AuthService {
     private readonly config: ConfigService,
     private readonly email: EmailService,
     private readonly plan: PlanService,
+    private readonly backoff: LoginBackoffService,
   ) {
     this.googleClientId = this.config.get<string>('GOOGLE_CLIENT_ID') ?? '';
     // `verifyIdToken` sale a la red (baja los certificados públicos de Google), y
@@ -220,14 +222,31 @@ export class AuthService {
     return (this.config.get<string>('APP_URL') ?? 'http://localhost:5173').replace(/\/+$/, '');
   }
 
+  // El login es el endpoint más atacable: es el único que le dice a un extraño si
+  // acertó. El rate limit por IP no frena un ataque distribuido (una prueba por IP),
+  // así que el freno de verdad es el backoff por CORREO — el dato que el atacante no
+  // puede rotar mientras ataca ESA cuenta.
+  //
+  // El chequeo va ANTES de bcrypt a propósito: con 12 rondas, cada intento cuesta
+  // ~250ms de CPU. Verificar primero convierte un DoS de CPU barato en un Map lookup.
   async login(email: string, password: string): Promise<AuthResult> {
     const e = this.normalizeEmail(email);
+    this.backoff.assertPuedeIntentar(e);
+
     const user = await this.prisma.user.findUnique({ where: { email: e } });
     if (!user?.passwordHash) {
+      // También cuenta como fallo: si no, probar correos INEXISTENTES sería gratis
+      // y quedaría un canal para enumerar cuentas midiendo el tiempo de respuesta.
+      this.backoff.registrarFallo(e);
       throw new UnauthorizedException('Correo o contraseña incorrectos.');
     }
     const ok = await bcrypt.compare(password, user.passwordHash);
-    if (!ok) throw new UnauthorizedException('Correo o contraseña incorrectos.');
+    if (!ok) {
+      this.backoff.registrarFallo(e);
+      throw new UnauthorizedException('Correo o contraseña incorrectos.');
+    }
+
+    this.backoff.registrarExito(e);
     return this.result(user);
   }
 

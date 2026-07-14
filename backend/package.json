@@ -15,7 +15,9 @@
     "prisma:deploy": "prisma migrate deploy",
     "deploy:prod": "prisma migrate deploy && nest build && node dist/main.js",
     "db:up": "docker compose up -d",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "test": "jest",
+    "test:watch": "jest --watch"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
@@ -48,10 +50,13 @@
     "@types/bcryptjs": "^2.4.6",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.0",
+    "@types/jest": "^30.0.0",
     "@types/node": "^22.10.0",
     "@types/passport-jwt": "^4.0.1",
     "@types/web-push": "^3.6.4",
+    "jest": "^30.4.2",
     "prisma": "^6.3.0",
+    "ts-jest": "^29.4.11",
     "typescript": "^5.7.0"
   }
 }

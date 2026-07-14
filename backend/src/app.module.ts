@@ -35,6 +35,15 @@ import { EmailModule } from './email/email.module';
     // Tareas programadas (barrido horario de notificaciones del gecko).
     ScheduleModule.forRoot(),
     // Rate limit general: 200 req / 60s por IP (las rutas de auth lo bajan).
+    //
+    // ⚠️ El storage es EN MEMORIA del proceso. Dos consecuencias, asumidas para la
+    // beta y anotadas para cuando esto escale (Bloque C del plan):
+    //  · un restart borra los contadores → una ventana corta sin límite;
+    //  · con varias instancias, cada una cuenta por su lado → el límite real se
+    //    multiplica por la cantidad de procesos. Por eso PM2 corre `instances: 1`.
+    // El día que haga falta escalar horizontal: storage de Redis acá y en la cuota
+    // de IA (ai-quota.guard) y el backoff de login (login-backoff.service), que
+    // tienen exactamente el mismo problema.
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 200 }]),
     PrismaModule,
     SharedAuthModule,

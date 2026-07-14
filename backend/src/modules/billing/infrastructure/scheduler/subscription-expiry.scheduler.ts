@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { BillingService } from '../../application/billing.service';
+import { esInstanciaDeCron } from '../../../../core/domain/cluster';
 
 // Red de seguridad diaria: apaga el Pro de las suscripciones vencidas.
 //
@@ -15,6 +16,7 @@ export class SubscriptionExpiryScheduler {
 
   @Cron(CronExpression.EVERY_DAY_AT_3AM)
   async barrer(): Promise<void> {
+    if (!esInstanciaDeCron()) return; // con varias instancias, barre solo la 0
     try {
       const n = await this.billing.expireStale();
       if (n > 0) this.logger.log(`Barrido diario: ${n} suscripciones expiradas`);

@@ -6,6 +6,7 @@ import {
   type NotificationRepository,
 } from '../../domain/notification.repository.port';
 import { localNow, slotForHour, isQuietHour, type Slot } from '../../domain/tz';
+import { esInstanciaDeCron } from '../../../../core/domain/cluster';
 
 // Cuántos usuarios se procesan a la vez. Cada uno son ~7 queries y 2 llamadas HTTP
 // de push, así que esto es el techo de presión simultánea sobre MySQL y sobre los
@@ -44,6 +45,10 @@ export class GeckoNotificationScheduler {
 
   @Cron(CronExpression.EVERY_HOUR)
   async processHourlyBatch(): Promise<void> {
+    // Con varias instancias de PM2, cada proceso correría este cron y el usuario
+    // recibiría el mismo push una vez por instancia. Solo la instancia 0 barre.
+    if (!esInstanciaDeCron()) return;
+
     const users = await this.repo.allUserMeta(); // 1 query, ya no 1 + N
 
     // Quién está en franja se decide con la zona horaria que ya tenemos en mano:

@@ -20,12 +20,22 @@ export const FREE_AI_DAILY = 3;
 export const PRO_AI_DAILY = 100; // override con AI_DAILY_LIMIT
 //
 // Contador en memoria del proceso: se resetea al reiniciar y NO se comparte
-// entre instancias. Suficiente para la beta (una instancia). Si algún día hay
-// varias instancias, mover el contador a la DB (patrón NotificationState).
+// entre instancias.
+//
+// ⚠️ DOS LIMITACIONES CONOCIDAS, a propósito (ver Bloque C del plan):
+//  1. Un restart REGALA cuota: el contador vuelve a cero. Aguanta la beta; con
+//     plata real de por medio, esto va a Redis o a la DB (patrón NotificationState).
+//  2. Con más de una instancia, cada una lleva SU contador → el límite real se
+//     multiplica por la cantidad de procesos. Por eso PM2 corre con `instances: 1`
+//     (ver ecosystem.config.js). Antes de escalar, mover esto fuera del proceso.
 @Injectable()
 export class AiQuotaGuard implements CanActivate {
   private readonly counters = new Map<string, { day: string; count: number }>();
   private readonly proLimit: number;
+  // Última purga: el Map crecía para siempre (una entrada por usuario que alguna
+  // vez pidió algo, viva o no). Con miles de usuarios eso es una fuga de memoria
+  // lenta pero segura, y PM2 termina reiniciando el proceso por `max_memory_restart`.
+  private lastSweep = '';
 
   constructor(
     config: ConfigService,
@@ -42,6 +52,8 @@ export class AiQuotaGuard implements CanActivate {
     if (!userId) return true;
 
     const day = new Date().toISOString().slice(0, 10); // "YYYY-MM-DD" (UTC)
+    this.sweep(day);
+
     const entry = this.counters.get(userId);
     if (!entry || entry.day !== day) {
       this.counters.set(userId, { day, count: 1 });
@@ -68,5 +80,16 @@ export class AiQuotaGuard implements CanActivate {
 
     entry.count += 1;
     return true;
+  }
+
+  // Purga las entradas de días anteriores, una vez por día. Barato: recorre el Map
+  // solo cuando cambia el día, no en cada request. Sin esto, el Map guarda una
+  // entrada por cada usuario que alguna vez pidió algo, para siempre.
+  private sweep(day: string): void {
+    if (this.lastSweep === day) return;
+    this.lastSweep = day;
+    for (const [userId, entry] of this.counters) {
+      if (entry.day !== day) this.counters.delete(userId);
+    }
   }
 }
