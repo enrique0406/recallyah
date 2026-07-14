@@ -17,10 +17,12 @@
 - [ ] **Decidir el límite de hábitos del plan Free** (típico: 3–7). Es la
       variable de todo el sistema de congelamiento del downgrade (D4).
       ⬅️ **Es el único pendiente vivo de esta sección.**
-- [ ] **Aplicar la migración `add_ai_consent_and_reports`** — está escrita pero
-      NO corrida (Docker estaba apagado): prendé Docker y corré
-      `npx prisma migrate deploy` en `recallyah/backend`. Sin eso, el backend
-      arranca pero `/auth/me` y `/ai/*` revientan (columna inexistente).
+- [x] ~~**Aplicar la migración `add_ai_consent_and_reports`**~~ — aplicada y
+      verificada en local (2026-07-13): `prisma migrate status` sin drift, y el
+      circuito completo probado contra el backend real (403 sin consentimiento →
+      PATCH → extract OK → reporte guardado → revocar → 403 de nuevo).
+      ⚠️ Falta correrla **en el VPS** el día del deploy (`npx prisma migrate deploy`;
+      las migraciones no corren solas en el arranque de PM2).
 - [ ] **`npx eas init`** en `apps/mobile` — escribe `extra.eas.projectId` en
       `app.json`. Sin ese id no hay token de push posible (B4).
 - [ ] **Credenciales de FCM para el push de Android** — crear el proyecto de
