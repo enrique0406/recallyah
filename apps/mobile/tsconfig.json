@@ -4,7 +4,8 @@
     "strict": true,
     "paths": {
       "@recallyah/schemas": ["../../packages/schemas/src"],
-      "@recallyah/api-client": ["../../packages/api-client/src"]
+      "@recallyah/api-client": ["../../packages/api-client/src"],
+      "@recallyah/core": ["../../packages/core/src"]
     }
   },
   "include": [

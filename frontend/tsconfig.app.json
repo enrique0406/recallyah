@@ -15,8 +15,14 @@
     "noEmit": true,
     "jsx": "react-jsx",
 
-    /* Alias de importación: @/ -> src/ (arquitectura feature-based) */
-    "paths": { "@/*": ["./src/*"] },
+    /* Alias de importación: @/ -> src/ (arquitectura feature-based).
+       @legal -> los textos legales compartidos con la app (packages/core/src/legal.ts):
+       fuente única, un solo texto para el web y para el móvil. Es un alias y no una
+       dependencia porque el web todavía no es un paquete del workspace de pnpm. */
+    "paths": {
+      "@/*": ["./src/*"],
+      "@legal": ["../packages/core/src/legal.ts"]
+    },
 
     /* Linting */
     "noUnusedLocals": true,

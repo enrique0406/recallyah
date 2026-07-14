@@ -31,6 +31,9 @@ importers:
       '@recallyah/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
+      '@recallyah/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@recallyah/schemas':
         specifier: workspace:*
         version: link:../../packages/schemas

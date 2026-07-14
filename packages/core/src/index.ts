@@ -1,5 +1,7 @@
 import type { Item } from "@recallyah/schemas";
 
+export { CONTACTO, PRIVACIDAD, TERMINOS, type Bloque, type Documento } from "./legal";
+
 /**
  * Lógica de dominio (streaks + evolución del gecko) — esqueleto.
  * La racha real se derivará de las completions en una tarea posterior; por

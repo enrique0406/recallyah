@@ -9,10 +9,20 @@ const apiProxy = {
   '/api': { target: 'http://localhost:8787', changeOrigin: true },
 };
 
+// Los textos legales son una fuente única compartida con la app (packages/core/src/legal.ts).
+// El web todavía NO es un paquete del workspace de pnpm (usa npm y su package-lock), así que
+// no puede importar `@recallyah/core` por nombre: lo alcanzamos por alias al archivo. Cuando
+// el web entre al workspace, esto se reemplaza por la dependencia y el alias se borra.
+const monorepoRoot = fileURLToPath(new URL('..', import.meta.url));
+const legal = fileURLToPath(new URL('../packages/core/src/legal.ts', import.meta.url));
+
 // https://vite.dev/config/
 export default defineConfig({
   resolve: {
-    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      '@legal': legal,
+    },
   },
   // host: true => escucha en 0.0.0.0 para acceder desde otros equipos de la LAN
   // (ej. el celular en la misma red). allowedHosts permite los nombres DNS internos.
@@ -22,6 +32,8 @@ export default defineConfig({
     strictPort: true,
     proxy: apiProxy,
     allowedHosts: ['localhost', 'desktop-l7ipgbo.local', 'recallyah.local', '.local'],
+    // legal.ts vive fuera de frontend/: en dev hay que permitir servirlo.
+    fs: { allow: [monorepoRoot] },
   },
   preview: {
     host: true,

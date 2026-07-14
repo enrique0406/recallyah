@@ -1,11 +1,15 @@
-// Textos legales, portados de las pantallas del web
-// (frontend/src/features/legal/screens/*). Se muestran DENTRO de la app: nunca se
-// manda al usuario al navegador, y menos en medio de un flujo (consentimiento de
-// IA, compra) donde salir de la app es perderlo.
+// Textos legales de Recallyah: FUENTE ÚNICA para la app y para el web.
 //
-// DEUDA: el texto está duplicado con el web, igual que catalog.ts. Si cambia la
-// política allá, hay que cambiarla acá. La fecha de "última actualización" es la
-// forma barata de detectar el drift: si no coinciden, alguien se olvidó de un lado.
+// Vivían duplicados (JSX a mano en frontend/src/features/legal/screens/* y una copia
+// en apps/mobile/src/features/legal/content.ts). El duplicado se desincronizó: el web
+// siguió afirmando "no compartimos tus datos con terceros" meses después de que el
+// asistente empezara a mandar texto y audio a OpenAI. Una política de privacidad que
+// miente no es deuda técnica, es un problema legal — así que el texto vive acá, una
+// sola vez, y cada superficie sólo aporta su renderer.
+//
+// Es data pura a propósito: sin JSX, sin dependencias. React Native y el DOM pintan
+// los mismos bloques con componentes distintos (apps/mobile/src/features/legal/LegalDoc.tsx
+// y frontend/src/features/legal/LegalDoc.tsx).
 
 export type Bloque =
   | { tipo: "p"; texto: string }
@@ -18,11 +22,14 @@ export interface Documento {
   bloques: Bloque[];
 }
 
-// En los textos, **esto** se renderiza en negrita (ver RichText).
+/** Único canal de contacto publicado. No agregar otros: si cambia, cambia acá. */
+export const CONTACTO = "recalliaofficial@gmail.com";
+
+// En los textos, **esto** se renderiza en negrita (ver los RichText de cada renderer).
 export const PRIVACIDAD: Documento = {
   titulo: "Política de Privacidad",
   bloques: [
-    { tipo: "meta", texto: "Última actualización: 13 de julio de 2026" },
+    { tipo: "meta", texto: "Última actualización: 14 de julio de 2026" },
     {
       tipo: "p",
       texto:
@@ -39,6 +46,11 @@ export const PRIVACIDAD: Documento = {
       tipo: "li",
       texto:
         "**Tu contenido:** las rutinas, hábitos, notas, etiquetas y preferencias que creás dentro de Recallyah.",
+    },
+    {
+      tipo: "li",
+      texto:
+        "**Notificaciones:** si activás avisos, guardamos un identificador del dispositivo (token de push) con el único fin de enviarte los avisos que pediste. Se elimina cuando cerrás sesión.",
     },
 
     { tipo: "h", texto: "Dónde se guardan" },
@@ -82,6 +94,13 @@ export const PRIVACIDAD: Documento = {
         "**Podés revocarlo cuando querás** desde **Ajustes → Privacidad → Asistente de IA**. Al apagarlo, dejamos de enviar contenido de inmediato.",
     },
 
+    { tipo: "h", texto: "Pagos" },
+    {
+      tipo: "p",
+      texto:
+        "Las suscripciones a Pro se procesan a través de **Google Play o App Store**. **Nunca vemos ni guardamos los datos de tu tarjeta**: el cobro lo maneja la tienda, y a nosotros solo nos llega la confirmación de que tu suscripción está activa.",
+    },
+
     { tipo: "h", texto: "Tus controles" },
     { tipo: "li", texto: "Podés **cerrar sesión** en cualquier momento." },
     {
@@ -91,8 +110,7 @@ export const PRIVACIDAD: Documento = {
     },
     {
       tipo: "li",
-      texto:
-        "También podés pedirlo sin la app, desde **recallyah.com/borrar-cuenta**, o escribiéndonos a **recalliaofficial@gmail.com**.",
+      texto: `También podés pedirlo sin la app, desde **recallyah.com/borrar-cuenta**, o escribiéndonos a **${CONTACTO}**.`,
     },
 
     { tipo: "h", texto: "Cambios" },
@@ -108,7 +126,7 @@ export const PRIVACIDAD: Documento = {
 export const TERMINOS: Documento = {
   titulo: "Términos y Condiciones",
   bloques: [
-    { tipo: "meta", texto: "Última actualización: 13 de julio de 2026" },
+    { tipo: "meta", texto: "Última actualización: 14 de julio de 2026" },
     {
       tipo: "p",
       texto:
@@ -139,7 +157,7 @@ export const TERMINOS: Documento = {
     {
       tipo: "p",
       texto:
-        "El plan gratis permite hasta 10 elementos activos. **Pro es una suscripción mensual** que se cobra a través de tu tienda (Google Play o App Store) y se renueva sola hasta que la cancelés desde ahí.",
+        "El plan gratis permite hasta 10 elementos activos. **Pro es una suscripción mensual** que se cobra a través de tu tienda (Google Play o App Store) y se renueva sola hasta que la cancelés desde ahí. **Nunca vemos ni guardamos los datos de tu tarjeta.**",
     },
     {
       tipo: "li",
@@ -176,7 +194,7 @@ export const TERMINOS: Documento = {
     { tipo: "h", texto: "Contacto" },
     {
       tipo: "p",
-      texto: "¿Dudas sobre estos términos? Escribinos a **recalliaofficial@gmail.com**.",
+      texto: `¿Dudas sobre estos términos? Escribinos a **${CONTACTO}**.`,
     },
     { tipo: "meta", texto: "Recallyah · app personal de organización · hecha local-first." },
   ],

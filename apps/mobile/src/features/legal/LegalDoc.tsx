@@ -3,7 +3,9 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import { ChevronLeft } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
-import { PRIVACIDAD, TERMINOS, type Bloque, type Documento } from "./content";
+// El texto vive en @recallyah/core (packages/core/src/legal.ts), compartido con el web:
+// una sola fuente, dos renderers. Acá sólo se pinta.
+import { PRIVACIDAD, TERMINOS, type Bloque, type Documento } from "@recallyah/core";
 
 export type DocId = "privacidad" | "terminos";
 
