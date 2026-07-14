@@ -61,7 +61,11 @@ export class ContextBuilderService {
     const comps: CompletionLike[] = completions.map((c) => ({ itemId: c.itemId, day: c.day }));
     const doneDays = new Set(comps.map((c) => `${c.itemId}|${c.day}`));
 
-    const activeHabits = items.filter((it) => it.isHabit && !it.archived);
+    // Los CONGELADOS quedan fuera. Si no, el gecko le cobraría todos los días por
+    // hábitos que el propio servidor no lo deja completar: figurarían como pendientes
+    // para siempre, arruinarían el ratio hecho/total y romperían la promesa del
+    // congelamiento ("no genera recordatorios ni notificaciones", plan.service.ts).
+    const activeHabits = items.filter((it) => it.isHabit && !it.archived && !it.frozen);
     const dueHabits = activeHabits.filter((it) => isDueOn(it, todayWd));
     const dueHabitIds = new Set(dueHabits.map((it) => it.id));
 

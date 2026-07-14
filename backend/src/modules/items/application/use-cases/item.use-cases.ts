@@ -29,6 +29,14 @@ export class CreateItemUseCase {
   }
 }
 
+// ¿El patch es EXCLUSIVAMENTE `{ archived: true }`? Es lo único que se le permite
+// hacer a un item congelado. Cualquier otro campo presente (aunque venga junto a
+// `archived: true`) es una edición y tiene que pasar por el guard.
+function esSoloArchivar(patch: ItemData): boolean {
+  const campos = Object.keys(patch).filter((k) => patch[k as keyof ItemData] !== undefined);
+  return campos.length === 1 && campos[0] === 'archived' && patch.archived === true;
+}
+
 // Chequeo del cupo compartido por crear y desarchivar: las dos acciones suman un
 // item ACTIVO, así que las dos tienen que pasar por acá (si no, desarchivar sería
 // la puerta de atrás para tener 20 items en el plan gratis).
@@ -56,8 +64,13 @@ export class UpdateItemUseCase {
   async execute(userId: string, id: string, patch: ItemData): Promise<ItemEntity> {
     // Un item congelado NO se edita. Si se pudiera, el congelamiento no serviría
     // de nada: se paga un mes, se crean 40 hábitos y después se reciclan editando
-    // los mismos para siempre. Archivarlo sí se permite (es sacárselo de encima).
-    if (patch.archived !== true) await this.plan.assertNotFrozen(userId, id);
+    // los mismos para siempre.
+    //
+    // La ÚNICA excepción es archivarlo (sacárselo de encima). Y tiene que ser eso y
+    // NADA MÁS: antes bastaba con mandar `archived: true` junto al resto del patch
+    // para saltarse el guard y editar el item igual — el bypass exacto que esto
+    // venía a impedir.
+    if (!esSoloArchivar(patch)) await this.plan.assertNotFrozen(userId, id);
     // Un PATCH { archived: false } es un desarchivado: cuenta para el cupo.
     if (patch.archived === false) await assertFreeSlot(this.prisma, this.repo, userId);
     return this.repo.update(userId, id, patch);
@@ -111,9 +124,16 @@ export class ListItemsUseCase {
 
 @Injectable()
 export class SetItemTagsUseCase {
-  constructor(@Inject(ITEM_REPOSITORY) private readonly repo: ItemRepository) {}
+  constructor(
+    @Inject(ITEM_REPOSITORY) private readonly repo: ItemRepository,
+    private readonly plan: PlanService,
+  ) {}
   // Reemplaza el set de tags del item por los tagIds dados (vía item_tags).
-  execute(userId: string, itemId: string, tagIds: string[]): Promise<void> {
+  //
+  // Cambiar los tags TAMBIÉN es editar: sin este chequeo, un item congelado se
+  // podía re-etiquetar libremente por API (el guard estaba solo en el PATCH).
+  async execute(userId: string, itemId: string, tagIds: string[]): Promise<void> {
+    await this.plan.assertNotFrozen(userId, itemId);
     return this.repo.setTags(userId, itemId, tagIds);
   }
 }
