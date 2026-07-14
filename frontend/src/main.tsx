@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- archivo de entrada, sin HMR de componentes */
 import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import '@/index.css';
 import App from '@/app/App';
 import AuthScreen from '@/features/auth/screens/AuthScreen';
@@ -234,8 +234,10 @@ function Root() {
     );
   }
 
-  // Sin sesión CONFIRMADA: landing público + auth + legales. Sin splash (no
-  // demorar el landing de visitantes).
+  // Sin sesión CONFIRMADA: la home ES la app, así que el visitante cae en el login
+  // (antes `/` mostraba el landing de marketing). La waitlist sigue viva y con su
+  // formulario de Brevo, pero ya no en la puerta de entrada: vive en /waitlist.
+  // El landing sólo se sigue usando en el deploy WAITLIST_ONLY de arriba.
   if (user === null) {
     return (
       <Routes>
@@ -244,7 +246,7 @@ function Root() {
         <Route path="/legal/privacidad" element={<PrivacyScreen />} />
         <Route path="/legal/terminos" element={<TermsScreen />} />
         <Route path="/legal/reembolsos" element={<RefundScreen />} />
-        <Route path="*" element={<LandingPage />} />
+        <Route path="*" element={<Navigate to="/auth" replace />} />
       </Routes>
     );
   }
