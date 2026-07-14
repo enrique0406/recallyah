@@ -8,6 +8,7 @@ import { completionCountOf } from "../../domain/metrics";
 import { todayKey } from "../../domain/dates";
 import { playToggle } from "../../lib/sound";
 import { tapHaptic } from "../../lib/haptics";
+import { showPro } from "../config/pro";
 
 // Tocar el check de un evento (rutina o hábito): registra UNA vez (capado al
 // objetivo) + háptica, y abre el medio-modal donde se puede seguir sumando si el
@@ -19,6 +20,14 @@ export function useCompleteCheck() {
   const qc = useQueryClient();
 
   return (item: Item, day: string = todayKey()) => {
+    // Congelado por el plan: el backend rechaza la completion igual (403), así que
+    // sin esto el check parecería funcionar y después se revertiría solo. Mejor
+    // explicar por qué y ofrecer la salida.
+    if (item.frozen) {
+      showPro("frozen");
+      return;
+    }
+
     const snap = qc.getQueryData<DataSnapshot>(SNAPSHOT_KEY);
     const target = timesPerDayOf(item);
     const cur = completionCountOf(item.id, day, snap?.completions ?? []);

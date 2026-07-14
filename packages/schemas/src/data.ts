@@ -63,6 +63,10 @@ export const itemSchema = z.object({
   isHabit: z.boolean(),
   order: z.number(),
   archived: z.boolean(),
+  // Congelado por el plan gratis (exceso al bajar de Pro). Se ve y conserva todo
+  // su historial, pero no se puede completar ni editar. Default false: un backend
+  // viejo que no lo mande no debe congelarle los items a nadie.
+  frozen: z.boolean().optional().default(false),
   createdAt: isoDateTimeSchema,
   target: habitTargetSchema.optional(), // solo si isHabit
   tags: z.array(z.string()), // nombres de tag adjuntos (item_tags)

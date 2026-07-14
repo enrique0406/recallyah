@@ -14,9 +14,17 @@
 - [x] ~~**Confirmar el estado de A1, A6 y pm2-logrotate**~~ — los tres están
       hechos: timeouts en las 4 llamadas externas, `@ArrayMaxSize(50)` +
       `@MaxLength(30)` en `existingTags`, y `pm2-logrotate` configurado.
-- [ ] **Decidir el límite de hábitos del plan Free** (típico: 3–7). Es la
-      variable de todo el sistema de congelamiento del downgrade (D4).
-      ⬅️ **Es el único pendiente vivo de esta sección.**
+- [x] ~~**Decidir el límite del plan Free**~~ — DECIDIDO (2026-07-13): cupo
+      **ÚNICO de 10 elementos activos** (hábitos + rutinas + eventos). Bajó de 15.
+      Los archivados no cuentan. Quien ya tenga más de 10 los conserva y solo no
+      puede crear otro.
+- [ ] **Cerrar los dos `TODO(cuentas)` de seguridad de compras** antes de
+      producción: validar la cadena `x5c` de Apple contra el Root CA G3, y el
+      token OIDC de Pub/Sub en el webhook de Google. Sin eso, un recibo falso
+      firmado por un tercero podría pasar.
+- [ ] **Cerrar `POST /auth/pro`** (activación self-serve sin cobro). Hoy cualquiera
+      con sesión se autoregala Pro. Tiene que quedar detrás de una flag de admin
+      cuando las compras estén vivas — si no, nadie paga nunca.
 - [x] ~~**Aplicar la migración `add_ai_consent_and_reports`**~~ — aplicada y
       verificada en local (2026-07-13): `prisma migrate status` sin drift, y el
       circuito completo probado contra el backend real (403 sin consentimiento →

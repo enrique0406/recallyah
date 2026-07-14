@@ -212,7 +212,34 @@ limitación de `instances: 1`.
 
 ---
 
-## BLOQUE D — Compras in-app (Pro de pago)
+## BLOQUE D — Compras in-app (Pro de pago) ✅ ESCRITO (2026-07-13)
+
+> **Decisión de producto (2026-07-13):** el plan gratis es un cupo **ÚNICO de 10
+> elementos activos** — hábitos, rutinas y eventos de calendario salen de la misma
+> bolsa (son la misma tabla). Bajó de 15 a 10. A quien ya tenga más de 10 **no se
+> le quita nada**: conserva sus elementos y solo no puede crear otro. El
+> congelamiento es exclusivo del downgrade Pro → Free.
+>
+> **Estado:** D0–D4 implementados. Lo que **sí se pudo verificar de punta a punta**
+> (sin cuentas de tienda) es el congelamiento: 12 elementos → downgrade por el
+> barrido real del cron → `isPro=false`, 10 activos + 2 congelados; el servidor
+> devuelve **403** al completar o editar un congelado y al crear el #11; el
+> intercambio por `POST /billing/plan/selection` descongela uno y congela otro; y
+> volver a Pro descongela todo. Ahí apareció un bug real: `activatePro` prendía el
+> Pro pero **no descongelaba** — arreglado y re-verificado.
+>
+> Lo que **no se puede probar hasta tener las cuentas** es la verificación de
+> recibos y los webhooks: sin credenciales, los verificadores fallan explícitamente
+> ("las compras no están configuradas") en vez de fingir que anduvo.
+>
+> ⚠️ **Dos agujeros marcados con `TODO(cuentas)` que NO pueden ir a producción sin
+> cerrarse:**
+> 1. `apple.verifier.ts` — falta validar la cadena `x5c` contra el Apple Root CA G3.
+>    Hoy se verifica la firma con el certificado que viene en el propio JWS: alguien
+>    con un certificado propio podría firmar un recibo falso y pasar.
+> 2. `billing.controller.ts` (webhook de Google) — falta validar el token OIDC de
+>    Pub/Sub. Hoy es idempotente y re-consulta a Google, así que el peor caso es una
+>    consulta de más, pero es una puerta abierta.
 
 ### D0. Modelo de datos primero
 Migración de Prisma:

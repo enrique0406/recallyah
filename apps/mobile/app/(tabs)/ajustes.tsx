@@ -20,6 +20,7 @@ import {
   ChevronRight,
   FileText,
   KeyRound,
+  Lock,
   LogOut,
   MailWarning,
   Moon,
@@ -43,6 +44,7 @@ import { isSoundMuted, setSoundMuted } from "../../src/lib/sound";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
 import { ChangePasswordSheet } from "../../src/auth/ChangePasswordSheet";
 import { useArchivedCount } from "../../src/features/config/ArchivedItems";
+import { useFrozenCount } from "../../src/features/config/useSnapshotItems";
 import { FREE_LIMITS, MAX_TAGS_PRO, PRO_AI_DAILY, showPro } from "../../src/features/config/pro";
 import { useExactAlarm } from "../../src/features/reminders/useExactAlarm";
 import { openExactAlarmSettings } from "../../modules/exact-alarm";
@@ -67,6 +69,7 @@ export default function AjustesScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const archivedCount = useArchivedCount();
+  const frozenCount = useFrozenCount();
   const { user, signOut, setUser } = useAuth();
   const { mode, setMode, accentId, setAccent } = useThemeMode();
 
@@ -499,6 +502,34 @@ export default function AjustesScreen() {
             </Pressable>
           )}
         </View>
+
+        {/* Congelados por el plan: solo aparece si hay algo que resolver. Es la
+            única vía para rearmar la selección después del downgrade. */}
+        {frozenCount > 0 ? (
+          <>
+            <Text style={styles.section}>ELEMENTOS CONGELADOS</Text>
+            <View style={styles.card}>
+              <Pressable
+                style={styles.actionRow}
+                onPress={() => router.push("/seleccionar-activos")}
+              >
+                <View style={styles.rowLead}>
+                  <Lock size={19} color={t.colors.streak} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.rowLabel}>
+                      {frozenCount} {frozenCount === 1 ? "elemento congelado" : "elementos congelados"}
+                    </Text>
+                    <Text style={styles.rowHint}>
+                      Tu plan gratis permite {FREE_LIMITS.events} activos. No se borró nada: elegí
+                      cuáles usás, o pasá a Pro y vuelven todos.
+                    </Text>
+                  </View>
+                </View>
+                <ChevronRight size={18} color={t.colors.textFaint} />
+              </Pressable>
+            </View>
+          </>
+        ) : null}
 
         {/* Privacidad — el consentimiento de IA es revocable (Apple 5.1.2(i)) y
             este switch es la única vía para apagarlo. */}

@@ -5,10 +5,12 @@ import { useAuth } from "../../auth/AuthContext";
 import { TAG_PALETTE } from "../../theme/theme";
 
 // Los CUATRO límites del plan gratis. Espejan lo que el backend REALMENTE aplica:
-// FREE_ITEM_LIMIT=15 (items), MAX_TAGS_FREE=5 (tags), FREE_AI_DAILY=3 (guard de
+// FREE_ITEM_LIMIT=10 (items), MAX_TAGS_FREE=5 (tags), FREE_AI_DAILY=3 (guard de
 // la IA). `aiWords` es el único que hoy solo vive en el cliente. Si cambian allá,
 // cambian acá.
-export const FREE_LIMITS = { events: 15, tags: 5, aiPerDay: 3, aiWords: 50 } as const;
+// `events` es un cupo ÚNICO de items activos: hábitos, rutinas y eventos de
+// calendario salen de la misma bolsa (espeja FREE_ITEM_LIMIT del backend).
+export const FREE_LIMITS = { events: 10, tags: 5, aiPerDay: 3, aiWords: 50 } as const;
 
 // Lo que destraba Pro. Ojo con los dos que NO son infinitos:
 //  · tags: el color es único por tag en la DB → el techo es la paleta (12).
@@ -18,7 +20,8 @@ export const MAX_TAGS_PRO = TAG_PALETTE.length; // 12
 export const PRO_AI_DAILY = 100;
 
 /** Por qué se abrió la hoja: define el aviso de tope que se muestra arriba. */
-export type ProReason = "events" | "tags" | "ai" | "aiDaily" | null;
+// `frozen`: tocó un elemento congelado (exceso del plan gratis tras bajar de Pro).
+export type ProReason = "events" | "tags" | "ai" | "aiDaily" | "frozen" | null;
 
 interface ProModalState {
   open: boolean;

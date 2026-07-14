@@ -23,6 +23,7 @@
     "expo-audio": "~56.0.12",
     "expo-constants": "~56.0.20",
     "expo-haptics": "~56.0.3",
+    "expo-iap": "^4.4.1",
     "expo-linking": "~56.0.15",
     "expo-notifications": "~56.0.20",
     "expo-router": "~56.2.13",

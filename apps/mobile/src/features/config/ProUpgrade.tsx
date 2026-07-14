@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -26,6 +27,8 @@ import { brandFonts } from "../../theme/fonts";
 import { BottomSheet } from "../../shell/BottomSheet";
 import { useAuth } from "../../auth/AuthContext";
 import { api } from "../../lib/api";
+import { PRIVACY_URL, TERMS_URL } from "../../lib/links";
+import { usePro } from "./purchases";
 import {
   FREE_LIMITS,
   MAX_TAGS_PRO,
@@ -73,6 +76,10 @@ const LIMIT_COPY: Record<Exclude<ProReason, null>, { title: string; body: string
   aiDaily: {
     title: `Usaste tus ${FREE_LIMITS.aiPerDay} pedidos a la IA de hoy`,
     body: `Con Pro tenés ${PRO_AI_DAILY} por día. Si no, vuelven mañana.`,
+  },
+  frozen: {
+    title: "Este elemento está congelado",
+    body: `Tu plan gratis permite ${FREE_LIMITS.events} activos. No se borró nada: con Pro vuelven todos, o elegí cuáles usar desde Ajustes.`,
   },
 };
 
@@ -183,20 +190,23 @@ function ProSheet({
 }) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
-  const [busy, setBusy] = useState(false);
+  const { disponible, offer, busy, error, comprar, restaurar } = usePro();
   const limit = reason ? LIMIT_COPY[reason] : null;
 
-  const upgrade = () => {
-    if (busy) return;
-    setBusy(true);
+  // Mientras las compras no estén vivas (productos sin crear en las consolas), la
+  // tienda no devuelve precio. En ese caso NO se muestra ningún precio ni se
+  // ofrece comprar: prometer "$3.99/mes" sin poder cobrarlo es mentir, y con la
+  // activación self-serve el "Pro" sale gratis.
+  //
+  // TODO(cuentas): al crear el producto en Play/App Store, esto se enciende solo.
+  const activarSelfServe = () => {
     api
       .activatePro()
       .then((u) => {
         Alert.alert("¡Ya sos Pro! ✨", "Se destrabaron todos los límites. ¡A disfrutarlo!");
         onActivated(u);
       })
-      .catch(() => Alert.alert("Ups", "No se pudo activar el plan. Probá de nuevo."))
-      .finally(() => setBusy(false));
+      .catch(() => Alert.alert("Ups", "No se pudo activar el plan. Probá de nuevo."));
   };
 
   return (
@@ -204,9 +214,12 @@ function ProSheet({
       <View style={styles.head}>
         <Sparkles size={20} color={t.colors.accent} />
         <Text style={styles.title}>Recallyah Pro</Text>
-        <Text style={styles.price}>
-          $3.99<Text style={styles.priceUnit}>/mes</Text>
-        </Text>
+        {offer.displayPrice ? (
+          <Text style={styles.price}>
+            {offer.displayPrice}
+            <Text style={styles.priceUnit}>/mes</Text>
+          </Text>
+        ) : null}
       </View>
 
       <ScrollView
@@ -239,8 +252,10 @@ function ProSheet({
           Pro solo levanta los topes de uso.
         </Text>
 
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+
         <Pressable
-          onPress={upgrade}
+          onPress={disponible ? () => void comprar() : activarSelfServe}
           disabled={busy}
           accessibilityRole="button"
           style={({ pressed }) => [
@@ -252,9 +267,31 @@ function ProSheet({
           {busy ? (
             <ActivityIndicator color={t.colors.onAccent} />
           ) : (
-            <Text style={styles.ctaText}>Mejorar a Pro</Text>
+            <Text style={styles.ctaText}>
+              {disponible ? `Suscribirme por ${offer.displayPrice}/mes` : "Mejorar a Pro"}
+            </Text>
           )}
         </Pressable>
+
+        {/* Restaurar compras es OBLIGATORIO para Apple (3.1.1), y es la salida real
+            de quien compró en otro teléfono o reinstaló la app. */}
+        {disponible ? (
+          <Pressable onPress={() => void restaurar()} disabled={busy} style={styles.later} hitSlop={6}>
+            <Text style={styles.laterText}>Restaurar compras</Text>
+          </Pressable>
+        ) : null}
+
+        {/* Links legales visibles en la pantalla de compra (los exigen las dos tiendas). */}
+        <View style={styles.legalRow}>
+          <Text style={styles.legalLink} onPress={() => void Linking.openURL(TERMS_URL)}>
+            Términos
+          </Text>
+          <Text style={styles.legalSep}>·</Text>
+          <Text style={styles.legalLink} onPress={() => void Linking.openURL(PRIVACY_URL)}>
+            Privacidad
+          </Text>
+        </View>
+
         <Pressable onPress={onClose} style={styles.later} hitSlop={6}>
           <Text style={styles.laterText}>Quizás después</Text>
         </Pressable>
@@ -373,6 +410,22 @@ const makeStyles = (t: Theme) =>
     },
     ctaPressed: { transform: [{ translateY: 2 }], borderBottomWidth: 2 },
     ctaText: { fontSize: 16, fontFamily: brandFonts.h800, color: t.colors.onAccent },
+    error: {
+      fontSize: 13,
+      fontFamily: brandFonts.body600,
+      color: t.colors.dangerText,
+      textAlign: "center",
+      marginTop: 12,
+    },
+    legalRow: {
+      flexDirection: "row",
+      justifyContent: "center",
+      alignItems: "center",
+      gap: 8,
+      marginTop: 10,
+    },
+    legalLink: { fontSize: 12, fontFamily: brandFonts.body600, color: t.colors.textSoft },
+    legalSep: { fontSize: 12, color: t.colors.textFaint },
     later: { alignSelf: "center", marginTop: 12, paddingVertical: 6 },
     laterText: { fontSize: 14, fontFamily: brandFonts.body600, color: t.colors.textSoft },
   });

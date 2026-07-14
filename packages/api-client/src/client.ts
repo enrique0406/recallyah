@@ -281,6 +281,30 @@ export function createApiClient(config: ApiClientConfig) {
       });
     },
 
+    // --- Compras (Pro) ---
+    // Manda el recibo de la tienda al backend, que se lo pregunta a la TIENDA. El
+    // Pro solo se prende si el servidor lo confirma: nunca se refleja "sos Pro"
+    // por el hecho de que la compra local haya salido bien.
+    async verifyPurchase(
+      platform: "google" | "apple",
+      purchaseToken: string,
+    ): Promise<{ isPro: boolean; expiresAt: string | null }> {
+      return await request<{ isPro: boolean; expiresAt: string | null }>("/billing/verify", {
+        method: "POST",
+        body: { platform, token: purchaseToken },
+      });
+    },
+
+    // Al bajar a Free con más items de los que entran: elegir cuáles quedan activos
+    // (el resto se congela). También sirve para intercambiar después.
+    async setActiveItems(itemIds: string[]): Promise<void> {
+      await request("/billing/plan/selection", {
+        method: "POST",
+        body: { itemIds },
+        schema: okSchema,
+      });
+    },
+
     // --- Días de uso (racha de conexión) ---
     // Registra que HOY se usó la app. El día va SIEMPRE explícito y calculado en
     // el cliente: si se omite, el backend cae a su propio `todayKey()`, que corre
