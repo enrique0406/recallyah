@@ -19,7 +19,7 @@ export default function TermsScreen() {
       </header>
 
       <div className="legal">
-        <p className="legal-meta">Última actualización: 9 de junio de 2026</p>
+        <p className="legal-meta">Última actualización: 14 de julio de 2026</p>
 
         <p>
           Al usar <strong>Recallyah</strong> aceptás estos términos. Están escritos para ser claros:
@@ -47,6 +47,26 @@ export default function TermsScreen() {
           rutinas, hábitos ni notas. Solo procesamos ese contenido para prestarte el servicio
           (guardarlo y sincronizarlo).
         </p>
+
+        <h3>Plan Pro</h3>
+        <p>
+          El plan gratis permite hasta 10 elementos activos. <strong>Pro es una suscripción
+          mensual</strong> que se cobra a través de tu tienda (Google Play o App Store) y se renueva
+          sola hasta que la cancelés desde ahí.{' '}
+          <strong>Nunca vemos ni guardamos los datos de tu tarjeta.</strong>
+        </p>
+        <ul>
+          <li>
+            Al cancelar, seguís siendo Pro <strong>hasta el final del período que ya
+            pagaste</strong>. No se cobra de más.
+          </li>
+          <li>
+            Si volvés al plan gratis con más elementos de los que este permite,{' '}
+            <strong>no se borra nada</strong>: los que excedan quedan congelados (los ves, conservan
+            su historial, sus puntos y su racha) y vuelven solos si retomás Pro. Vos elegís cuáles
+            quedan activos.
+          </li>
+        </ul>
 
         <h3>Disponibilidad y garantías</h3>
         <p>
