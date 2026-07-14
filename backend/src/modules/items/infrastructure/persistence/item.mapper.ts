@@ -22,6 +22,7 @@ export function toDomain(row: ItemRow): ItemEntity {
     isHabit: row.isHabit,
     order: row.order,
     archived: row.archived,
+    frozen: row.frozenAt !== null,
     createdAt: row.createdAt,
     target: row.targetType
       ? {

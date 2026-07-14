@@ -14,6 +14,10 @@ export interface ItemEntity {
   isHabit: boolean;
   order: number;
   archived: boolean;
+  // Congelado por el plan (exceso tras bajar de Pro a Free). Se ve, conserva todo
+  // su historial, pero no se puede completar ni editar. Viaja al cliente para que
+  // pueda dibujar el candado y explicar por qué.
+  frozen: boolean;
   createdAt: Date;
   target: HabitTarget | null;
   tags: string[]; // nombres de tag adjuntos (vía item_tags); [] si ninguno

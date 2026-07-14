@@ -1,16 +1,22 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { PlanService } from '../../../billing/application/plan.service';
 import {
   COMPLETION_REPOSITORY,
   type CompletionRepository,
 } from '../../domain/completion.repository.port';
 import type { CompletionEntity, ToggleResult } from '../../domain/completion.entity';
 
+// Un item CONGELADO (exceso del plan gratis tras bajar de Pro) no se puede
+// completar. El chequeo vive acá, en el servidor, y no solo en la UI: si no,
+// bastaría con pegarle a la API a mano para seguir usando 40 hábitos gratis.
 @Injectable()
 export class ToggleCompletionUseCase {
   constructor(
     @Inject(COMPLETION_REPOSITORY) private readonly repo: CompletionRepository,
+    private readonly plan: PlanService,
   ) {}
-  execute(userId: string, itemId: string, day: string): Promise<ToggleResult> {
+  async execute(userId: string, itemId: string, day: string): Promise<ToggleResult> {
+    await this.plan.assertNotFrozen(userId, itemId);
     return this.repo.toggle(userId, itemId, day);
   }
 }
@@ -19,8 +25,15 @@ export class ToggleCompletionUseCase {
 export class SetCompletionCountUseCase {
   constructor(
     @Inject(COMPLETION_REPOSITORY) private readonly repo: CompletionRepository,
+    private readonly plan: PlanService,
   ) {}
-  execute(userId: string, itemId: string, day: string, count: number): Promise<ToggleResult> {
+  async execute(
+    userId: string,
+    itemId: string,
+    day: string,
+    count: number,
+  ): Promise<ToggleResult> {
+    await this.plan.assertNotFrozen(userId, itemId);
     return this.repo.setCount(userId, itemId, day, count);
   }
 }

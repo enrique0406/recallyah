@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { BillingModule } from '../billing/billing.module';
 import { ItemsController } from './infrastructure/http/items.controller';
 import { PrismaItemRepository } from './infrastructure/persistence/prisma-item.repository';
 import { ITEM_REPOSITORY } from './domain/item.repository.port';
@@ -16,6 +17,8 @@ import {
 const repoProvider = { provide: ITEM_REPOSITORY, useClass: PrismaItemRepository };
 
 @Module({
+  // BillingModule aporta PlanService: un item congelado no se edita ni se desarchiva.
+  imports: [BillingModule],
   controllers: [ItemsController],
   providers: [
     repoProvider,

@@ -8,7 +8,7 @@ import { getUser } from '@/data/auth';
 //             es el tamaño de la paleta: el color es único por tag, no hay más
 //   - aiWords: palabras por pedido de la IA por voz/texto → el asistente
 export const FREE_LIMITS = {
-  events: 15,
+  events: 10, // cupo ÚNICO: hábitos + rutinas + eventos de calendario (FREE_ITEM_LIMIT)
   tags: 5,
   aiPerDay: 3, // pedidos diarios a la IA (lo aplica AiQuotaGuard en el backend)
   aiWords: 50,

@@ -12,6 +12,7 @@ import * as bcrypt from 'bcryptjs';
 import type { User } from '@prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { EmailService } from '../../../email/email.service';
+import { PlanService } from '../../billing/application/plan.service';
 
 // Coste de bcrypt. 12 rondas es el mínimo recomendado para 2026 (más lento de
 // forzar por fuerza bruta sin penalizar de forma perceptible el login).
@@ -62,6 +63,7 @@ export class AuthService {
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     private readonly email: EmailService,
+    private readonly plan: PlanService,
   ) {
     this.googleClientId = this.config.get<string>('GOOGLE_CLIENT_ID') ?? '';
     // `verifyIdToken` sale a la red (baja los certificados públicos de Google), y
@@ -311,13 +313,25 @@ export class AuthService {
     return this.jwt.sign({ sub: user.id, email: user.email, tv: user.tokenVersion });
   }
 
-  // Activa el plan Pro del usuario. Hoy es self-serve (sin cobro); a futuro lo
-  // dispara el webhook del pago. Idempotente.
+  // Activa el plan Pro SIN cobro (regalo): cuentas de prueba y la del revisor de
+  // Apple. El Pro de pago NO pasa por acá — entra por POST /billing/verify, que
+  // valida el recibo contra la tienda.
+  //
+  // `proSource = 'grant'` es lo que protege a estas cuentas del cron que expira
+  // suscripciones: no tienen ninguna que renovar, y sin la marca les apagaría el Pro.
+  //
+  // TODO(cuentas): cuando las compras estén vivas, esto debería quedar detrás de
+  // una flag de admin. Hoy cualquiera con sesión puede autoregalarse Pro.
   async activatePro(userId: string): Promise<PublicUser> {
     const user = await this.prisma.user.update({
       where: { id: userId },
-      data: { isPro: true },
+      data: { isPro: true, proSource: 'grant' },
     });
+    // Volver a Pro DESCONGELA lo que el plan gratis había congelado. Sin esto, a
+    // quien vuelve a Pro le quedaban los items con candado igual: pagaba (o le
+    // regalaban el plan) y no recuperaba nada. Verificado: 12 items → downgrade →
+    // 2 congelados → Pro → 0 congelados.
+    await this.plan.syncPlan(userId);
     return this.toPublic(user);
   }
 

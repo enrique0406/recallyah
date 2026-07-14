@@ -1,12 +1,18 @@
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../shared/prisma/prisma.service';
+import { FREE_ITEM_LIMIT } from '../../../../core/domain/plan-limits';
+import { PlanService } from '../../../billing/application/plan.service';
 import { ITEM_REPOSITORY, type ItemRepository } from '../../domain/item.repository.port';
 import type { ItemData, ItemEntity } from '../../domain/item.entity';
 
-// Cupo del plan gratis: máximo de items (rutinas/hábitos) ACTIVOS por usuario.
-// El frontend también lo chequea, pero el server es la autoridad. Los usuarios
-// Pro no tienen tope.
-export const FREE_ITEM_LIMIT = 15;
+// El cupo del plan gratis vive en core/domain/plan-limits (lo comparten items y
+// billing). Se reexporta para no romper a quien ya lo importaba desde acá.
+//
+// Bajado de 15 a 10 el 2026-07-13 (decisión de producto). A quien ya tenga más de
+// 10 NO se le quita nada: conserva sus items activos y usables, y simplemente no
+// puede crear otro hasta bajar del tope. El congelamiento (frozenAt) es OTRA cosa
+// y solo aplica al downgrade de Pro → Free.
+export { FREE_ITEM_LIMIT };
 
 // Casos de uso de Item. Dependen del PUERTO ItemRepository, no de Prisma.
 @Injectable()
@@ -45,8 +51,13 @@ export class UpdateItemUseCase {
   constructor(
     @Inject(ITEM_REPOSITORY) private readonly repo: ItemRepository,
     private readonly prisma: PrismaService,
+    private readonly plan: PlanService,
   ) {}
   async execute(userId: string, id: string, patch: ItemData): Promise<ItemEntity> {
+    // Un item congelado NO se edita. Si se pudiera, el congelamiento no serviría
+    // de nada: se paga un mes, se crean 40 hábitos y después se reciclan editando
+    // los mismos para siempre. Archivarlo sí se permite (es sacárselo de encima).
+    if (patch.archived !== true) await this.plan.assertNotFrozen(userId, id);
     // Un PATCH { archived: false } es un desarchivado: cuenta para el cupo.
     if (patch.archived === false) await assertFreeSlot(this.prisma, this.repo, userId);
     return this.repo.update(userId, id, patch);

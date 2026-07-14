@@ -63,6 +63,13 @@ model User {
   // Plan Pro. Hoy se activa self-serve (sin checkout); a futuro lo setea el
   // webhook del pago. Cuando es true, se saltan los límites del plan gratis.
   isPro        Boolean  @default(false)
+  // De DÓNDE viene el Pro:
+  //   'purchase' → suscripción real verificada contra la tienda (ver Subscription)
+  //   'grant'    → regalado a mano (cuentas de prueba, la del revisor de Apple)
+  //   null       → no es Pro
+  // Sin esto, el cron que expira suscripciones vencidas le apagaría el Pro a las
+  // cuentas regaladas, que no tienen suscripción que renovar.
+  proSource    String?  @db.VarChar(16)
   // Consentimiento para mandar lo que el usuario escribe o dicta a un proveedor
   // externo de IA (OpenAI). Apple 5.1.2(i) exige que sea explícito y revocable.
   // Arranca en false: sin esto, /ai/extract responde 403.
@@ -90,8 +97,41 @@ model User {
   pushSubs    PushSubscription[]
   pushTokens  PushToken[]
   aiReports   AiReport[]
+  subscriptions Subscription[]
 
   @@map("users")
+}
+
+// Suscripción de la tienda (Play o App Store). La fuente de verdad del Pro de
+// pago: `users.isPro` es el espejo rápido, esto es el registro de qué se compró,
+// hasta cuándo vale y en qué estado está.
+//
+// `transactionId` es único: es lo que hace idempotente a POST /billing/verify (el
+// cliente puede reenviar el mismo recibo por reintento, o el webhook y el cliente
+// pueden llegar los dos con la misma compra).
+model Subscription {
+  id                     String    @id @default(uuid())
+  userId                 String
+  platform               String    @db.VarChar(16) // 'google' | 'apple'
+  productId              String    @db.VarChar(64)
+  transactionId          String    @unique @db.VarChar(255)
+  // Google: purchaseToken. Apple: originalTransactionId. Es el identificador con
+  // el que se le vuelve a preguntar a la tienda por el estado de ESTA suscripción.
+  purchaseToken          String    @db.VarChar(512)
+  // 'active' | 'canceled' | 'expired' | 'grace_period' | 'refunded'
+  // Ojo: 'canceled' NO es lo mismo que 'expired'. Cancelar = no se renueva más,
+  // pero el usuario sigue siendo Pro hasta expiresAt (ya pagó ese período).
+  status                 String    @db.VarChar(24)
+  expiresAt              DateTime?
+  autoRenewing           Boolean   @default(true)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([purchaseToken])
+  @@map("subscriptions")
 }
 
 // Reporte de un resultado de la IA (Play exige un canal para marcar contenido
@@ -204,6 +244,15 @@ model Item {
   isHabit   Boolean  @default(false)
   order     Int      @default(0)
   archived  Boolean  @default(false)
+  // CONGELADO (downgrade Pro → Free con más items de los que permite el plan).
+  // No se borra nada: el item se ve, conserva su historial, sus puntos y su racha,
+  // pero no se puede completar ni editar, y no genera recordatorios. Al volver a
+  // Pro se descongela solo.
+  //
+  // Es distinto de `archived`: archivar es una decisión del usuario y no cuenta
+  // para el cupo; congelar lo decide el plan y el item SIGUE ocupando su lugar en
+  // la lista (con candado), para que se vea qué está perdiendo.
+  frozenAt  DateTime?
   createdAt DateTime @default(now())
 
   // HabitTarget aplanado (solo cuando isHabit)
