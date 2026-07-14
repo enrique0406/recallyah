@@ -1,4 +1,14 @@
-# Stack completo de Recallyah: MySQL + backend (NestJS) + frontend (nginx).
+# ⚠️  SOLO DESARROLLO / DEMO ALL-IN-ONE. NO es el stack de producción.
+#
+# Las credenciales de MySQL de acá abajo son de juguete (root/root,
+# recallyah/recallyah) y están A LA VISTA. Sirven porque MySQL NO expone puerto al
+# host (solo el frontend publica 8080), pero NO levantes esto en un servidor de cara
+# a internet pensando que es "el de prod".
+#
+# El despliegue real es Nginx + PM2 + MySQL nativo con password fuerte y el backend
+# en 127.0.0.1 — ver DEPLOY.md. Este compose es para probar el stack entero local.
+#
+# Stack: MySQL + backend (NestJS) + frontend (nginx).
 # Para desarrollo de la BD sola usá backend/docker-compose.yml.
 #
 #   docker compose up --build

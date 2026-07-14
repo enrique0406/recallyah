@@ -256,6 +256,7 @@ export class AuthService {
     }
     let email: string | undefined;
     let name: string | undefined;
+    let emailVerified = false;
     try {
       const ticket = await this.google.verifyIdToken({
         idToken,
@@ -264,10 +265,18 @@ export class AuthService {
       const payload = ticket.getPayload();
       email = payload?.email;
       name = payload?.name;
+      emailVerified = payload?.email_verified === true;
     } catch {
       throw new UnauthorizedException('No se pudo verificar la sesión de Google.');
     }
     if (!email) throw new UnauthorizedException('Google no devolvió un correo.');
+    // REQUISITO al encender Google login: el correo tiene que estar VERIFICADO por
+    // Google. Sin esto, ligamos la cuenta por un correo que el titular de Google no
+    // demostró poseer — un atacante con un correo no verificado en su Google podría
+    // aterrizar sobre una cuenta email/contraseña existente que use ese mismo correo.
+    if (!emailVerified) {
+      throw new UnauthorizedException('Tu correo de Google no está verificado.');
+    }
 
     const e = this.normalizeEmail(email);
     // Liga por correo: si la cuenta ya existe (email/contraseña), la reusa.

@@ -79,9 +79,28 @@ sudo certbot --nginx -d api.recallyah.com
 ```
 > El record DNS `api.recallyah.com` → IP del VPS debe existir **antes** de correr certbot.
 
-**8. Verificar de punta a punta:**
+**8. Firewall — cerrar todo lo que no sea 80/443/22.** El backend escucha en
+`127.0.0.1:8787` (loopback: en producción `NODE_ENV=production` lo bindea ahí solo),
+así que Nginx llega y el mundo NO. Este paso es la segunda barrera: aunque un cambio
+futuro reabra el 8787 a `0.0.0.0`, el firewall lo mantiene tapado. Sin él, el API
+quedaría accesible directo en `http://<ip>:8787` — sin TLS, sin Nginx, sin el
+rate-limit por IP real de Cloudflare.
 ```bash
-curl -s https://api.recallyah.com/api/health    # → {"status":"ok",...}
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow 22/tcp        # SSH — NO te bloquees afuera
+sudo ufw allow 80,443/tcp    # HTTP/HTTPS (Nginx)
+sudo ufw enable
+sudo ufw status verbose      # confirmá que 8787 y 3306 NO figuran
+```
+> `8787` (API) y `3306` (MySQL) nunca se abren: viven en loopback y solo se llegan
+> desde el propio servidor. Si usás el Cloudflare Tunnel (ver §"Exponer el backend"),
+> ni siquiera 80/443 hacen falta abiertos.
+
+**9. Verificar de punta a punta:**
+```bash
+curl -s https://api.recallyah.com/api/health          # → {"status":"ok",...} (por Nginx)
+curl -s --max-time 5 http://<IP-DEL-VPS>:8787/api/health  # DEBE fallar/timeout: 8787 no es público
 ```
 Después seguí el resto del checklist de seguridad (§2–§4) y la verificación post-deploy.
 

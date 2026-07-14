@@ -18,8 +18,10 @@ function validateConfig(config: ConfigService): void {
   if (!config.get('DATABASE_URL')) problems.push('DATABASE_URL no está definida');
   const secret = config.get<string>('JWT_SECRET') ?? '';
   if (!secret) problems.push('JWT_SECRET no está definida');
-  else if (secret.length < 16 || /cambia|change|placeholder|secreto-largo/i.test(secret))
-    problems.push('JWT_SECRET es débil o sigue siendo el placeholder de .env.example');
+  else if (secret.length < 32 || /cambia|change|placeholder|secreto-largo/i.test(secret))
+    problems.push(
+      'JWT_SECRET es débil (mínimo 32 caracteres) o sigue siendo el placeholder de .env.example',
+    );
   if (problems.length) {
     new Logger('Bootstrap').error('Configuración inválida:\n - ' + problems.join('\n - '));
     process.exit(1);
@@ -92,9 +94,19 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
 
   const port = Number(config.get<string>('PORT') ?? 8787);
-  await app.listen(port, '0.0.0.0');
+  // Interfaz de escucha. En PRODUCCIÓN, loopback: el API vive DETRÁS de Nginx (o
+  // del túnel de Cloudflare), que ya escucha en 127.0.0.1:8787. Bindear a 0.0.0.0
+  // en el VPS deja el puerto accesible directo desde internet —saltándose TLS,
+  // Nginx y el rate-limit por IP real de Cloudflare— si el firewall no lo cierra.
+  // Loopback por defecto es la red que no depende de que el firewall esté bien.
+  //
+  // En dev sí hace falta 0.0.0.0: el teléfono le pega al backend por la IP de LAN.
+  // BIND_HOST lo hace explícito para casos raros (contenedor que necesita 0.0.0.0
+  // con el firewall del host cerrado).
+  const host = config.get<string>('BIND_HOST') ?? (isProd ? '127.0.0.1' : '0.0.0.0');
+  await app.listen(port, host);
   const log = new Logger('Bootstrap');
-  log.log(`API de Recallyah en http://0.0.0.0:${port}/api`);
+  log.log(`API de Recallyah en http://${host}:${port}/api`);
 
   // El fallo silencioso más caro del deploy: en producción, detrás de Cloudflare,
   // con TRUST_CF_HEADER apagado, el rate limiter ve SIEMPRE la IP del proxy. O sea:

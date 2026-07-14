@@ -23,6 +23,7 @@ const UMBRAL = 5; // intentos fallidos antes de empezar a demorar
 const BASE_MS = 2_000; // primera espera tras cruzar el umbral
 const MAX_MS = 15 * 60_000; // techo: 15 minutos
 const OLVIDO_MS = 60 * 60_000; // sin intentos por 1h → se olvida la cuenta
+const MAX_ENTRADAS = 50_000; // techo del Map: fuerza poda aunque no haya pasado la hora
 
 interface Intentos {
   fallos: number;
@@ -75,12 +76,31 @@ export class LoginBackoffService {
 
   // Purga perezosa: sin esto el Map guarda un registro por cada correo que alguna
   // vez falló — incluidos los millones que puede probar un atacante.
+  //
+  // Dos gatillos: por TIEMPO (una barrida por hora, olvida lo viejo) y por TAMAÑO.
+  // El de tamaño es el que importa bajo ataque: un flood distribuido con millones de
+  // correos únicos infla el Map DENTRO de la ventana horaria, antes de que la barrida
+  // por tiempo llegue. Al cruzar el techo, se poda ya. Mismo patrón que el tvCache
+  // del JwtAuthGuard (sweepIfLarge).
   private purgar(): void {
     const ahora = Date.now();
-    if (ahora - this.ultimaPurga < OLVIDO_MS) return;
+    const porTiempo = ahora - this.ultimaPurga >= OLVIDO_MS;
+    const porTamano = this.porCorreo.size >= MAX_ENTRADAS;
+    if (!porTiempo && !porTamano) return;
+
     this.ultimaPurga = ahora;
     for (const [email, e] of this.porCorreo) {
       if (ahora - e.visto > OLVIDO_MS) this.porCorreo.delete(email);
+    }
+
+    // Si tras soltar lo vencido sigue enorme (ataque activo, todo "fresco"), se
+    // tiran las entradas SIN bloqueo pendiente: son las baratas de reconstruir y
+    // las que un atacante infla más rápido. Las penitencias activas se conservan —
+    // olvidarlas sería regalarle el reset al atacante.
+    if (this.porCorreo.size >= MAX_ENTRADAS) {
+      for (const [email, e] of this.porCorreo) {
+        if (e.bloqueadoHasta <= ahora) this.porCorreo.delete(email);
+      }
     }
   }
 }
