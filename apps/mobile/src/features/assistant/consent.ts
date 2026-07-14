@@ -2,8 +2,6 @@ import { useCallback } from "react";
 import { api } from "../../lib/api";
 import { useAuth } from "../../auth/AuthContext";
 
-export { PRIVACY_URL } from "../../lib/links";
-
 // Consentimiento para mandar texto/voz al proveedor externo de IA.
 //
 // La fuente de verdad es el SERVIDOR (`aiConsent` en /auth/me), no el

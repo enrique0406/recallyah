@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { Sparkles } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { BottomSheet } from "../../shell/BottomSheet";
-import { PRIVACY_URL, useAiConsent } from "./consent";
+import { openLegal, PRIVACY_URL } from "../../lib/links";
+import { useAiConsent } from "./consent";
 
 // Consentimiento para el asistente de IA. Apple 5.1.2(i) exige pedirlo explícito
 // ANTES de mandar contenido del usuario a un tercero.
@@ -61,7 +62,7 @@ export function AiConsentSheet({
 
         <Text style={styles.hint}>
           Más detalles en nuestra{" "}
-          <Text style={styles.link} onPress={() => void Linking.openURL(PRIVACY_URL)}>
+          <Text style={styles.link} onPress={() => void openLegal(PRIVACY_URL)}>
             Política de Privacidad
           </Text>
           .

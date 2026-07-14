@@ -54,7 +54,7 @@ import {
   hasPushToken,
   unregisterPushToken,
 } from "../../src/features/notifications/pushToken";
-import { PRIVACY_URL, TERMS_URL } from "../../src/lib/links";
+import { openLegal, PRIVACY_URL, TERMS_URL } from "../../src/lib/links";
 
 const MODES: { id: ThemeMode; label: string; Icon: typeof Sun }[] = [
   { id: "light", label: "Claro", Icon: Sun },
@@ -609,7 +609,7 @@ export default function AjustesScreen() {
         {/* Legal */}
         <Text style={styles.section}>LEGAL</Text>
         <View style={styles.card}>
-          <Pressable style={styles.actionRow} onPress={() => Linking.openURL(PRIVACY_URL)}>
+          <Pressable style={styles.actionRow} onPress={() => void openLegal(PRIVACY_URL)}>
             <View style={styles.rowLead}>
               <Shield size={19} color={t.colors.textSoft} />
               <Text style={styles.rowLabel}>Política de privacidad</Text>
@@ -617,7 +617,7 @@ export default function AjustesScreen() {
             <ChevronRight size={18} color={t.colors.textFaint} />
           </Pressable>
           <View style={styles.divider} />
-          <Pressable style={styles.actionRow} onPress={() => Linking.openURL(TERMS_URL)}>
+          <Pressable style={styles.actionRow} onPress={() => void openLegal(TERMS_URL)}>
             <View style={styles.rowLead}>
               <FileText size={19} color={t.colors.textSoft} />
               <Text style={styles.rowLabel}>Términos y condiciones</Text>

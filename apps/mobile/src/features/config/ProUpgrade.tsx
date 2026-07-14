@@ -27,7 +27,7 @@ import { brandFonts } from "../../theme/fonts";
 import { BottomSheet } from "../../shell/BottomSheet";
 import { useAuth } from "../../auth/AuthContext";
 import { api } from "../../lib/api";
-import { PRIVACY_URL, TERMS_URL } from "../../lib/links";
+import { openLegal, PRIVACY_URL, TERMS_URL } from "../../lib/links";
 import { usePro } from "./purchases";
 import {
   FREE_LIMITS,
@@ -283,11 +283,11 @@ function ProSheet({
 
         {/* Links legales visibles en la pantalla de compra (los exigen las dos tiendas). */}
         <View style={styles.legalRow}>
-          <Text style={styles.legalLink} onPress={() => void Linking.openURL(TERMS_URL)}>
+          <Text style={styles.legalLink} onPress={() => void openLegal(TERMS_URL)}>
             Términos
           </Text>
           <Text style={styles.legalSep}>·</Text>
-          <Text style={styles.legalLink} onPress={() => void Linking.openURL(PRIVACY_URL)}>
+          <Text style={styles.legalLink} onPress={() => void openLegal(PRIVACY_URL)}>
             Privacidad
           </Text>
         </View>

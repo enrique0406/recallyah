@@ -31,6 +31,7 @@
     "expo-speech-recognition": "^56.0.1",
     "expo-splash-screen": "^56.0.12",
     "expo-status-bar": "~56.0.4",
+    "expo-web-browser": "~56.0.5",
     "lucide-react-native": "^1.23.0",
     "react": "19.2.3",
     "react-freeze": "^1.0.4",
