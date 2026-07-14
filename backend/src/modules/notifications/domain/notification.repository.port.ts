@@ -48,8 +48,10 @@ export interface NotificationRepository {
     characterId: CharacterId,
   ): Promise<string>;
 
-  // Eventos no abiertos del día (para el feed in-app).
-  listPendingToday(userId: string, day: string): Promise<PendingEvent[]>;
+  // Eventos no abiertos del día LOCAL del usuario (para el feed in-app). La
+  // timezone es obligatoria: `sentAt` es UTC y el día es local, así que sin ella
+  // la ventana se corre (ver localDayRange).
+  listPendingToday(userId: string, day: string, timezone: string): Promise<PendingEvent[]>;
   markOpened(userId: string, eventId: string): Promise<void>;
 
   // Skins: desbloqueados (nunca se borran).

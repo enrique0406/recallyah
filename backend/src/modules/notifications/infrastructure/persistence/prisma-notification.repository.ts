@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../../shared/prisma/prisma.service';
+import { localDayRange } from '../../domain/tz';
 import type {
   NotificationRepository,
   NotifStateEntity,
@@ -106,10 +107,15 @@ export class PrismaNotificationRepository implements NotificationRepository {
     return row.id;
   }
 
-  async listPendingToday(userId: string, day: string): Promise<PendingEvent[]> {
-    const start = new Date(`${day}T00:00:00.000Z`);
+  // El día es LOCAL del usuario, pero `sentAt` está en UTC: la ventana hay que
+  // traducirla con su timezone. Antes esto hacía `${day}T00:00:00.000Z` y no
+  // ponía tope: en UTC-6, todo lo enviado después de las 18:00 local caía dentro
+  // de la ventana de dos días seguidos y el usuario lo veía repetido al día
+  // siguiente (y los avisos de la tarde salen 19:00–21:00, o sea: siempre).
+  async listPendingToday(userId: string, day: string, timezone: string): Promise<PendingEvent[]> {
+    const { start, end } = localDayRange(day, timezone);
     const rows = await this.prisma.notificationEvent.findMany({
-      where: { userId, openedAt: null, sentAt: { gte: start } },
+      where: { userId, openedAt: null, sentAt: { gte: start, lt: end } },
       orderBy: { sentAt: 'asc' },
     });
     return rows.map((r) => ({

@@ -155,6 +155,11 @@ export class GeckoDeciderService {
 
   // ===== SLOT SEMANAL (domingo 18:00 local)
   decideWeeklySlot(ctx: UserHabitContext): GeckoNotification | null {
+    // El cap también rige acá. Hoy `runSlotForUser` ya lo mira antes de construir
+    // el contexto, pero este decider era el único de los tres que no lo chequeaba:
+    // quien llame al decider directo (un test, un endpoint nuevo) no debería poder
+    // saltarse el tope de 2/día sin darse cuenta.
+    if (ctx.pushesSentToday >= MAX_PUSHES_PER_DAY) return null;
     if (ctx.weeklyTotal === 0) return null;
     const ratio = ctx.weeklyDone / ctx.weeklyTotal;
     const bucket = ratio >= 0.8 ? 'high' : ratio >= 0.4 ? 'mid' : 'low';

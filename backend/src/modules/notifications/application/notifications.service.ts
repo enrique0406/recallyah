@@ -124,16 +124,16 @@ export class NotificationsService {
       } catch (e) {
         this.logger.warn(`getPending forceSlot falló para ${userId}: ${String(e)}`);
       }
-      return this.repo.listPendingToday(userId, now.day);
+      return this.repo.listPendingToday(userId, now.day, meta.timezone);
     }
 
-    let pending = await this.repo.listPendingToday(userId, now.day);
+    let pending = await this.repo.listPendingToday(userId, now.day, meta.timezone);
     if (pending.length === 0 && !isQuietHour(now.hour)) {
       const slot = slotForHour(now);
       if (slot) {
         try {
           await this.runSlotForUser(userId, slot);
-          pending = await this.repo.listPendingToday(userId, now.day);
+          pending = await this.repo.listPendingToday(userId, now.day, meta.timezone);
         } catch (e) {
           this.logger.warn(`getPending compute-now falló para ${userId}: ${String(e)}`);
         }

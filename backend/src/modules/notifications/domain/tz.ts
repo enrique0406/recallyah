@@ -53,6 +53,60 @@ export function localNow(timezone: string, at: Date = new Date()): LocalNow {
   };
 }
 
+// Rango UTC de un día LOCAL ("YYYY-MM-DD" en `timezone`) → [start, end).
+//
+// Por qué existe: el feed guardaba los eventos con `sentAt` en UTC y filtraba con
+// `new Date(`${day}T00:00:00.000Z`)`, o sea tratando la clave del día LOCAL como
+// si fuera medianoche UTC, y sin tope superior. En Costa Rica (UTC-6) eso corría
+// la ventana 6 horas y no la cerraba nunca: TODA notificación enviada después de
+// las 18:00 local (≥ 00:00 UTC del día siguiente) entraba en la ventana de DOS
+// días locales seguidos, y el usuario la veía repetida al día siguiente. Como los
+// avisos de la tarde salen 19:00–21:00, les pasaba a todos.
+export function localDayRange(day: string, timezone: string): { start: Date; end: Date } {
+  return { start: zonedMidnight(day, timezone), end: zonedMidnight(nextDay(day), timezone) };
+}
+
+// Medianoche local de `day` en `timezone`, como instante UTC.
+function zonedMidnight(day: string, timezone: string): Date {
+  const naive = Date.parse(`${day}T00:00:00.000Z`);
+  // Primer tanteo con el offset de ese instante y una corrección: el offset puede
+  // cambiar entre medio (DST). Costa Rica no cambia de hora, pero el motor ya
+  // acepta cualquier timezone IANA y esto no puede depender de eso.
+  let ts = naive - tzOffsetMs(new Date(naive), timezone);
+  ts = naive - tzOffsetMs(new Date(ts), timezone);
+  return new Date(ts);
+}
+
+function nextDay(day: string): string {
+  const d = new Date(`${day}T00:00:00.000Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+// Offset de la timezone en ese instante (ms). Positivo al este de Greenwich.
+function tzOffsetMs(at: Date, timezone: string): number {
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: timezone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    }).formatToParts(at);
+  } catch {
+    return 0; // timezone inválida → UTC, igual que localNow()
+  }
+  const get = (t: string) => parseInt(parts.find((p) => p.type === t)?.value ?? '0', 10);
+  let hour = get('hour');
+  if (hour === 24) hour = 0;
+  const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), hour, get('minute'), get('second'));
+  return asUtc - at.getTime();
+}
+
 // Horas de silencio: 22:00–08:00 local (regla global del brief).
 export function isQuietHour(hour: number): boolean {
   return hour >= 22 || hour < 8;
