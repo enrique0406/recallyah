@@ -4,7 +4,7 @@ import { Sparkles } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { BottomSheet } from "../../shell/BottomSheet";
-import { openLegal, PRIVACY_URL } from "../../lib/links";
+import { LegalDoc } from "../legal/LegalDoc";
 import { useAiConsent } from "./consent";
 
 // Consentimiento para el asistente de IA. Apple 5.1.2(i) exige pedirlo explícito
@@ -28,6 +28,10 @@ export function AiConsentSheet({
   const { setConsent } = useAiConsent();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Leer la política NO cancela el consentimiento: se cambia lo que muestra la
+  // hoja, sin cerrarla. Al volver, el usuario sigue teniendo que decidir — que es
+  // justo el punto de haber leído la política.
+  const [leyendo, setLeyendo] = useState(false);
 
   const aceptar = async () => {
     if (busy) return;
@@ -44,6 +48,14 @@ export function AiConsentSheet({
     }
     onAccepted();
   };
+
+  if (leyendo) {
+    return (
+      <BottomSheet visible={visible} onClose={onClose}>
+        <LegalDoc doc="privacidad" embedded onBack={() => setLeyendo(false)} />
+      </BottomSheet>
+    );
+  }
 
   return (
     <BottomSheet visible={visible} onClose={onClose}>
@@ -62,7 +74,7 @@ export function AiConsentSheet({
 
         <Text style={styles.hint}>
           Más detalles en nuestra{" "}
-          <Text style={styles.link} onPress={() => void openLegal(PRIVACY_URL)}>
+          <Text style={styles.link} onPress={() => setLeyendo(true)}>
             Política de Privacidad
           </Text>
           .

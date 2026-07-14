@@ -79,8 +79,7 @@
           "speechRecognitionPermission": "Recallyah transcribe lo que dictás para crear tus hábitos y rutinas."
         }
       ],
-      "expo-iap",
-      "expo-web-browser"
+      "expo-iap"
     ],
     "experiments": {
       "typedRoutes": true

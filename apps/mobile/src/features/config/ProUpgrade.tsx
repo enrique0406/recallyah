@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -27,8 +27,8 @@ import { brandFonts } from "../../theme/fonts";
 import { BottomSheet } from "../../shell/BottomSheet";
 import { useAuth } from "../../auth/AuthContext";
 import { api } from "../../lib/api";
-import { openLegal, PRIVACY_URL, TERMS_URL } from "../../lib/links";
-import { usePro } from "./purchases";
+import { LegalDoc, type DocId } from "../legal/LegalDoc";
+import { IAP_DISPONIBLE, SIN_COMPRAS, usePro, type ProCompra } from "./purchases";
 import {
   FREE_LIMITS,
   MAX_TAGS_PRO,
@@ -177,21 +177,45 @@ function ProFab({ style, onPress }: { style: StyleProp<ViewStyle>; onPress: () =
   );
 }
 
-function ProSheet({
-  visible,
-  reason,
-  onClose,
-  onActivated,
-}: {
+interface SheetProps {
   visible: boolean;
   reason: ProReason;
   onClose: () => void;
   onActivated: (u: AuthUser) => void;
-}) {
+}
+
+// El hook de compras SOLO se monta si el módulo nativo existe en este binario.
+// `usePro` conecta con la tienda apenas se monta, y en un dev client sin `expo-iap`
+// eso reventaba con "Cannot find native module 'ExpoIap'" (visto en el device).
+//
+// Dos componentes en vez de un `if` adentro del hook: llamar hooks condicionalmente
+// es lo que rompe React. Acá cada variante llama SIEMPRE los mismos hooks.
+function ProSheet(props: SheetProps) {
+  return IAP_DISPONIBLE ? <ProSheetConTienda {...props} /> : <ProSheetSinTienda {...props} />;
+}
+
+function ProSheetConTienda(props: SheetProps) {
+  return <ProSheetBody {...props} pro={usePro()} />;
+}
+
+function ProSheetSinTienda(props: SheetProps) {
+  return <ProSheetBody {...props} pro={SIN_COMPRAS} />;
+}
+
+function ProSheetBody({
+  visible,
+  reason,
+  onClose,
+  onActivated,
+  pro,
+}: SheetProps & { pro: ProCompra }) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
-  const { disponible, offer, busy, error, comprar, restaurar } = usePro();
+  const { disponible, offer, busy, error, comprar, restaurar } = pro;
   const limit = reason ? LIMIT_COPY[reason] : null;
+  // Los legales se leen DENTRO de la hoja: sacar al usuario al navegador en medio
+  // de una compra es la forma más rápida de perder la compra.
+  const [leyendo, setLeyendo] = useState<DocId | null>(null);
 
   // Mientras las compras no estén vivas (productos sin crear en las consolas), la
   // tienda no devuelve precio. En ese caso NO se muestra ningún precio ni se
@@ -208,6 +232,14 @@ function ProSheet({
       })
       .catch(() => Alert.alert("Ups", "No se pudo activar el plan. Probá de nuevo."));
   };
+
+  if (leyendo) {
+    return (
+      <BottomSheet visible={visible} onClose={onClose}>
+        <LegalDoc doc={leyendo} embedded onBack={() => setLeyendo(null)} />
+      </BottomSheet>
+    );
+  }
 
   return (
     <BottomSheet visible={visible} onClose={onClose}>
@@ -283,11 +315,11 @@ function ProSheet({
 
         {/* Links legales visibles en la pantalla de compra (los exigen las dos tiendas). */}
         <View style={styles.legalRow}>
-          <Text style={styles.legalLink} onPress={() => void openLegal(TERMS_URL)}>
+          <Text style={styles.legalLink} onPress={() => setLeyendo("terminos")}>
             Términos
           </Text>
           <Text style={styles.legalSep}>·</Text>
-          <Text style={styles.legalLink} onPress={() => void openLegal(PRIVACY_URL)}>
+          <Text style={styles.legalLink} onPress={() => setLeyendo("privacidad")}>
             Privacidad
           </Text>
         </View>

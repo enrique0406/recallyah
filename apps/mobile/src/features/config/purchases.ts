@@ -1,8 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
 import { Platform } from "react-native";
+import { requireOptionalNativeModule } from "expo";
 import { useIAP, type Purchase, type ProductSubscription } from "expo-iap";
 import { api } from "../../lib/api";
 import { useAuth } from "../../auth/AuthContext";
+
+/**
+ * ¿El módulo NATIVO de compras existe en este binario?
+ *
+ * `expo-iap` se agregó después del último build del dev client, y su hook intenta
+ * conectarse a la tienda apenas se monta: en un binario sin el módulo eso tira
+ * "Cannot find native module 'ExpoIap'" como promesa no capturada (visto en el
+ * device). Con esta bandera, la hoja de Pro ni monta el hook y cae limpio a la
+ * activación self-serve.
+ *
+ * Después del rebuild esto pasa a true solo y la compra real se enciende.
+ */
+export const IAP_DISPONIBLE = requireOptionalNativeModule("ExpoIap") !== null;
 
 // Compras in-app del plan Pro (Play Billing + StoreKit 2 vía expo-iap).
 //
@@ -39,6 +53,30 @@ function ofertaDe(subs: ProductSubscription[]): ProOffer {
 
 export type PurchaseState = "idle" | "loading" | "purchasing" | "verifying";
 
+export interface ProCompra {
+  disponible: boolean;
+  offer: ProOffer;
+  state: PurchaseState;
+  busy: boolean;
+  error: string | null;
+  comprar: () => void | Promise<void>;
+  restaurar: () => void | Promise<void>;
+}
+
+/**
+ * Estado cuando NO hay módulo nativo de compras (dev client viejo, o tiendas sin
+ * configurar). No se puede comprar: la hoja muestra Pro sin precio.
+ */
+export const SIN_COMPRAS: ProCompra = {
+  disponible: false,
+  offer: { displayPrice: null, title: null },
+  state: "idle",
+  busy: false,
+  error: null,
+  comprar: () => {},
+  restaurar: () => {},
+};
+
 /**
  * Estado de compra del plan Pro.
  *
@@ -48,7 +86,7 @@ export type PurchaseState = "idle" | "loading" | "purchasing" | "verifying";
  * la tienda → recién ahí se refleja. Un cliente parcheado puede decir "compré";
  * la tienda, no.
  */
-export function usePro() {
+export function usePro(): ProCompra {
   const { setUser } = useAuth();
   const [state, setState] = useState<PurchaseState>("loading");
   const [error, setError] = useState<string | null>(null);
