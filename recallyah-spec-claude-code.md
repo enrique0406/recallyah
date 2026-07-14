@@ -191,7 +191,33 @@ El backend tiene el cron y el servicio de push, pero el móvil NUNCA registra su
 
 ---
 
-## BLOQUE C — Escalabilidad (backend)
+## BLOQUE C — Escalabilidad (backend) ✅ HECHO (2026-07-13)
+
+> Se hizo la versión "sin Redis" que el propio spec autorizaba, porque meter Redis
+> hoy es infraestructura nueva para un problema que todavía no existe (un solo
+> proceso, decenas de usuarios). Lo que SÍ se cerró es que el día del escalado no
+> explote en silencio:
+>
+> - **La fuga de memoria del cap de IA está tapada** (purga diaria del Map).
+> - **El cron ya no se puede duplicar**: si alguien pone `instances: 'max'` en PM2,
+>   solo la instancia 0 corre los @Cron (`esInstanciaDeCron()`). Sin esto, cada
+>   usuario recibiría el push del gecko una vez por proceso — el bug clásico que
+>   aparece recién en producción y que nadie asocia con un cambio de config.
+> - **El login ya no depende solo del límite por IP**: hay backoff exponencial por
+>   CORREO (5 fallos → 2s, 4s, 8s… hasta 15 min), y el chequeo va ANTES de bcrypt,
+>   así un ataque distribuido deja de ser un DoS de CPU barato. Verificado contra el
+>   backend real. Se descartó Turnstile en el login: mete fricción y una dependencia
+>   externa en el camino más caliente, y el backoff es invisible para el usuario
+>   legítimo.
+> - **Aviso de arranque si `TRUST_CF_HEADER` no está en true en producción** — el
+>   fallo silencioso más caro del deploy (todo el tráfico del mundo contando como
+>   una sola IP).
+>
+> Los tres contadores en memoria (rate limit, cuota de IA, backoff) quedan
+> documentados en el código con el mismo cartel: aguantan `instances: 1`; el día que
+> se escale, van a Redis los tres juntos.
+
+### Estado original del bloque
 
 ### C1. Mover estado en memoria a Redis (o al menos dejarlo preparado)
 Tres cosas viven en memoria del único proceso Node y rompen al escalar:
@@ -337,9 +363,18 @@ Marcar en el código con `// TODO(cuentas):`
   cubra también la copia del móvil.
 - **F2.** `gecko-general.png` es copia byte a byte de `lagarto-1.png`: reemplazar por el
   asset real.
-- **F3.** Tests: el backend tiene CERO tests. Mínimo: tests unitarios de `POST /billing/verify`
-  (con las respuestas de tienda mockeadas) y de la validación de downgrade (D4),
-  que es donde un bug cuesta plata.
+- **F3.** ✅ HECHO (2026-07-13). El backend tenía CERO tests; ahora tiene **23**, y
+  cubren exactamente lo que cuesta plata:
+  · `billing.service.spec.ts` — que solo se dé Pro si lo confirma la TIENDA, que el
+    mismo recibo no duplique filas, que un reembolso corte el Pro aunque la fecha de
+    vencimiento sea futura, que **quien cancela siga siendo Pro hasta que vence**
+    (confundir "canceló" con "se venció" es sacarle el Pro a alguien que pagó), y que
+    el cron NO le apague el Pro a las cuentas regaladas (`proSource='grant'`).
+  · `plan.service.spec.ts` — el congelamiento del downgrade: que se congele el exceso
+    y solo el exceso, que se conserven los de uso más reciente, que la selección
+    respete el tope y no deje tocar items de otro usuario, y que **volver a Pro
+    descongele** (el bug real que apareció verificando en device).
+  Corren con `npm test`. No hay tests HTTP end-to-end: eso pide una DB de prueba.
 
 ### F4. Mover el cálculo de la racha al SERVIDOR — **antes del mes 12 post-lanzamiento**
 

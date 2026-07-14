@@ -84,8 +84,10 @@
 - [ ] **Sacar el cron a un worker aparte** — es lo que desbloquea escalar a más
       de 1 instancia (`instances: 'max'` en PM2). Hoy con 2 instancias cada
       push llegaría duplicado.
-- [ ] **Turnstile o backoff en `POST /auth/login`** (C2) — hoy solo tiene límite
-      por IP; con bcrypt a 12 rondas, un ataque distribuido es un DoS de CPU.
+- [x] ~~**Turnstile o backoff en `POST /auth/login`**~~ (C2) — HECHO (2026-07-13):
+      backoff exponencial por CORREO (5 fallos → 2s, 4s, 8s… hasta 15 min), chequeado
+      ANTES de bcrypt. Verificado contra el backend real, incluido que el dueño
+      legítimo se destraba apenas acierta la contraseña.
 - [ ] **Factura de OpenAI** — cuando crezca: evaluar pasar la voz al
       reconocimiento del sistema operativo (ahorra Whisper) y, más adelante,
       modelo propio en servidor (eliminaría el consentimiento de terceros).
@@ -111,13 +113,17 @@
 
 ## 🧹 DEUDA MENOR (cuando haya un rato)
 
-- [ ] `catalog.ts` duplicado entre web y móvil — unificar o extender el test de
-      drift a la copia del móvil.
-- [ ] `gecko-general.png` es copia byte a byte de `lagarto-1.png` — reemplazar
-      por el asset real.
-- [ ] Tests del backend (hoy: cero). Prioridad: `POST /billing/verify` con
-      respuestas de tienda mockeadas, y la validación del downgrade (D4) —
-      donde un bug cuesta plata.
+- [x] ~~`catalog.ts` duplicado entre web y móvil~~ — el test de drift ahora SÍ ve la
+      copia del móvil (`catalog-mobile-sync.test.ts` en el web). Ojo: solo compara si
+      los dos repos están clonados uno al lado del otro; en un CI que solo clona el
+      web, el test se marca como *skipped* (a propósito, y avisando). El arreglo de
+      fondo —un solo catálogo— exige unificar los repos.
+- [ ] ⬅️ **NECESITO EL ASSET:** `gecko-general.png` sigue siendo copia byte a byte de
+      `lagarto1.png` (verificado por md5). Es el ícono de las notificaciones del
+      gecko. No lo puedo arreglar yo: hace falta el PNG real.
+- [x] ~~Tests del backend (hoy: cero)~~ — HECHO (2026-07-13): 23 tests unitarios sobre
+      lo que cuesta plata (verificación de recibos, ciclo de vida de la suscripción y
+      congelamiento del downgrade). Corren con `npm test` en `backend/`.
 - [ ] Escrituras offline — hoy si se corta la red, la mutación se pierde. La
       app es local-first para leer, no para escribir. Evaluar cola de
       mutaciones según quejas reales de usuarios.
