@@ -85,7 +85,7 @@ export function RemindersSync() {
     const next =
       `exact:${granted};` +
       items
-        .filter((it) => !it.archived && it.reminderTime)
+        .filter((it) => !it.archived && !it.frozen && it.reminderTime)
         .map(
           (it) =>
             `${it.id}|${it.reminderTime}|${it.date ?? ""}|${(it.days ?? []).join(",")}|${it.startTime ?? ""}|${it.isHabit ? "h" : ""}|${it.text}`,
@@ -113,7 +113,9 @@ export function RemindersSync() {
   useEffect(() => {
     if (!supported || granted) return; // iOS, o ya concedido: no hay nada que pedir
     if (!authed || asked !== false || skeletonOpen) return;
-    const tieneRecordatorios = !!items?.some((it) => !it.archived && it.reminderTime);
+    const tieneRecordatorios = !!items?.some(
+      (it) => !it.archived && !it.frozen && it.reminderTime,
+    );
     if (tieneRecordatorios) setSheetOpen(true);
   }, [supported, granted, authed, asked, skeletonOpen, items]);
 

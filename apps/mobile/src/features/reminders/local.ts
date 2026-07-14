@@ -87,7 +87,9 @@ function triggersFor(item: Item): Notifications.NotificationTriggerInput[] {
 export async function syncReminders(items: Item[]): Promise<number> {
   await Notifications.cancelAllScheduledNotificationsAsync();
 
-  const pending = items.filter((it) => !it.archived && it.reminderTime);
+  // Los congelados (exceso del plan gratis) NO generan recordatorios: avisarle a
+  // alguien de un hábito que la app no lo deja completar es cobrarle sin darle nada.
+  const pending = items.filter((it) => !it.archived && !it.frozen && it.reminderTime);
   let scheduled = 0;
 
   for (const item of pending) {
