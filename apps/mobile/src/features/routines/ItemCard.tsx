@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import type { Item, Tag } from "@recallyah/schemas";
-import { Bell, CalendarDays, Clock, Flame } from "lucide-react-native";
+import { Bell, CalendarDays, Clock, Flame, Lock } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { tagInk } from "../../theme/theme";
 import { brandFonts } from "../../theme/fonts";
@@ -101,6 +101,15 @@ function ItemCardBase({
           {name}
         </Text>
         <View style={styles.meta}>
+          {/* Congelado por el plan gratis: se ve y conserva TODO su historial, pero no
+              se puede completar. Sin el candado, el check simplemente no responde y la
+              tarjeta parece rota. */}
+          {item.frozen ? (
+            <View style={styles.metaChip}>
+              <Lock size={13} color={inkSoft} />
+              <Text style={[styles.metaText, { color: inkSoft }]}>Congelado</Text>
+            </View>
+          ) : null}
           {item.startTime ? (
             <View style={styles.metaChip}>
               <Clock size={13} color={t.colors.accentText} />

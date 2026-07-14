@@ -1,6 +1,7 @@
 import { memo, useMemo } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
+import { Lock } from "lucide-react-native";
 import type { Item, Tag } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
@@ -76,9 +77,19 @@ function HabitRowBase({ item, count, target, streak, tags, index, onLongPress, d
           {name}
         </Text>
         <View style={styles.meta}>
-          <Text style={styles.streak}>
-            🔥 {streak} {streak === 1 ? "día" : "días"}
-          </Text>
+          {/* Congelado por el plan gratis: se ve y conserva TODO su historial, pero no
+              se puede completar. El candado explica por qué el check no responde —
+              sin él, la tarjeta parece rota. */}
+          {item.frozen ? (
+            <View style={styles.frozenChip}>
+              <Lock size={11} color={t.colors.textFaint} />
+              <Text style={styles.frozenText}>Congelado</Text>
+            </View>
+          ) : (
+            <Text style={styles.streak}>
+              🔥 {streak} {streak === 1 ? "día" : "días"}
+            </Text>
+          )}
           {itemTags.map((tag) => {
             const hex = colorForTag(tag, tags);
             const bg = hex ?? t.colors.accentSoft;
@@ -153,6 +164,20 @@ const makeStyles = (t: Theme) =>
       alignItems: "center",
       flexWrap: "wrap",
       gap: t.spacing.sm,
+    },
+    frozenChip: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      backgroundColor: t.colors.surface2,
+      borderRadius: t.radius.pill,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+    },
+    frozenText: {
+      fontSize: t.fontSize.meta,
+      fontFamily: brandFonts.body600,
+      color: t.colors.textFaint,
     },
     streak: {
       fontSize: t.fontSize.body,

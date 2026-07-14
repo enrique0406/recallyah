@@ -217,22 +217,13 @@ function ProSheetBody({
   // de una compra es la forma más rápida de perder la compra.
   const [leyendo, setLeyendo] = useState<DocId | null>(null);
 
-  // Mientras las compras no estén vivas (productos sin crear en las consolas), la
-  // tienda no devuelve precio. En ese caso NO se muestra ningún precio ni se
-  // ofrece comprar: prometer "$3.99/mes" sin poder cobrarlo es mentir, y con la
-  // activación self-serve el "Pro" sale gratis.
+  // Sin producto en la tienda (o sin módulo nativo), NO se puede comprar. Antes acá
+  // había una activación self-serve que prendía Pro GRATIS: se fue, junto con el
+  // endpoint (`POST /auth/pro` quedó apagado). Un botón que regala el producto que
+  // estamos por cobrar no puede quedar en el binario que sube a la tienda.
   //
-  // TODO(cuentas): al crear el producto en Play/App Store, esto se enciende solo.
-  const activarSelfServe = () => {
-    api
-      .activatePro()
-      .then((u) => {
-        Alert.alert("¡Ya sos Pro! ✨", "Se destrabaron todos los límites. ¡A disfrutarlo!");
-        onActivated(u);
-      })
-      .catch(() => Alert.alert("Ups", "No se pudo activar el plan. Probá de nuevo."));
-  };
-
+  // TODO(cuentas): al crear el producto en Play/App Store, el botón de compra se
+  // enciende solo (la tienda devuelve el precio y `disponible` pasa a true).
   if (leyendo) {
     return (
       <BottomSheet visible={visible} onClose={onClose}>
@@ -287,20 +278,20 @@ function ProSheetBody({
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
         <Pressable
-          onPress={disponible ? () => void comprar() : activarSelfServe}
-          disabled={busy}
+          onPress={disponible ? () => void comprar() : undefined}
+          disabled={busy || !disponible}
           accessibilityRole="button"
           style={({ pressed }) => [
             styles.cta,
-            pressed && !busy && styles.ctaPressed,
-            busy && { opacity: 0.7 },
+            pressed && !busy && disponible && styles.ctaPressed,
+            (busy || !disponible) && { opacity: 0.7 },
           ]}
         >
           {busy ? (
             <ActivityIndicator color={t.colors.onAccent} />
           ) : (
             <Text style={styles.ctaText}>
-              {disponible ? `Suscribirme por ${offer.displayPrice}/mes` : "Mejorar a Pro"}
+              {disponible ? `Suscribirme por ${offer.displayPrice}/mes` : "Próximamente"}
             </Text>
           )}
         </Pressable>
