@@ -52,9 +52,13 @@ export class PlanService {
       select: { id: true, createdAt: true },
     });
     if (activos.length <= FREE_ITEM_LIMIT) {
-      // Cabe todo: si algo había quedado congelado de un downgrade viejo, se libera.
+      // Cabe todo lo ACTIVO: se libera lo que había quedado congelado de un downgrade
+      // viejo. Los archivados NO se tocan: si los descongeláramos, al restaurarlos
+      // volverían a chocar contra el cupo y el estado quedaba incoherente (un item
+      // "libre" que no se puede activar). Se descongelan cuando corresponde: al
+      // restaurarlos entra `assertFreeSlot`, y al volver a Pro `syncPlan` libera todo.
       await this.prisma.item.updateMany({
-        where: { userId, frozenAt: { not: null } },
+        where: { userId, archived: false, frozenAt: { not: null } },
         data: { frozenAt: null },
       });
       return;
@@ -149,10 +153,22 @@ export class PlanService {
       where: { id: itemId, userId },
       select: { frozenAt: true },
     });
-    if (item?.frozenAt) {
-      throw new ForbiddenException(
-        'Este elemento está congelado porque tu plan gratis no lo cubre. Pasá a Pro o activalo en lugar de otro.',
-      );
-    }
+    if (item?.frozenAt) throw this.congelado();
+  }
+
+  /** Igual, para varios ids a la vez (reordenar). Una sola query, no N. */
+  async assertNoneFrozen(userId: string, itemIds: string[]): Promise<void> {
+    if (itemIds.length === 0) return;
+    const congelado = await this.prisma.item.findFirst({
+      where: { userId, id: { in: itemIds }, frozenAt: { not: null } },
+      select: { id: true },
+    });
+    if (congelado) throw this.congelado();
+  }
+
+  private congelado(): ForbiddenException {
+    return new ForbiddenException(
+      'Este elemento está congelado porque tu plan gratis no lo cubre. Pasá a Pro o activalo en lugar de otro.',
+    );
   }
 }

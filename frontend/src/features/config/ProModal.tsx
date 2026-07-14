@@ -1,10 +1,7 @@
-import { useState } from 'react';
 import Modal from '@/shared/ui/Modal';
 import { Check, Sparkles } from '@/shared/ui/icons';
 import { FREE_LIMITS, PRO_AI_DAILY } from '@/shared/pro';
 import { MAX_TAGS_PRO } from '@/data/tagStore';
-import { activatePro } from '@/data/auth';
-import { notifyError } from '@/shared/ui/toast';
 
 // Modal de mejora a Pro (estilo apps de suscripción): compara el plan actual
 // (Gratis, con sus límites concretos) contra Pro (ilimitado + extras), resalta
@@ -32,42 +29,11 @@ const PRO_FEATURES = [
   'Recordatorios, calendario y notas',
 ];
 
+// La activación self-serve se fue de acá y del backend (`POST /auth/pro` quedó
+// apagado con ALLOW_SELF_SERVE_PRO): activaba Pro GRATIS con un click, así que
+// mantenerla mientras se cobra en el móvil sería regalar el producto. En la web, hasta
+// que exista checkout, este modal SOLO informa qué incluye Pro.
 export default function ProModal({ onClose }: { onClose: () => void }) {
-  const [activating, setActivating] = useState(false);
-  const [done, setDone] = useState(false);
-
-  async function upgrade() {
-    if (activating) return;
-    setActivating(true);
-    try {
-      await activatePro();
-      setDone(true);
-    } catch {
-      notifyError('No se pudo activar el plan. Probá de nuevo.');
-      setActivating(false);
-    }
-  }
-
-  // Recargar tras activar refleja Pro en toda la app (badge, límites) de una,
-  // sin cablear reactividad al usuario cacheado en cada pantalla.
-  const finish = () => window.location.reload();
-
-  if (done) {
-    return (
-      <Modal title="¡Ya sos Pro! ✨" onClose={finish}>
-        <div className="pro-modal pro-modal--done">
-          <p className="pro-modal__doneText">
-            Se levantaron los topes: eventos sin límite, {MAX_TAGS_PRO} etiquetas y{' '}
-            {PRO_AI_DAILY} pedidos a la IA por día. ¡A disfrutarlo!
-          </p>
-          <button className="cfg-pro-btn" onClick={finish}>
-            Empezar
-          </button>
-        </div>
-      </Modal>
-    );
-  }
-
   return (
     <Modal title="Mejorá tu plan" onClose={onClose}>
       <div className="pro-modal">
@@ -92,9 +58,10 @@ export default function ProModal({ onClose }: { onClose: () => void }) {
               <Sparkles size={14} /> Pro
             </div>
             <div className="pro-plan__name">Recallyah Pro</div>
-            <div className="pro-plan__price">
-              $3.99<span>/mes</span>
-            </div>
+            {/* SIN precio. Mostrar "$3.99/mes" cuando no hay checkout es prometer un
+                cobro que no existe — y el botón, además, activaba Pro GRATIS. El
+                precio real lo pone la tienda (móvil); en la web, hasta que haya
+                checkout, esto es un anuncio, no una venta. */}
             <div className="pro-plan__tag">Todo lo de Gratis, sin límites</div>
             <ul className="pro-feats">
               {PRO_FEATURES.map((f) => (
@@ -103,8 +70,8 @@ export default function ProModal({ onClose }: { onClose: () => void }) {
                 </li>
               ))}
             </ul>
-            <button className="cfg-pro-btn" onClick={upgrade} disabled={activating}>
-              {activating ? 'Activando…' : 'Mejorar a Pro'}
+            <button className="cfg-pro-btn" disabled>
+              Próximamente
             </button>
           </div>
         </div>

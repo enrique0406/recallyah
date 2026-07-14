@@ -100,7 +100,15 @@ export class BillingController {
   // Authorization (que el push venga del topic nuestro y no de un tercero). Hoy
   // esto es idempotente y solo re-consulta a Google —el peor caso de un POST falso
   // es una consulta de más—, pero antes de producción hay que cerrarlo.
+  // El @Throttle es la contención mientras el TODO de arriba siga abierto: sin
+  // validar el OIDC, cualquiera puede POSTear acá y hacernos consultar a Google.
+  // No puede otorgar Pro (el estado se re-pregunta a la tienda), pero sin límite era
+  // amplificación gratis contra nuestro propio backend.
+  //
+  // 120/min: holgado para el tráfico real de Pub/Sub (reintentos incluidos) y
+  // suficiente para que un flood no nos use de trampolín.
   @Post('webhooks/google')
+  @Throttle({ default: { ttl: 60000, limit: 120 } })
   @HttpCode(200)
   async googleWebhook(@Body() body: PubSubPush) {
     const raw = body.message?.data;

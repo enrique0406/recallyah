@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Headers,
   HttpCode,
@@ -135,11 +136,22 @@ export class AuthController {
     return this.auth.updateProfile(user.userId, dto);
   }
 
-  // Activa el plan Pro (v1 self-serve, sin cobro). Devuelve el usuario ya Pro.
+  // Activación self-serve del Pro, SIN cobro. APAGADA salvo que ALLOW_SELF_SERVE_PRO
+  // esté explícitamente en "true" (solo desarrollo).
+  //
+  // Existía para probar el paywall antes de que hubiera compras. Dejarla viva con las
+  // compras encendidas significa que cualquiera con sesión se autoregala Pro con un
+  // curl — o sea, que nadie paga nunca.
+  //
+  // Para regalar Pro de verdad (cuentas de prueba, la del revisor de Apple) está
+  // `scripts/grant-pro.ts`, que corre en el servidor y no expone ninguna ruta HTTP.
   @UseGuards(JwtAuthGuard)
   @Post('pro')
   @HttpCode(200)
   activatePro(@CurrentUser() user: AuthUser): Promise<PublicUser> {
+    if (process.env.ALLOW_SELF_SERVE_PRO !== 'true') {
+      throw new ForbiddenException('El plan Pro se activa desde la tienda.');
+    }
     return this.auth.activatePro(user.userId);
   }
 

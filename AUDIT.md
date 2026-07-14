@@ -93,7 +93,11 @@ Feature-first: `app/` (App + shell mobile/desktop), `features/<feature>/{screens
 ## 3. Auditoría de seguridad (solo listar y priorizar)
 
 ### 🔴 CRÍTICO
-- **Secretos vivos en `backend/.env` (en el working tree).** Contiene `JWT_SECRET` real, una `OPENAI_API_KEY` `sk-proj-…` **viva y facturable**, y una `BREVO_API_KEY` `xkeysib-…` **viva** (puede enviar correo como tu dominio). El archivo **NO está en git** (`.gitignore:15-19` y `.dockerignore` lo cubren, `git ls-files | grep env` solo devuelve los `.env.example`), pero las claves quedaron expuestas en disco/tooling. **Tratar como comprometidas y rotar las 3 ya.** `.env.example` usa placeholders correctos.
+- ~~Secretos vivos en `backend/.env`~~ — **RESUELTO (rotadas).** Las claves nunca
+  estuvieron en git (los `.env` siempre estuvieron ignorados; verificado sobre la
+  historia completa de los dos repos). Se rotaron igual. Este ítem se deja como
+  registro, sin describir qué claves eran ni dónde viven: un `.md` público que
+  detalla el contenido del `.env` es, él mismo, un mapa para quien busque.
 
 ### 🟠 MEDIO
 - **DoS por `?span` sin límite** — `metrics.controller.ts:24` usa `ParseIntPipe` sin `Min`/`Max`; fluye a `heatmap()` que itera `span` veces. Un usuario autenticado con `?span=1000000000` fuerza un loop de mil millones → agotamiento CPU/memoria. Acotar (p.ej. 1–730).

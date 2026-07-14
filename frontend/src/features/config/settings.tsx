@@ -137,7 +137,7 @@ export function PlanSection() {
         acceso anticipado a lo nuevo.
       </p>
       <button className="cfg-pro-btn" onClick={showPro}>
-        Mejorar a Pro · $3.99 / mes
+        Ver qué incluye Pro
       </button>
     </div>
   );

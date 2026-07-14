@@ -108,8 +108,14 @@ export class DeleteItemUseCase {
 
 @Injectable()
 export class ReorderItemsUseCase {
-  constructor(@Inject(ITEM_REPOSITORY) private readonly repo: ItemRepository) {}
-  execute(userId: string, orderedIds: string[]): Promise<void> {
+  constructor(
+    @Inject(ITEM_REPOSITORY) private readonly repo: ItemRepository,
+    private readonly plan: PlanService,
+  ) {}
+  // Reordenar también es editar. El impacto es chico (solo cambia `order`), pero la
+  // regla es una sola: un item congelado no se toca hasta que el plan lo cubra.
+  async execute(userId: string, orderedIds: string[]): Promise<void> {
+    await this.plan.assertNoneFrozen(userId, orderedIds); // una query, no una por item
     return this.repo.reorder(userId, orderedIds);
   }
 }
