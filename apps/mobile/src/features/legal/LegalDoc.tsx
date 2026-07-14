@@ -1,5 +1,5 @@
 import { Fragment, useMemo } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { ChevronLeft } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
@@ -46,10 +46,17 @@ export function LegalDoc({
 }) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
+  const { height } = useWindowDimensions();
   const { titulo, bloques } = DOCS[doc];
 
+  // Embebido en una hoja, el alto NO puede salir de `flex: 1`: la hoja crece con su
+  // contenido, así que no hay un alto del padre del que sacar la fracción y el
+  // ScrollView colapsaba a 0 — la política se "abría" vacía. Acá el scroll se acota
+  // a una fracción de la PANTALLA, que sí es un número real.
+  const bodyStyle = embedded ? { maxHeight: height * 0.6 } : styles.body;
+
   return (
-    <View style={embedded ? styles.embedded : styles.screen}>
+    <View style={embedded ? undefined : styles.screen}>
       <View style={styles.bar}>
         <Pressable onPress={onBack} hitSlop={10} accessibilityLabel="Volver" accessibilityRole="button">
           <ChevronLeft size={24} color={t.colors.textSoft} />
@@ -61,9 +68,9 @@ export function LegalDoc({
       </View>
 
       <ScrollView
-        style={styles.body}
+        style={bodyStyle}
         contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
+        showsVerticalScrollIndicator={true}
       >
         {bloques.map((b: Bloque, i) => {
           if (b.tipo === "h") {
@@ -98,9 +105,6 @@ export function LegalDoc({
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.colors.bg, paddingHorizontal: t.spacing.lg },
-    // Dentro de una hoja: sin fondo propio y con alto acotado, para que la hoja no
-    // crezca hasta tapar la pantalla entera.
-    embedded: { maxHeight: 460 },
     bar: {
       flexDirection: "row",
       alignItems: "center",
