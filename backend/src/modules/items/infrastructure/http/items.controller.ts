@@ -30,7 +30,8 @@ import type { ItemData } from '../../domain/item.entity';
 import type { Weekday } from '../../../../core/domain/types';
 
 // DTO HTTP -> datos de dominio (estrecha number[] a Weekday[]).
-function toItemData(dto: CreateItemDto | UpdateItemDto): ItemData {
+// Exportada para poder testear el mapeo campo a campo (ver items.controller.spec).
+export function toItemData(dto: CreateItemDto | UpdateItemDto): ItemData {
   return {
     id: (dto as CreateItemDto).id,
     createdAt: (dto as CreateItemDto).createdAt,
@@ -38,6 +39,9 @@ function toItemData(dto: CreateItemDto | UpdateItemDto): ItemData {
     startTime: dto.startTime,
     endTime: dto.endTime,
     reminderTime: dto.reminderTime,
+    // Evento de fecha fija: sin esto el `date` del DTO se perdía y el evento se
+    // guardaba como rutina (date=NULL). El mapper de persistencia ya lo soporta.
+    date: dto.date,
     days: dto.days as Weekday[] | undefined,
     tag: dto.tag,
     isHabit: dto.isHabit,
