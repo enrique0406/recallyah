@@ -24,7 +24,7 @@ Notifications.setNotificationHandler({
 
 // Si ya le explicamos lo del permiso de alarma exacta y dijo "Ahora no", no se lo
 // volvemos a preguntar. Puede activarlo cuando quiera desde Ajustes del sistema.
-const ASKED_KEY = "recallyah:exact-alarm-asked";
+const ASKED_KEY = "recallyah.exact-alarm-asked";
 
 /**
  * Mantiene los recordatorios locales alineados con los items del snapshot y lleva al

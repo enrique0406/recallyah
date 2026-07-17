@@ -11,7 +11,7 @@ import { api } from "../../lib/api";
 // Los recordatorios de evento NO pasan por acá: son notificaciones LOCALES
 // (ver features/reminders/local.ts). Esto es solo para lo que decide el servidor.
 
-const TOKEN_KEY = "recallyah:push-token";
+const TOKEN_KEY = "recallyah.push-token";
 
 // El projectId de EAS es OBLIGATORIO para pedir un token de Expo. Lo escribe
 // `npx eas init` en app.json (extra.eas.projectId). Si no está, no reventamos la
