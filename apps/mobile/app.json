@@ -11,7 +11,9 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.recallyah.app",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSSpeechRecognitionUsageDescription": "Recallyah transcribe lo que dictás para crear tus hábitos y rutinas.",
+        "NSMicrophoneUsageDescription": "Recallyah usa el micrófono para que dictes tus hábitos y rutinas."
       },
       "privacyManifests": {
         "NSPrivacyAccessedAPITypes": [
@@ -51,7 +53,9 @@
         "backgroundColor": "#fff1dc"
       },
       "permissions": [
-        "android.permission.SCHEDULE_EXACT_ALARM"
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
       ]
     },
     "plugins": [
