@@ -8,6 +8,7 @@ import AuthScreen from '@/features/auth/screens/AuthScreen';
 import ResetPasswordScreen from '@/features/auth/screens/ResetPasswordScreen';
 import VerifyEmailScreen from '@/features/auth/screens/VerifyEmailScreen';
 import DeleteAccountScreen from '@/features/auth/screens/DeleteAccountScreen';
+import DeleteAccountRequestScreen from '@/features/auth/screens/DeleteAccountRequestScreen';
 import LandingPage from '@/features/landing/LandingPage';
 import WhitelistPage from '@/features/landing/WhitelistPage';
 import PrivacyScreen from '@/features/legal/screens/PrivacyScreen';
@@ -208,8 +209,13 @@ function Root() {
         <Route path="/legal/terminos" element={<TermsScreen />} />
         <Route path="/legal/reembolsos" element={<RefundScreen />} />
         {/* Play exige que esta URL responda siempre, aunque el deploy esté en
-            modo waitlist: si cae al landing, el revisor la marca como rota. */}
-        <Route path="/borrar-cuenta" element={<DeleteAccountScreen />} />
+            modo waitlist: si cae al landing, el revisor la marca como rota.
+            Acá va la versión por CORREO, no DeleteAccountScreen: esa hace login
+            contra el backend, y en este deploy la base del API es `/api`
+            relativo (Vercel), donde sólo vive /api/whitelist. Renderizarla acá
+            daría un formulario que carga con 200 y falla al enviarse — peor que
+            un 404, porque parece que anda. */}
+        <Route path="/borrar-cuenta" element={<DeleteAccountRequestScreen />} />
         <Route path="*" element={<LandingPage />} />
       </Routes>
     );
