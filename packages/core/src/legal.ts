@@ -1,11 +1,31 @@
-// Textos legales de Recallyah: FUENTE ÚNICA para la app y para el web.
+// Textos legales de Recallyah.
 //
-// Vivían duplicados (JSX a mano en frontend/src/features/legal/screens/* y una copia
-// en apps/mobile/src/features/legal/content.ts). El duplicado se desincronizó: el web
-// siguió afirmando "no compartimos tus datos con terceros" meses después de que el
-// asistente empezara a mandar texto y audio a OpenAI. Una política de privacidad que
-// miente no es deuda técnica, es un problema legal — así que el texto vive acá, una
-// sola vez, y cada superficie sólo aporta su renderer.
+// ⚠️ ESTE ARCHIVO TIENE UN GEMELO EN OTRO REPO. NO es una fuente única:
+//     repo `recallyah-mono` → packages/core/src/legal.ts             (el móvil)
+//     repo `recallyah`      → frontend/src/features/legal/content.ts (la web)
+//
+// Los dos archivos son BYTE A BYTE IDÉNTICOS y tienen que seguir siéndolo. Son repos
+// separados: ningún import los une, ningún test los compara, nada avisa si divergen.
+// Si tocás uno y no el otro, la política de una de las dos superficies pasa a mentir —
+// y la del móvil es la que lee el revisor de Google Play.
+//
+// NO es hipotético, ya pasó: el 16/07/2026 se corrigió la web (los terceros reales, el
+// audio que no va a OpenAI) y este archivo se quedó semanas afirmando "el único tercero"
+// y "ese texto y ese audio se envían a OpenAI". Al editar, aplicá el MISMO cambio en los
+// dos, en el mismo momento.
+//
+// Dentro de cada repo sí es fuente única: el texto vivía como JSX a mano en cada pantalla
+// y se desincronizó — la web siguió afirmando "no compartimos tus datos con terceros"
+// meses después de que el asistente empezara a mandar texto a OpenAI. Una política de
+// privacidad que miente no es deuda técnica, es un problema legal. Cada superficie sólo
+// aporta su renderer.
+//
+// REGLA AL EDITAR: cada afirmación de acá abajo tiene que ser verificable contra el
+// código, y la lista de terceros tiene que estar COMPLETA. La versión anterior falló en
+// las dos direcciones a la vez: decía que el audio del dictado se manda a OpenAI (no es
+// cierto: lo procesa el reconocedor del sistema, y a OpenAI sólo va el texto) y a la vez
+// afirmaba que la IA era "el único tercero", con Expo/FCM, Brevo, Sentry, Backblaze y
+// Cloudflare recibiendo datos. Si sumás un proveedor, sumalo también acá.
 //
 // Es data pura a propósito: sin JSX, sin dependencias. React Native y el DOM pintan
 // los mismos bloques con componentes distintos (apps/mobile/src/features/legal/LegalDoc.tsx
@@ -29,7 +49,7 @@ export const CONTACTO = "recalliaofficial@gmail.com";
 export const PRIVACIDAD: Documento = {
   titulo: "Política de Privacidad",
   bloques: [
-    { tipo: "meta", texto: "Última actualización: 14 de julio de 2026" },
+    { tipo: "meta", texto: "Última actualización: 16 de julio de 2026" },
     {
       tipo: "p",
       texto:
@@ -64,19 +84,24 @@ export const PRIVACIDAD: Documento = {
     {
       tipo: "p",
       texto:
-        "Únicamente para que Recallyah funcione: autenticarte, guardar y sincronizar tu información. **No vendemos tus datos**, y no usamos analítica ni publicidad. El único tercero que recibe contenido tuyo es el proveedor de inteligencia artificial, y solo si usás el asistente: lo explicamos acá abajo.",
+        "Únicamente para que Recallyah funcione: autenticarte, guardar y sincronizar tu información. **No vendemos tus datos**, no los cedemos a anunciantes y no usamos analítica ni publicidad. Para que la app funcione sí trabajamos con algunos proveedores que procesan datos por encargo nuestro — te los listamos todos más abajo, con qué recibe cada uno.",
     },
 
     { tipo: "h", texto: "Asistente de inteligencia artificial" },
     {
       tipo: "p",
       texto:
-        "El asistente de Recallyah crea hábitos y rutinas a partir de lo que le escribís o le dictás. Para eso, **ese texto y ese audio se envían a OpenAI**, que los procesa por nosotros y nos devuelve los hábitos detectados.",
+        "El asistente de Recallyah crea hábitos y rutinas a partir de lo que le escribís o le dictás. Para eso, **ese texto se envía a OpenAI**, que lo procesa por nosotros y nos devuelve los hábitos detectados.",
     },
     {
       tipo: "li",
       texto:
-        "**Qué se envía:** el texto que escribís en el asistente y el audio de voz cuando usás el dictado. Nada más: ni tu correo, ni tu historial, ni tus notas.",
+        "**Qué se envía:** el texto que escribís en el asistente y, junto con él, **los nombres de las etiquetas que ya tenés creadas** — para que el asistente reutilice las tuyas en vez de inventar duplicados. Nada más: ni tu correo, ni tus notas, ni tu historial de completados.",
+    },
+    {
+      tipo: "li",
+      texto:
+        "**El dictado no manda audio a OpenAI.** Cuando dictás, el audio lo transcribe el **reconocedor de voz de tu propio dispositivo** (el de Google en Android y en Chrome, el de Apple en iPhone), según la configuración de tu sistema — y se rige por la política de privacidad de ellos. Ese audio **no pasa por nuestros servidores**: a nosotros nos llega sólo el texto que el reconocedor devuelve, y ese texto sigue el mismo camino que si lo hubieras escrito.",
     },
     {
       tipo: "li",
@@ -92,6 +117,53 @@ export const PRIVACIDAD: Documento = {
       tipo: "li",
       texto:
         "**Podés revocarlo cuando querás** desde **Ajustes → Privacidad → Asistente de IA**. Al apagarlo, dejamos de enviar contenido de inmediato.",
+    },
+
+    { tipo: "h", texto: "Con quién compartimos, y qué recibe cada uno" },
+    {
+      tipo: "p",
+      texto:
+        "Ninguno de estos proveedores usa tus datos para sus propios fines: los procesan por encargo nuestro, para que la app haga lo que promete. Esta lista es completa.",
+    },
+    {
+      tipo: "li",
+      texto:
+        "**OpenAI** — el texto que le escribís al asistente y los nombres de tus etiquetas, sólo si aceptaste usarlo. Es lo que explicamos arriba.",
+    },
+    {
+      tipo: "li",
+      texto:
+        "**El reconocedor de voz de tu dispositivo (Google o Apple)** — el audio del dictado, sólo mientras dictás. Es un servicio de tu sistema operativo, no nuestro.",
+    },
+    {
+      tipo: "li",
+      texto:
+        "**Expo y Firebase Cloud Messaging (Google)** — son el camino por el que un aviso llega a tu teléfono, así que reciben el identificador de tu dispositivo y **el texto del aviso, que puede incluir el nombre del hábito** (por ejemplo: “Nos falta Meditar”). Sólo si activaste las notificaciones.",
+    },
+    {
+      tipo: "li",
+      texto:
+        "**Brevo** — tu correo y tu nombre, únicamente para enviarte los correos de tu cuenta: verificación, bienvenida y recuperación de contraseña.",
+    },
+    {
+      tipo: "li",
+      texto:
+        "**Sentry** — cuando algo falla en nuestro servidor, recibe el error junto con tu identificador de usuario y la dirección que fallaba, para que podamos arreglarlo. No recibe tu contenido ni los datos de tu sesión.",
+    },
+    {
+      tipo: "li",
+      texto:
+        "**Backblaze** — guarda la copia de seguridad diaria de nuestra base de datos, que incluye tu contenido. Existe para que un fallo del servidor no borre tus rutinas para siempre. Está fuera de nuestro servidor a propósito: una copia que vive en el mismo disco que el original no protege de nada.",
+    },
+    {
+      tipo: "li",
+      texto:
+        "**Cloudflare** — todo el tráfico entre tu dispositivo y nuestro servidor pasa por su red, que lo cifra y lo protege de ataques.",
+    },
+    {
+      tipo: "li",
+      texto:
+        "**Google Play y App Store** — procesan el pago de la suscripción Pro, si te suscribís.",
     },
 
     { tipo: "h", texto: "Pagos" },
@@ -110,7 +182,7 @@ export const PRIVACIDAD: Documento = {
     },
     {
       tipo: "li",
-      texto: `También podés pedirlo sin la app, desde **recallyah.com/borrar-cuenta**, o escribiéndonos a **${CONTACTO}**.`,
+      texto: `También podés pedirlo **sin instalar la app**: entrá a **recallyah.com/borrar-cuenta**, donde te explicamos cómo, o escribinos a **${CONTACTO}** desde la dirección de correo de tu cuenta y lo hacemos por vos.`,
     },
 
     { tipo: "h", texto: "Cambios" },
