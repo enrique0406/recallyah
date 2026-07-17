@@ -25,26 +25,26 @@ rclone (se instala en §6).
 
 ---
 
-## ⛔ PASO 0 — Antes de empezar: confirmá que el código está en el remoto
+## PASO 0 — Clonar la rama correcta
 
-**Esto es un bloqueante real, no una formalidad.** Al momento de escribir esto,
-el trabajo de producción (Sentry, backups a Backblaze, facturación, hardening)
-existe **solo en la máquina de David, sin pushear**. Un `git clone` te trae un
-backend **sin** `deploy/backup-mysql.sh` y **sin** `backend/src/instrument.ts`
-(Sentry) — y la mitad de este documento no va a tener sentido.
-
-Antes de tocar el VPS, verificá que la rama que vas a desplegar tiene esto:
+**El deploy va desde la rama `mejoras-fase-1-3`, NO desde `main`.** Es
+deliberado: todo el trabajo de producción (Sentry, backups a Backblaze,
+facturación, hardening) vive en esa rama, y `main` todavía no lo tiene. Si
+clonás y te quedás en `main` — que es lo que te da un `git clone` pelado —
+te falta la mitad de lo que este documento describe. `main` se sincroniza
+después, cuando el backend ya esté verificado en el VPS.
 
 ```bash
 git clone <repo> recallyah && cd recallyah
-git checkout <RAMA_DE_DEPLOY>     # confirmar con David cuál es
+git checkout mejoras-fase-1-3
 
-# Los tres tienen que existir. Si falta alguno, PARÁ y avisá a David:
-ls deploy/backup-mysql.sh backend/src/instrument.ts ecosystem.config.js
+# Chequeo rápido: los cinco tienen que existir. Si falta alguno, PARÁ y avisá.
+ls DEPLOY.md docs/deploy-backend.md deploy/backup-mysql.sh \
+   backend/src/instrument.ts ecosystem.config.js
 ```
 
-> **David:** hasta que pushees (y decidas si va por `main` o por la rama), José
-> no puede hacer nada de acá. Es el primer dominó.
+Si ese `ls` lista los cinco, tenés todo lo que hace falta y podés seguir al
+paso 1.
 
 ---
 
