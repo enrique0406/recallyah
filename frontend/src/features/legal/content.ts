@@ -1,11 +1,24 @@
-// Textos legales de Recallyah: FUENTE ÚNICA para la app y para el web.
+// Textos legales de Recallyah.
 //
-// Vivían duplicados (JSX a mano en frontend/src/features/legal/screens/* y una copia
-// en apps/mobile/src/features/legal/content.ts). El duplicado se desincronizó: el web
-// siguió afirmando "no compartimos tus datos con terceros" meses después de que el
-// asistente empezara a mandar texto a OpenAI. Una política de privacidad que miente no
-// es deuda técnica, es un problema legal — así que el texto vive acá, una sola vez, y
-// cada superficie sólo aporta su renderer.
+// ⚠️ ESTE ARCHIVO TIENE UN GEMELO EN OTRO REPO. NO es una fuente única:
+//     repo `recallyah-mono` → packages/core/src/legal.ts             (el móvil)
+//     repo `recallyah`      → frontend/src/features/legal/content.ts (la web)
+//
+// Los dos archivos son BYTE A BYTE IDÉNTICOS y tienen que seguir siéndolo. Son repos
+// separados: ningún import los une, ningún test los compara, nada avisa si divergen.
+// Si tocás uno y no el otro, la política de una de las dos superficies pasa a mentir —
+// y la del móvil es la que lee el revisor de Google Play.
+//
+// NO es hipotético, ya pasó: el 16/07/2026 se corrigió la web (los terceros reales, el
+// audio que no va a OpenAI) y este archivo se quedó semanas afirmando "el único tercero"
+// y "ese texto y ese audio se envían a OpenAI". Al editar, aplicá el MISMO cambio en los
+// dos, en el mismo momento.
+//
+// Dentro de cada repo sí es fuente única: el texto vivía como JSX a mano en cada pantalla
+// y se desincronizó — la web siguió afirmando "no compartimos tus datos con terceros"
+// meses después de que el asistente empezara a mandar texto a OpenAI. Una política de
+// privacidad que miente no es deuda técnica, es un problema legal. Cada superficie sólo
+// aporta su renderer.
 //
 // REGLA AL EDITAR: cada afirmación de acá abajo tiene que ser verificable contra el
 // código, y la lista de terceros tiene que estar COMPLETA. La versión anterior falló en
