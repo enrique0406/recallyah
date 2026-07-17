@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "610399953834",
+    "project_id": "recallyah",
+    "storage_bucket": "recallyah.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:610399953834:android:d32c631831e0bc6ca701d3",
+        "android_client_info": {
+          "package_name": "com.recallyah.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB6JmZ234GP4_7-qvYa6qHnuSGhq_SXBOY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

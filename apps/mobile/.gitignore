@@ -24,6 +24,12 @@ qr-expo.png
 *.key
 *.mobileprovision
 
+# Cuenta de servicio de FCM (trae "private_key": manda push como vos, a todos).
+# Ojo: google-services.json NO va acá — no es secreto (viaja dentro del AAB) y,
+# si se ignora, EAS Build no lo sube y el prebuild falla al no encontrarlo.
+google-service-account*.json
+*-firebase-adminsdk-*.json
+
 # macOS
 .DS_Store
 

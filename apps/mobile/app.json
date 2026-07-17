@@ -44,6 +44,7 @@
     },
     "android": {
       "package": "com.recallyah.app",
+      "googleServicesFile": "./google-services.json",
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
@@ -83,6 +84,13 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "451307b9-34e4-436d-805d-30e3933ee33d"
+      }
+    },
+    "owner": "oscarwu2007"
   }
 }
