@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import GeckoPlayer from '@/features/habits/components/GeckoPlayer';
 import { geckoFrames } from '@/data/petFrames';
 import { usePetFrames } from '@/features/habits/hooks/usePetFrames';
@@ -168,7 +168,6 @@ function EvoGecko({ tipo, fase, alt }: { tipo: GeckoType; fase: number; alt: str
 }
 
 export default function LandingPage() {
-  const navigate = useNavigate();
   const rootRef = useRef<HTMLDivElement>(null);
   const [showIntro, setShowIntro] = useState(shouldShowIntro);
   // Sección 3: un solo gecko (ninja) que va pasando de fase 1 → 2 → 3.
@@ -567,9 +566,10 @@ export default function LandingPage() {
           <Link to="/auth">Iniciar sesión</Link>
           <Link to="/auth?mode=signup">Crear cuenta</Link>
           <Link to="/waitlist">Lista de espera</Link>
-          <button onClick={() => navigate('/legal/terminos')}>Términos</button>
-          <button onClick={() => navigate('/legal/privacidad')}>Privacidad</button>
-          <button onClick={() => navigate('/legal/reembolsos')}>Reembolsos</button>
+          <Link to="/legal/terminos">Términos</Link>
+          <Link to="/legal/privacidad">Privacidad</Link>
+          <Link to="/legal/reembolsos">Reembolsos</Link>
+          <Link to="/borrar-cuenta">Borrar cuenta</Link>
         </nav>
         <p>© 2026 Recallyah. Todos los derechos reservados.</p>
       </footer>
