@@ -88,7 +88,13 @@ body.lpw-theme {
   height: 3.25rem;
   flex: 0 0 auto;
 }
-.lpw-logo span {
+/* La marca va como UN solo ítem flex. Suelta, el nodo de texto "recall" y el
+   <span>yah</span> eran dos ítems y el gap de .lpw-logo —que existe para
+   separar el logo de la palabra— partía la marca al medio: "recall yah". */
+.lpw-logo-word {
+  white-space: nowrap;
+}
+.lpw-logo-word span {
   color: var(--azul);
 }
 .lpw-nav-tag {

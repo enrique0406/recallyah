@@ -131,7 +131,7 @@ export default function WhitelistPage() {
 
       <nav className="lpw-nav">
         <Link className="lpw-logo" to="/">
-          recall<span>yah</span>
+          <span className="lpw-logo-word">recall<span>yah</span></span>
         </Link>
         <span className="lpw-nav-tag">Adopciones abiertas</span>
       </nav>

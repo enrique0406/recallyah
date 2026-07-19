@@ -276,7 +276,7 @@ export default function LandingPage() {
             }}
           >
             <img className="lpw-logo-img" src="/logo.png" alt="" width={28} height={28} />
-            recall<span>yah</span>
+            <span className="lpw-logo-word">recall<span>yah</span></span>
           </a>
           <nav className="lpw-header-nav" aria-label="Secciones">
             <a href="#mascota" className={activeSec === 'mascota' ? 'is-active' : ''} onClick={scrollTo('mascota')}>
