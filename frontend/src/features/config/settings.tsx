@@ -5,6 +5,7 @@ import {
   Check,
   FileText,
   Lock,
+  MessageCircle,
   Moon,
   Palette,
   Receipt,
@@ -245,6 +246,7 @@ export const MODAL_SECTIONS: {
 
 // Ítems LEGALES: abren su página completa (no modal).
 export const LEGAL_SECTIONS: { key: string; label: string; Icon: typeof Sun; to: string }[] = [
+  { key: 'soporte', label: 'Soporte y contacto', Icon: MessageCircle, to: '/soporte' },
   { key: 'privacidad', label: 'Política de Privacidad', Icon: Lock, to: '/legal/privacidad' },
   { key: 'terminos', label: 'Términos y Condiciones', Icon: FileText, to: '/legal/terminos' },
   { key: 'reembolsos', label: 'Política de Reembolsos', Icon: Receipt, to: '/legal/reembolsos' },

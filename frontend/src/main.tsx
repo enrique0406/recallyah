@@ -14,6 +14,7 @@ import WhitelistPage from '@/features/landing/WhitelistPage';
 import PrivacyScreen from '@/features/legal/screens/PrivacyScreen';
 import TermsScreen from '@/features/legal/screens/TermsScreen';
 import RefundScreen from '@/features/legal/screens/RefundScreen';
+import SupportScreen from '@/features/support/screens/SupportScreen';
 import { useStore } from '@/data/store';
 import { useTheme } from '@/data/theme';
 import { fetchSession, UNAUTHORIZED_EVENT, type AuthUser } from '@/data/auth';
@@ -216,6 +217,7 @@ function Root() {
             daría un formulario que carga con 200 y falla al enviarse — peor que
             un 404, porque parece que anda. */}
         <Route path="/borrar-cuenta" element={<DeleteAccountRequestScreen />} />
+        <Route path="/soporte" element={<SupportScreen />} />
         <Route path="*" element={<LandingPage />} />
       </Routes>
     );
@@ -225,17 +227,20 @@ function Root() {
   // gating para que no las redirija (App fuerza Rutinas al entrar) ni queden
   // tapadas por el landing. Las dos primeras son enlaces de los correos;
   // /borrar-cuenta es la URL pública que exige Google Play (Data Safety) para
-  // pedir el borrado sin instalar la app.
+  // pedir el borrado sin instalar la app, y /soporte la que piden las dos tiendas
+  // como contacto: ambas tienen que responder sin sesión y sin instalar nada.
   if (
     pathname === '/restablecer-contrasena' ||
     pathname === '/verificar-correo' ||
-    pathname === '/borrar-cuenta'
+    pathname === '/borrar-cuenta' ||
+    pathname === '/soporte'
   ) {
     return (
       <Routes>
         <Route path="/restablecer-contrasena" element={<ResetPasswordScreen />} />
         <Route path="/verificar-correo" element={<VerifyEmailScreen />} />
         <Route path="/borrar-cuenta" element={<DeleteAccountScreen />} />
+        <Route path="/soporte" element={<SupportScreen />} />
       </Routes>
     );
   }

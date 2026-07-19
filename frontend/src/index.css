@@ -3565,6 +3565,109 @@ body.sheet-open .tabbar {
   font-size: 0.8125rem;
 }
 
+/* Página de soporte (/soporte) */
+.sup {
+  padding: 0 0.25rem 2.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+.sup-contacto {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+  padding: 1.125rem 1rem;
+}
+.sup-contacto-lead {
+  margin: 0 0 0.5rem;
+  color: var(--ink);
+}
+/* El correo es lo que casi todo el mundo viene a buscar: se muestra grande y
+   entero, no escondido detrás de un "contactanos". */
+.sup-mail {
+  display: inline-block;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--accent);
+  word-break: break-all;
+}
+.sup-contacto-nota {
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--ink-faint);
+}
+.sup-incluir-titulo {
+  margin: 1rem 0 0.35rem;
+  color: var(--ink);
+}
+.sup-incluir {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+.sup-incluir li {
+  margin-bottom: 0.3rem;
+}
+.sup-h {
+  margin: 1.75rem 0 0.75rem;
+  font-size: 1.0625rem;
+  color: var(--ink);
+}
+.sup-p {
+  margin: 0 0 1rem;
+}
+.sup-p strong {
+  color: var(--ink);
+}
+.sup-problemas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.sup-problema {
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  background: var(--surface);
+}
+.sup-problema summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink);
+  list-style: none;
+}
+.sup-problema summary::-webkit-details-marker {
+  display: none;
+}
+.sup-problema summary::after {
+  content: '+';
+  float: right;
+  color: var(--ink-faint);
+  font-weight: 400;
+}
+.sup-problema[open] summary::after {
+  content: '−';
+}
+.sup-problema p {
+  margin: 0.6rem 0 0;
+}
+.sup-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+.sup-links a {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem 0.25rem;
+  color: var(--accent);
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+}
+.sup-links a:last-child {
+  border-bottom: none;
+}
+
 /* Ítem de Ajustes en la tab bar (móvil = 5º compacto) */
 .tab-settings {
   /* en móvil es un ítem más; en escritorio se empuja al fondo (media query) */

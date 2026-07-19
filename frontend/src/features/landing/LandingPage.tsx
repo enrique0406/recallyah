@@ -569,6 +569,7 @@ export default function LandingPage() {
           <Link to="/legal/terminos">Términos</Link>
           <Link to="/legal/privacidad">Privacidad</Link>
           <Link to="/legal/reembolsos">Reembolsos</Link>
+          <Link to="/soporte">Soporte</Link>
           <Link to="/borrar-cuenta">Borrar cuenta</Link>
         </nav>
         <p>© 2026 Recallyah. Todos los derechos reservados.</p>

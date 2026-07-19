@@ -252,6 +252,7 @@ export default function WhitelistPage() {
           <Link to="/legal/terminos">Términos</Link>
           <Link to="/legal/privacidad">Privacidad</Link>
           <Link to="/legal/reembolsos">Reembolsos</Link>
+          <Link to="/soporte">Soporte</Link>
         </nav>
         <p>© 2026 Recallyah. Todos los derechos reservados.</p>
       </footer>
