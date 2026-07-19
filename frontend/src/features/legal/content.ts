@@ -101,7 +101,7 @@ export const PRIVACIDAD: Documento = {
     {
       tipo: "li",
       texto:
-        "**El dictado no manda audio a OpenAI.** Cuando dictás, el audio lo transcribe el **reconocedor de voz de tu propio dispositivo** (el de Google en Android y en Chrome, el de Apple en iPhone), según la configuración de tu sistema — y se rige por la política de privacidad de ellos. Ese audio **no pasa por nuestros servidores**: a nosotros nos llega sólo el texto que el reconocedor devuelve, y ese texto sigue el mismo camino que si lo hubieras escrito.",
+        "Cuando dictás, el audio lo procesa el reconocedor de voz de tu sistema operativo (Google en Android, Apple en iPhone). Según la configuración de tu dispositivo, ese servicio puede enviar el audio a los servidores de Google o Apple para transcribirlo, y en ese caso se rige por sus políticas de privacidad. El audio no pasa por los servidores de Recallyah: a nosotros nos llega únicamente el texto transcrito. El dictado es opcional; podés escribir tus hábitos y notas a mano.",
     },
     {
       tipo: "li",
@@ -133,7 +133,7 @@ export const PRIVACIDAD: Documento = {
     {
       tipo: "li",
       texto:
-        "**El reconocedor de voz de tu dispositivo (Google o Apple)** — el audio del dictado, sólo mientras dictás. Es un servicio de tu sistema operativo, no nuestro.",
+        "**El reconocedor de voz de Google o de Apple** — el audio del dictado, y sólo si usás el dictado. Según la configuración de tu dispositivo, el servicio de tu sistema operativo puede enviar ese audio a sus servidores para transcribirlo. Es un servicio de ellos, no nuestro, y nosotros nunca recibimos el audio.",
     },
     {
       tipo: "li",

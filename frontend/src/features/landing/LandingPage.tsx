@@ -116,7 +116,7 @@ const FAQ = [
   },
   {
     q: '¿Mis datos están seguros?',
-    a: 'Sí. Guardamos tu información en tu cuenta para sincronizarla entre dispositivos, y no la vendemos ni la compartimos con terceros.',
+    a: 'Sí. Tus datos viajan cifrados y nunca los vendemos. Para que la app funcione trabajamos con proveedores que procesan datos por nosotros —como el asistente de IA, las notificaciones y el correo—, y los listamos todos en nuestra Política de Privacidad. El asistente de IA solo se activa si vos lo aceptás, y podés desactivarlo cuando querás.',
   },
 ];
 
