@@ -50,11 +50,11 @@ export function geckoName(tipo: GeckoType | null): string {
 }
 
 // ---------------------------------------------------------------------------
-// Colección / progresión: tenés un gecko a la vez; al completarlo (270 pts) se
+// Colección / progresión: tenés un gecko a la vez; al completarlo (2700 pts) se
 // desbloquea el siguiente. El orden arranca con el tipo nacido.
 // ---------------------------------------------------------------------------
 const GECKO_SEQUENCE: GeckoType[] = ["princesa", "mago", "ninja"];
-export const GECKO_SPAN = 270; // puntos para completar un gecko
+export const GECKO_SPAN = 2700; // puntos para completar un gecko
 
 export function geckoOrder(first: GeckoType | null): GeckoType[] {
   if (!first) return [];
@@ -66,7 +66,7 @@ export function unlockedGeckoCount(points: number): number {
   return Math.min(GECKO_SEQUENCE.length, Math.floor(points / GECKO_SPAN) + 1);
 }
 
-// Puntos dentro del gecko actual (0..270).
+// Puntos dentro del gecko actual (0..2700).
 export function withinGeckoPoints(points: number): number {
   return points - (unlockedGeckoCount(points) - 1) * GECKO_SPAN;
 }
@@ -86,14 +86,57 @@ export function connectionStreak(appDays: string[]): number {
   return streak;
 }
 
-// Puntos de progreso: 1 por cada evento completado (rutinas Y hábitos).
-export function petPoints(completions: Completion[]): number {
-  return completions.length;
+// ---------------------------------------------------------------------------
+// PUNTOS. El SERVIDOR es la fuente de verdad (los persiste en pet_states al
+// marcar). Acá se recalculan en local igual, y a propósito: el refetch del
+// snapshot está debounceado 4s, así que sin esto la barra del gecko no se
+// movería hasta 4 segundos después del palomeo. Es una estimación optimista que
+// converge con el server porque la fórmula es la misma y determinista.
+//
+// ⚠️ ARCHIVO GEMELO — la misma fórmula vive en:
+//     recallyah/backend/src/core/domain/pet-points.ts   (fuente de verdad)
+//     recallyah/frontend/src/domain/pet.ts              (web)
+// Si divergen, el usuario ve la barra saltar unos segundos después de marcar.
+// La guardia es frontend/src/domain/pet-sync.test.ts.
+// ---------------------------------------------------------------------------
+
+// Rendimientos decrecientes POR DÍA: los primeros eventos del día valen mucho,
+// los siguientes cada vez menos. El plan gratis topa en 10 items, así que un
+// usuario gratis vive entero en el primer tramo; el escalón existe para que un
+// Pro con 40 eventos no compre progresión inflando la lista.
+export const POINT_TIERS = [
+  { hasta: 10, puntos: 10 },
+  { hasta: 20, puntos: 5 },
+  { hasta: Infinity, puntos: 2 },
+] as const;
+
+// Puntos que producen `n` eventos completados en UN día.
+export function pointsForDay(n: number): number {
+  if (n <= 0) return 0;
+  let total = 0;
+  let desde = 0;
+  for (const tramo of POINT_TIERS) {
+    if (n <= desde) break;
+    total += (Math.min(n, tramo.hasta) - desde) * tramo.puntos;
+    desde = tramo.hasta;
+  }
+  return total;
 }
 
-// Umbrales acumulados por fase: F1 0–80 · F2 80–160 · F3 160–270 (tope).
-export const PHASE_BOUNDS = [0, 80, 160, 270] as const;
-export const MAX_POINTS = PHASE_BOUNDS[3]; // 270
+// Puntos de progreso: se agrupa por día y se aplican los tramos. Se cuenta 1
+// evento por FILA, no por `count`: un hábito marcado 5 veces en el día sigue
+// siendo un evento (es como funcionaba antes y no cambia).
+export function petPoints(completions: Completion[]): number {
+  const porDia = new Map<string, number>();
+  for (const c of completions) porDia.set(c.day, (porDia.get(c.day) ?? 0) + 1);
+  let total = 0;
+  for (const n of porDia.values()) total += pointsForDay(n);
+  return total;
+}
+
+// Umbrales acumulados por fase: F1 0–800 · F2 800–1600 · F3 1600–2700 (tope).
+export const PHASE_BOUNDS = [0, 800, 1600, 2700] as const;
+export const MAX_POINTS = PHASE_BOUNDS[3]; // 2700
 
 // Fase actual (1, 2 o 3) según puntos acumulados.
 export function geckoPhase(points: number): number {
