@@ -8,7 +8,7 @@ import { ListItemsUseCase } from '../../items/application/use-cases/item.use-cas
 import { ListCompletionsUseCase } from '../../completions/application/use-cases/completion.use-cases';
 import { localNow } from '../../../core/domain/tz';
 import { claimableFor, dailyCapFor } from '../../../core/domain/coins';
-import { scheduleFor } from '../../../core/domain/day-schedule';
+import { prevDayKey, scheduleFor } from '../../../core/domain/day-schedule';
 
 // Estado del día PENDIENTE de cobro. Siempre un día CERRADO: nunca el de hoy.
 export interface PendingDay {
@@ -44,16 +44,19 @@ const SIN_PENDIENTE: PendingDay = {
   puedeDuplicar: false,
 };
 
-// Resuelve qué día cerrado tiene el usuario pendiente de cobrar.
+// Resuelve el día pendiente de cobrar: SIEMPRE AYER, nunca otro.
 //
-// Regla de producto: se cobra el ÚLTIMO día con actividad, y solo ese. Si alguien se
-// desconecta una semana, al volver cobra lo de su último día y nada más — los días de
-// antes no se acumulan. Por eso, una vez cobrado ese día, NO se ofrece el anterior:
-// hacerlo sería acumular por la puerta de atrás.
+// Regla de producto: lo que cumpliste el martes se recoge el miércoles. Si entrás el
+// jueves, lo del martes ya no está — solo vas a ver lo del miércoles. El SALDO sí se
+// acumula para siempre; lo que no se acumula son los cobros pendientes.
 //
-// El día NUNCA es hoy: el día tiene que estar cerrado para saber cuánto se cumplió.
-// Y "hoy" es el día LOCAL del usuario (localNow(tz).day), no `todayKey()`, que usa la
-// hora del servidor.
+// Por eso se mira exactamente ayer y no "el último día con actividad": con lo segundo,
+// alguien que completó hace un mes y vuelve hoy cobraría ese día viejo, que es justo
+// lo que la regla descarta.
+//
+// Y nunca hoy: el día tiene que estar cerrado para saber cuánto se cumplió. "Hoy" es
+// el día LOCAL del usuario (localNow(tz).day), no `todayKey()`, que usa la hora del
+// servidor.
 @Injectable()
 export class GetCoinsUseCase {
   constructor(
@@ -78,28 +81,26 @@ export class GetCoinsUseCase {
       select: { timezone: true },
     });
     const hoy = localNow(user?.timezone ?? 'UTC').day;
+    const ayer = prevDayKey(hoy);
 
     const [items, completions] = await Promise.all([
       this.listItems.execute(userId),
       this.listCompletions.execute(userId),
     ]);
 
-    // Último día CERRADO con actividad. Las claves son "YYYY-MM-DD", así que el
-    // orden lexicográfico ES el cronológico y alcanza con comparar strings.
-    const ultimo = completions.reduce<string | null>(
-      (max, c) => (c.day < hoy && (max === null || c.day > max) ? c.day : max),
-      null,
-    );
-    if (!ultimo) return { ...SIN_PENDIENTE };
+    const { programados, cumplidos } = scheduleFor(items, ayer, completions);
+    // Sin nada programado ayer no hay tarjeta que mostrar. Ojo: "cumplidos 0 con
+    // programados > 0" SÍ se muestra — es un día fallado, y verlo en cero es parte
+    // del mensaje. Lo que no tiene sentido es una tarjeta de un día vacío.
+    if (programados === 0) return { ...SIN_PENDIENTE };
 
-    const { programados, cumplidos } = scheduleFor(items, ultimo, completions);
     const [cobrado, duplicado] = await Promise.all([
-      this.repo.hasEntry(userId, dailyKey(ultimo)),
-      this.repo.hasEntry(userId, adKey(ultimo)),
+      this.repo.hasEntry(userId, dailyKey(ayer)),
+      this.repo.hasEntry(userId, adKey(ayer)),
     ]);
 
     return {
-      day: ultimo,
+      day: ayer,
       programados,
       cumplidos,
       cap: dailyCapFor(programados),

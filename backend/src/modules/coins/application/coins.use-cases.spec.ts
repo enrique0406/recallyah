@@ -15,6 +15,7 @@ import {
   adKey,
   dailyKey,
 } from './coins.use-cases';
+import type { ItemEntity } from '../../items/domain/item.entity';
 
 const fakeRepo = () => {
   const claves = new Set<string>();
@@ -43,7 +44,7 @@ const fakeRepo = () => {
   };
 };
 
-const item = (id: string) => ({
+const item = (id: string): ItemEntity => ({
   id,
   userId: 'u1',
   text: id,
@@ -64,7 +65,7 @@ const item = (id: string) => ({
 
 const armar = (opts: {
   timezone?: string;
-  items: ReturnType<typeof item>[];
+  items: ItemEntity[];
   completions: { itemId: string; day: string; count?: number }[];
   ads?: boolean;
 }) => {
@@ -100,8 +101,8 @@ const HOY = '2026-07-20';
 
 afterEach(() => jest.useRealTimers());
 
-describe('solo se cobra el ÚLTIMO día con actividad', () => {
-  it('ofrece el día más reciente cerrado, no el más viejo', async () => {
+describe('se cobra AYER y solo ayer', () => {
+  it('el día ofrecido es siempre ayer', async () => {
     ahora();
     const { get } = armar({
       items: [item('a')],
@@ -111,12 +112,10 @@ describe('solo se cobra el ÚLTIMO día con actividad', () => {
       ],
     });
 
-    const { pending } = await get.execute('u1');
-
-    expect(pending.day).toBe(AYER);
+    expect((await get.execute('u1')).pending.day).toBe(AYER);
   });
 
-  it('tras cobrar, NO ofrece el día anterior (no se acumula)', async () => {
+  it('tras cobrar ayer NO ofrece anteayer: los pendientes no se acumulan', async () => {
     ahora();
     const { get, claim } = armar({
       items: [item('a')],
@@ -129,39 +128,62 @@ describe('solo se cobra el ÚLTIMO día con actividad', () => {
     await claim.execute('u1');
     const { pending } = await get.execute('u1');
 
-    // Sigue mostrando AYER, ya cobrado. Si mostrara ANTEAYER, estaría acumulando.
     expect(pending.day).toBe(AYER);
     expect(pending.cobrado).toBe(true);
     expect(pending.cobrable).toBe(0);
   });
 
-  it('volver tras varios días cobra SOLO el último, no la suma', async () => {
+  // La regla del usuario: "si completás el martes, tenés que entrar el miércoles a
+  // recibirlas". Entrar el jueves NO recupera lo del martes.
+  it('lo de anteayer NO se puede cobrar hoy, aunque nunca se haya cobrado', async () => {
     ahora();
-    // Actividad hace una semana y nada más. Cobra ese día y punto.
-    const { repo, claim } = armar({
-      items: [item('a'), item('b'), item('c')],
+    const { repo, get, claim } = armar({
+      items: [item('a'), item('b')],
       completions: [
-        { itemId: 'a', day: '2026-07-13' },
-        { itemId: 'b', day: '2026-07-13' },
-        { itemId: 'c', day: '2026-07-13' },
-        { itemId: 'a', day: '2026-07-14' },
+        { itemId: 'a', day: ANTEAYER },
+        { itemId: 'b', day: ANTEAYER },
       ],
     });
 
-    await claim.execute('u1');
+    const { pending } = await get.execute('u1');
     await claim.execute('u1');
 
-    expect(repo.movimientos).toHaveLength(1);
-    expect(repo.movimientos[0].key).toBe(dailyKey('2026-07-14'));
+    // Ayer no hubo nada hecho → 0 cobrable. Lo de anteayer se perdió.
+    expect(pending.day).toBe(AYER);
+    expect(pending.cumplidos).toBe(0);
+    expect(repo.credit).not.toHaveBeenCalled();
   });
 
-  it('sin actividad cerrada no hay nada que mostrar', async () => {
+  it('actividad de hace una semana ya no se cobra', async () => {
     ahora();
-    const { get } = armar({ items: [item('a')], completions: [] });
+    const { repo, claim } = armar({
+      items: [item('a')],
+      completions: [{ itemId: 'a', day: '2026-07-13' }],
+    });
+
+    await claim.execute('u1');
+
+    expect(repo.credit).not.toHaveBeenCalled();
+  });
+
+  it('sin nada programado ayer no hay tarjeta', async () => {
+    ahora();
+    // El único item es un evento con fecha fija de OTRO día.
+    const evento = { ...item('e'), date: '2026-07-10' };
+    const { get } = armar({ items: [evento], completions: [] });
+
+    expect((await get.execute('u1')).pending.day).toBeNull();
+  });
+
+  it('un día programado pero FALLADO sí se muestra, en cero', async () => {
+    ahora();
+    const { get } = armar({ items: [item('a'), item('b')], completions: [] });
 
     const { pending } = await get.execute('u1');
 
-    expect(pending.day).toBeNull();
+    expect(pending.day).toBe(AYER);
+    expect(pending.programados).toBe(2);
+    expect(pending.cumplidos).toBe(0);
     expect(pending.cobrable).toBe(0);
   });
 });
@@ -177,7 +199,11 @@ describe('el día EN CURSO nunca se cobra', () => {
     const { pending } = await get.execute('u1');
     await claim.execute('u1');
 
-    expect(pending.day).toBeNull();
+    // La tarjeta es la de AYER, que estaba programado pero sin cumplir. Lo de hoy
+    // no cuenta para nada: se cobrará mañana, cuando el día esté cerrado.
+    expect(pending.day).toBe(AYER);
+    expect(pending.cumplidos).toBe(0);
+    expect(pending.cobrable).toBe(0);
     expect(repo.credit).not.toHaveBeenCalled();
   });
 
@@ -194,6 +220,35 @@ describe('el día EN CURSO nunca se cobra', () => {
     const { pending } = await get.execute('u1');
 
     expect(pending.day).toBe(AYER);
+    expect(pending.cumplidos).toBe(1); // lo de ayer, no lo de hoy
+  });
+});
+
+describe('el saldo SÍ se acumula día a día', () => {
+  // Lo que no se acumula son los cobros PENDIENTES. El saldo crece siempre.
+  it('cobrar dos días seguidos suma los dos', async () => {
+    const items = [item('a'), item('b')];
+    const comps = [
+      { itemId: 'a', day: ANTEAYER },
+      { itemId: 'b', day: ANTEAYER },
+      { itemId: 'a', day: AYER },
+      { itemId: 'b', day: AYER },
+    ];
+
+    // Día 1: el usuario entra "ayer" (o sea, con hoy = 2026-07-19) y cobra anteayer.
+    jest.useFakeTimers().setSystemTime(new Date('2026-07-19T21:00:00Z'));
+    const ctx = armar({ items, completions: comps });
+    const primero = await ctx.claim.execute('u1');
+    expect(primero.balances.geckcoin).toBe(5); // 2 de 2 → tramo 1-3 = 5
+
+    // Día 2: entra hoy y cobra ayer. El saldo arrastra lo anterior.
+    jest.useFakeTimers().setSystemTime(new Date('2026-07-20T21:00:00Z'));
+    const segundo = await ctx.claim.execute('u1');
+    expect(segundo.balances.geckcoin).toBe(10);
+    expect(ctx.repo.movimientos.map((m) => m.key)).toEqual([
+      dailyKey(ANTEAYER),
+      dailyKey(AYER),
+    ]);
   });
 });
 

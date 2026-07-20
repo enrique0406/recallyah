@@ -39,6 +39,14 @@ export function weekdayOfDayKey(day: string): Weekday {
   return new Date(`${day}T12:00:00Z`).getUTCDay() as Weekday;
 }
 
+// Día anterior a una clave "YYYY-MM-DD". Ancla a mediodía UTC por la misma razón
+// que `weekdayOfDayKey`: a las 00:00 un corrimiento de zona horaria cae en otro día.
+export function prevDayKey(day: string): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
 // Lunes de la semana que contiene `day`, como clave "YYYY-MM-DD".
 // Lunes y no domingo: es el criterio que ya usa `startOfWeek` en dates.ts.
 export function weekStartOf(day: string): string {
