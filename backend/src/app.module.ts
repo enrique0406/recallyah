@@ -16,6 +16,7 @@ import { ItemsModule } from './modules/items/items.module';
 import { CompletionsModule } from './modules/completions/completions.module';
 import { NotesModule } from './modules/notes/notes.module';
 import { PetModule } from './modules/pet/pet.module';
+import { CoinsModule } from './modules/coins/coins.module';
 import { AppDaysModule } from './modules/app-days/app-days.module';
 import { TagsModule } from './modules/tags/tags.module';
 import { DataModule } from './modules/data/data.module';
@@ -54,6 +55,7 @@ import { EmailModule } from './email/email.module';
     CompletionsModule,
     NotesModule,
     PetModule,
+    CoinsModule,
     AppDaysModule,
     TagsModule,
     DataModule,

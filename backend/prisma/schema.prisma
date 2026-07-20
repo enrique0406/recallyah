@@ -23,6 +23,16 @@ enum HabitTargetType {
   specific_days
 }
 
+// Las DOS monedas. Enum y no string a propósito: `gcoin` y `geckcoin` se parecen
+// escritas y un typo mueve dinero real. Acá el motor rechaza cualquier otro valor,
+// y en TypeScript un string suelto no compila.
+//   geckcoin — se GANA con constancia. Nunca se compra.
+//   gcoin    — se COMPRA con plata real. Se gana muy poco.
+enum Currency {
+  geckcoin
+  gcoin
+}
+
 // Estado de un correo en la whitelist de la beta.
 enum WhitelistStatus {
   pending // registrado, esperando invitación
@@ -98,6 +108,8 @@ model User {
   pushTokens  PushToken[]
   aiReports   AiReport[]
   subscriptions Subscription[]
+  coinBalances  CoinBalance[]
+  coinLedger    CoinLedger[]
 
   @@map("users")
 }
@@ -319,6 +331,51 @@ model PetState {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("pet_states")
+}
+
+// Saldo actual por usuario y moneda. Es un ESPEJO RÁPIDO del libro mayor: la verdad
+// auditable es `SUM(coin_ledger.delta)`; esto existe para no sumar el libro entero en
+// cada lectura. Los dos se escriben en la misma transacción.
+//
+// ⚠️ Nada debe escribir esta tabla fuera del repositorio de monedas. Si alguien la
+// toca por afuera, el saldo se despega del libro y no hay forma de saber cuál miente.
+model CoinBalance {
+  userId    String
+  currency  Currency
+  amount    Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, currency])
+  @@map("coin_balances")
+}
+
+// Libro mayor APPEND-ONLY: una fila por movimiento, nunca se actualiza ni se borra.
+// Es el registro de auditoría de la economía — si el saldo y el libro no coinciden,
+// el libro tiene razón.
+model CoinLedger {
+  id       String   @id @default(uuid())
+  userId   String
+  currency Currency
+  delta    Int // + acredita, - debita
+  reason   String   @db.VarChar(32) // 'daily_claim' | 'ad_bonus' | 'purchase' | ...
+  // Clave de EXACTAMENTE-UNA-VEZ. Es lo que hace que reclamar dos veces, o que un
+  // recibo llegue repetido, no acredite doble: el unique de abajo revienta la
+  // transacción entera y el saldo no se toca. Generaliza el patrón que ya usan
+  // `app_days` (@@unique([userId, day])) y `subscriptions.transactionId`.
+  //   "daily:2026-07-20"   el otorgamiento de ese día LOCAL del usuario
+  //   "purchase:<txId>"    un recibo de tienda
+  //   "ad:2026-07-20"      el x2 del anuncio de ese día
+  idempotencyKey String   @db.VarChar(191)
+  meta           Json? // contexto de auditoría (programados/cumplidos/cap del día)
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@map("coin_ledger")
 }
 
 model AppDay {
