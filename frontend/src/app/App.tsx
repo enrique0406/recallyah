@@ -20,8 +20,10 @@ import RefundScreen from '@/features/legal/screens/RefundScreen';
 import Toaster from '@/shared/ui/Toaster';
 import GeckoToaster from '@/features/notifications/GeckoToaster';
 import { useGeckoFeed } from '@/features/notifications/useGeckoFeed';
-import ProUpgradeButton from '@/shared/ui/ProUpgradeButton';
 import ProModalHost from '@/features/config/ProModalHost';
+import CoinBar from '@/features/coins/CoinBar';
+import DailyRewardCard from '@/features/coins/DailyRewardCard';
+import StoreScreen from '@/features/coins/screens/StoreScreen';
 
 export default function App() {
   const { pathname } = useLocation();
@@ -45,7 +47,10 @@ export default function App() {
   return (
     <div className="app-shell app-enter">
       <DesktopShell />
-      <ProUpgradeButton />
+      {/* Fuera de <Routes>: el HUD de monedas tiene que verse en TODAS las
+          secciones, no en una. Ocupa el lugar que tenía el botón flotante de Pro,
+          que se retiró: Pro pasó a vivir dentro de la tienda. */}
+      <CoinBar />
       <Routes>
         <Route path="/" element={<RoutinesScreen />} />
         <Route path="/habitos" element={<HabitsScreen />} />
@@ -54,6 +59,7 @@ export default function App() {
         <Route path="/notas/:id" element={<NoteDetailScreen />} />
         <Route path="/calendario" element={<CalendarScreen />} />
         <Route path="/config" element={<ConfigScreen />} />
+        <Route path="/tienda" element={<StoreScreen />} />
         <Route path="/legal/privacidad" element={<PrivacyScreen />} />
         <Route path="/legal/terminos" element={<TermsScreen />} />
         <Route path="/legal/reembolsos" element={<RefundScreen />} />
@@ -65,6 +71,7 @@ export default function App() {
       <Toaster />
       <GeckoToaster />
       <ProModalHost />
+      <DailyRewardCard />
     </div>
   );
 }
