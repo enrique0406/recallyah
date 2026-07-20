@@ -1,41 +1,48 @@
-// Acá se mueve saldo. Los tres errores que más caro salen:
+// Acá se mueve saldo. Los errores que más caro salen:
 //   1. Acreditar dos veces (el usuario cobra el mismo día dos veces).
-//   2. Usar el día del SERVIDOR en vez del día LOCAL del usuario — alguien en Tokio
-//      cobraría por un día que para él ya pasó, o cobraría dos veces en el borde.
-//   3. Acreditar la moneda equivocada. `gcoin` se compra con plata real: si el
-//      reclamo diario la acreditara, se estaría regalando dinero.
-import { ClaimDailyUseCase, GetCoinsUseCase, dailyKey } from './coins.use-cases';
+//   2. Ofrecer días viejos: la regla es SOLO el último día con actividad. Si tras
+//      cobrarlo el sistema ofreciera el anterior, estaría acumulando por la puerta
+//      de atrás — justo lo que la regla de producto descarta.
+//   3. Cobrar el día EN CURSO. El día tiene que estar cerrado: si no, el usuario
+//      cobra a mediodía por lo que lleva hecho y pierde el resto de la tarde.
+//   4. Usar el día del SERVIDOR en vez del LOCAL del usuario.
+//   5. Acreditar gcoin, que se compra con plata real.
+//   6. Que el x2 del anuncio funcione con la bandera apagada = regalar monedas.
+import {
+  ClaimDailyUseCase,
+  DoubleWithAdUseCase,
+  GetCoinsUseCase,
+  adKey,
+  dailyKey,
+} from './coins.use-cases';
 
-const SALDO_CERO = { geckcoin: 0, gcoin: 0 };
-
-// Repo falso con ESTADO real: implementa la idempotencia como la de verdad (una
-// clave usada no vuelve a acreditar), para poder afirmar sobre el RESULTADO y no
-// sobre "se llamó al método X".
 const fakeRepo = () => {
   const claves = new Set<string>();
-  const saldo = { ...SALDO_CERO };
-  const movimientos: { currency: string; delta: number; key: string }[] = [];
+  const saldo = { geckcoin: 0, gcoin: 0 };
+  const movimientos: { currency: string; delta: number; key: string; reason: string }[] = [];
   return {
     movimientos,
     balances: jest.fn().mockImplementation(() => Promise.resolve({ ...saldo })),
     hasEntry: jest.fn((_u: string, k: string) => Promise.resolve(claves.has(k))),
-    credit: jest.fn((input: { currency: string; delta: number; idempotencyKey: string }) => {
-      if (claves.has(input.idempotencyKey)) {
-        return Promise.resolve({ applied: false, balances: { ...saldo } });
-      }
-      claves.add(input.idempotencyKey);
-      saldo[input.currency as 'geckcoin' | 'gcoin'] += input.delta;
-      movimientos.push({
-        currency: input.currency,
-        delta: input.delta,
-        key: input.idempotencyKey,
-      });
-      return Promise.resolve({ applied: true, balances: { ...saldo } });
-    }),
+    credit: jest.fn(
+      (i: { currency: string; delta: number; idempotencyKey: string; reason: string }) => {
+        if (claves.has(i.idempotencyKey)) {
+          return Promise.resolve({ applied: false, balances: { ...saldo } });
+        }
+        claves.add(i.idempotencyKey);
+        saldo[i.currency as 'geckcoin' | 'gcoin'] += i.delta;
+        movimientos.push({
+          currency: i.currency,
+          delta: i.delta,
+          key: i.idempotencyKey,
+          reason: i.reason,
+        });
+        return Promise.resolve({ applied: true, balances: { ...saldo } });
+      },
+    ),
   };
 };
 
-// 2026-07-20 es lunes. Un item sin `days` aplica todos los días.
 const item = (id: string) => ({
   id,
   userId: 'u1',
@@ -56,184 +63,254 @@ const item = (id: string) => ({
 });
 
 const armar = (opts: {
-  timezone: string;
+  timezone?: string;
   items: ReturnType<typeof item>[];
   completions: { itemId: string; day: string; count?: number }[];
+  ads?: boolean;
 }) => {
   const repo = fakeRepo();
   const prisma = {
-    user: { findUnique: jest.fn().mockResolvedValue({ timezone: opts.timezone }) },
+    user: {
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({ timezone: opts.timezone ?? 'America/Costa_Rica' }),
+    },
   };
-  const listItems = { execute: jest.fn().mockResolvedValue(opts.items) };
-  const listComps = { execute: jest.fn().mockResolvedValue(opts.completions) };
+  const config = { get: jest.fn(() => (opts.ads ? 'true' : 'false')) };
   const get = new GetCoinsUseCase(
     repo as never,
     prisma as never,
-    listItems as never,
-    listComps as never,
+    { execute: jest.fn().mockResolvedValue(opts.items) } as never,
+    { execute: jest.fn().mockResolvedValue(opts.completions) } as never,
+    config as never,
   );
-  return { repo, get, claim: new ClaimDailyUseCase(repo as never, get) };
+  return {
+    repo,
+    get,
+    claim: new ClaimDailyUseCase(repo as never, get),
+    ad: new DoubleWithAdUseCase(repo as never, get),
+  };
 };
 
-describe('ClaimDailyUseCase — idempotencia', () => {
-  it('reclamar dos veces el mismo día acredita UNA sola vez', async () => {
-    const hoy = '2026-07-20';
-    jest.useFakeTimers().setSystemTime(new Date(`${hoy}T15:00:00Z`));
+// Hoy = 2026-07-20 (lunes) a las 15:00 en Costa Rica.
+const ahora = () => jest.useFakeTimers().setSystemTime(new Date('2026-07-20T21:00:00Z'));
+const AYER = '2026-07-19';
+const ANTEAYER = '2026-07-18';
+const HOY = '2026-07-20';
 
-    const { repo, claim } = armar({
-      timezone: 'America/Costa_Rica',
-      items: [item('a'), item('b'), item('c')],
+afterEach(() => jest.useRealTimers());
+
+describe('solo se cobra el ÚLTIMO día con actividad', () => {
+  it('ofrece el día más reciente cerrado, no el más viejo', async () => {
+    ahora();
+    const { get } = armar({
+      items: [item('a')],
       completions: [
-        { itemId: 'a', day: hoy },
-        { itemId: 'b', day: hoy },
-        { itemId: 'c', day: hoy },
+        { itemId: 'a', day: ANTEAYER },
+        { itemId: 'a', day: AYER },
       ],
     });
 
-    const primero = await claim.execute('u1');
-    const segundo = await claim.execute('u1');
+    const { pending } = await get.execute('u1');
 
-    // 3 programados, 3 cumplidos → tramo 1-3 = 5 monedas.
-    expect(primero.balances.geckcoin).toBe(5);
-    expect(segundo.balances.geckcoin).toBe(5); // NO se duplicó
+    expect(pending.day).toBe(AYER);
+  });
+
+  it('tras cobrar, NO ofrece el día anterior (no se acumula)', async () => {
+    ahora();
+    const { get, claim } = armar({
+      items: [item('a')],
+      completions: [
+        { itemId: 'a', day: ANTEAYER },
+        { itemId: 'a', day: AYER },
+      ],
+    });
+
+    await claim.execute('u1');
+    const { pending } = await get.execute('u1');
+
+    // Sigue mostrando AYER, ya cobrado. Si mostrara ANTEAYER, estaría acumulando.
+    expect(pending.day).toBe(AYER);
+    expect(pending.cobrado).toBe(true);
+    expect(pending.cobrable).toBe(0);
+  });
+
+  it('volver tras varios días cobra SOLO el último, no la suma', async () => {
+    ahora();
+    // Actividad hace una semana y nada más. Cobra ese día y punto.
+    const { repo, claim } = armar({
+      items: [item('a'), item('b'), item('c')],
+      completions: [
+        { itemId: 'a', day: '2026-07-13' },
+        { itemId: 'b', day: '2026-07-13' },
+        { itemId: 'c', day: '2026-07-13' },
+        { itemId: 'a', day: '2026-07-14' },
+      ],
+    });
+
+    await claim.execute('u1');
+    await claim.execute('u1');
+
     expect(repo.movimientos).toHaveLength(1);
-
-    jest.useRealTimers();
+    expect(repo.movimientos[0].key).toBe(dailyKey('2026-07-14'));
   });
 
-  it('no acredita nada si no se cumplió nada', async () => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-07-20T15:00:00Z'));
-    const { repo, claim } = armar({
-      timezone: 'America/Costa_Rica',
-      items: [item('a'), item('b')],
-      completions: [],
-    });
+  it('sin actividad cerrada no hay nada que mostrar', async () => {
+    ahora();
+    const { get } = armar({ items: [item('a')], completions: [] });
 
-    const r = await claim.execute('u1');
+    const { pending } = await get.execute('u1');
 
-    expect(r.balances.geckcoin).toBe(0);
-    expect(repo.credit).not.toHaveBeenCalled();
-    jest.useRealTimers();
-  });
-
-  it('no acredita nada si no había nada programado', async () => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-07-20T15:00:00Z'));
-    const { repo, claim } = armar({
-      timezone: 'America/Costa_Rica',
-      items: [],
-      completions: [],
-    });
-
-    const r = await claim.execute('u1');
-
-    expect(r.today.programados).toBe(0);
-    expect(r.today.cobrable).toBe(0);
-    expect(repo.credit).not.toHaveBeenCalled();
-    jest.useRealTimers();
+    expect(pending.day).toBeNull();
+    expect(pending.cobrable).toBe(0);
   });
 });
 
-describe('ClaimDailyUseCase — la moneda es geckcoin y no se negocia', () => {
-  it('acredita geckcoin, NUNCA gcoin', async () => {
-    const hoy = '2026-07-20';
-    jest.useFakeTimers().setSystemTime(new Date(`${hoy}T15:00:00Z`));
-
-    const { repo, claim } = armar({
-      timezone: 'America/Costa_Rica',
+describe('el día EN CURSO nunca se cobra', () => {
+  it('lo hecho hoy no aparece como cobrable', async () => {
+    ahora();
+    const { get, repo, claim } = armar({
       items: [item('a')],
-      completions: [{ itemId: 'a', day: hoy }],
+      completions: [{ itemId: 'a', day: HOY }],
+    });
+
+    const { pending } = await get.execute('u1');
+    await claim.execute('u1');
+
+    expect(pending.day).toBeNull();
+    expect(repo.credit).not.toHaveBeenCalled();
+  });
+
+  it('con actividad de hoy Y de ayer, ofrece la de AYER', async () => {
+    ahora();
+    const { get } = armar({
+      items: [item('a')],
+      completions: [
+        { itemId: 'a', day: AYER },
+        { itemId: 'a', day: HOY },
+      ],
+    });
+
+    const { pending } = await get.execute('u1');
+
+    expect(pending.day).toBe(AYER);
+  });
+});
+
+describe('idempotencia y moneda', () => {
+  it('aceptar dos veces acredita UNA sola vez', async () => {
+    ahora();
+    const { repo, claim } = armar({
+      items: [item('a'), item('b'), item('c')],
+      completions: [
+        { itemId: 'a', day: AYER },
+        { itemId: 'b', day: AYER },
+        { itemId: 'c', day: AYER },
+      ],
+    });
+
+    const uno = await claim.execute('u1');
+    const dos = await claim.execute('u1');
+
+    expect(uno.balances.geckcoin).toBe(5); // 3 de 3 → tramo 1-3 = 5
+    expect(dos.balances.geckcoin).toBe(5);
+    expect(repo.movimientos).toHaveLength(1);
+  });
+
+  it('acredita geckcoin, NUNCA gcoin', async () => {
+    ahora();
+    const { repo, claim } = armar({
+      items: [item('a')],
+      completions: [{ itemId: 'a', day: AYER }],
     });
 
     const r = await claim.execute('u1');
 
     expect(repo.movimientos[0].currency).toBe('geckcoin');
     expect(r.balances.gcoin).toBe(0);
-    // gcoin se compra con plata real: ningún camino de este módulo debe tocarla.
     expect(repo.movimientos.some((m) => m.currency === 'gcoin')).toBe(false);
-    jest.useRealTimers();
   });
 });
 
-describe('ClaimDailyUseCase — el día es el LOCAL del usuario', () => {
-  // 2026-07-21 a las 02:00 UTC. En Costa Rica (UTC-6) todavía es el 20 por la
-  // noche; en Tokio (UTC+9) ya son las 11:00 del 21. Si el servidor usara su propia
-  // fecha, uno de los dos cobraría por el día equivocado.
-  const INSTANTE = new Date('2026-07-21T02:00:00Z');
+describe('el día es el LOCAL del usuario', () => {
+  // 2026-07-20 03:00 UTC. En Costa Rica (UTC-6) son las 21:00 del 19: el último día
+  // cerrado es el 18. En Tokio (UTC+9) son las 12:00 del 20: el cerrado es el 19.
+  const INSTANTE = new Date('2026-07-20T03:00:00Z');
+  const comps = [
+    { itemId: 'a', day: '2026-07-18' },
+    { itemId: 'a', day: '2026-07-19' },
+  ];
 
-  it('en Costa Rica todavía es el día anterior', async () => {
+  it('Costa Rica: todavía está en el 19, así que su último cerrado es el 18', async () => {
     jest.useFakeTimers().setSystemTime(INSTANTE);
-    const { repo, claim } = armar({
-      timezone: 'America/Costa_Rica',
-      items: [item('a')],
-      completions: [{ itemId: 'a', day: '2026-07-20' }],
-    });
+    const { get } = armar({ timezone: 'America/Costa_Rica', items: [item('a')], completions: comps });
 
-    const r = await claim.execute('u1');
-
-    expect(r.today.day).toBe('2026-07-20');
-    expect(repo.movimientos[0].key).toBe(dailyKey('2026-07-20'));
-    jest.useRealTimers();
+    expect((await get.execute('u1')).pending.day).toBe('2026-07-18');
   });
 
-  it('en Tokio ya es el día siguiente, en el mismo instante', async () => {
+  it('Tokio: ya está en el 20, así que su último cerrado es el 19', async () => {
     jest.useFakeTimers().setSystemTime(INSTANTE);
-    const { repo, claim } = armar({
-      timezone: 'Asia/Tokyo',
-      items: [item('a')],
-      completions: [{ itemId: 'a', day: '2026-07-21' }],
-    });
+    const { get } = armar({ timezone: 'Asia/Tokyo', items: [item('a')], completions: comps });
 
-    const r = await claim.execute('u1');
-
-    expect(r.today.day).toBe('2026-07-21');
-    expect(repo.movimientos[0].key).toBe(dailyKey('2026-07-21'));
-    jest.useRealTimers();
+    expect((await get.execute('u1')).pending.day).toBe('2026-07-19');
   });
 });
 
-describe('GetCoinsUseCase — el estado que ve la app', () => {
-  it('informa lo cobrable sin acreditar nada', async () => {
-    const hoy = '2026-07-20';
-    jest.useFakeTimers().setSystemTime(new Date(`${hoy}T15:00:00Z`));
+describe('x2 del anuncio', () => {
+  const base = { items: [item('a'), item('b')], completions: [{ itemId: 'a', day: AYER }] };
 
-    const { repo, get } = armar({
-      timezone: 'America/Costa_Rica',
-      items: [item('a'), item('b'), item('c'), item('d')], // 4 → tramo 4-7 = 8
-      completions: [
-        { itemId: 'a', day: hoy },
-        { itemId: 'b', day: hoy },
-      ],
-    });
-
-    const estado = await get.execute('u1');
-
-    expect(estado.today).toMatchObject({
-      day: hoy,
-      programados: 4,
-      cumplidos: 2,
-      cap: 8,
-      cobrable: 4, // floor(8 * 2/4)
-      cobrado: false,
-    });
-    expect(repo.credit).not.toHaveBeenCalled();
-    jest.useRealTimers();
-  });
-
-  it('una vez cobrado, lo cobrable pasa a 0 y queda marcado', async () => {
-    const hoy = '2026-07-20';
-    jest.useFakeTimers().setSystemTime(new Date(`${hoy}T15:00:00Z`));
-
-    const { get, claim } = armar({
-      timezone: 'America/Costa_Rica',
-      items: [item('a')],
-      completions: [{ itemId: 'a', day: hoy }],
-    });
-
+  it('con la bandera APAGADA el endpoint no acredita nada', async () => {
+    ahora();
+    const { ad, repo, claim } = armar({ ...base, ads: false });
     await claim.execute('u1');
-    const estado = await get.execute('u1');
+    const antes = repo.movimientos.length;
 
-    expect(estado.today.cobrado).toBe(true);
-    expect(estado.today.cobrable).toBe(0);
-    jest.useRealTimers();
+    await expect(ad.execute('u1')).rejects.toThrow();
+
+    expect(repo.movimientos).toHaveLength(antes); // no se movió nada
+  });
+
+  it('con la bandera apagada tampoco se ofrece en el estado', async () => {
+    ahora();
+    const { get, claim } = armar({ ...base, ads: false });
+    await claim.execute('u1');
+
+    expect((await get.execute('u1')).pending.puedeDuplicar).toBe(false);
+  });
+
+  it('duplica lo cobrado, con su propia anotación en el libro', async () => {
+    ahora();
+    const { ad, repo, claim } = armar({ ...base, ads: true });
+
+    const cobrado = await claim.execute('u1');
+    const duplicado = await ad.execute('u1');
+
+    // 2 programados, 1 cumplido → tramo 1-3 = 5, floor(5 * 1/2) = 2.
+    expect(cobrado.balances.geckcoin).toBe(2);
+    expect(duplicado.balances.geckcoin).toBe(4);
+    // Dos movimientos, con claves y motivos distintos: se puede auditar por separado
+    // lo ganado cumpliendo y lo ganado mirando un anuncio.
+    expect(repo.movimientos.map((m) => m.key)).toEqual([dailyKey(AYER), adKey(AYER)]);
+    expect(repo.movimientos.map((m) => m.reason)).toEqual(['daily_claim', 'ad_bonus']);
+  });
+
+  it('no se puede duplicar dos veces el mismo día', async () => {
+    ahora();
+    const { ad, repo, claim } = armar({ ...base, ads: true });
+    await claim.execute('u1');
+
+    await ad.execute('u1');
+    await ad.execute('u1');
+
+    expect(repo.movimientos.filter((m) => m.reason === 'ad_bonus')).toHaveLength(1);
+  });
+
+  it('no se puede duplicar sin haber aceptado primero', async () => {
+    ahora();
+    const { ad, repo } = armar({ ...base, ads: true });
+
+    await expect(ad.execute('u1')).rejects.toThrow();
+
+    expect(repo.credit).not.toHaveBeenCalled();
   });
 });

@@ -3,7 +3,11 @@ import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../../../../shared/auth/jwt-auth.guard';
 import { CurrentUser } from '../../../../shared/auth/current-user.decorator';
 import type { AuthUser } from '../../../../shared/auth/jwt-auth.guard';
-import { ClaimDailyUseCase, GetCoinsUseCase } from '../../application/coins.use-cases';
+import {
+  ClaimDailyUseCase,
+  DoubleWithAdUseCase,
+  GetCoinsUseCase,
+} from '../../application/coins.use-cases';
 
 // Economía de monedas.
 //
@@ -17,16 +21,17 @@ export class CoinsController {
   constructor(
     private readonly getUC: GetCoinsUseCase,
     private readonly claimUC: ClaimDailyUseCase,
+    private readonly adUC: DoubleWithAdUseCase,
   ) {}
 
-  // GET /coins → saldos + estado de hoy (qué hay para cobrar y si ya se cobró).
+  // GET /coins → saldos + el día CERRADO pendiente de cobro (si lo hay).
   @Get()
   get(@CurrentUser() user: AuthUser) {
     return this.getUC.execute(user.userId);
   }
 
-  // POST /coins/claim → acredita lo del día. Idempotente: el segundo llamado del
-  // mismo día devuelve el mismo saldo sin acreditar de nuevo.
+  // POST /coins/claim → acepta las monedas del día cerrado. Idempotente: el segundo
+  // llamado devuelve el mismo saldo sin acreditar de nuevo.
   //
   // El throttle es más apretado que el global a propósito: es un endpoint que mueve
   // saldo, y aunque la clave de idempotencia ya impide el doble cobro, no hay razón
@@ -36,5 +41,16 @@ export class CoinsController {
   @HttpCode(200)
   claim(@CurrentUser() user: AuthUser) {
     return this.claimUC.execute(user.userId);
+  }
+
+  // POST /coins/ad-bonus → duplica lo cobrado del día tras ver un anuncio.
+  //
+  // Detrás de la bandera ADS_ENABLED: mientras el anuncio real no exista, este
+  // endpoint responde 403. Si no, sería un botón que regala monedas.
+  @Post('ad-bonus')
+  @Throttle({ default: { ttl: 60000, limit: 5 } })
+  @HttpCode(200)
+  adBonus(@CurrentUser() user: AuthUser) {
+    return this.adUC.execute(user.userId);
   }
 }
