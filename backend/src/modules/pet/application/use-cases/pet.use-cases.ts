@@ -16,6 +16,22 @@ export class GetPetUseCase {
   }
 }
 
+// Recalcula y persiste los puntos del gecko. Lo llaman los casos de uso que cambian
+// el historial de completions: marcar/desmarcar un evento y borrar un item (que se
+// lleva sus completions por cascada).
+//
+// El servidor es la AUTORIDAD de los puntos. Los clientes también los calculan, pero
+// solo para mover la barra al instante mientras llega el snapshot; el valor bueno es
+// este. Antes esta columna estaba en 0 permanente y el motor de notificaciones la
+// leía igual, así que los avisos de evolución salían mal.
+@Injectable()
+export class RecalcPetPointsUseCase {
+  constructor(@Inject(PET_REPOSITORY) private readonly repo: PetRepository) {}
+  execute(userId: string): Promise<PetStateEntity> {
+    return this.repo.recalcPoints(userId);
+  }
+}
+
 @Injectable()
 export class HatchPetUseCase {
   constructor(

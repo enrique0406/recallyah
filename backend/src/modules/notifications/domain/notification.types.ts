@@ -69,7 +69,7 @@ export const MAX_PUSHES_PER_DAY = 2;
 // Colección de geckos: se desbloquean por PUNTOS acumulados, uno detrás de otro
 // (espejo de `unlockedGeckoCount` en el front, domain/pet.ts). El primero es el
 // que nace: no se celebra como desbloqueo.
-export const GECKO_SPAN = 270; // puntos para completar un gecko
+export const GECKO_SPAN = 2700; // puntos para completar un gecko
 export const GECKO_COUNT = 3;
 
 // Etiqueta visible de cada gecko.

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { BillingModule } from '../billing/billing.module';
+import { PetModule } from '../pet/pet.module';
 import { CompletionsController } from './infrastructure/http/completions.controller';
 import { PrismaCompletionRepository } from './infrastructure/persistence/prisma-completion.repository';
 import { COMPLETION_REPOSITORY } from './domain/completion.repository.port';
@@ -17,7 +18,8 @@ const repoProvider = {
 
 @Module({
   // BillingModule aporta PlanService: un item congelado no se puede completar.
-  imports: [BillingModule],
+  // PetModule aporta RecalcPetPointsUseCase: marcar/desmarcar mueve los puntos.
+  imports: [BillingModule, PetModule],
   controllers: [CompletionsController],
   providers: [
     repoProvider,

@@ -19,9 +19,12 @@ import {
   type UserHabitContext,
 } from '../domain/notification.types';
 import { localNow } from '../domain/tz';
+import { PHASE_BOUNDS, withinGeckoPoints } from '../../../core/domain/pet-points';
 
-// Fases del gecko (espejo del front domain/pet.ts): puntos acumulados por fase.
-const PHASE_BOUNDS = [0, 80, 160, 270];
+// Fases del gecko: puntos acumulados por fase. Ya no es una copia local — se
+// importa del dominio compartido, que es lo que usa el recálculo del servidor.
+// Tenerlo duplicado acá era una forma barata de que los avisos de evolución
+// midieran contra umbrales distintos a los de la app.
 
 export interface BuiltContext {
   ctx: UserHabitContext;
@@ -128,12 +131,19 @@ export class ContextBuilderService {
       }
     }
 
-    // Evolución del gecko: puntos hacia el final de la fase actual.
+    // OJO con la diferencia entre los dos contadores:
+    //   `points`       = total acumulado de siempre. Es lo que manda en la COLECCIÓN
+    //                    (cada GECKO_SPAN puntos se desbloquea el siguiente gecko).
+    //   `withinPoints` = puntos DENTRO del gecko actual (0..GECKO_SPAN). Es lo que
+    //                    manda en la FASE, que se reinicia con cada gecko nuevo.
+    // Usar el total para la fase deja a cualquiera que pasó su primer gecko clavado
+    // en "fase 3, faltan 0" para siempre. No se notaba mientras `puntos` estuvo en 0.
     const points = pet.puntos ?? 0;
-    const phaseIdx = phaseIndex(points); // 0..2
+    const withinPoints = withinGeckoPoints(points);
+    const phaseIdx = phaseIndex(withinPoints); // 0..2
     const phaseStart = PHASE_BOUNDS[phaseIdx];
     const phaseEnd = PHASE_BOUNDS[phaseIdx + 1] ?? PHASE_BOUNDS[PHASE_BOUNDS.length - 1];
-    const pointsToNextPhase = Math.max(0, phaseEnd - points);
+    const pointsToNextPhase = Math.max(0, phaseEnd - withinPoints);
     const phaseThreshold = Math.max(1, phaseEnd - phaseStart);
     const nextPhaseLabel = `fase ${Math.min(phaseIdx + 2, PHASE_BOUNDS.length - 1)}`;
 

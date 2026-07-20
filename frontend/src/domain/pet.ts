@@ -56,13 +56,13 @@ export function geckoName(tipo: GeckoType | null): string {
 
 // ---------------------------------------------------------------------------
 // COLECCIÓN / PROGRESIÓN de geckos:
-// Tenés un gecko a la vez; al COMPLETARLO (llegar al tope de fase 3, 270 pts) se
+// Tenés un gecko a la vez; al COMPLETARLO (llegar al tope de fase 3, 2700 pts) se
 // desbloquea el SIGUIENTE y así con los 3. El orden arranca con el tipo nacido
 // (pet.tipo) y sigue una secuencia fija; los desbloqueos se derivan de los
-// puntos (no se guardan en DB). 270 puntos = un gecko completo.
+// puntos (no se guardan en DB). 2700 puntos = un gecko completo.
 // ---------------------------------------------------------------------------
 const GECKO_SEQUENCE: GeckoType[] = ['princesa', 'mago', 'ninja'];
-export const GECKO_SPAN = 270; // = MAX_POINTS: puntos para completar un gecko
+export const GECKO_SPAN = 2700; // = MAX_POINTS: puntos para completar un gecko
 
 // Orden de desbloqueo para este usuario: su tipo nacido primero, luego el resto.
 export function geckoOrder(first: GeckoType | null): GeckoType[] {
@@ -75,7 +75,7 @@ export function unlockedGeckoCount(points: number): number {
   return Math.min(GECKO_SEQUENCE.length, Math.floor(points / GECKO_SPAN) + 1);
 }
 
-// Puntos DENTRO del gecko actual (el último desbloqueado), 0..270.
+// Puntos DENTRO del gecko actual (el último desbloqueado), 0..2700.
 export function withinGeckoPoints(points: number): number {
   return points - (unlockedGeckoCount(points) - 1) * GECKO_SPAN;
 }
@@ -98,21 +98,59 @@ export function connectionStreak(appDays: DayKey[]): number {
 }
 
 // ---------------------------------------------------------------------------
-// Puntos de progreso del gecko: 1 punto por CADA evento completado (cualquier
-// ítem — rutinas Y hábitos). Los puntos hacen evolucionar al gecko por FASES.
-// Decisión de negocio: la mascota crece con TODO lo que completás, no solo con
-// hábitos. Esta es la ÚNICA fuente de verdad de los puntos: se derivan en vivo
-// del store del cliente (que ya tiene todas las completions del snapshot), sin
-// round-trip al server.
+// Puntos de progreso del gecko. La mascota crece con TODO lo que completás, no
+// solo con hábitos (rutinas Y hábitos suman).
+//
+// El SERVIDOR es la fuente de verdad: los persiste en `pet_states` cada vez que
+// se marca algo. Acá se recalculan en local igual, y a propósito: el resync tras
+// una escritura está debounceado, así que sin esto la barra del gecko no se
+// movería hasta el siguiente snapshot. Es una estimación optimista que converge
+// con el server porque la fórmula es la misma y determinista.
+//
+// ⚠️ ARCHIVO GEMELO — la misma fórmula vive en:
+//     backend/src/core/domain/pet-points.ts              (fuente de verdad)
+//     recallyah-mono/apps/mobile/src/domain/pet.ts       (móvil)
+// La guardia contra el drift es `pet-sync.test.ts`, al lado de este archivo.
 // ---------------------------------------------------------------------------
+
+// Rendimientos decrecientes POR DÍA: los primeros eventos del día valen mucho,
+// los siguientes cada vez menos. El plan gratis topa en 10 items, así que un
+// usuario gratis vive entero en el primer tramo; el escalón existe para que un
+// Pro con 40 eventos no compre progresión inflando la lista.
+export const POINT_TIERS = [
+  { hasta: 10, puntos: 10 },
+  { hasta: 20, puntos: 5 },
+  { hasta: Infinity, puntos: 2 },
+] as const;
+
+// Puntos que producen `n` eventos completados en UN día.
+export function pointsForDay(n: number): number {
+  if (n <= 0) return 0;
+  let total = 0;
+  let desde = 0;
+  for (const tramo of POINT_TIERS) {
+    if (n <= desde) break;
+    total += (Math.min(n, tramo.hasta) - desde) * tramo.puntos;
+    desde = tramo.hasta;
+  }
+  return total;
+}
+
+// Se agrupa por día y se aplican los tramos. Se cuenta 1 evento por FILA, no por
+// `count`: un hábito marcado 5 veces en el día sigue siendo un evento (es como
+// funcionaba antes y no cambia en este paso).
 export function petPoints(completions: Completion[]): number {
-  return completions.length;
+  const porDia = new Map<string, number>();
+  for (const c of completions) porDia.set(c.day, (porDia.get(c.day) ?? 0) + 1);
+  let total = 0;
+  for (const n of porDia.values()) total += pointsForDay(n);
+  return total;
 }
 
 // Umbrales de puntos por fase (acumulados):
-//   Fase 1: 0–80 · Fase 2: 80–160 · Fase 3: 160–270 (tope).
-export const PHASE_BOUNDS = [0, 80, 160, 270] as const;
-export const MAX_POINTS = PHASE_BOUNDS[3]; // 270
+//   Fase 1: 0–800 · Fase 2: 800–1600 · Fase 3: 1600–2700 (tope).
+export const PHASE_BOUNDS = [0, 800, 1600, 2700] as const;
+export const MAX_POINTS = PHASE_BOUNDS[3]; // 2700
 
 // Fase actual (1, 2 o 3) según los puntos acumulados.
 export function geckoPhase(points: number): number {

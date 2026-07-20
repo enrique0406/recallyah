@@ -2,6 +2,7 @@ import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../shared/prisma/prisma.service';
 import { FREE_ITEM_LIMIT } from '../../../../core/domain/plan-limits';
 import { PlanService } from '../../../billing/application/plan.service';
+import { RecalcPetPointsUseCase } from '../../../pet/application/use-cases/pet.use-cases';
 import { ITEM_REPOSITORY, type ItemRepository } from '../../domain/item.repository.port';
 import type { ItemData, ItemEntity } from '../../domain/item.entity';
 
@@ -98,11 +99,20 @@ export class RestoreItemUseCase {
 }
 
 // Borrado DEFINITIVO: se lleva completions e item_tags (CASCADE). Sin vuelta.
+//
+// Y como se lleva las completions, se lleva los puntos que esas completions daban:
+// hay que recalcular. Sin esto el contador queda alto para siempre (el borrado es el
+// único camino por el que desaparecen completions sin pasar por el módulo de
+// completions).
 @Injectable()
 export class DeleteItemUseCase {
-  constructor(@Inject(ITEM_REPOSITORY) private readonly repo: ItemRepository) {}
-  execute(userId: string, id: string): Promise<void> {
-    return this.repo.delete(userId, id);
+  constructor(
+    @Inject(ITEM_REPOSITORY) private readonly repo: ItemRepository,
+    private readonly recalcPoints: RecalcPetPointsUseCase,
+  ) {}
+  async execute(userId: string, id: string): Promise<void> {
+    await this.repo.delete(userId, id);
+    await this.recalcPoints.execute(userId);
   }
 }
 

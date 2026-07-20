@@ -4,6 +4,7 @@ import {
   phaseProgress,
   phaseTarget,
   petPoints,
+  pointsForDay,
   incubationDayCount,
   PHASE_BOUNDS,
   MAX_POINTS,
@@ -53,12 +54,40 @@ describe('phaseProgress', () => {
 });
 
 describe('petPoints', () => {
-  it('cuenta 1 por cada evento completado (cualquier ítem)', () => {
+  it('cada evento vale 10 puntos dentro del primer tramo', () => {
     const cs = [comp('a', '2026-01-01'), comp('b', '2026-01-01'), comp('a', '2026-01-02')];
-    expect(petPoints(cs)).toBe(3);
+    expect(petPoints(cs)).toBe(30);
   });
   it('0 sin completions', () => {
     expect(petPoints([])).toBe(0);
+  });
+
+  // El agrupado por día es lo que hace que los tramos signifiquen algo. Si se
+  // contaran todas las completions juntas, 3 días de 10 eventos caerían en el tramo
+  // de 2 puntos y darían 170 en vez de 300.
+  it('los tramos se aplican POR DÍA, no sobre el total histórico', () => {
+    const tresDiasDeDiez = ['2026-01-01', '2026-01-02', '2026-01-03'].flatMap((day) =>
+      Array.from({ length: 10 }, (_, i) => comp(`item-${i}`, day)),
+    );
+    expect(petPoints(tresDiasDeDiez)).toBe(300);
+  });
+
+  it('un día de 25 eventos aplica los tres tramos', () => {
+    const day = '2026-01-01';
+    const cs = Array.from({ length: 25 }, (_, i) => comp(`item-${i}`, day));
+    expect(petPoints(cs)).toBe(160); // 10×10 + 10×5 + 5×2
+  });
+});
+
+describe('pointsForDay: bordes de los tramos', () => {
+  it('respeta los cortes en 10 y en 20', () => {
+    expect(pointsForDay(10)).toBe(100);
+    expect(pointsForDay(11)).toBe(105);
+    expect(pointsForDay(20)).toBe(150);
+    expect(pointsForDay(21)).toBe(152);
+  });
+  it('un día vacío no da puntos', () => {
+    expect(pointsForDay(0)).toBe(0);
   });
 });
 

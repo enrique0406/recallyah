@@ -4,20 +4,36 @@ import {
   COMPLETION_REPOSITORY,
   type CompletionRepository,
 } from '../../domain/completion.repository.port';
-import type { CompletionEntity, ToggleResult } from '../../domain/completion.entity';
+import type {
+  CompletionEntity,
+  ToggleResultWithPoints,
+} from '../../domain/completion.entity';
+import { RecalcPetPointsUseCase } from '../../../pet/application/use-cases/pet.use-cases';
 
 // Un item CONGELADO (exceso del plan gratis tras bajar de Pro) no se puede
 // completar. El chequeo vive acá, en el servidor, y no solo en la UI: si no,
 // bastaría con pegarle a la API a mano para seguir usando 40 hábitos gratis.
+//
+// Marcar y desmarcar cambian los puntos del gecko, así que los DOS casos de uso
+// recalculan después de escribir. Ojo: el palomeo real de la app va por `set`, no por
+// `toggle` (toggle solo lo usan las rutinas) — enganchar uno solo dejaría el camino
+// principal sin puntos.
 @Injectable()
 export class ToggleCompletionUseCase {
   constructor(
     @Inject(COMPLETION_REPOSITORY) private readonly repo: CompletionRepository,
     private readonly plan: PlanService,
+    private readonly recalcPoints: RecalcPetPointsUseCase,
   ) {}
-  async execute(userId: string, itemId: string, day: string): Promise<ToggleResult> {
+  async execute(
+    userId: string,
+    itemId: string,
+    day: string,
+  ): Promise<ToggleResultWithPoints> {
     await this.plan.assertNotFrozen(userId, itemId);
-    return this.repo.toggle(userId, itemId, day);
+    const result = await this.repo.toggle(userId, itemId, day);
+    const pet = await this.recalcPoints.execute(userId);
+    return { ...result, puntos: pet.puntos, fase: pet.fase };
   }
 }
 
@@ -26,15 +42,18 @@ export class SetCompletionCountUseCase {
   constructor(
     @Inject(COMPLETION_REPOSITORY) private readonly repo: CompletionRepository,
     private readonly plan: PlanService,
+    private readonly recalcPoints: RecalcPetPointsUseCase,
   ) {}
   async execute(
     userId: string,
     itemId: string,
     day: string,
     count: number,
-  ): Promise<ToggleResult> {
+  ): Promise<ToggleResultWithPoints> {
     await this.plan.assertNotFrozen(userId, itemId);
-    return this.repo.setCount(userId, itemId, day, count);
+    const result = await this.repo.setCount(userId, itemId, day, count);
+    const pet = await this.recalcPoints.execute(userId);
+    return { ...result, puntos: pet.puntos, fase: pet.fase };
   }
 }
 
