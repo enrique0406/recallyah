@@ -11,6 +11,8 @@ import {
   type ItemRepository,
 } from '../../../items/domain/item.repository.port';
 import { TAG_REPOSITORY, type TagRepository } from '../../domain/tag.repository.port';
+import { STORE_REPOSITORY, type StoreRepository } from '../../../store/domain/store.repository.port';
+import { canUseColor } from '../../../../core/domain/tag-catalog';
 import {
   MAX_TAGS_FREE,
   MAX_TAGS_PRO,
@@ -21,13 +23,14 @@ import {
 
 // Errores tipados: el store del frontend los mapea por `code` (empty / exists /
 // cap / color-taken) en vez de leer texto.
-export type TagErrorCode = 'empty' | 'exists' | 'cap' | 'color-taken';
+export type TagErrorCode = 'empty' | 'exists' | 'cap' | 'color-taken' | 'color-locked';
 
 const TAG_ERROR_MESSAGES: Record<TagErrorCode, string> = {
   empty: 'El nombre de la etiqueta no puede estar vacío',
   exists: 'Ya existe una etiqueta con ese nombre',
   cap: `Llegaste al máximo de ${MAX_TAGS_FREE} etiquetas del plan gratis`,
   'color-taken': 'Ese color ya lo usa otra etiqueta',
+  'color-locked': 'Ese color todavía no es tuyo. Conseguilo en la tienda.',
 };
 
 // Lanza un error HTTP con cuerpo { code, message } (legible por máquina), no un
@@ -49,16 +52,38 @@ function mapUniqueViolation(e: unknown): never {
   throw e;
 }
 
+// Verifica que el color sea usable por este usuario.
+//
+// ⚠️ ESTO ES UNA DEFENSA, NO UNA VALIDACIÓN DE FORMA. El color viaja DESDE el
+// cliente tanto al crear como al recolorear, así que sin este chequeo cualquiera
+// se queda un color de paquete mandando el hex a mano — no hace falta ni salir
+// de la consola del navegador.
+//
+// Un hex que no esté en el catálogo se acepta: hay tags viejos con colores que
+// ya no figuran en la lista, y bloquearlos rompería cuentas que hoy funcionan.
+// El regex del DTO ya garantiza que sea un color válido.
+async function assertColorUnlocked(
+  store: StoreRepository,
+  userId: string,
+  color: string,
+): Promise<void> {
+  const owned = await store.ownedSkus(userId);
+  if (!canUseColor(color, owned)) throwTagError('color-locked');
+}
+
 @Injectable()
 export class CreateTagUseCase {
   constructor(
     @Inject(TAG_REPOSITORY) private readonly repo: TagRepository,
+    @Inject(STORE_REPOSITORY) private readonly store: StoreRepository,
     private readonly prisma: PrismaService,
   ) {}
 
   async execute(userId: string, data: CreateTagData): Promise<TagEntity> {
     const name = normalizeTagName(data.name);
     if (!name) throwTagError('empty');
+
+    await assertColorUnlocked(this.store, userId, data.color);
 
     // TOPE por plan (regla de negocio, no schema): contar antes de insertar.
     // Mismo criterio que los items: consulta puntual de isPro solo al crear.
@@ -72,7 +97,7 @@ export class CreateTagUseCase {
       throwTagError(
         'cap',
         user?.isPro
-          ? `Llegaste al máximo de ${MAX_TAGS_PRO} etiquetas (una por color de la paleta).`
+          ? `Llegaste al máximo de ${MAX_TAGS_PRO} etiquetas.`
           : `Llegaste al máximo de ${MAX_TAGS_FREE} etiquetas del plan gratis. Con Pro tenés hasta ${MAX_TAGS_PRO}.`,
       );
     }
@@ -89,9 +114,13 @@ export class CreateTagUseCase {
 
 @Injectable()
 export class UpdateTagColorUseCase {
-  constructor(@Inject(TAG_REPOSITORY) private readonly repo: TagRepository) {}
+  constructor(
+    @Inject(TAG_REPOSITORY) private readonly repo: TagRepository,
+    @Inject(STORE_REPOSITORY) private readonly store: StoreRepository,
+  ) {}
 
   async execute(userId: string, id: string, color: string): Promise<TagEntity> {
+    await assertColorUnlocked(this.store, userId, color);
     try {
       return await this.repo.updateColor(userId, id, color);
     } catch (e) {

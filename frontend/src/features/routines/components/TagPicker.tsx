@@ -1,7 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
-import { TAG_PALETTE, tagInk, toTagColor } from '@/domain/tags';
-import { MAX_TAGS_PRO, useTags } from '@/data/tagStore';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useTags } from '@/data/tagStore';
+import { MAX_TAGS_PRO } from '@/data/tagStore';
 import { useProModal } from '@/data/proModal';
+import { useStoreCatalog } from '@/features/store/useStoreCatalog';
+import ColorPickerModal from '@/features/store/ColorPickerModal';
+import { toTagColor, tagInk } from '@/domain/tags';
+import { colorBackground } from '@/shared/tagBg';
 import { FREE_LIMITS, isPro } from '@/shared/pro';
 import { Check, TagIco } from '@/shared/ui/icons';
 
@@ -18,22 +23,23 @@ interface Props {
 //   · el tag está ADJUNTADO a ESTE evento (chip relleno + check)
 // Teclear #nuevo crea (color default) si hay cupo. El dot de cada chip abre la
 // paleta para recolorear; los colores tomados por otro tag van deshabilitados.
+// Qué está abierto en el modal de color: crear un tag nuevo, o recolorear uno
+// que ya existe. Null = cerrado.
+type PickerState =
+  | { mode: 'new'; name: string }
+  | { mode: 'recolor'; name: string }
+  | null;
+
 export default function TagPicker({ selected, onChange }: Props) {
   const tags = useTags((s) => s.tags);
   const createTag = useTags((s) => s.createTag);
   const updateTagColor = useTags((s) => s.updateTagColor);
+  const { ownedSkus } = useStoreCatalog();
+  const navigate = useNavigate();
 
   const [input, setInput] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
-  const [recolor, setRecolor] = useState<string | null>(null); // tag en modo color
-  const recolorRef = useRef<HTMLDivElement>(null);
-  const newColorRef = useRef<HTMLDivElement>(null);
-
-  // El footer del sheet es sticky y tapa la paleta si queda abajo: al abrirla
-  // (recolorear) la traemos a la vista.
-  useEffect(() => {
-    if (recolor) recolorRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, [recolor]);
+  const [picker, setPicker] = useState<PickerState>(null);
 
   const isAttached = (name: string) => selected.includes(name);
 
@@ -49,12 +55,6 @@ export default function TagPicker({ selected, onChange }: Props) {
   // Nombre normalizado que se está escribiendo, y si sería un tag NUEVO con cupo.
   const pending = input.trim().replace(/^#+/, '').trim().toLowerCase();
   const isNewPending = !!pending && !tags.some((t) => t.name === pending) && tags.length < 5;
-
-  // Al empezar a escribir un tag nuevo, traemos los swatches a la vista (footer
-  // sticky). Solo dispara cuando cambia de oculto↔visible, no en cada tecla.
-  useEffect(() => {
-    if (isNewPending) newColorRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, [isNewPending]);
 
   // Crear el tag pendiente con un color elegido (o el primero libre si no se
   // elige). Existe → adjunta. Sin cupo → aviso.
@@ -78,7 +78,7 @@ export default function TagPicker({ selected, onChange }: Props) {
       // Tope del plan gratis → el modal de Pro (igual que al crear el evento 16).
       // Un Pro que llena la paleta sí ve el aviso: ahí no hay nada que vender.
       if (isPro()) {
-        setNotice(`Llegaste al máximo de ${MAX_TAGS_PRO} etiquetas (una por color).`);
+        setNotice(`Llegaste al máximo de ${MAX_TAGS_PRO} etiquetas.`);
       } else {
         setNotice(`Llegaste a las ${FREE_LIMITS.tags} etiquetas del plan gratis`);
         useProModal.getState().show();
@@ -94,11 +94,35 @@ export default function TagPicker({ selected, onChange }: Props) {
       setNotice('Ese color ya está en uso');
     } else {
       setNotice(null);
-      setRecolor(null);
+      setPicker(null);
     }
   };
 
+  // Lo que el modal hace al elegir un color, según en qué modo se abrió.
+  const onPickColor = (color: string) => {
+    if (!picker) return;
+    if (picker.mode === 'recolor') {
+      applyColor(picker.name, color);
+    } else {
+      createWith(color); // crea el tag pendiente con ese color
+      setPicker(null);
+    }
+  };
+
+  // "Conseguir en la tienda": acción explícita, sí navega. Se pierde el tag a
+  // medio escribir, pero el usuario decidió ir de compras.
+  const goToStore = () => {
+    setPicker(null);
+    navigate('/tienda');
+  };
+
   const takenColors = new Set(tags.map((t) => t.color));
+
+  // Datos para el modal según el modo. En "new" el color actual es el primero
+  // libre (lo que Enter usaría); en "recolor", el color del tag.
+  const pickerName = picker?.name ?? '';
+  const pickerCurrent =
+    picker?.mode === 'recolor' ? tags.find((t) => t.name === picker.name)?.color : undefined;
 
   return (
     <div className="field">
@@ -116,10 +140,9 @@ export default function TagPicker({ selected, onChange }: Props) {
                 <button
                   type="button"
                   className="tagpick-chip__dot"
-                  style={{ background: t.color }}
-                  onClick={() => setRecolor((r) => (r === t.name ? null : t.name))}
+                  style={colorBackground(t.color, toTagColor(t.color).rgb)}
+                  onClick={() => setPicker({ mode: 'recolor', name: t.name })}
                   aria-label={`Cambiar color de #${t.name}`}
-                  aria-expanded={recolor === t.name}
                 />
                 <button
                   type="button"
@@ -137,74 +160,45 @@ export default function TagPicker({ selected, onChange }: Props) {
         </div>
       )}
 
-      <input
-        className="tag-input"
-        placeholder="Escribí #nueva etiqueta…"
-        value={input}
-        onChange={(e) => setInput(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            createWith();
-          }
-        }}
-      />
-
-      {/* Al escribir un tag NUEVO: elegí su color abajo (clic = crear con ese
-          color). Enter crea con el primer color libre. */}
-      {isNewPending && (
-        <div className="tagpick__newcolor" ref={newColorRef}>
-          <span className="tagpick__recolor-label">
-            Elegí el color de <b>#{pending}</b>
-          </span>
-          <div className="tag-color__swatches" role="radiogroup" aria-label={`Color de ${pending}`}>
-            {TAG_PALETTE.map((c) => {
-              const usedByOther = takenColors.has(c.value);
-              return (
-                <button
-                  key={c.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={false}
-                  disabled={usedByOther}
-                  className={`tag-color__dot ${usedByOther ? 'is-taken' : ''}`}
-                  style={{ background: c.value }}
-                  onClick={() => createWith(c.value)}
-                  aria-label={usedByOther ? 'Color ya en uso' : `Crear con color ${c.value}`}
-                />
-              );
-            })}
-          </div>
-        </div>
-      )}
+      <div className="tagpick__new">
+        <input
+          className="tag-input"
+          placeholder="Escribí #nueva etiqueta…"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              createWith();
+            }
+          }}
+        />
+        {/* Al escribir un tag nuevo: Enter lo crea con el primer color libre;
+            este botón abre el modal para elegirle color (y estilo) a mano. */}
+        {isNewPending && (
+          <button
+            type="button"
+            className="tagpick__pick"
+            onClick={() => setPicker({ mode: 'new', name: pending })}
+          >
+            Elegir color
+          </button>
+        )}
+      </div>
 
       {notice && <p className="tagpick__notice">{notice}</p>}
 
-      {recolor && (
-        <div className="tagpick__recolor" ref={recolorRef}>
-          <span className="tagpick__recolor-label">
-            Color de <b>#{recolor}</b>
-          </span>
-          <div className="tag-color__swatches" role="radiogroup" aria-label={`Color de ${recolor}`}>
-            {TAG_PALETTE.map((c) => {
-              const mine = tags.find((t) => t.name === recolor)?.color === c.value;
-              const usedByOther = takenColors.has(c.value) && !mine;
-              return (
-                <button
-                  key={c.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={mine}
-                  disabled={usedByOther}
-                  className={`tag-color__dot ${mine ? 'on' : ''} ${usedByOther ? 'is-taken' : ''}`}
-                  style={{ background: c.value }}
-                  onClick={() => applyColor(recolor, c.value)}
-                  aria-label={usedByOther ? 'Color ya en uso' : `Color ${c.value}`}
-                />
-              );
-            })}
-          </div>
-        </div>
+      {picker && (
+        <ColorPickerModal
+          title={picker.mode === 'new' ? `Color de #${pickerName}` : `Color de #${pickerName}`}
+          tagName={pickerName}
+          current={pickerCurrent}
+          takenColors={takenColors}
+          ownedSkus={ownedSkus}
+          onPick={onPickColor}
+          onClose={() => setPicker(null)}
+          onLocked={goToStore}
+        />
       )}
     </div>
   );

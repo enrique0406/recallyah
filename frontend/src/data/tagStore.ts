@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { TAG_PALETTE, toTagColor, type TagColor } from '../domain/tags';
+import { BASE_COLORS, TAG_PALETTE, toTagColor, type TagColor } from '../domain/tags';
 import type { Tag } from '../domain/types';
 import { repository } from './repositoryInstance';
 import { notifyError } from '../shared/ui/toast';
@@ -11,10 +11,16 @@ import { newUuid } from './uuid';
 // que items/completions): actualiza el estado primero y luego sincroniza; si el
 // sync falla, console.warn SIN revertir (mismo comportamiento que items).
 //
-// El color PERTENECE al tag y es ÚNICO entre tags, así que el techo ABSOLUTO es
-// el tamaño de la paleta (12) — ese es el tope de Pro. El plan gratis corta antes
-// (5). Espeja MAX_TAGS_FREE / MAX_TAGS_PRO del backend, que es quien manda.
-export const MAX_TAGS_PRO = TAG_PALETTE.length; // 12
+// Tope de Pro. Espeja MAX_TAGS_PRO del backend, que es quien manda.
+//
+// ⚠️ ANTES ERA `TAG_PALETTE.length`, y eso era una BOMBA: al agregar colores
+// comprables la paleta crece, y con ella crecía el cupo de Pro sin que nadie lo
+// decidiera — o sea, comprar colores con geckcoin regalaba el beneficio que Pro
+// cobra con plata. Ahora es un literal, igual que en el backend
+// (`tag.entity.ts`), y la paleta puede crecer sin mover el cupo.
+//
+// La regla del producto: Pro define CUÁNTAS etiquetas; las monedas, CÓMO SE VEN.
+export const MAX_TAGS_PRO = 12;
 export const maxTags = (): number => (isPro() ? MAX_TAGS_PRO : FREE_LIMITS.tags);
 
 // Normaliza lo que la persona escribe en el campo (#Gym → "gym").
@@ -146,7 +152,10 @@ export const useTags = create<TagsState>((set, get) => ({
   usedColors: () => new Set(get().tags.map((t) => t.color)),
   firstFreeColor: () => {
     const used = get().usedColors();
-    return TAG_PALETTE.find((c) => !used.has(c.value))?.value ?? null;
+    // SOLO colores base: un tag creado sin elegir color no puede aterrizar en uno
+    // de paquete que el usuario no compró (el backend lo rechazaría con
+    // 'color-locked'). Los pagos se eligen a mano en el picker.
+    return BASE_COLORS.find((c) => !used.has(c.value))?.value ?? null;
   },
   whenSettled: () => Promise.allSettled([...inflight]).then(() => undefined),
 }));

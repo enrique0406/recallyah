@@ -44,11 +44,23 @@ export const UNAUTHORIZED_EVENT = 'recallyah:unauthorized';
 
 export class ApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  /** `code` del cuerpo { code, message } del backend, si vino. Para ramificar la
+   *  UI sin leer el texto (ej. insufficient vs already-owned en la tienda). */
+  readonly code?: string;
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.code = code;
   }
+}
+
+function codeOf(data: unknown): string | undefined {
+  if (data && typeof data === 'object' && 'code' in data) {
+    const c = (data as { code: unknown }).code;
+    if (typeof c === 'string') return c;
+  }
+  return undefined;
 }
 
 interface Options {
@@ -95,6 +107,6 @@ export async function apiFetch<T>(path: string, options: Options = {}): Promise<
 
   const text = await res.text();
   const data: unknown = text ? JSON.parse(text) : null;
-  if (!res.ok) throw new ApiError(res.status, messageOf(data));
+  if (!res.ok) throw new ApiError(res.status, messageOf(data), codeOf(data));
   return data as T;
 }

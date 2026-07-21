@@ -4,24 +4,68 @@ import gcoinImg from '@/assets/coins/gcoin.png';
 import geckcoinImg from '@/assets/coins/geckcoin.png';
 import { useCoins } from './useCoins';
 import { formatCoins } from './formatCoins';
+import { registerCoinTarget, type Currency } from './coinFlight';
 
-// Marca la cápsula cuando el saldo SUBE, para animar el golpe. Solo al subir: si
-// también saltara al bajar, gastar monedas se sentiría como un premio.
-function useBumpOnIncrease(value: number): boolean {
-  const previo = useRef(value);
-  const [bump, setBump] = useState(false);
+/** Cuándo empieza a subir el número: cuando las primeras monedas ya aterrizaron. */
+const CUENTA_DELAY_MS = 320;
+const CUENTA_MS = 620;
+
+// Cuenta ascendente hacia `valor`. Devuelve [mostrado, subiendo].
+//
+// Existe para que el número NO salte de golpe: el saldo real llega apenas
+// responde el servidor, pero en pantalla tiene que subir MIENTRAS las monedas
+// caen, que es lo que hace sentir que esas monedas son las que entraron.
+function useCountUp(valor: number): [number, boolean] {
+  const [mostrado, setMostrado] = useState(valor);
+  const [subiendo, setSubiendo] = useState(false);
+  const previo = useRef(valor);
+  // La primera vez no se anima: contar desde 0 hasta 2.000.000 al abrir la app
+  // sería un contador de casino, no un premio.
+  const primera = useRef(true);
 
   useEffect(() => {
-    if (value > previo.current) {
-      setBump(true);
-      const t = setTimeout(() => setBump(false), 420);
-      previo.current = value;
-      return () => clearTimeout(t);
-    }
-    previo.current = value;
-  }, [value]);
+    const desde = previo.current;
+    previo.current = valor;
 
-  return bump;
+    if (primera.current) {
+      primera.current = false;
+      setMostrado(valor);
+      return;
+    }
+    // Solo se cuenta al SUBIR. Gastar monedas baja el número de una: alargar una
+    // pérdida es castigar al usuario con una animación.
+    if (valor <= desde) {
+      setMostrado(valor);
+      return;
+    }
+
+    setSubiendo(true);
+    let raf = 0;
+    let inicio = 0;
+
+    const paso = (t: number) => {
+      if (!inicio) inicio = t;
+      const p = (t - inicio - CUENTA_DELAY_MS) / CUENTA_MS;
+      if (p < 0) {
+        raf = requestAnimationFrame(paso);
+        return;
+      }
+      if (p >= 1) {
+        setMostrado(valor);
+        setSubiendo(false);
+        return;
+      }
+      // Desacelera al final: el último tramo se lee como que "se acomoda".
+      const eased = 1 - (1 - p) * (1 - p);
+      setMostrado(Math.round(desde + (valor - desde) * eased));
+      raf = requestAnimationFrame(paso);
+    };
+
+    raf = requestAnimationFrame(paso);
+    return () => cancelAnimationFrame(raf);
+  }, [valor]);
+
+  return [mostrado, subiendo];
 }
 
 function Capsula({
@@ -31,13 +75,22 @@ function Capsula({
 }: {
   img: string;
   valor: number;
-  nombre: string;
+  nombre: Currency;
 }) {
-  const bump = useBumpOnIncrease(valor);
+  const [mostrado, subiendo] = useCountUp(valor);
+  const ref = useRef<HTMLSpanElement>(null);
+
+  // La cápsula se anuncia como destino del vuelo. Al desmontarse se borra, para
+  // que no queden coordenadas de un elemento que ya no está.
+  useEffect(() => {
+    registerCoinTarget(nombre, ref.current);
+    return () => registerCoinTarget(nombre, null);
+  }, [nombre]);
+
   return (
-    <span className="coincap" data-bump={bump || undefined}>
+    <span className="coincap" ref={ref} data-bump={subiendo || undefined}>
       <img className="coincap__coin" src={img} alt="" aria-hidden="true" />
-      <span className="coincap__n">{formatCoins(valor)}</span>
+      <span className="coincap__n">{formatCoins(mostrado)}</span>
       <span className="sr-only">{nombre}</span>
     </span>
   );

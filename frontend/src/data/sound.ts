@@ -141,6 +141,64 @@ if (typeof window !== 'undefined') {
   loadSamples();
 }
 
+// --- Monedas acumulándose -------------------------------------------------
+//
+// Un "tin" por moneda que aterriza, subiendo de tono. Sintetizado, no un
+// archivo: son hasta 12 disparos en medio segundo y bajar un mp3 para eso es
+// desproporcionado.
+//
+// Se programa contra el RELOJ del AudioContext, no con setTimeout: los timers
+// de JS se desalinean bajo carga y un arpegio desparejo suena a error, no a
+// premio.
+//
+// Escala PENTATÓNICA MAYOR (0-2-4-7-9): cualquier subconjunto suena consonante,
+// así que la secuencia queda "bien" con 5 monedas o con 12. Con una escala
+// cromática, 12 tonos seguidos suenan a alarma.
+const PENTA = [0, 2, 4, 7, 9];
+const COIN_BASE = 1046.5; // Do6 — brillante sin llegar a chillón
+
+function coinTing(c: AudioContext, cuando: number, semitonos: number): void {
+  const freq = COIN_BASE * Math.pow(2, semitonos / 12);
+  const o = c.createOscillator();
+  const g = c.createGain();
+  // Triangular: tiene armónicos (suena metálico, a moneda) pero no los ásperos
+  // de una cuadrada, que con 12 repeticiones cansa.
+  o.type = 'triangle';
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0, cuando);
+  g.gain.linearRampToValueAtTime(0.09, cuando + 0.006); // ataque casi seco
+  g.gain.exponentialRampToValueAtTime(0.0001, cuando + 0.18);
+  o.connect(g);
+  g.connect(c.destination);
+  o.start(cuando);
+  o.stop(cuando + 0.2);
+}
+
+/**
+ * Chorro de monedas cayendo.
+ * @param cantidad cuántos tines
+ * @param stagger separación en ms — la misma que usa la animación
+ * @param retraso ms antes del primer tin: lo que tarda una moneda en LLEGAR.
+ *   Sin esto el sonido suena cuando salen y la imagen va medio segundo atrás.
+ */
+export function playCoinBurst(cantidad: number, stagger = 45, retraso = 0): void {
+  if (muted) return;
+  const c = getCtx();
+  if (!c) return;
+  try {
+    const t0 = c.currentTime + 0.02 + retraso / 1000;
+    for (let i = 0; i < cantidad; i++) {
+      // Sube por la pentatónica y salta de octava al terminar la vuelta, pero
+      // se planta en la segunda: más arriba se vuelve molesto.
+      const vuelta = Math.min(2, Math.floor(i / PENTA.length));
+      const semitonos = PENTA[i % PENTA.length] + 12 * vuelta;
+      coinTing(c, t0 + (i * stagger) / 1000, semitonos);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 // Palomear = pop de completado; desmarcar = sonido de quitar (descendente).
 export function playToggle(checked: boolean): void {
   if (checked) {

@@ -22,6 +22,14 @@ function publicar(s: CoinsState) {
   suscriptores.forEach((fn) => fn(s));
 }
 
+// Actualiza el saldo desde AFUERA (ej. la tienda tras una compra, que baja
+// geckcoin). Recibe un updater para no pisar el `pending` del día. Si el HUD
+// todavía no cargó, no hace nada: su propio fetch traerá el saldo ya descontado.
+export function publishCoins(update: (prev: CoinsState) => CoinsState): void {
+  if (!cargado) return;
+  publicar(update(cache));
+}
+
 async function cargar(): Promise<void> {
   // Si ya hay una petición en curso, engancharse a esa en vez de disparar otra.
   if (enVuelo) return enVuelo;
@@ -35,6 +43,18 @@ async function cargar(): Promise<void> {
       enVuelo = null;
     });
   return enVuelo;
+}
+
+// SOLO DESARROLLO. Acredita monedas en el cache local para poder ver la
+// animación de cobro sin gastar el día cerrado real. No toca el servidor, así
+// que un refresco lo borra. Vite elimina el cuerpo en el build de producción.
+export function previewCredit(cantidad: number): void {
+  if (!import.meta.env.DEV) return;
+  publicar({
+    ...cache,
+    balances: { ...cache.balances, geckcoin: cache.balances.geckcoin + cantidad },
+    pending: { ...cache.pending, cobrado: true },
+  });
 }
 
 export interface UseCoins extends CoinsState {

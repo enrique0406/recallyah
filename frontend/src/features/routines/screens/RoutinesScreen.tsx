@@ -1,8 +1,12 @@
 import { useMemo, useState, type CSSProperties } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Reorder } from 'framer-motion';
 import { useStore } from '@/data/store';
 import { useTags } from '@/data/tagStore';
 import { tagInk } from '@/domain/tags';
+import { colorBackground } from '@/shared/tagBg';
+import { useStoreCatalog } from '@/features/store/useStoreCatalog';
+import ColorPickerModal from '@/features/store/ColorPickerModal';
 import type { Item, RoutineFilter } from '@/domain/types';
 import { byTime, isScheduledOn } from '@/domain/lens';
 import { weekdayOf } from '@/domain/dates';
@@ -13,7 +17,7 @@ import ItemCard from '@/features/routines/components/ItemCard';
 import SwipeRow from '@/shared/ui/SwipeRow';
 import CreateSheet from '@/features/routines/components/CreateSheet';
 import EmptyMini from '@/shared/ui/EmptyMini';
-import { Plus, Sparkles, Sunrise, Sunset, Dumbbell, Trash } from '@/shared/ui/icons';
+import { Plus, Sparkles, Sunrise, Sunset, Dumbbell, Trash, Palette } from '@/shared/ui/icons';
 import { useDoneToday } from '@/shared/hooks/useDoneToday';
 import { useCompleteCheck } from '@/shared/hooks/useCompleteCheck';
 import { playRemove } from '@/data/sound';
@@ -49,6 +53,9 @@ export default function RoutinesScreen() {
   const tags = useTags((s) => s.tags);
   const colorOf = useTags((s) => s.colorOf);
   const deleteTag = useTags((s) => s.deleteTag);
+  const updateTagColor = useTags((s) => s.updateTagColor);
+  const { ownedSkus } = useStoreCatalog();
+  const navigate = useNavigate();
 
   // Borra una etiqueta. Si hay eventos con ese tag, PREGUNTA aparte si también
   // querés borrarlos (Aceptar) o solo quitarles la etiqueta (Cancelar).
@@ -69,6 +76,8 @@ export default function RoutinesScreen() {
   const [filter, setFilter] = useState<Lens>('hoy');
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  // Etiqueta cuyo estilo se está editando (abre el picker de color). Null = cerrado.
+  const [stylingTag, setStylingTag] = useState<string | null>(null);
 
   const wd = weekdayOf(new Date());
   const doneToday = useDoneToday();
@@ -85,7 +94,7 @@ export default function RoutinesScreen() {
       const c = colorOf(t.name);
       const its = today.filter((it) => (it.tags ?? []).includes(t.name));
       const done = its.filter((it) => doneToday.has(it.id)).length;
-      return { name: t.name, color: c.value, ink: tagInk(c.rgb), done, total: its.length };
+      return { name: t.name, color: c.value, rgb: c.rgb, ink: tagInk(c.rgb), done, total: its.length };
     });
   }, [tags, active, wd, doneToday, colorOf]);
 
@@ -202,7 +211,7 @@ export default function RoutinesScreen() {
                 <div
                   key={s.name}
                   className="tag-bigcard"
-                  style={{ background: s.color, color: s.ink } as CSSProperties}
+                  style={{ ...colorBackground(s.color, s.rgb), color: s.ink } as CSSProperties}
                   role="button"
                   tabIndex={0}
                   onClick={goToTag}
@@ -213,6 +222,19 @@ export default function RoutinesScreen() {
                     }
                   }}
                 >
+                  <button
+                    type="button"
+                    className="tag-bigcard__style"
+                    style={{ color: s.ink }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setStylingTag(s.name);
+                    }}
+                    aria-label={`Estilo de #${s.name}`}
+                    title="Cambiar color y estilo"
+                  >
+                    <Palette size={15} />
+                  </button>
                   <button
                     type="button"
                     className="tag-bigcard__del"
@@ -291,6 +313,25 @@ export default function RoutinesScreen() {
         onCreate={addItem}
         nextOrder={nextOrder}
       />
+
+      {stylingTag && (
+        <ColorPickerModal
+          title={`Estilo de #${stylingTag}`}
+          tagName={stylingTag}
+          current={colorOf(stylingTag).value}
+          takenColors={new Set(tags.map((t) => t.color))}
+          ownedSkus={ownedSkus}
+          onPick={(color) => {
+            updateTagColor(stylingTag, color);
+            setStylingTag(null);
+          }}
+          onClose={() => setStylingTag(null)}
+          onLocked={() => {
+            setStylingTag(null);
+            navigate('/tienda');
+          }}
+        />
+      )}
     </div>
   );
 }

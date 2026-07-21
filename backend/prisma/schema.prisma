@@ -110,6 +110,7 @@ model User {
   subscriptions Subscription[]
   coinBalances  CoinBalance[]
   coinLedger    CoinLedger[]
+  storeItems    UserItem[]
 
   @@map("users")
 }
@@ -376,6 +377,43 @@ model CoinLedger {
   @@unique([userId, idempotencyKey])
   @@index([userId, createdAt])
   @@map("coin_ledger")
+}
+
+// Inventario: qué compró cada usuario en la tienda.
+//
+// Una fila = "este usuario posee este SKU". No hay cantidad porque nada del
+// catálogo es consumible: los colores se compran UNA vez y se tienen para
+// siempre. Si algún día hay consumibles, va a hacer falta otra tabla — no una
+// columna `cantidad` acá, porque el unique de abajo es justo lo que da la
+// idempotencia.
+//
+// El SKU es un string y no un enum de Prisma A PROPÓSITO: el catálogo cambia con
+// cada color nuevo, y una migración por color sería absurda. La validación de que
+// el SKU existe la hace el catálogo en código, que es quien manda el precio.
+//
+// ⚠️ Poseer un SKU NO es lo mismo que tenerlo puesto. Para los colores alcanza con
+// poseerlos (elegís cuál usar en cada etiqueta, y eso vive en `tags.color`). El día
+// que haya ítems que se "equipan" y sean excluyentes entre sí — un tema, un marco —
+// va a hacer falta guardar cuál está activo, y eso NO entra acá.
+model UserItem {
+  id     String @id @default(uuid())
+  userId String
+  // Identificador del catálogo, ej. "palette.neon". Namespaced por familia para
+  // poder filtrar "todo lo que sea paleta" sin una columna de tipo.
+  sku        String   @db.VarChar(64)
+  // Lo que se pagó, congelado en el momento de la compra. Si mañana sube el
+  // precio, el historial no miente sobre lo que pagó esta persona.
+  paidAmount Int
+  paidIn     Currency
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Comprar dos veces lo mismo es imposible por schema, no por un chequeo previo
+  // (que tendría carrera). Mismo criterio que `coin_ledger.idempotencyKey`.
+  @@unique([userId, sku])
+  @@index([userId])
+  @@map("user_items")
 }
 
 model AppDay {

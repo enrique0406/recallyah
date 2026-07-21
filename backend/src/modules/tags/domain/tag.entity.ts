@@ -13,11 +13,16 @@ export interface CreateTagData {
   color: string;
 }
 
-// Topes por plan. PRO = tamaño de la paleta (12 colores): la unicidad de color
-// en DB (@@unique([userId, color])) hace que un color = un tag, así que 12 es el
-// techo REAL, no una decisión de precio. Si se amplía la paleta, sube este número
-// (y el de la paleta de los dos clientes: `frontend/src/domain/tags.ts` y
-// `apps/mobile/src/theme/theme.ts`).
+// Topes por plan. Son DECISIONES DE PRODUCTO, no consecuencias de la paleta.
+//
+// Antes 12 coincidía con el largo de la paleta y el comentario decía que ese era
+// "el techo REAL". Dejó de valer: la paleta crece con los colores que se compran
+// con geckcoin, y el cupo NO se mueve con ella. La regla es:
+//
+//   Pro define CUÁNTAS etiquetas. Las monedas definen CÓMO SE VEN.
+//
+// Los dos clientes espejan estos números como literales (`tagStore.ts` en web,
+// `features/config/pro.ts` en móvil). Si cambian acá, cambian allá.
 export const MAX_TAGS_FREE = 5;
 export const MAX_TAGS_PRO = 12;
 

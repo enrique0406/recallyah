@@ -1294,6 +1294,7 @@ body.sheet-open .tabbar {
 }
 .tag-color__swatches {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .tag-color__dot {
@@ -1321,6 +1322,26 @@ body.sheet-open .tabbar {
 }
 .tag-color__dot:disabled:hover {
   transform: none;
+}
+/* Color de un paquete que el usuario NO compró: se ve (para dar ganas), con un
+   candado encima y velo oscuro. Tocarlo avisa que está en la tienda. */
+.tag-color__dot.is-locked {
+  position: relative;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.tag-color__dot.is-locked::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(20, 18, 30, 0.4);
+}
+.tag-color__dot.is-locked svg {
+  position: relative; /* sobre el velo */
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5));
 }
 
 /* ===========================================================================
@@ -6294,6 +6315,22 @@ body.sheet-open .tabbar {
 
 
 
+/* Monedas que vuelan de la tarjeta al HUD al cobrar. Las crea coinFlight.ts
+   directamente en el <body>, así que no heredan estilos de ningún contenedor y
+   todo lo que necesitan está acá.
+
+   z-index 70 = por encima del backdrop del modal (60): mientras el modal se
+   retira, las monedas ya van en camino y tienen que verse por delante. */
+.coin-fly {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 70;
+  pointer-events: none; /* no deben interceptar clics en pleno vuelo */
+  filter: drop-shadow(0 3px 4px rgba(23, 10, 17, 0.4));
+  will-change: transform, opacity;
+}
+
 /* --- Tarjeta de las monedas del día cerrado ------------------------------- */
 .reward-backdrop {
   position: fixed;
@@ -6302,65 +6339,202 @@ body.sheet-open .tabbar {
   display: grid;
   place-items: center;
   padding: 1.5rem;
-  background: rgba(20, 18, 30, 0.42);
+  background: rgba(20, 18, 30, 0.5);
+  /* El desenfoque despega la tarjeta del contenido sin taparlo del todo: el HUD
+     de arriba sigue insinuándose, que es a donde van a volar las monedas. */
+  backdrop-filter: blur(3px);
+  animation: reward-in 0.24s ease-out;
 }
+
 .reward-card {
+  position: relative; /* ancla la moneda que asoma por arriba */
   width: 100%;
-  max-width: 20rem;
-  padding: 1.5rem 1.25rem 1rem;
+  max-width: 19rem;
+  /* El padding de arriba deja el hueco de la moneda, que asoma por fuera. */
+  padding: 3.25rem 1.5rem 1.25rem;
   border-radius: var(--radius-lg);
   background: var(--surface-modal);
   border: 1px solid var(--line);
-  border-bottom: 3px solid var(--card-lip);
+  border-bottom: 3px solid var(--card-lip); /* el labio de sticker de la app */
   box-shadow: var(--shadow-pop);
   text-align: center;
+  animation: reward-card-in 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* LA FIRMA: la moneda ROMPE el borde superior, igual que en la cápsula del HUD
+   se sale por la izquierda. Es el mismo gesto de la marca — un objeto apoyado
+   sobre la superficie, no un ícono metido adentro de una caja. */
+.reward-card__coin-wrap {
+  position: absolute;
+  top: -2.25rem;
+  left: 50%;
+  width: 4.5rem;
+  height: 4.5rem;
+  transform: translateX(-50%);
+  /* Recorta el destello a la forma de la moneda. El overflow tiene que vivir en
+     el envoltorio y no en la <img>, porque el filtro de sombra de la imagen
+     crea su propio contexto y se lo comería. */
+  border-radius: 50%;
+  overflow: hidden;
+  /* Flotación lenta: la moneda "descansa" en el aire en vez de estar clavada.
+     Muy sutil a propósito — 3px, 3s. Más que eso distrae del número. */
+  animation: reward-coin-float 3s ease-in-out infinite;
 }
 .reward-card__coin {
-  width: 5rem;
-  height: 5rem;
-  margin: 0 auto 0.5rem;
   display: block;
+  width: 100%;
+  height: 100%;
 }
+/* El DESTELLO: una banda de luz diagonal que barre la moneda cada 3,2s. Es lo
+   que la vuelve metálica — una imagen quieta se lee como un ícono plano por más
+   dorada que sea. La pausa entre barridos es larga a propósito: un brillo
+   continuo parece un cargador. */
+.reward-card__coin-wrap::after {
+  content: '';
+  position: absolute;
+  top: -60%;
+  left: -120%;
+  width: 60%;
+  height: 220%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.72),
+    transparent
+  );
+  transform: rotate(22deg);
+  animation: reward-coin-shine 3.2s ease-in-out infinite;
+}
+
+@keyframes reward-coin-float {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-3px); }
+}
+@keyframes reward-coin-shine {
+  /* El barrido ocupa el primer 28% del ciclo; el resto es espera. */
+  0% { left: -120%; }
+  28%, 100% { left: 160%; }
+}
+
 .reward-card__eyebrow {
-  font-size: var(--fs-meta);
-  letter-spacing: var(--tracking-eyebrow);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--ink-soft);
+  color: var(--ink-faint);
 }
+
+/* Cantidad y unidad en UNA línea, alineadas por la base. Apiladas eran dos filas
+   diciendo una sola cosa. */
 .reward-card__amount {
-  font-size: var(--fs-title-lg);
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.375rem;
+  margin-top: 0.25rem;
+  font-family: var(--font-display);
+  font-size: 3rem;
   font-weight: 800;
-  letter-spacing: var(--tracking-tight);
-  line-height: 1.1;
+  letter-spacing: -0.03em;
+  line-height: 1;
   color: var(--ink);
 }
+/* "geckcoin" como PÍLDORA, con los colores de la cápsula del HUD: es el mismo
+   objeto nombrado en los dos lados de la app. Antes era texto gris al lado de un
+   número enorme y desaparecía — y justamente el nombre de la moneda es lo que no
+   puede quedar ambiguo teniendo dos que se escriben parecido. */
 .reward-card__unit {
-  display: block;
-  font-size: var(--fs-small);
-  font-weight: 600;
-  color: var(--ink-soft);
-  letter-spacing: 0;
+  align-self: center;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--coin-shell);
+  border-bottom: 2px solid var(--coin-shell-lip); /* el labio, en chico */
+  color: var(--coin-ink);
+  font-family: var(--font-display);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* El ratio cumplidos/programados es un DATO, no una frase: la barra lo muestra
+   y el texto de abajo solo lo nombra. */
+.reward-card__meter {
+  height: 0.25rem;
+  margin: 1.125rem 0 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  overflow: hidden;
+}
+.reward-card__meter-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  /* Crece sola al abrir: refuerza que ESO es lo que se cumplió ayer. */
+  animation: reward-meter 0.6s 0.15s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
 }
 .reward-card__detail {
-  margin-top: 0.25rem;
-  font-size: var(--fs-body);
-  color: var(--ink-soft);
+  font-size: var(--fs-meta);
+  color: var(--ink-faint);
 }
+
 .reward-card__accept {
-  margin-top: 1.125rem;
+  width: 100%;
+  margin-top: 1.25rem;
 }
+/* El ×2 lleva el mismo labio que el botón primario. `.btn-ghost` no lo trae de
+   fábrica, y sin él este botón quedaba plano al lado de uno con relieve: se leía
+   como deshabilitado. Se aplica acá y no en `.btn-ghost` para no cambiar el
+   fantasma de toda la app de paso. */
 .reward-card__x2 {
+  width: 100%;
   margin-top: 0.5rem;
+  border-bottom: 4px solid var(--card-lip);
+  transition: transform 0.08s ease, border-bottom-width 0.08s ease;
+}
+.reward-card__x2:not(:disabled):active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reward-card__x2:not(:disabled):active {
+    transform: none;
+  }
 }
 /* "Ahora no" deliberadamente discreto: no cobrar es perder monedas ganadas, así
    que no compite visualmente con el botón que sí conviene tocar. */
 .reward-card__later {
-  margin-top: 0.75rem;
+  margin-top: 0.875rem;
+  padding: 0.25rem 0.5rem;
   background: none;
   border: 0;
+  border-radius: var(--radius-sm);
   color: var(--ink-faint);
   font-size: var(--fs-small);
   cursor: pointer;
+}
+.reward-card__later:hover {
+  color: var(--ink-soft);
+}
+
+@keyframes reward-in {
+  from { opacity: 0; }
+}
+@keyframes reward-card-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+}
+@keyframes reward-meter {
+  from { width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reward-backdrop,
+  .reward-card,
+  .reward-card__meter-fill,
+  .reward-card__coin-wrap,
+  .reward-card__coin-wrap::after {
+    animation: none;
+  }
 }
 
 /* --- Tienda --------------------------------------------------------------- */
@@ -6419,6 +6593,432 @@ body.sheet-open .tabbar {
   margin-top: 0.5rem;
   font-size: var(--fs-meta);
   color: var(--ink-faint);
+}
+
+/* --- Sección de la tienda (paquetes de colores) --------------------------- */
+/* Tienda en ESCRITORIO: mini-modal con ancho de celular (mismo estilo mobile).
+   En móvil la tienda es la pantalla completa y estas clases no se renderizan. */
+.store-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+  animation: modal-fade 0.15s ease;
+}
+.store-modal-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 390px;
+  max-width: 100%;
+  height: min(760px, 90dvh);
+  background: var(--bg);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+/* Dentro del modal no hay tab bar: la pantalla ocupa el frame y hace su propio
+   scroll, sin el hueco inferior que deja espacio a la barra en móvil. */
+.store-modal-frame .screen {
+  padding-bottom: 1.5rem;
+}
+
+.store-section {
+  margin: 1.25rem 1rem 0;
+}
+.store-section__title {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-brand);
+  font-weight: 800;
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink);
+}
+.store-section__hint-icon {
+  color: var(--ink-faint);
+}
+.store-section__sub {
+  margin: 0.25rem 0 0.875rem;
+  font-size: var(--fs-small);
+  color: var(--ink-soft);
+}
+
+.store-packs {
+  display: grid;
+  gap: 0.75rem;
+}
+.store-packs__loading {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--ink-faint);
+  font-size: var(--fs-small);
+}
+
+.store-pack {
+  padding: 0.875rem 1rem 1rem;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-bottom: 3px solid var(--card-lip); /* el labio de sticker de la app */
+}
+.store-pack.is-owned {
+  /* Un paquete ya comprado se apaga un punto: sigue visible (para verlo tuyo)
+     pero no compite con los que todavía se pueden conseguir. */
+  opacity: 0.72;
+}
+.store-pack__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.store-pack__title {
+  font-family: var(--font-display);
+  font-size: var(--fs-brand);
+  font-weight: 700;
+  color: var(--ink);
+}
+/* Precio como píldora oscura con la moneda, igual que en el modal de cobro: el
+   número de geckcoin se lee del mismo modo en toda la app. */
+.store-pack__price {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--coin-shell);
+  border-bottom: 2px solid var(--coin-shell-lip);
+  color: var(--coin-ink);
+  font-family: var(--font-display);
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+.store-pack__price img {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.store-pack__owned {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--accent-deep);
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+.store-pack__desc {
+  margin: 0.25rem 0 0.75rem;
+  font-size: var(--fs-small);
+  color: var(--ink-soft);
+}
+.store-pack__preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.store-pack__examples {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.store-pack__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.store-pack__swatches > span {
+  /* El swatch redondo lleva el mismo bisel sutil que los dots del picker, para
+     que la textura no flote sin borde. */
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+.store-pack__buy {
+  margin-top: 0.875rem;
+}
+
+/* --- Modal de elegir color (switch de estilos + preview del evento) -------- */
+/* Ancho tipo TELÉFONO en todos lados: en escritorio el picker es una "mini
+   tienda" — el mismo carrusel del celular, no una grilla aparte. Un solo diseño
+   que mantener, y el modal se lee igual en las dos plataformas. */
+.cpk {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: min(22rem, 86vw);
+}
+
+/* Pestañas de diseño del modal de color: se envuelven (sin scroll horizontal). */
+.cpk-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.cpk-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+}
+.cpk-tab.on {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent, #fff);
+}
+
+/* Pie del modal de color: la selección es LOCAL hasta "Aplicar", así switchear
+   entre colores no repinta el resto de la app. */
+.cpk-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+.cpk-foot__hint {
+  font-size: var(--fs-small);
+  color: var(--ink-soft);
+}
+.cpk-foot__actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+/* Eventos de EJEMPLO: cómo quedan los eventos con el color y el diseño del
+   estilo. Es el "1 espacio" que cambia al pasar de estilo con el switch. Cada
+   ejemplo es una tarjeta clickeable = elegir ese color. Réplica fiel de la
+   tarjeta real (fondo del color + chip), no un mockup aparte. */
+.cpk-examples {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.cpk-examples.is-locked {
+  opacity: 0.6;
+  pointer-events: none; /* estilo bloqueado: se ve, no se toca */
+}
+.cpk-ev {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  border-bottom: 3px solid var(--card-lip); /* el labio de sticker */
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.cpk-ev:hover {
+  transform: translateY(-1px);
+}
+.cpk-ev.on {
+  /* El elegido: anillo oscuro, como el swatch seleccionado. */
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.cpk-ev:disabled {
+  cursor: default;
+}
+/* En la vitrina de la tienda el ejemplo es solo muestra, no se toca. */
+.cpk-ev.is-static {
+  cursor: default;
+}
+.cpk-ev.is-static:hover {
+  transform: none;
+}
+.cpk-ev__check {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--radius-full);
+  border: 2px solid;
+  opacity: 0.65;
+}
+.cpk-ev__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.cpk-ev__title {
+  font-weight: 700;
+  font-size: var(--fs-body);
+}
+.cpk-ev__chip {
+  align-self: flex-start;
+}
+
+/* --- Carrusel genérico (tienda + modal de color) --------------------------
+   UNA tarjeta a la vez, igual en móvil y escritorio. Se pasa con swipe
+   (scroll-snap), con las flechas o con los puntos. Un solo diseño que mantener. */
+.crsl {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.crsl-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+.crsl-track {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none; /* la barra la reemplazan los puntos */
+}
+.crsl-track::-webkit-scrollbar {
+  display: none;
+}
+.crsl-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: center;
+  padding: 0 0.125rem;
+}
+.crsl-arrow {
+  flex: none;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+}
+.crsl-arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.crsl-dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+}
+.crsl-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--line);
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.14s ease, transform 0.14s ease;
+}
+.crsl-dot.on {
+  background: var(--accent);
+  transform: scale(1.25);
+}
+
+.cpk-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  min-height: 100%;
+}
+.cpk-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--fs-body);
+  color: var(--ink);
+}
+.cpk-panel__examples {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.cpk-panel__examples.is-locked {
+  opacity: 0.62;
+  pointer-events: none; /* estilo bloqueado: se ve, no se toca */
+}
+
+/* Fila de "más colores" del estilo (los que no entraron como ejemplo). */
+.cpk-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.cpk-dot {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-full);
+  border: 2px solid transparent;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.cpk-dot:hover {
+  transform: scale(1.12);
+}
+.cpk-dot.on {
+  border-color: var(--surface);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.cpk-dot.is-taken,
+.cpk-dot:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+.cpk-dot:disabled:hover {
+  transform: none;
+}
+.cpk-get {
+  margin-top: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+/* Input de tag nuevo + botón "Elegir color" en una fila. */
+.tagpick__new {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+.tagpick__new .tag-input {
+  flex: 1;
+}
+.tagpick__pick {
+  flex: none;
+  padding: 0 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
 }
 
 /* --- Tarjeta de Pro dentro de la tienda ----------------------------------- */
@@ -6491,4 +7091,25 @@ body.sheet-open .tabbar {
   font-size: var(--fs-small);
   font-weight: 600;
   cursor: pointer;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Estilo de color en la lente #tags de Rutinas (botón sobre cada tag-bigcard). */
+/* -------------------------------------------------------------------------- */
+.tag-bigcard__style {
+  position: absolute;
+  top: 0.5rem;
+  right: 2.5rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.35);
+  opacity: 0.7;
+  transition: opacity 0.14s ease, background 0.14s ease;
+}
+.tag-bigcard__style:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.6);
 }
