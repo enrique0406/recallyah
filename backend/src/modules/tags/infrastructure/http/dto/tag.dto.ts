@@ -26,3 +26,11 @@ export class UpdateTagColorDto {
   @Matches(HEX_RE, { message: 'color debe ser un hex #rrggbb' })
   color!: string;
 }
+
+// Skin equipado: id del catálogo de skins (ej. "medalla"), o null = des-equipar.
+export class UpdateTagSkinDto {
+  @IsOptional() // null/undefined = des-equipar
+  @IsString()
+  @MaxLength(40)
+  skinId?: string | null;
+}

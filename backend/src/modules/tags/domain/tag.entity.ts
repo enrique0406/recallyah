@@ -4,6 +4,8 @@ export interface TagEntity {
   userId: string;
   name: string;
   color: string;
+  /** Skin equipado (id del catálogo de skins), o null = solo color. */
+  skinId: string | null;
 }
 
 // Datos de creación. El cliente (local-first) genera el id; el server lo respeta.

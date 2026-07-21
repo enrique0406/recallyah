@@ -57,6 +57,9 @@ export interface Tag {
   id: ID;
   name: string; // sin '#', minúsculas
   color: string; // hex de la paleta
+  // Skin equipado (solo móvil). La web lo ignora (renderiza color plano), pero lo
+  // tipa para no perderlo al leer/escribir el tag.
+  skinId?: string | null;
 }
 
 // ---------------------------------------------------------------------------

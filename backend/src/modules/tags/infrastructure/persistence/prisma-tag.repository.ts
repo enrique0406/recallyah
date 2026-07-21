@@ -25,6 +25,11 @@ export class PrismaTagRepository implements TagRepository {
     return this.prisma.tag.update({ where: { id }, data: { color } });
   }
 
+  async updateSkin(userId: string, id: string, skinId: string | null): Promise<TagEntity> {
+    await this.ensureOwned(userId, id);
+    return this.prisma.tag.update({ where: { id }, data: { skinId } });
+  }
+
   async delete(userId: string, id: string): Promise<void> {
     await this.ensureOwned(userId, id);
     // ON DELETE CASCADE limpia las filas de item_tags (lo quita de los eventos).

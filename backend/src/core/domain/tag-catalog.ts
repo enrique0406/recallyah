@@ -102,13 +102,41 @@ export const ALL_COLORS: readonly TagColor[] = [...BASE_COLORS, ...PAID_COLORS];
 
 export type StoreCurrency = 'geckcoin' | 'gcoin';
 
+/** 'color' = paquete de colores de etiqueta; 'skin' = diseño de tarjeta (móvil). */
+export type CatalogKind = 'color' | 'skin';
+
 export interface CatalogItem {
   sku: string;
   name: string;
   description: string;
   price: number;
   currency: StoreCurrency;
+  kind: CatalogKind;
 }
+
+// SKINS: diseños de tarjeta que se equipan a una etiqueta (Tag.skinId) y pintan
+// SUS eventos. Son de MÓVIL (render con react-native-svg). El sku es `skin.<id>`,
+// donde <id> es el id del skin en el catálogo del cliente. La web ignora los
+// items kind:'skin' (no los vende ni los renderiza).
+export const SKIN_SKU_PREFIX = 'skin.';
+export function skinSku(id: string): string {
+  return `${SKIN_SKU_PREFIX}${id}`;
+}
+
+const SKIN_ITEMS: readonly CatalogItem[] = [
+  // Tintables: 120 geckcoin (el usuario elige el matiz vía el color del tag).
+  { sku: skinSku('libreta'), name: 'Libreta', description: 'Papel con renglones.', price: 120, currency: 'geckcoin', kind: 'skin' },
+  { sku: skinSku('constelacion'), name: 'Constelación', description: 'Cielo nocturno con estrellas.', price: 120, currency: 'geckcoin', kind: 'skin' },
+  { sku: skinSku('neon'), name: 'Neón', description: 'Grid oscuro con glow.', price: 120, currency: 'geckcoin', kind: 'skin' },
+  { sku: skinSku('medalla'), name: 'Medalla', description: 'Metal grabado.', price: 120, currency: 'geckcoin', kind: 'skin' },
+  // Fijos: 35 gcoin (paleta cerrada, no se tinta).
+  { sku: skinSku('holografico'), name: 'Holográfico', description: 'Foil iridiscente animado.', price: 35, currency: 'gcoin', kind: 'skin' },
+  { sku: skinSku('vitral'), name: 'Vitral', description: 'Vidrio emplomado.', price: 35, currency: 'gcoin', kind: 'skin' },
+  { sku: skinSku('titanio'), name: 'Titanio', description: 'Metal cepillado.', price: 35, currency: 'gcoin', kind: 'skin' },
+  // Kintsugi: en el diseño se DESBLOQUEA (racha recuperada). Por ahora vendible
+  // para poder probarlo; el unlock real queda para otro ticket.
+  { sku: skinSku('kintsugi'), name: 'Kintsugi', description: 'Mármol negro con grieta de oro.', price: 35, currency: 'gcoin', kind: 'skin' },
+];
 
 // Precios. Con el techo diario de 12 geckcoin, 40 son unos tres o cuatro días de
 // cumplir: se siente ganado sin volverse una tarea. Los texturizados valen más
@@ -117,38 +145,26 @@ export interface CatalogItem {
 // TODO se paga en geckcoin: es lo que se gana cumpliendo. No hay cosmético que
 // exija gcoin — ese es el punto de "no se compra progreso ni estatus con plata".
 export const CATALOG: readonly CatalogItem[] = [
-  {
-    sku: SKU_CONFETI,
-    name: 'Confeti',
-    description: 'Seis colores con bolitas.',
-    price: 60,
-    currency: 'geckcoin',
-  },
-  {
-    sku: SKU_TIERRA,
-    name: 'Tierra',
-    description: 'Seis tonos apagados y cálidos.',
-    price: 40,
-    currency: 'geckcoin',
-  },
-  {
-    sku: SKU_NOCHE,
-    name: 'Noche',
-    description: 'Seis colores profundos con anillos.',
-    price: 60,
-    currency: 'geckcoin',
-  },
-  {
-    sku: SKU_RAYAS,
-    name: 'Rayas',
-    description: 'Seis colores con diagonales suaves.',
-    price: 60,
-    currency: 'geckcoin',
-  },
+  { sku: SKU_CONFETI, name: 'Confeti', description: 'Seis colores con bolitas.', price: 60, currency: 'geckcoin', kind: 'color' },
+  { sku: SKU_TIERRA, name: 'Tierra', description: 'Seis tonos apagados y cálidos.', price: 40, currency: 'geckcoin', kind: 'color' },
+  { sku: SKU_NOCHE, name: 'Noche', description: 'Seis colores profundos con anillos.', price: 60, currency: 'geckcoin', kind: 'color' },
+  { sku: SKU_RAYAS, name: 'Rayas', description: 'Seis colores con diagonales suaves.', price: 60, currency: 'geckcoin', kind: 'color' },
+  ...SKIN_ITEMS,
 ];
 
 export function catalogItem(sku: string): CatalogItem | undefined {
   return CATALOG.find((i) => i.sku === sku);
+}
+
+/**
+ * ¿Puede este usuario equipar este skin? Requiere haberlo comprado (sku
+ * `skin.<id>`). Misma defensa que canUseColor: el skinId viaja desde el cliente
+ * al equipar, así que sin esto se equipa un skin no comprado a mano.
+ * `null` (des-equipar) siempre se permite.
+ */
+export function canUseSkin(skinId: string | null, ownedSkus: readonly string[]): boolean {
+  if (!skinId) return true;
+  return ownedSkus.includes(skinSku(skinId));
 }
 
 /**

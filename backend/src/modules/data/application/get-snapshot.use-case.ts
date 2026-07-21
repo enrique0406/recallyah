@@ -53,7 +53,7 @@ function toNoteDto(n: NoteEntity) {
 }
 
 function toTagDto(t: TagEntity) {
-  return { id: t.id, name: t.name, color: t.color };
+  return { id: t.id, name: t.name, color: t.color, skinId: t.skinId ?? null };
 }
 
 function toPetDto(p: PetStateEntity) {

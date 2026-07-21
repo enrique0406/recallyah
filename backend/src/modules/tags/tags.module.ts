@@ -9,6 +9,7 @@ import {
   DeleteTagUseCase,
   ListTagsUseCase,
   UpdateTagColorUseCase,
+  UpdateTagSkinUseCase,
 } from './application/use-cases/tag.use-cases';
 
 const repoProvider = { provide: TAG_REPOSITORY, useClass: PrismaTagRepository };
@@ -26,6 +27,7 @@ const repoProvider = { provide: TAG_REPOSITORY, useClass: PrismaTagRepository };
     repoProvider,
     CreateTagUseCase,
     UpdateTagColorUseCase,
+    UpdateTagSkinUseCase,
     DeleteTagUseCase,
     ListTagsUseCase,
   ],

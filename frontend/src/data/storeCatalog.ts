@@ -10,6 +10,9 @@ export interface CatalogItem {
   description: string;
   price: number;
   currency: 'geckcoin' | 'gcoin';
+  /** 'color' = paquete de colores; 'skin' = diseño de tarjeta (solo móvil). La
+   *  web ignora los skins (no los vende ni los renderiza). Ausente = color. */
+  kind?: 'color' | 'skin';
 }
 
 export interface StoreState {

@@ -432,10 +432,11 @@ model AppDay {
 // Por usuario: nombre único (sin '#', minúsculas) y color único (unicidad de
 // color forzada en DB). Tope de 5 lo aplica la lógica de negocio, no el schema.
 model Tag {
-  id     String @id @default(uuid())
+  id     String  @id @default(uuid())
   userId String
   name   String // sin '#', minúsculas
   color  String // hex de la paleta
+  skinId String? // skin equipado (id del catálogo de skins); null = solo color
 
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   itemTags ItemTag[]

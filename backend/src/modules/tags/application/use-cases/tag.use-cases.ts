@@ -12,7 +12,7 @@ import {
 } from '../../../items/domain/item.repository.port';
 import { TAG_REPOSITORY, type TagRepository } from '../../domain/tag.repository.port';
 import { STORE_REPOSITORY, type StoreRepository } from '../../../store/domain/store.repository.port';
-import { canUseColor } from '../../../../core/domain/tag-catalog';
+import { canUseColor, canUseSkin } from '../../../../core/domain/tag-catalog';
 import {
   MAX_TAGS_FREE,
   MAX_TAGS_PRO,
@@ -23,7 +23,13 @@ import {
 
 // Errores tipados: el store del frontend los mapea por `code` (empty / exists /
 // cap / color-taken) en vez de leer texto.
-export type TagErrorCode = 'empty' | 'exists' | 'cap' | 'color-taken' | 'color-locked';
+export type TagErrorCode =
+  | 'empty'
+  | 'exists'
+  | 'cap'
+  | 'color-taken'
+  | 'color-locked'
+  | 'skin-locked';
 
 const TAG_ERROR_MESSAGES: Record<TagErrorCode, string> = {
   empty: 'El nombre de la etiqueta no puede estar vacío',
@@ -31,6 +37,7 @@ const TAG_ERROR_MESSAGES: Record<TagErrorCode, string> = {
   cap: `Llegaste al máximo de ${MAX_TAGS_FREE} etiquetas del plan gratis`,
   'color-taken': 'Ese color ya lo usa otra etiqueta',
   'color-locked': 'Ese color todavía no es tuyo. Conseguilo en la tienda.',
+  'skin-locked': 'Ese skin todavía no es tuyo. Conseguilo en la tienda.',
 };
 
 // Lanza un error HTTP con cuerpo { code, message } (legible por máquina), no un
@@ -126,6 +133,23 @@ export class UpdateTagColorUseCase {
     } catch (e) {
       mapUniqueViolation(e); // color ya tomado por otro tag → 'color-taken'
     }
+  }
+}
+
+// Equipar / des-equipar un skin a una etiqueta. Defensa igual que el color: el
+// skinId viaja del cliente, así que se valida posesión (comprado en la tienda).
+// skinId null = des-equipar (siempre permitido).
+@Injectable()
+export class UpdateTagSkinUseCase {
+  constructor(
+    @Inject(TAG_REPOSITORY) private readonly repo: TagRepository,
+    @Inject(STORE_REPOSITORY) private readonly store: StoreRepository,
+  ) {}
+
+  async execute(userId: string, id: string, skinId: string | null): Promise<TagEntity> {
+    const owned = await this.store.ownedSkus(userId);
+    if (!canUseSkin(skinId, owned)) throwTagError('skin-locked');
+    return this.repo.updateSkin(userId, id, skinId);
   }
 }
 

@@ -12,12 +12,13 @@ import {
 import { JwtAuthGuard } from '../../../../shared/auth/jwt-auth.guard';
 import { CurrentUser } from '../../../../shared/auth/current-user.decorator';
 import type { AuthUser } from '../../../../shared/auth/jwt-auth.guard';
-import { CreateTagDto, UpdateTagColorDto } from './dto/tag.dto';
+import { CreateTagDto, UpdateTagColorDto, UpdateTagSkinDto } from './dto/tag.dto';
 import {
   CreateTagUseCase,
   DeleteTagUseCase,
   ListTagsUseCase,
   UpdateTagColorUseCase,
+  UpdateTagSkinUseCase,
 } from '../../application/use-cases/tag.use-cases';
 
 @UseGuards(JwtAuthGuard)
@@ -27,6 +28,7 @@ export class TagsController {
     private readonly listUC: ListTagsUseCase,
     private readonly createUC: CreateTagUseCase,
     private readonly updateColorUC: UpdateTagColorUseCase,
+    private readonly updateSkinUC: UpdateTagSkinUseCase,
     private readonly deleteUC: DeleteTagUseCase,
   ) {}
 
@@ -47,6 +49,16 @@ export class TagsController {
     @Body() dto: UpdateTagColorDto,
   ) {
     return this.updateColorUC.execute(user.userId, id, dto.color);
+  }
+
+  // Equipar/des-equipar el skin de la etiqueta (id de skin, o null).
+  @Patch(':id/skin')
+  updateSkin(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: UpdateTagSkinDto,
+  ) {
+    return this.updateSkinUC.execute(user.userId, id, dto.skinId ?? null);
   }
 
   // ?withItems=true borra TAMBIÉN los eventos que tenían el tag (definitivo).

@@ -165,7 +165,8 @@ export default function StoreScreen() {
           // UNA tarjeta de paquete a la vez, se pasa con los puntos.
           <Carousel
             ariaLabel="Paquetes de colores"
-            slides={catalog.map((item) => (
+            // La web solo vende COLORES; los skins (kind:'skin') son de móvil.
+            slides={catalog.filter((item) => item.kind !== 'skin').map((item) => (
               <PackCard
                 key={item.sku}
                 item={item}
