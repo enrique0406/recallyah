@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { create } from "zustand";
 import { fetchSnapshot, SNAPSHOT_KEY } from "../habits/api";
 import { useAuth } from "../../auth/AuthContext";
-import { TAG_PALETTE } from "../../theme/theme";
 
 // Los CUATRO límites del plan gratis. Espejan lo que el backend REALMENTE aplica:
 // FREE_ITEM_LIMIT=10 (items), MAX_TAGS_FREE=5 (tags), FREE_AI_DAILY=3 (guard de
@@ -13,10 +12,18 @@ import { TAG_PALETTE } from "../../theme/theme";
 export const FREE_LIMITS = { events: 10, tags: 5, aiPerDay: 3, aiWords: 50 } as const;
 
 // Lo que destraba Pro. Ojo con los dos que NO son infinitos:
-//  · tags: el color es único por tag en la DB → el techo es la paleta (12).
+//  · tags: 12 es una decisión de producto, no un límite técnico.
 //  · aiPerDay: 100 es un tope de COSTO (una cuenta robada no te quema la API),
 //    no una palanca de precio. Nadie hace 100 pedidos por día de verdad.
-export const MAX_TAGS_PRO = TAG_PALETTE.length; // 12
+//
+// ⚠️ ANTES ERA `TAG_PALETTE.length`, y eso era una BOMBA: al agregar colores
+// comprables la paleta crece, y con ella crecía el cupo de Pro sin que nadie lo
+// decidiera — o sea, comprar colores con geckcoin regalaba el beneficio que Pro
+// cobra con plata. Ahora es un literal, igual que en el backend
+// (`tag.entity.ts`), y la paleta puede crecer sin mover el cupo.
+//
+// La regla del producto: Pro define CUÁNTAS etiquetas; las monedas, CÓMO SE VEN.
+export const MAX_TAGS_PRO = 12;
 export const PRO_AI_DAILY = 100;
 
 /** Por qué se abrió la hoja: define el aviso de tope que se muestra arriba. */

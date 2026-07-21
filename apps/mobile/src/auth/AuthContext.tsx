@@ -9,6 +9,7 @@ import {
 import { useRouter, useSegments, type Href } from "expo-router";
 import type { AuthUser } from "@recallyah/schemas";
 import { api } from "../lib/api";
+import { queryClient } from "../lib/query";
 import { bootMark } from "../lib/boottrace";
 import { unregisterPushToken } from "../features/notifications/pushToken";
 
@@ -75,6 +76,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await api.logout();
     } finally {
       setUser(null);
+      // El cache de react-query es GLOBAL y sobrevive al cambio de usuario: sin
+      // esto, quien entre después ve por un instante el snapshot y el SALDO del
+      // anterior (gcTime son 24h). Con monedas eso es especialmente feo — son
+      // números que la gente mira.
+      queryClient.clear();
     }
   };
 

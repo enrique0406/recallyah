@@ -9,6 +9,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "../src/auth/AuthContext";
 import { CounterSheetProvider } from "../src/features/habits/counterSheet";
+import { StylePickerProvider } from "../src/features/store/stylePicker";
 import { GeckoLayer } from "../src/features/notifications/GeckoLayer";
 import { RemindersSync } from "../src/features/reminders/RemindersSync";
 import { PushTokenSync } from "../src/features/notifications/PushTokenSync";
@@ -144,6 +145,7 @@ export default function RootLayout() {
         <KeyboardProvider>
           <QueryClientProvider client={queryClient}>
             <AuthProvider>
+              <StylePickerProvider>
               <CounterSheetProvider>
                 {/* La ventana del armazón de carga: envuelve al BootGate (que la
                     abre al irse el splash) y a las pantallas (que la leen). */}
@@ -162,6 +164,7 @@ export default function RootLayout() {
                   </BootGate>
                 </SkeletonWindowProvider>
               </CounterSheetProvider>
+              </StylePickerProvider>
             </AuthProvider>
           </QueryClientProvider>
         </KeyboardProvider>

@@ -333,24 +333,36 @@ export const letterSpacing = {
 } as const;
 
 // -----------------------------------------------------------------------------
-// 5. PALETA DE #TAGS — fija de 5 (plan gratis), pasteles tipo gelato
+// 5. CATÁLOGO DE #TAGS — 12 colores base (gratis) + 24 comprables en 4 paquetes
 // -----------------------------------------------------------------------------
-// El store asigna "el primer color libre" en este orden. Cada tag es dueño de su
-// color (único por tag). Portado de `frontend/src/domain/tags.ts`.
+// ⚠️ ESPEJO EXACTO del backend `recallyah/backend/src/core/domain/tag-catalog.ts`
+// y de `recallyah/frontend/src/domain/tags.ts`. Si tocás uno, tocá los tres (hay
+// un test anti-drift). El hex es la IDENTIDAD del color (se guarda en tags.color,
+// único en la DB); la textura es SOLO presentación: si falta, se dibuja plano.
+//
+// REGLA DEL PRODUCTO: Pro define CUÁNTAS etiquetas (5/12); las monedas, CÓMO SE
+// VEN. Un paquete de colores NO sube el cupo, y los comprables se pagan con
+// geckcoin seas Pro o no.
+
+/** Textura que se dibuja ENCIMA del color de fondo. Ausente = color plano. */
+export type TagTexture = "dots" | "rings" | "stripes" | "confetti";
+
 export interface TagColor {
-  /** Hex del chip (fondo pastel) */
+  /** Hex del chip (fondo pastel). Es la IDENTIDAD: lo que se guarda y es único. */
   value: string;
-  /** "r,g,b" para derivar el color del texto */
+  /** "r,g,b" para derivar el color del texto y la tinta de la textura. */
   rgb: string;
-  /** Nombre de familia (referencia, no se muestra) */
+  /** Nombre de familia (referencia / accesibilidad). */
   name: string;
+  /** SKU que lo desbloquea. Ausente = gratis para todos. */
+  sku?: string;
+  /** Ausente = color plano. */
+  texture?: TagTexture;
 }
 
-// ESPEJO EXACTO de `frontend/src/domain/tags.ts` (mismo orden: el server guarda
-// el hex y ambos clientes asignan "el primer color libre" en esta secuencia).
-// El color es ÚNICO por tag en la DB → el largo de esta paleta ES el techo de
-// etiquetas (12 = MAX_TAGS_PRO del backend; el plan gratis corta antes, en 5).
-export const TAG_PALETTE: readonly TagColor[] = [
+// Los 12 GRATIS. El orden importa: "el primer color libre" al crear un tag sin
+// elegir sale SOLO de acá (nunca de un pago que el usuario no compró).
+export const BASE_COLORS: readonly TagColor[] = [
   { value: "#f4a6b6", rgb: "244,166,182", name: "fresa" },
   { value: "#f59e8e", rgb: "245,158,142", name: "coral" },
   { value: "#f7c293", rgb: "247,194,147", name: "durazno" },
@@ -364,6 +376,84 @@ export const TAG_PALETTE: readonly TagColor[] = [
   { value: "#f0a6dd", rgb: "240,166,221", name: "rosa" },
   { value: "#cdd2dc", rgb: "205,210,220", name: "gris" },
 ] as const;
+
+export const SKU_CONFETI = "palette.confeti";
+export const SKU_TIERRA = "palette.tierra";
+export const SKU_NOCHE = "palette.noche";
+export const SKU_RAYAS = "palette.rayas";
+
+// Colores COMPRABLES. Cada hex es ÚNICO en todo el catálogo.
+export const PAID_COLORS: readonly TagColor[] = [
+  { value: "#f6b4a8", rgb: "246,180,168", name: "coral confeti", sku: SKU_CONFETI, texture: "confetti" },
+  { value: "#f7d7a1", rgb: "247,215,161", name: "miel confeti", sku: SKU_CONFETI, texture: "confetti" },
+  { value: "#b6e3b0", rgb: "182,227,176", name: "menta confeti", sku: SKU_CONFETI, texture: "confetti" },
+  { value: "#b3d4f5", rgb: "179,212,245", name: "cielo confeti", sku: SKU_CONFETI, texture: "confetti" },
+  { value: "#d0c0f2", rgb: "208,192,242", name: "lila confeti", sku: SKU_CONFETI, texture: "confetti" },
+  { value: "#f5b8e4", rgb: "245,184,228", name: "rosa confeti", sku: SKU_CONFETI, texture: "confetti" },
+
+  { value: "#c9a68a", rgb: "201,166,138", name: "arena", sku: SKU_TIERRA },
+  { value: "#b98d78", rgb: "185,141,120", name: "terracota", sku: SKU_TIERRA },
+  { value: "#a3a380", rgb: "163,163,128", name: "oliva", sku: SKU_TIERRA },
+  { value: "#8fa89b", rgb: "143,168,155", name: "salvia", sku: SKU_TIERRA },
+  { value: "#b0a0b8", rgb: "176,160,184", name: "malva", sku: SKU_TIERRA },
+  { value: "#c4a5a0", rgb: "196,165,160", name: "rosa viejo", sku: SKU_TIERRA },
+
+  { value: "#7a9cc6", rgb: "122,156,198", name: "acero", sku: SKU_NOCHE, texture: "rings" },
+  { value: "#8f86c9", rgb: "143,134,201", name: "índigo", sku: SKU_NOCHE, texture: "rings" },
+  { value: "#6fae9f", rgb: "111,174,159", name: "jade", sku: SKU_NOCHE, texture: "rings" },
+  { value: "#c58a9b", rgb: "197,138,155", name: "vino", sku: SKU_NOCHE, texture: "rings" },
+  { value: "#a89268", rgb: "168,146,104", name: "bronce", sku: SKU_NOCHE, texture: "rings" },
+  { value: "#7f9aa8", rgb: "127,154,168", name: "pizarra", sku: SKU_NOCHE, texture: "rings" },
+
+  { value: "#f2a9a0", rgb: "242,169,160", name: "ladrillo rayado", sku: SKU_RAYAS, texture: "stripes" },
+  { value: "#efc98c", rgb: "239,201,140", name: "mostaza rayada", sku: SKU_RAYAS, texture: "stripes" },
+  { value: "#a5ddc8", rgb: "165,221,200", name: "agua rayada", sku: SKU_RAYAS, texture: "stripes" },
+  { value: "#9fc4e8", rgb: "159,196,232", name: "mar rayado", sku: SKU_RAYAS, texture: "stripes" },
+  { value: "#c9b6e0", rgb: "201,182,224", name: "uva rayada", sku: SKU_RAYAS, texture: "stripes" },
+  { value: "#e8b0c8", rgb: "232,176,200", name: "algodón rayado", sku: SKU_RAYAS, texture: "stripes" },
+] as const;
+
+// TAG_PALETTE = TODOS los colores conocidos (base + pagos). La UI filtra por
+// posesión; el "primer color libre" sale de BASE_COLORS (ver mutations.ts), así
+// que sumar pagos NO cambia esa asignación ni el cupo de etiquetas.
+export const TAG_PALETTE: readonly TagColor[] = [...BASE_COLORS, ...PAID_COLORS];
+
+export interface StoreCatalogItem {
+  sku: string;
+  name: string;
+  description: string;
+  price: number;
+  currency: "geckcoin" | "gcoin";
+}
+
+// Espejo de CATALOG del backend (precios en geckcoin). Para la vitrina de la tienda.
+export const STORE_CATALOG: readonly StoreCatalogItem[] = [
+  { sku: SKU_CONFETI, name: "Confeti", description: "Seis colores con bolitas.", price: 60, currency: "geckcoin" },
+  { sku: SKU_TIERRA, name: "Tierra", description: "Seis tonos apagados y cálidos.", price: 40, currency: "geckcoin" },
+  { sku: SKU_NOCHE, name: "Noche", description: "Seis colores profundos con anillos.", price: 60, currency: "geckcoin" },
+  { sku: SKU_RAYAS, name: "Rayas", description: "Seis colores con diagonales suaves.", price: 60, currency: "geckcoin" },
+];
+
+/** Busca el color en el catálogo por hex (para saber su textura al dibujar). */
+export function catalogColor(value: string): TagColor | undefined {
+  return TAG_PALETTE.find((c) => c.value === value);
+}
+
+/** Colores que el usuario puede usar: los base + los de sus SKUs comprados. */
+export function availableColors(ownedSkus: readonly string[]): TagColor[] {
+  return TAG_PALETTE.filter((c) => !c.sku || ownedSkus.includes(c.sku));
+}
+
+/**
+ * ¿Puede este usuario usar este color? Base siempre; los de paquete solo si lo
+ * compró. Un hex desconocido (tags viejos) se ACEPTA. Espeja `canUseColor` del
+ * backend, que es quien realmente lo hace cumplir (error `color-locked`).
+ */
+export function canUseColor(value: string, ownedSkus: readonly string[]): boolean {
+  const color = TAG_PALETTE.find((c) => c.value === value);
+  if (!color || !color.sku) return true;
+  return ownedSkus.includes(color.sku);
+}
 
 /**
  * Texto legible para un chip pastel: el mismo tono, oscurecido al 45%.

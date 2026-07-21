@@ -1,25 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
-  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
-  type StyleProp,
-  type ViewStyle,
 } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from "react-native-reanimated";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Check, Lock, Sparkles } from "lucide-react-native";
 import type { AuthUser } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
@@ -83,97 +70,34 @@ const LIMIT_COPY: Record<Exclude<ProReason, null>, { title: string; body: string
   },
 };
 
-// Botón "Pro" flotante a la izquierda del asistente (mismo lugar que el web) +
-// la hoja que muestra qué incluye el plan y activa. Se oculta si ya sos Pro.
-// Se monta una vez en el layout de tabs, junto a <Assistant/>: por eso el botón
-// sale en TODAS las secciones sin repetirlo en cada pantalla.
+// La hoja que muestra qué incluye el plan y lo activa. Se oculta si ya sos Pro.
+// Se monta una vez en el layout de tabs.
 //
-// La hoja NO la abre solo el botón: vive en el store `useProModal`, así que
+// EL BOTÓN FLOTANTE SE RETIRÓ (igual que en la web): Pro pasó a vivir DENTRO de
+// la tienda, que es donde uno espera encontrar lo que se compra, y ese hueco
+// (right: 64) lo ocupa ahora el HUD de monedas. Nadie queda sin camino a Pro —
+// la tarjeta de la tienda abre esta misma hoja, y Ajustes ya tenía su sección.
+//
+// La hoja nunca dependió del botón: vive en el store `useProModal`, así que
 // cualquier gate de límite (crear evento #16, etiqueta #6, dictado largo) la
-// abre con showPro(motivo) y aparece con el aviso de tope arriba.
+// abre con showPro(motivo) y aparece con el aviso de tope arriba. El botón era
+// solo una entrada más.
 export function ProUpgrade() {
-  const t = useTheme();
-  const styles = useMemo(() => makeStyles(t), [t]);
-  const insets = useSafeAreaInsets();
   const { user, setUser } = useAuth();
-  const { open, reason, show, hide } = useProModal();
+  const { open, reason, hide } = useProModal();
 
   if (user?.isPro) return null; // ya es Pro: nada que ofrecer (y no hay topes)
 
   return (
-    <>
-      <ProFab style={[styles.fab, { top: insets.top + 12 }]} onPress={() => show(null)} />
-
-      <ProSheet
-        visible={open}
-        reason={reason}
-        onClose={hide}
-        onActivated={(u) => {
-          setUser(u);
-          hide();
-        }}
-      />
-    </>
-  );
-}
-
-// Botón "Pro" — calca el `.pro-fab` del web: píldora con el FONDO de la app y un
-// BORDE de gradiente arcoíris que gira (4s, lineal). En CSS eso es un
-// conic-gradient rotando su ángulo; RN no tiene conic, así que se hace igual que
-// se hacía antes en la web: un cuadrado con el gradiente girando, RECORTADO por
-// la píldora (overflow hidden), y encima un relleno del color de superficie que
-// deja solo 2px de aro visible.
-//
-// Con react-native-svg + reanimated a propósito: los dos ya se usan en la app
-// (ProgressRing, BootSplash). Skia está en package.json pero no lo usa nadie:
-// no me apoyo en un módulo nativo sin probar.
-const FAB_W = 66;
-const FAB_H = 38;
-const FAB_R = 12;
-const BORDER = 2;
-const GRAD = Math.ceil(Math.sqrt(FAB_W * FAB_W + FAB_H * FAB_H)); // tapa el giro
-const RAINBOW = ["#f6c453", "#ff7eb3", "#7afcff", "#9e5dff", "#f6c453"]; // = el del web
-
-function ProFab({ style, onPress }: { style: StyleProp<ViewStyle>; onPress: () => void }) {
-  const t = useTheme();
-  const styles = useMemo(() => makeStyles(t), [t]);
-  const spin = useSharedValue(0);
-
-  useEffect(() => {
-    spin.value = withRepeat(
-      withTiming(1, { duration: 4000, easing: Easing.linear }),
-      -1, // infinito
-      false,
-    );
-  }, [spin]);
-
-  const spinStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${spin.value * 360}deg` }],
-  }));
-
-  return (
-    <Pressable
-      style={({ pressed }) => [style, styles.fab, pressed && styles.fabPressed]}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel="Mejorar a Pro"
-    >
-      <Animated.View style={[styles.fabSpin, spinStyle]}>
-        <Svg width={GRAD} height={GRAD}>
-          <Defs>
-            <LinearGradient id="proRing" x1="0" y1="0" x2="1" y2="1">
-              {RAINBOW.map((c, i) => (
-                <Stop key={c + i} offset={`${(i / (RAINBOW.length - 1)) * 100}%`} stopColor={c} />
-              ))}
-            </LinearGradient>
-          </Defs>
-          <Rect width={GRAD} height={GRAD} fill="url(#proRing)" />
-        </Svg>
-      </Animated.View>
-      {/* Relleno interior: deja el gradiente asomando solo como borde. */}
-      <View style={styles.fabInner} />
-      <Text style={styles.fabText}>Pro</Text>
-    </Pressable>
+    <ProSheet
+      visible={open}
+      reason={reason}
+      onClose={hide}
+      onActivated={(u) => {
+        setUser(u);
+        hide();
+      }}
+    />
   );
 }
 
@@ -344,42 +268,6 @@ function Row({
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    // Botón flotante a la izquierda del asistente (que está en right:14, w:42).
-    // Calca el .pro-fab del web: mismo lugar, mismo tamaño, mismo aro arcoíris.
-    fab: {
-      position: "absolute",
-      right: 64,
-      width: FAB_W,
-      height: FAB_H,
-      borderRadius: FAB_R,
-      alignItems: "center",
-      justifyContent: "center",
-      overflow: "hidden", // recorta el gradiente girando → queda como borde
-      zIndex: 35,
-      ...t.shadow.card,
-      elevation: 8,
-    },
-    fabPressed: { transform: [{ scale: 0.97 }] }, // igual que .pro-fab:active
-    // El cuadrado del gradiente: más grande que el botón para que al girar no
-    // deje esquinas vacías. Centrado sobre el botón.
-    fabSpin: {
-      position: "absolute",
-      width: GRAD,
-      height: GRAD,
-      left: (FAB_W - GRAD) / 2,
-      top: (FAB_H - GRAD) / 2,
-    },
-    fabInner: {
-      position: "absolute",
-      left: BORDER,
-      right: BORDER,
-      top: BORDER,
-      bottom: BORDER,
-      borderRadius: FAB_R - BORDER,
-      backgroundColor: t.colors.surface,
-    },
-    fabText: { fontSize: 13, fontFamily: brandFonts.h800, color: t.colors.text },
-
     // Hoja
     head: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 },
     title: { flex: 1, fontSize: 18, fontFamily: brandFonts.h800, color: t.colors.text },

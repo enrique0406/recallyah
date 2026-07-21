@@ -72,6 +72,48 @@ function fire(kind: "check" | "uncheck") {
   }
 }
 
+// --- Monedas acumulándose -------------------------------------------------
+//
+// La web sintetiza el arpegio en vivo con Web Audio; expo-audio solo reproduce
+// ARCHIVOS, así que el MISMO diseño de sonido viene horneado en tres WAV
+// (`scripts/` del scratchpad los generó: pentatónica mayor ascendente, onda
+// triangular, ataque seco). Tres largos porque la cantidad de monedas varía y un
+// archivo de 12 tines sonando para 5 monedas seguiría después del aterrizaje.
+const coinPlayers: Partial<Record<"s" | "m" | "l", AudioPlayer | null>> = {};
+
+function coinSource(k: "s" | "m" | "l") {
+  if (k === "s") return require("../../assets/sounds/coins-s.wav");
+  if (k === "m") return require("../../assets/sounds/coins-m.wav");
+  return require("../../assets/sounds/coins-l.wav");
+}
+
+function getCoinPlayer(k: "s" | "m" | "l"): AudioPlayer | null {
+  try {
+    return (coinPlayers[k] ??= createAudioPlayer(coinSource(k)));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Chorro de monedas cayendo. `cantidad` son las monedas COBRADAS; el largo del
+ * audio se elige por tramos, igual que la animación elige cuántos sprites dibuja.
+ */
+export function playCoinBurst(cantidad: number): void {
+  if (muted) return;
+  try {
+    ensureAudioMode();
+    const monedas = Math.min(12, Math.max(5, Math.round(cantidad / 2)));
+    const k = monedas <= 6 ? "s" : monedas <= 9 ? "m" : "l";
+    const p = getCoinPlayer(k);
+    if (!p) return;
+    p.seekTo(0);
+    p.play();
+  } catch {
+    // sin sonido si el nativo no está disponible
+  }
+}
+
 export function playCheck() {
   fire("check");
 }

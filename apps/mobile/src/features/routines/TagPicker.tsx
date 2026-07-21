@@ -4,9 +4,11 @@ import type { Tag } from "@recallyah/schemas";
 import { Plus } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { tagInk } from "../../theme/theme";
+import { TagTexture } from "../../theme/TagTexture";
 import { hexToRgb } from "../habits/tags";
 import { brandFonts } from "../../theme/fonts";
 import { showPro, usePlan } from "../config/pro";
+import { useStylePicker } from "../store/stylePicker";
 
 // Selector de #tags para el sheet: chips de los tags existentes (tap = adjuntar/
 // quitar) + input para crear uno nuevo (nombre nuevo → se crea al guardar, con
@@ -24,6 +26,7 @@ export function TagPicker({
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const { isPro, maxTags } = usePlan();
+  const openStyle = useStylePicker();
   const [input, setInput] = useState("");
 
   const known = useMemo(() => new Map(available.map((tg) => [tg.name, tg.color])), [available]);
@@ -43,7 +46,8 @@ export function TagPicker({
     setInput("");
   };
 
-  const chip = (name: string, color: string | undefined, on: boolean) => {
+  // onLongPress (solo tags existentes) → abre el picker de color/estilo.
+  const chip = (name: string, color: string | undefined, on: boolean, onLongPress?: () => void) => {
     // Sin color propio (tag nuevo aún sin crear): cae al acento.
     if (!color) {
       return (
@@ -60,18 +64,30 @@ export function TagPicker({
     }
     // El tag SIEMPRE muestra su color: tinte suave sin seleccionar, pleno al
     // elegirlo (+ aro en su tono oscuro para que la selección se note igual).
+    // Mantener apretado = cambiar su diseño (color/estilo).
     const rgb = hexToRgb(color);
     const ink = tagInk(rgb);
     return (
       <Pressable
         key={name}
         onPress={() => toggle(name)}
+        onLongPress={onLongPress}
+        delayLongPress={250}
         style={[
           styles.chip,
-          { backgroundColor: on ? color : `rgba(${rgb}, 0.28)` },
+          { backgroundColor: on ? color : `rgba(${rgb}, 0.28)`, overflow: "hidden" },
           on && { borderColor: ink },
         ]}
       >
+        {/* Textura del estilo cuando está seleccionado (color pleno). */}
+        {on ? (
+          <View
+            style={[StyleSheet.absoluteFill, { borderRadius: t.radius.pill, overflow: "hidden" }]}
+            pointerEvents="none"
+          >
+            <TagTexture hex={color} rgb={rgb} />
+          </View>
+        ) : null}
         <Text style={[styles.chipText, { color: ink }]}>#{name}</Text>
       </Pressable>
     );
@@ -80,9 +96,14 @@ export function TagPicker({
   return (
     <View style={{ gap: 10 }}>
       <View style={styles.chips}>
-        {available.map((tg) => chip(tg.name, tg.color, selected.includes(tg.name)))}
+        {/* Tap = adjuntar/quitar del evento. Mantener apretado = cambiar su
+            color/estilo (abre el picker con los diseños que compraste). */}
+        {available.map((tg) => chip(tg.name, tg.color, selected.includes(tg.name), () => openStyle(tg, available)))}
         {pending.map((name) => chip(name, undefined, true))}
       </View>
+      {available.length > 0 ? (
+        <Text style={styles.chipHint}>Mantené apretada una etiqueta para cambiar su color y estilo.</Text>
+      ) : null}
       {canAdd ? (
         <View style={styles.addRow}>
           <TextInput
@@ -117,7 +138,8 @@ export function TagPicker({
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" },
+    chipHint: { fontSize: 12, fontFamily: brandFonts.body, color: t.colors.textFaint },
     // borde transparente base: al seleccionar se colorea sin cambiar el tamaño.
     chip: {
       paddingVertical: 6,

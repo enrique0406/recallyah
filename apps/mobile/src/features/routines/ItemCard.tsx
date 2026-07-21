@@ -4,6 +4,7 @@ import type { Item, Tag } from "@recallyah/schemas";
 import { Bell, CalendarDays, Clock, Flame, Lock } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { tagInk } from "../../theme/theme";
+import { TagTexture } from "../../theme/TagTexture";
 import { brandFonts } from "../../theme/fonts";
 import { CountCheck } from "../habits/CountCheck";
 import { useCompleteCheck } from "../habits/useCompleteCheck";
@@ -86,6 +87,17 @@ function ItemCardBase({
             : { backgroundColor: t.colors.surface, borderColor: t.colors.border },
         ]}
       >
+        {/* Textura del primer tag sobre TODA la tarjeta (si el color la trae).
+            Capa aparte con overflow:hidden para recortarla a las esquinas sin
+            cortar la sombra de la card. */}
+        {tinted ? (
+          <View
+            style={[StyleSheet.absoluteFill, { borderRadius: t.radius.md, overflow: "hidden" }]}
+            pointerEvents="none"
+          >
+            <TagTexture hex={firstHex!} rgb={hexToRgb(firstHex!)} />
+          </View>
+        ) : null}
         <CountCheck count={count} target={target} onOpen={() => completeCheck(item, day)} disabled={locked} />
       <Pressable
         style={styles.body}
@@ -130,7 +142,16 @@ function ItemCardBase({
             const bg = hex ?? t.colors.accentSoft;
             const chipInk = hex ? tagInk(hexToRgb(hex)) : t.colors.accentText;
             return (
-              <View key={tag} style={[styles.chip, { backgroundColor: bg }]}>
+              <View key={tag} style={[styles.chip, { backgroundColor: bg, overflow: "hidden" }]}>
+                {/* Mismo estilo (textura) del tag sobre el chip, si el color la trae. */}
+                {hex ? (
+                  <View
+                    style={[StyleSheet.absoluteFill, { borderRadius: t.radius.pill, overflow: "hidden" }]}
+                    pointerEvents="none"
+                  >
+                    <TagTexture hex={hex} rgb={hexToRgb(hex)} />
+                  </View>
+                ) : null}
                 <Text style={[styles.chipText, { color: chipInk }]}>#{tag}</Text>
               </View>
             );

@@ -6,6 +6,9 @@ import { useTabsWithTriggers } from "expo-router/ui";
 import { AppTabBar } from "../../src/shell/AppTabBar";
 import { Assistant } from "../../src/features/assistant/Assistant";
 import { ProUpgrade } from "../../src/features/config/ProUpgrade";
+import { CoinBar } from "../../src/features/coins/CoinBar";
+import { CoinFlightLayer } from "../../src/features/coins/CoinFlightLayer";
+import { DailyRewardCard } from "../../src/features/coins/DailyRewardCard";
 import { useTheme } from "../../src/theme/useTheme";
 
 // Navegación por secciones. El orden fija el de la barra:
@@ -135,8 +138,20 @@ export default function TabsLayout() {
         {/* La isla flotante de siempre: misma barra, mismo look. */}
         <AppTabBar state={barState} navigation={navigation} />
       </View>
+      {/* HUD de saldos: ocupa el lugar que dejó el botón flotante de Pro
+          (right: 64), a la izquierda del asistente. Tocarlo abre la tienda. */}
+      <CoinBar />
+      {/* `ProUpgrade` ya no dibuja botón: solo monta la hoja de Pro, que abren
+          los gates de límite y la tarjeta de la tienda. */}
       <ProUpgrade />
       <Assistant />
+      {/* Overlay de las monedas del día cerrado. Va último para quedar por
+          encima de todo: es lo único que la app pide antes de dejar seguir. */}
+      <DailyRewardCard />
+      {/* Las monedas en vuelo van ARRIBA DE TODO, incluida la tarjeta: mientras
+          el modal se retira, las monedas ya van en camino y tienen que verse por
+          delante. No intercepta toques. */}
+      <CoinFlightLayer />
     </NavigationContent>
   );
 }

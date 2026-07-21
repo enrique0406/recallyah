@@ -1,0 +1,70 @@
+import { api } from "../../lib/api";
+
+// Espejo de la respuesta de /coins del backend.
+//
+// GEMELO de `recallyah/frontend/src/data/coins.ts`. Los nombres son los del
+// servidor (mezcla de inglés y español) A PROPÓSITO: renombrarlos acá crearía un
+// segundo vocabulario para las mismas cosas, y con dos monedas que se escriben
+// parecido eso es justo lo que no conviene.
+export interface CoinBalances {
+  geckcoin: number;
+  gcoin: number;
+}
+
+export interface PendingDay {
+  /** Día CERRADO pendiente de cobro ("YYYY-MM-DD"), o null si no hay tarjeta. */
+  day: string | null;
+  programados: number;
+  cumplidos: number;
+  cap: number;
+  cobrable: number;
+  cobrado: boolean;
+  puedeDuplicar: boolean;
+}
+
+export interface CoinsState {
+  balances: CoinBalances;
+  pending: PendingDay;
+}
+
+export const EMPTY_COINS: CoinsState = {
+  balances: { geckcoin: 0, gcoin: 0 },
+  pending: {
+    day: null,
+    programados: 0,
+    cumplidos: 0,
+    cap: 0,
+    cobrable: 0,
+    cobrado: false,
+    puedeDuplicar: false,
+  },
+};
+
+// Clave propia de react-query: las monedas NO viajan en el snapshot (`/data`).
+// Son otro endpoint con otro ciclo de vida — cambian al cobrar, no al palomear —
+// y meterlas en SNAPSHOT_KEY obligaría a recargar los ~950 completions cada vez
+// que el saldo se mueve.
+export const COINS_KEY = ["coins"] as const;
+
+// Las tres llamadas devuelven el CoinsState COMPLETO, así que un cobro no
+// necesita refetch: la respuesta del POST ya es el estado nuevo.
+export function fetchCoins(): Promise<CoinsState> {
+  return api.request<CoinsState>("/coins");
+}
+
+// Acepta las monedas del día cerrado. Idempotente en el servidor (la clave
+// `daily:<día>` del libro mayor), así que un doble tap no acredita dos veces.
+export function claimDaily(): Promise<CoinsState> {
+  return api.request<CoinsState>("/coins/claim", { method: "POST" });
+}
+
+// Duplica lo cobrado tras ver un anuncio. Responde 403 mientras ADS_ENABLED esté
+// apagado en el backend, que es el estado normal por ahora.
+//
+// OJO: hoy NO hay ningún SDK de anuncios en el binario. Mientras la bandera siga
+// apagada el botón no se dibuja (el backend manda `puedeDuplicar: false`), así
+// que la promesa "ver anuncio" no llega a mostrarse. Antes de encender la
+// bandera hay que integrar los anuncios de verdad.
+export function claimAdBonus(): Promise<CoinsState> {
+  return api.request<CoinsState>("/coins/ad-bonus", { method: "POST" });
+}

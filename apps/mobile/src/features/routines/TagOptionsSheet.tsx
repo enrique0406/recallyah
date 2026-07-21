@@ -5,6 +5,7 @@ import type { Tag } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { tagInk } from "../../theme/theme";
+import { TagTexture } from "../../theme/TagTexture";
 import { hexToRgb } from "../habits/tags";
 import { BottomSheet } from "../../shell/BottomSheet";
 import { useItemMutations } from "./mutations";
@@ -58,7 +59,13 @@ export function TagOptionsSheet({
       {tag ? (
         <View style={{ gap: 6 }}>
           <View style={styles.head}>
-            <View style={[styles.chip, { backgroundColor: tag.color }]}>
+            <View style={[styles.chip, { backgroundColor: tag.color, overflow: "hidden" }]}>
+              <View
+                style={[StyleSheet.absoluteFill, { borderRadius: t.radius.pill, overflow: "hidden" }]}
+                pointerEvents="none"
+              >
+                <TagTexture hex={tag.color} rgb={rgb} />
+              </View>
               <Text style={[styles.chipText, { color: tagInk(rgb) }]}>#{tag.name}</Text>
             </View>
             <Text style={styles.count}>

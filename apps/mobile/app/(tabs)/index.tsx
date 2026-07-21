@@ -1,10 +1,11 @@
 import { useCallback, useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { Dumbbell, Plus, Sparkles, Sunrise, Sunset } from "lucide-react-native";
+import { Dumbbell, Palette, Plus, Sparkles, Sunrise, Sunset } from "lucide-react-native";
 import type { Item, Tag } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { tagInk } from "../../src/theme/theme";
+import { TagTexture } from "../../src/theme/TagTexture";
 import { brandFonts } from "../../src/theme/fonts";
 import { hexToRgb } from "../../src/features/habits/tags";
 import { useRoutines } from "../../src/features/routines/useRoutines";
@@ -13,6 +14,7 @@ import { CreateSheet } from "../../src/features/routines/CreateSheet";
 import { ItemCard } from "../../src/features/routines/ItemCard";
 import { TagOptionsSheet } from "../../src/features/routines/TagOptionsSheet";
 import { ItemOptionsSheet } from "../../src/features/routines/ItemOptionsSheet";
+import { useStylePicker } from "../../src/features/store/stylePicker";
 import { usePlan } from "../../src/features/config/pro";
 import { RoutinesSkeleton } from "../../src/features/boot/Skeletons";
 import { useSkeletonGate } from "../../src/features/boot/useSkeletonGate";
@@ -50,6 +52,7 @@ export default function RutinasScreen() {
   const day = todayKey();
   const { createItem } = useItemMutations();
   const { canAddItems } = usePlan();
+  const openStyle = useStylePicker();
 
   const [filter, setFilter] = useState<Lens>("hoy");
   const [tagFilter, setTagFilter] = useState<string | null>(null);
@@ -257,28 +260,50 @@ export default function RutinasScreen() {
                 {tagStats.map((s) => {
                   const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
                   return (
-                    <Pressable
-                      key={s.name}
-                      style={[styles.tagCard, { backgroundColor: s.color }]}
-                      onPress={() => {
-                        setTagFilter(s.name);
-                        setFilter("hoy");
-                      }}
-                      // Mantener apretado = gestionar la etiqueta (opciones de
-                      // borrado). El toque simple sigue filtrando, como antes.
-                      onLongPress={() => setTagMenu({ tag: s.tag, items: s.items })}
-                      delayLongPress={350}
-                    >
-                      <Text style={[styles.tagName, { color: s.ink }]} numberOfLines={1}>
-                        #{s.name}
-                      </Text>
-                      <Text style={[styles.tagCount, { color: s.ink }]}>
-                        {s.done}/{s.total}
-                      </Text>
-                      <View style={styles.tagBar}>
-                        <View style={[styles.tagBarFill, { width: `${pct}%`, backgroundColor: s.ink }]} />
+                    // El cuadro es un View (no un Pressable): así el botón de
+                    // paleta es HERMANO del área de filtro, no hijo — tocarlo no
+                    // dispara el filtro (RN no tiene stopPropagation de press).
+                    <View key={s.name} style={[styles.tagCard, { backgroundColor: s.color }]}>
+                      {/* Textura del color sobre TODO el cuadro, recortada a las
+                          esquinas (misma capa que el ItemCard del evento). */}
+                      <View
+                        style={[StyleSheet.absoluteFill, { borderRadius: t.radius.lg, overflow: "hidden" }]}
+                        pointerEvents="none"
+                      >
+                        <TagTexture hex={s.color} rgb={hexToRgb(s.color)} />
                       </View>
-                    </Pressable>
+                      {/* Área de filtro: llena el cuadro. Tap = filtrar, mantener
+                          apretado = opciones (borrar). */}
+                      <Pressable
+                        style={styles.tagCardFill}
+                        onPress={() => {
+                          setTagFilter(s.name);
+                          setFilter("hoy");
+                        }}
+                        onLongPress={() => setTagMenu({ tag: s.tag, items: s.items })}
+                        delayLongPress={350}
+                      >
+                        <Text style={[styles.tagName, { color: s.ink }]} numberOfLines={1}>
+                          #{s.name}
+                        </Text>
+                        <Text style={[styles.tagCount, { color: s.ink }]}>
+                          {s.done}/{s.total}
+                        </Text>
+                        <View style={styles.tagBar}>
+                          <View style={[styles.tagBarFill, { width: `${pct}%`, backgroundColor: s.ink }]} />
+                        </View>
+                      </Pressable>
+                      {/* Cambiar color/estilo. Hermano del área de filtro → su tap
+                          NO filtra. Acá vive el "aplicar" (movido de la tienda). */}
+                      <Pressable
+                        style={styles.tagStyleBtn}
+                        onPress={() => openStyle(s.tag, tags)}
+                        hitSlop={8}
+                        accessibilityLabel={`Estilo de #${s.name}`}
+                      >
+                        <Palette size={16} color={s.ink} />
+                      </Pressable>
+                    </View>
                   );
                 })}
               </View>
@@ -472,11 +497,26 @@ const makeStyles = (t: Theme) =>
       width: "47.5%",
       minHeight: 104,
       borderRadius: t.radius.lg,
+      overflow: "hidden",
+    },
+    tagCardFill: {
+      flex: 1,
       padding: t.spacing.lg,
       gap: t.spacing.sm,
       justifyContent: "space-between",
     },
-    tagName: { fontSize: 16, fontFamily: brandFonts.h800 },
+    tagStyleBtn: {
+      position: "absolute",
+      top: 8,
+      right: 8,
+      width: 30,
+      height: 30,
+      borderRadius: 999,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: "rgba(255,255,255,0.35)",
+    },
+    tagName: { fontSize: 16, fontFamily: brandFonts.h800, paddingRight: 34 },
     tagCount: { fontSize: 26, fontFamily: brandFonts.h800, marginTop: "auto" },
     tagBar: { height: 6, borderRadius: 999, backgroundColor: "rgba(0,0,0,0.14)", overflow: "hidden" },
     tagBarFill: { height: "100%", borderRadius: 999 },

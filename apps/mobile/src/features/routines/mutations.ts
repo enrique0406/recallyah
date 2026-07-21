@@ -4,7 +4,7 @@ import type { DataSnapshot, HabitTarget, Weekday } from "@recallyah/schemas";
 import { api } from "../../lib/api";
 import { SNAPSHOT_KEY } from "../habits/api";
 import { showPro, usePlan } from "../config/pro";
-import { TAG_PALETTE } from "../../theme/theme";
+import { BASE_COLORS } from "../../theme/theme";
 
 // Payload de creación de un item (el server genera id/createdAt).
 export interface NewItemInput {
@@ -52,8 +52,11 @@ export function useItemMutations() {
           showPro("tags");
           continue;
         }
-        const color = TAG_PALETTE.find((c) => !used.has(c.value))?.value;
-        if (!color) continue; // paleta agotada (no debería: count ya cortó antes)
+        // SOLO colores base: un tag creado sin elegir color no puede aterrizar en
+        // uno de paquete que el usuario no compró (el backend lo rechazaría con
+        // 'color-locked'). Los pagos se eligen a mano en el picker de estilo.
+        const color = BASE_COLORS.find((c) => !used.has(c.value))?.value;
+        if (!color) continue; // base agotada (no debería: count ya cortó antes)
         used.add(color);
         count++;
         const tag = await api.request<{ id: string }>("/tags", {
@@ -124,6 +127,14 @@ export function useItemMutations() {
     invalidate();
   }
 
+  // Cambia el color/estilo de un tag. El backend valida `canUseColor` (403 con
+  // code 'color-locked' si el color es de un paquete que no comprás). El hex viaja
+  // en el body; el server lo guarda en tags.color (único por tag).
+  async function updateTagColor(id: string, color: string): Promise<void> {
+    await api.request(`/tags/${id}`, { method: "PATCH", body: { color } });
+    invalidate();
+  }
+
   // Reemplaza el set de tags del item (resuelve/crea por nombre, adjunta por id).
   async function setItemTags(id: string, tagNames: string[]): Promise<void> {
     const tagIds = tagNames.length ? await resolveTagIds(tagNames) : [];
@@ -155,6 +166,7 @@ export function useItemMutations() {
     restoreItem,
     deleteItem,
     deleteTag,
+    updateTagColor,
     setItemTags,
     reorderItems,
   };

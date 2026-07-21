@@ -166,11 +166,14 @@ function watchReconnect() {
 
 // --- Metro -------------------------------------------------------------------
 function startMetro() {
-  log('Arrancando Metro (expo start --dev-client)...');
-  const child = spawn('expo', ['start', '--dev-client'], {
+  log('Arrancando Metro (npx expo start --dev-client)...');
+  // Por `npx` y no `expo` a secas: expo es dependencia LOCAL, no global, así que
+  // `spawn('expo')` fallaba con "no se reconoce como un comando" en Windows —
+  // shell:true resuelve .cmd, pero solo si el binario está en el PATH, y no está.
+  const child = spawn('npx', ['expo', 'start', '--dev-client'], {
     cwd: MOBILE_DIR,
     stdio: 'inherit',
-    shell: true, // resuelve expo.cmd en Windows
+    shell: true, // resuelve npx.cmd en Windows
   });
   child.on('error', (e) =>
     die('No pude arrancar Metro (problema de METRO).', `${e.message}\nProbá: pnpm --filter mobile exec expo start --dev-client`),
