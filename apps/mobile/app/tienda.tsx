@@ -25,6 +25,7 @@ import {
 } from "../src/theme/theme";
 import { TagTexture } from "../src/theme/TagTexture";
 import { hexToRgb } from "../src/features/habits/tags";
+import { EventPreview } from "../src/features/skins/EventPreview";
 import { TAB_BAR_CLEARANCE } from "../src/shell/AppTabBar";
 import { useAuth } from "../src/auth/AuthContext";
 import { showPro } from "../src/features/config/pro";
@@ -49,7 +50,10 @@ export default function TiendaScreen() {
   const router = useRouter();
   const { user } = useAuth();
   const { balances, listo } = useCoins();
-  const { ownedSkus, comprar } = useStoreCatalog();
+  const { ownedSkus, comprar, catalog } = useStoreCatalog();
+  // Skins vendibles = items del catálogo del server con kind:'skin' (aparecen al
+  // reiniciar el backend con la migración; antes de eso, vacío).
+  const skinItems = catalog.filter((c) => c.kind === "skin");
 
   const coin = useVw(0.14, { min: 44, max: 72 });
   const styles = useMemo(() => makeStyles(t, coin), [t, coin]);
@@ -140,12 +144,164 @@ export default function TiendaScreen() {
             styles={styles}
           />
         </View>
+
+        {/* Skins: diseños que se equipan a una etiqueta y pintan SUS eventos.
+            Aparecen cuando el backend con la migración está corriendo. */}
+        {skinItems.length > 0 ? (
+          <View style={styles.packs}>
+            <Text style={styles.packsTitle}>Skins de evento</Text>
+            <Text style={styles.packsSub}>
+              Diseños para tus etiquetas: se ven en los eventos que las usan. Equipalos desde el
+              picker de estilo de la etiqueta.
+            </Text>
+            <SkinsCarousel
+              items={skinItems}
+              ownedSkus={ownedSkus}
+              saldoGecko={balances.geckcoin}
+              saldoGcoin={balances.gcoin}
+              onBuy={comprar}
+              pad={t.spacing.lg}
+              t={t}
+              styles={styles}
+            />
+          </View>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 type Styles = ReturnType<typeof makeStyles>;
+
+// Color representativo del preview de skin en la tienda (matiz base de los
+// tintables). Lavanda ~ matiz 255; los fijos lo ignoran.
+const SKIN_PREVIEW_COLOR = "#c4b3ee";
+
+// Carrusel horizontal de skins (mismo patrón que PacksCarousel).
+function SkinsCarousel({
+  items,
+  ownedSkus,
+  saldoGecko,
+  saldoGcoin,
+  onBuy,
+  pad,
+  t,
+  styles,
+}: {
+  items: StoreCatalogItem[];
+  ownedSkus: string[];
+  saldoGecko: number;
+  saldoGcoin: number;
+  onBuy: (sku: string) => Promise<unknown>;
+  pad: number;
+  t: Theme;
+  styles: Styles;
+}) {
+  const { width } = useWindowDimensions();
+  const [active, setActive] = useState(0);
+  return (
+    <View>
+      <ScrollView
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -pad }}
+        onMomentumScrollEnd={(e) => setActive(Math.round(e.nativeEvent.contentOffset.x / width))}
+      >
+        {items.map((item) => (
+          <View key={item.sku} style={{ width, paddingHorizontal: pad }}>
+            <SkinCard
+              item={item}
+              owned={ownedSkus.includes(item.sku)}
+              saldo={item.currency === "geckcoin" ? saldoGecko : saldoGcoin}
+              onBuy={onBuy}
+              t={t}
+              styles={styles}
+            />
+          </View>
+        ))}
+      </ScrollView>
+      <View style={styles.dots}>
+        {items.map((item, i) => (
+          <View key={item.sku} style={[styles.dot, i === active ? styles.dotOn : null]} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function SkinCard({
+  item,
+  owned,
+  saldo,
+  onBuy,
+  t,
+  styles,
+}: {
+  item: StoreCatalogItem;
+  owned: boolean;
+  saldo: number;
+  onBuy: (sku: string) => Promise<unknown>;
+  t: Theme;
+  styles: Styles;
+}) {
+  const [busy, setBusy] = useState(false);
+  const id = item.sku.replace("skin.", "");
+  const isGecko = item.currency === "geckcoin";
+  const alcanza = saldo >= item.price;
+
+  const comprar = async () => {
+    if (busy || owned) return;
+    setBusy(true);
+    try {
+      await onBuy(item.sku);
+      Alert.alert("¡Listo!", "Equipalo a una etiqueta desde su picker de estilo (botón de paleta).");
+    } catch (e) {
+      Alert.alert("Ups", e instanceof ApiError ? e.message : "No se pudo completar la compra.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={styles.pack}>
+      <View style={styles.packHead}>
+        <Text style={styles.packName}>{item.name}</Text>
+        {owned ? (
+          <View style={styles.packOwned}>
+            <Check size={14} color={t.colors.doneText} />
+            <Text style={styles.packOwnedText}>Tuyo</Text>
+          </View>
+        ) : (
+          <View style={styles.packPriceRow}>
+            <Image source={isGecko ? GECKCOIN : GCOIN} style={styles.packCoin} resizeMode="contain" />
+            <Text style={styles.packPrice}>{item.price}</Text>
+          </View>
+        )}
+      </View>
+
+      <Text style={styles.packDesc}>{item.description}</Text>
+      {/* Ejemplo de un evento real con el skin puesto (no el skin "seco"). */}
+      <EventPreview skinId={id} color={SKIN_PREVIEW_COLOR} title="Gimnasio" />
+
+      {!owned ? (
+        <Pressable
+          style={[styles.packBuy, !alcanza && styles.packBuyOff]}
+          onPress={comprar}
+          disabled={busy || !alcanza}
+        >
+          {busy ? (
+            <ActivityIndicator color={t.colors.onAccent} />
+          ) : (
+            <Text style={styles.packBuyText}>
+              {alcanza ? `Conseguir por ${item.price}` : "No te alcanza"}
+            </Text>
+          )}
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
 
 // Carrusel horizontal de paquetes: uno por pantalla, se pasa con swipe, con
 // puntos debajo (espejo del Carousel del web). El `marginHorizontal:-pad` rompe
@@ -257,6 +413,9 @@ function PackCard({
       </View>
 
       <Text style={styles.packDesc}>{item.description}</Text>
+
+      {/* Ejemplo de un evento con el primer color del paquete (color + textura). */}
+      {colores[0] ? <EventPreview color={colores[0].value} title="Gimnasio" /> : null}
 
       <View style={styles.packSwatches}>
         {colores.map((c) => (

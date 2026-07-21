@@ -95,10 +95,12 @@ export const noteSchema = z.object({
 export type Note = z.infer<typeof noteSchema>;
 
 // Tag: etiqueta del plan gratis (nombre normalizado + color hex de la paleta).
+// `skinId`: skin equipado (id del catálogo de skins), o null/ausente = solo color.
 export const tagSchema = z.object({
   id: z.string(),
   name: z.string(),
   color: z.string(),
+  skinId: z.string().nullish(),
 });
 export type Tag = z.infer<typeof tagSchema>;
 

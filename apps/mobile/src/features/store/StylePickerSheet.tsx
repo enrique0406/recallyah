@@ -1,9 +1,12 @@
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Check, Lock } from "lucide-react-native";
 import type { Tag } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
+import { SKINS, skinSku } from "../skins/catalog";
+import { hueOf } from "../skins/derive";
+import { SkinBackground } from "../skins/renderers";
 import {
   BASE_COLORS,
   PAID_COLORS,
@@ -65,18 +68,22 @@ function Inner({
   tag,
   tags,
   onApply,
+  onEquipSkin,
   onClose,
   onGoStore,
 }: {
   tag: Tag;
   tags: Tag[];
   onApply: (color: string) => void;
+  onEquipSkin: (skinId: string | null) => void;
   onClose: () => void;
   onGoStore: () => void;
 }) {
   const t = useTheme();
   const s = useMemo(() => makeStyles(t), [t]);
   const { ownedSkus } = useStoreCatalog();
+  // El skin equipado vive en el tag (backend). Equipar = mutación (onEquipSkin).
+  const equippedSkin = tag.skinId ?? null;
 
   const current = tag.color;
   const [sel, setSel] = useState<string>(current);
@@ -96,6 +103,42 @@ function Inner({
   return (
     <View style={{ gap: 12 }}>
       <Text style={s.title}>Estilo de #{tag.name}</Text>
+
+      {/* Skin del evento/cuadro. Se equipa al toque (persistido en el backend).
+          La miniatura usa el color elegido como matiz base (los tintables rotan).
+          Los no comprados van con candado → tienda. */}
+      <Text style={s.section}>Skin del evento</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.skinRow}>
+        <Pressable style={[s.skinThumb, { backgroundColor: sel }, !equippedSkin && s.skinThumbOn]} onPress={() => onEquipSkin(null)}>
+          <Text style={[s.skinThumbLabel, { color: tagInk(hexToRgb(sel)) }]}>Sin skin</Text>
+        </Pressable>
+        {SKINS.map((sk) => {
+          const owned = ownedSkus.includes(skinSku(sk.id));
+          return (
+            <Pressable
+              key={sk.id}
+              style={[s.skinThumb, equippedSkin === sk.id && s.skinThumbOn]}
+              onPress={() => (owned ? onEquipSkin(sk.id) : onGoStore())}
+            >
+              <View style={StyleSheet.absoluteFill} pointerEvents="none">
+                <SkinBackground skin={sk} hue={hueOf(sel)} w={72} h={48} animate={false} />
+              </View>
+              {!owned ? (
+                <View style={s.skinLock}>
+                  <Lock size={13} color="#fff" />
+                </View>
+              ) : equippedSkin === sk.id ? (
+                <View style={s.skinCheck}>
+                  <Check size={13} color="#fff" />
+                </View>
+              ) : null}
+              <Text style={s.skinThumbName} numberOfLines={1}>
+                {sk.name}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
 
       {/* Pestañas de diseño: fila con wrap (nunca scroll horizontal). */}
       <View style={s.tabs}>
@@ -165,12 +208,14 @@ export function StylePickerSheet({
   tag,
   tags,
   onApply,
+  onEquipSkin,
   onClose,
   onGoStore,
 }: {
   tag: Tag | null;
   tags: Tag[];
   onApply: (color: string) => void;
+  onEquipSkin: (skinId: string | null) => void;
   onClose: () => void;
   onGoStore: () => void;
 }) {
@@ -178,7 +223,15 @@ export function StylePickerSheet({
     <BottomSheet visible={!!tag} onClose={onClose}>
       {tag ? (
         // key por id: cada etiqueta abre el picker con estado fresco.
-        <Inner key={tag.id} tag={tag} tags={tags} onApply={onApply} onClose={onClose} onGoStore={onGoStore} />
+        <Inner
+          key={tag.id}
+          tag={tag}
+          tags={tags}
+          onApply={onApply}
+          onEquipSkin={onEquipSkin}
+          onClose={onClose}
+          onGoStore={onGoStore}
+        />
       ) : null}
     </BottomSheet>
   );
@@ -187,6 +240,56 @@ export function StylePickerSheet({
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     title: { fontSize: 18, fontFamily: brandFonts.h800, color: t.colors.text },
+    section: { fontSize: 12, fontFamily: brandFonts.h700, color: t.colors.textFaint, textTransform: "uppercase", letterSpacing: 0.5 },
+
+    skinRow: { gap: 8, paddingVertical: 2, paddingRight: 4 },
+    skinThumb: {
+      width: 72,
+      height: 48,
+      borderRadius: 10,
+      overflow: "hidden",
+      borderWidth: 2,
+      borderColor: "transparent",
+      backgroundColor: t.colors.surface2,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    skinThumbOn: { borderColor: t.colors.accent },
+    skinThumbLabel: { fontSize: 11, fontFamily: brandFonts.h700 },
+    skinThumbName: {
+      position: "absolute",
+      bottom: 0,
+      left: 0,
+      right: 0,
+      fontSize: 9,
+      fontFamily: brandFonts.h700,
+      color: "#fff",
+      textAlign: "center",
+      backgroundColor: "rgba(0,0,0,0.4)",
+      paddingVertical: 1,
+    },
+    skinCheck: {
+      position: "absolute",
+      top: 3,
+      right: 3,
+      width: 18,
+      height: 18,
+      borderRadius: 999,
+      backgroundColor: t.colors.accent,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    skinLock: {
+      position: "absolute",
+      top: 3,
+      right: 3,
+      width: 18,
+      height: 18,
+      borderRadius: 999,
+      backgroundColor: "rgba(0,0,0,0.55)",
+      alignItems: "center",
+      justifyContent: "center",
+    },
 
     tabs: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     tab: {

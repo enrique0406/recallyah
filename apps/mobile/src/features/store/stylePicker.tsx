@@ -23,7 +23,7 @@ export function useStylePicker(): OpenFn {
 
 export function StylePickerProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const { updateTagColor } = useItemMutations();
+  const { updateTagColor, updateTagSkin } = useItemMutations();
   const [state, setState] = useState<{ tag: Tag; tags: Tag[] } | null>(null);
 
   const open = useCallback<OpenFn>((tag, tags) => setState({ tag, tags }), []);
@@ -39,6 +39,15 @@ export function StylePickerProvider({ children }: { children: ReactNode }) {
         onGoStore={() => {
           close();
           router.push("/tienda");
+        }}
+        onEquipSkin={(skinId) => {
+          const id = state?.tag.id;
+          if (!id) return;
+          updateTagSkin(id, skinId).catch((e: unknown) => {
+            const msg =
+              e instanceof ApiError ? e.message : "No se pudo cambiar el skin. Probá de nuevo.";
+            Alert.alert("Ups", msg);
+          });
         }}
         onApply={(color) => {
           const id = state?.tag.id;

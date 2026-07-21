@@ -135,6 +135,13 @@ export function useItemMutations() {
     invalidate();
   }
 
+  // Equipa/des-equipa el skin de un tag (skinId del catálogo, o null). El backend
+  // valida posesión (403 code 'skin-locked' si no lo compraste).
+  async function updateTagSkin(id: string, skinId: string | null): Promise<void> {
+    await api.request(`/tags/${id}/skin`, { method: "PATCH", body: { skinId } });
+    invalidate();
+  }
+
   // Reemplaza el set de tags del item (resuelve/crea por nombre, adjunta por id).
   async function setItemTags(id: string, tagNames: string[]): Promise<void> {
     const tagIds = tagNames.length ? await resolveTagIds(tagNames) : [];
@@ -167,6 +174,7 @@ export function useItemMutations() {
     deleteItem,
     deleteTag,
     updateTagColor,
+    updateTagSkin,
     setItemTags,
     reorderItems,
   };

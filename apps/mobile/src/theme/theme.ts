@@ -465,6 +465,30 @@ export function tagInk(rgb: string): string {
   return `rgb(${Math.round(r * f)}, ${Math.round(g * f)}, ${Math.round(b * f)})`;
 }
 
+/**
+ * Ink LEGIBLE sobre un fondo de tag, sea claro u oscuro. Escalable: no asume que
+ * los colores son pasteles claros — con los paquetes oscuros (Noche) el texto
+ * tiene que seguir notándose.
+ *
+ *   · fondo claro  → mismo tono, MUY oscurecido (elegante, on-brand).
+ *   · fondo oscuro → mismo tono, MUY aclarado (casi blanco cálido del matiz).
+ *
+ * Devuelve `text` (nombre, hora, días — todo lo que debe notarse) y `soft` (meta
+ * secundaria) con contraste garantizado en ambos casos.
+ */
+export function tagCardInk(rgb: string): { text: string; soft: string } {
+  const [r, g, b] = rgb.split(",").map(Number);
+  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  if (lum > 0.55) {
+    const d = 0.32;
+    const t = `rgb(${Math.round(r * d)}, ${Math.round(g * d)}, ${Math.round(b * d)})`;
+    return { text: t, soft: `rgba(${Math.round(r * d)}, ${Math.round(g * d)}, ${Math.round(b * d)}, 0.72)` };
+  }
+  const up = (c: number) => Math.round(c + (255 - c) * 0.85);
+  const t = `rgb(${up(r)}, ${up(g)}, ${up(b)})`;
+  return { text: t, soft: "rgba(255, 255, 255, 0.78)" };
+}
+
 // -----------------------------------------------------------------------------
 // 6. IDENTIDAD DE MARCA (landing / login web) — paleta ALTERNATIVA
 // -----------------------------------------------------------------------------

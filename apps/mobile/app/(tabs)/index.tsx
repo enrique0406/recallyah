@@ -4,7 +4,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { Dumbbell, Palette, Plus, Sparkles, Sunrise, Sunset } from "lucide-react-native";
 import type { Item, Tag } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
-import { tagInk } from "../../src/theme/theme";
+import { tagCardInk } from "../../src/theme/theme";
 import { TagTexture } from "../../src/theme/TagTexture";
 import { brandFonts } from "../../src/theme/fonts";
 import { hexToRgb } from "../../src/features/habits/tags";
@@ -15,6 +15,9 @@ import { ItemCard } from "../../src/features/routines/ItemCard";
 import { TagOptionsSheet } from "../../src/features/routines/TagOptionsSheet";
 import { ItemOptionsSheet } from "../../src/features/routines/ItemOptionsSheet";
 import { useStylePicker } from "../../src/features/store/stylePicker";
+import { skinById } from "../../src/features/skins/catalog";
+import { hueOf, resolveRoles } from "../../src/features/skins/derive";
+import { CategoryCard } from "../../src/features/skins/CategoryCard";
 import { usePlan } from "../../src/features/config/pro";
 import { RoutinesSkeleton } from "../../src/features/boot/Skeletons";
 import { useSkeletonGate } from "../../src/features/boot/useSkeletonGate";
@@ -92,7 +95,7 @@ export default function RutinasScreen() {
         tag: tg,
         name: tg.name,
         color: tg.color,
-        ink: tagInk(hexToRgb(tg.color)),
+        ink: tagCardInk(hexToRgb(tg.color)).text,
         done,
         total: its.length,
         items: active.filter((it) => (it.tags ?? []).includes(tg.name)).length,
@@ -259,49 +262,66 @@ export default function RutinasScreen() {
               <View style={styles.tagGrid}>
                 {tagStats.map((s) => {
                   const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
+                  // Skin equipado del tag (backend). Si hay, el cuadro lo renderiza
+                  // (matiz = color del tag); si no, el cuadro plano + textura.
+                  const skinId = s.tag.skinId ?? null;
+                  const skin = skinId ? skinById(skinId) : null;
+                  const iconColor = skin ? resolveRoles(skin, hueOf(s.color)).text : s.ink;
                   return (
                     // El cuadro es un View (no un Pressable): así el botón de
                     // paleta es HERMANO del área de filtro, no hijo — tocarlo no
                     // dispara el filtro (RN no tiene stopPropagation de press).
-                    <View key={s.name} style={[styles.tagCard, { backgroundColor: s.color }]}>
-                      {/* Textura del color sobre TODO el cuadro, recortada a las
-                          esquinas (misma capa que el ItemCard del evento). */}
-                      <View
-                        style={[StyleSheet.absoluteFill, { borderRadius: t.radius.lg, overflow: "hidden" }]}
-                        pointerEvents="none"
-                      >
-                        <TagTexture hex={s.color} rgb={hexToRgb(s.color)} />
-                      </View>
-                      {/* Área de filtro: llena el cuadro. Tap = filtrar, mantener
-                          apretado = opciones (borrar). */}
+                    <View key={s.name} style={[styles.tagCard, skin ? null : { backgroundColor: s.color }]}>
+                      {skin ? (
+                        // Skin: dibuja fondo + contenido legible por sí mismo.
+                        <CategoryCard
+                          skin={skin}
+                          hue={hueOf(s.color)}
+                          label={s.name}
+                          progress={{ done: s.done, total: s.total }}
+                          style={styles.tagCardFillSkin}
+                        />
+                      ) : (
+                        <>
+                          {/* Textura del color sobre TODO el cuadro, recortada a las esquinas. */}
+                          <View
+                            style={[StyleSheet.absoluteFill, { borderRadius: t.radius.lg, overflow: "hidden" }]}
+                            pointerEvents="none"
+                          >
+                            <TagTexture hex={s.color} rgb={hexToRgb(s.color)} />
+                          </View>
+                          <View style={styles.tagCardFill}>
+                            <Text style={[styles.tagName, { color: s.ink }]} numberOfLines={1}>
+                              #{s.name}
+                            </Text>
+                            <Text style={[styles.tagCount, { color: s.ink }]}>
+                              {s.done}/{s.total}
+                            </Text>
+                            <View style={styles.tagBar}>
+                              <View style={[styles.tagBarFill, { width: `${pct}%`, backgroundColor: s.ink }]} />
+                            </View>
+                          </View>
+                        </>
+                      )}
+                      {/* Área de filtro: cubre el cuadro. Tap = filtrar, apretar = opciones.
+                          Va sobre el contenido (transparente) para no duplicarlo. */}
                       <Pressable
-                        style={styles.tagCardFill}
+                        style={StyleSheet.absoluteFill}
                         onPress={() => {
                           setTagFilter(s.name);
                           setFilter("hoy");
                         }}
                         onLongPress={() => setTagMenu({ tag: s.tag, items: s.items })}
                         delayLongPress={350}
-                      >
-                        <Text style={[styles.tagName, { color: s.ink }]} numberOfLines={1}>
-                          #{s.name}
-                        </Text>
-                        <Text style={[styles.tagCount, { color: s.ink }]}>
-                          {s.done}/{s.total}
-                        </Text>
-                        <View style={styles.tagBar}>
-                          <View style={[styles.tagBarFill, { width: `${pct}%`, backgroundColor: s.ink }]} />
-                        </View>
-                      </Pressable>
-                      {/* Cambiar color/estilo. Hermano del área de filtro → su tap
-                          NO filtra. Acá vive el "aplicar" (movido de la tienda). */}
+                      />
+                      {/* Cambiar color/estilo/skin. Hermano del área de filtro → no filtra. */}
                       <Pressable
                         style={styles.tagStyleBtn}
                         onPress={() => openStyle(s.tag, tags)}
                         hitSlop={8}
                         accessibilityLabel={`Estilo de #${s.name}`}
                       >
-                        <Palette size={16} color={s.ink} />
+                        <Palette size={16} color={iconColor} />
                       </Pressable>
                     </View>
                   );
@@ -505,6 +525,7 @@ const makeStyles = (t: Theme) =>
       gap: t.spacing.sm,
       justifyContent: "space-between",
     },
+    tagCardFillSkin: { flex: 1, borderRadius: t.radius.lg },
     tagStyleBtn: {
       position: "absolute",
       top: 8,

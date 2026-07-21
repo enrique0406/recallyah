@@ -11,6 +11,8 @@ export interface StoreCatalogItem {
   description: string;
   price: number;
   currency: "geckcoin" | "gcoin";
+  /** 'color' = paquete de colores; 'skin' = diseño de tarjeta. Ausente = color. */
+  kind?: "color" | "skin";
 }
 
 export interface StoreState {

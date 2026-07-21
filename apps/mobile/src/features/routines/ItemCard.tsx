@@ -1,10 +1,13 @@
-import { memo, useMemo } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { memo, useMemo, useState } from "react";
+import { Alert, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import type { Item, Tag } from "@recallyah/schemas";
 import { Bell, CalendarDays, Clock, Flame, Lock } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
-import { tagInk } from "../../theme/theme";
+import { tagCardInk } from "../../theme/theme";
 import { TagTexture } from "../../theme/TagTexture";
+import { skinById } from "../skins/catalog";
+import { hueOf, resolveRoles } from "../skins/derive";
+import { SkinBackground } from "../skins/renderers";
 import { brandFonts } from "../../theme/fonts";
 import { CountCheck } from "../habits/CountCheck";
 import { useCompleteCheck } from "../habits/useCompleteCheck";
@@ -54,6 +57,7 @@ function ItemCardBase({
   const done = count >= target;
   const itemTags = item.tags ?? [];
   const name = stripTags(item.text) || item.text;
+  const [size, setSize] = useState({ w: 0, h: 0 });
 
   const confirmArchive = () =>
     Alert.alert("Pausar rutina", "Se archiva y sale de tus listas. Podés reactivarla luego.", [
@@ -65,8 +69,23 @@ function ItemCardBase({
   // adelante). Sin tags → superficie normal.
   const firstHex = itemTags.length ? colorForTag(itemTags[0], tags) : null;
   const tinted = !!firstHex;
-  const ink = firstHex ? tagInk(hexToRgb(firstHex)) : t.colors.text;
-  const inkSoft = firstHex ? tagInk(hexToRgb(firstHex)) : t.colors.textSoft;
+  // SKIN equipado del primer tag (diseño rico: medalla/neón/holográfico…). Se
+  // aplica a TODA la tarjeta del evento, tintado por el matiz del color del tag.
+  // Render ESTÁTICO en eventos (animate=false): en una lista virtualizada, animar
+  // cada tarjeta mata FPS/batería en gama media.
+  const firstTag = itemTags.length ? tags.find((tg) => tg.name === itemTags[0]) : undefined;
+  const skinId = firstTag?.skinId ?? null;
+  const skin = skinId ? skinById(skinId) : null;
+  const roles = skin && firstHex ? resolveRoles(skin, hueOf(firstHex)) : null;
+  // Ink LEGIBLE: del skin (roles) si hay; si no, por luminancia del color (claro→
+  // oscuro, oscuro→claro) para que nombre/días/hora SIEMPRE se noten.
+  const cardInk = firstHex ? tagCardInk(hexToRgb(firstHex)) : null;
+  const ink = roles ? roles.text : cardInk ? cardInk.text : t.colors.text;
+  const inkSoft = roles ? roles.label : cardInk ? cardInk.soft : t.colors.textSoft;
+  const timeColor = roles ? roles.text : cardInk ? cardInk.text : t.colors.accentText;
+  const textShadow = roles?.textShadow
+    ? { textShadowColor: roles.textShadow, textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 }
+    : null;
 
   const styles = useMemo(() => makeStyles(t), [t]);
 
@@ -80,6 +99,10 @@ function ItemCardBase({
   return (
     <SwipeRow onSwipeRight={() => completeCheck(item, day)} onSwipeLeft={confirmArchive} disabled={locked}>
       <View
+        onLayout={(e: LayoutChangeEvent) => {
+          const { width, height } = e.nativeEvent.layout;
+          if (width !== size.w || height !== size.h) setSize({ w: width, h: height });
+        }}
         style={[
           styles.card,
           tinted
@@ -87,15 +110,19 @@ function ItemCardBase({
             : { backgroundColor: t.colors.surface, borderColor: t.colors.border },
         ]}
       >
-        {/* Textura del primer tag sobre TODA la tarjeta (si el color la trae).
-            Capa aparte con overflow:hidden para recortarla a las esquinas sin
-            cortar la sombra de la card. */}
+        {/* Fondo del primer tag sobre TODA la tarjeta: el SKIN equipado (diseño) o,
+            si no hay skin, la textura del color. Capa aparte con overflow:hidden
+            para recortar a las esquinas sin cortar la sombra de la card. */}
         {tinted ? (
           <View
             style={[StyleSheet.absoluteFill, { borderRadius: t.radius.md, overflow: "hidden" }]}
             pointerEvents="none"
           >
-            <TagTexture hex={firstHex!} rgb={hexToRgb(firstHex!)} />
+            {skin ? (
+              <SkinBackground skin={skin} hue={hueOf(firstHex!)} w={size.w} h={size.h} animate={false} />
+            ) : (
+              <TagTexture hex={firstHex!} rgb={hexToRgb(firstHex!)} />
+            )}
           </View>
         ) : null}
         <CountCheck count={count} target={target} onOpen={() => completeCheck(item, day)} disabled={locked} />
@@ -107,7 +134,7 @@ function ItemCardBase({
         disabled={!onEdit && !onOptions}
       >
         <Text
-          style={[styles.name, { color: ink }, done && styles.done]}
+          style={[styles.name, { color: ink }, textShadow, done && styles.done]}
           numberOfLines={2}
         >
           {name}
@@ -124,8 +151,8 @@ function ItemCardBase({
           ) : null}
           {item.startTime ? (
             <View style={styles.metaChip}>
-              <Clock size={13} color={t.colors.accentText} />
-              <Text style={[styles.metaText, { color: t.colors.accentText }]}>
+              <Clock size={13} color={timeColor} />
+              <Text style={[styles.metaText, { color: timeColor }, textShadow]}>
                 {timeRange(item.startTime, item.endTime)}
               </Text>
             </View>
@@ -136,11 +163,11 @@ function ItemCardBase({
               <Text style={[styles.metaText, { color: inkSoft }]}>{fmtTime(item.reminderTime)}</Text>
             </View>
           ) : null}
-          {days ? <Text style={[styles.metaText, { color: inkSoft }]}>{days}</Text> : null}
+          {days ? <Text style={[styles.metaText, { color: inkSoft }, textShadow]}>{days}</Text> : null}
           {itemTags.map((tag) => {
             const hex = colorForTag(tag, tags);
             const bg = hex ?? t.colors.accentSoft;
-            const chipInk = hex ? tagInk(hexToRgb(hex)) : t.colors.accentText;
+            const chipInk = hex ? tagCardInk(hexToRgb(hex)).text : t.colors.accentText;
             return (
               <View key={tag} style={[styles.chip, { backgroundColor: bg, overflow: "hidden" }]}>
                 {/* Mismo estilo (textura) del tag sobre el chip, si el color la trae. */}
