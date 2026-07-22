@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Recallyah · Play Store — vista conjunta</title>
+<style>
+  /* Vista de revisión: muestra los 6 diseños (cada uno en su archivo)
+     a escala reducida. NO se usa para renderizar; render.mjs usa los
+     archivos individuales. Editá cada diseño en su .html y recargá acá. */
+  :root{ --s:0.28; }                 /* escala de la miniatura */
+  *{box-sizing:border-box;}
+  body{
+    margin:0;background:#241d30;padding:44px 40px 80px;
+    font-family:'Fredoka',system-ui,sans-serif;color:#FDF7EC;
+  }
+  h1{font-size:30px;font-weight:600;margin:0 0 6px;letter-spacing:.3px;}
+  p.sub{margin:0 0 40px;font-size:19px;opacity:.6;font-weight:500;}
+  .grid{display:flex;flex-wrap:wrap;gap:46px 40px;justify-content:center;}
+  .item{width:calc(1080px * var(--s));}
+  .frame{
+    width:calc(1080px * var(--s));
+    height:calc(1920px * var(--s));
+    overflow:hidden;border-radius:26px;
+    box-shadow:0 26px 60px -14px rgba(0,0,0,.55);
+  }
+  .frame iframe{
+    width:1160px;height:2000px;border:0;background:#3a3340;
+    transform:scale(var(--s));transform-origin:top left;
+    margin-left:calc(-40px * var(--s));
+    margin-top:calc(-40px * var(--s));
+  }
+  .cap{display:flex;align-items:baseline;gap:12px;margin-top:16px;}
+  .cap .n{
+    font-weight:700;font-size:20px;background:#E8A33D;color:#2B2438;
+    width:34px;height:34px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;flex:none;
+  }
+  .cap .t{font-weight:600;font-size:23px;}
+  .cap .f{font-weight:500;font-size:17px;opacity:.55;margin-left:auto;}
+</style>
+</head>
+<body>
+  <h1>Recallyah · 6 capturas para Google Play</h1>
+  <p class="sub">Vista conjunta para revisar. Cada diseño vive en su propio archivo · 1080×1920.</p>
+
+  <div class="grid" id="grid"></div>
+
+<script>
+const SLIDES = [
+  { n:1, key:'hoy',        t:'Tu día, en orden' },
+  { n:2, key:'asistente',  t:'Decilo. La IA lo crea' },
+  { n:3, key:'gecko',      t:'Crece con tu constancia' },
+  { n:4, key:'agua',       t:'Seguí cada hábito' },
+  { n:5, key:'calendario', t:'Todo en un lugar' },
+  { n:6, key:'notas',      t:'Tus ideas a mano' },
+];
+const grid = document.getElementById('grid');
+for(const s of SLIDES){
+  const item = document.createElement('div'); item.className='item';
+  item.innerHTML = `
+    <div class="frame"><iframe src="./${s.key}.html" scrolling="no" loading="lazy"></iframe></div>
+    <div class="cap">
+      <span class="n">${s.n}</span>
+      <span class="t">${s.t}</span>
+      <span class="f">${s.key}.html</span>
+    </div>`;
+  grid.appendChild(item);
+}
+</script>
+</body>
+</html>

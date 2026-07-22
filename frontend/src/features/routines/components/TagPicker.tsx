@@ -34,6 +34,7 @@ export default function TagPicker({ selected, onChange }: Props) {
   const tags = useTags((s) => s.tags);
   const createTag = useTags((s) => s.createTag);
   const updateTagColor = useTags((s) => s.updateTagColor);
+  const updateTagSkin = useTags((s) => s.updateTagSkin);
   const { ownedSkus } = useStoreCatalog();
   const navigate = useNavigate();
 
@@ -123,6 +124,11 @@ export default function TagPicker({ selected, onChange }: Props) {
   const pickerName = picker?.name ?? '';
   const pickerCurrent =
     picker?.mode === 'recolor' ? tags.find((t) => t.name === picker.name)?.color : undefined;
+  // Skins solo para un tag YA existente (recolor): uno nuevo aún no tiene id.
+  const pickerSkinId =
+    picker?.mode === 'recolor'
+      ? tags.find((t) => t.name === picker.name)?.skinId ?? null
+      : undefined;
 
   return (
     <div className="field">
@@ -195,7 +201,11 @@ export default function TagPicker({ selected, onChange }: Props) {
           current={pickerCurrent}
           takenColors={takenColors}
           ownedSkus={ownedSkus}
+          currentSkinId={pickerSkinId}
           onPick={onPickColor}
+          onEquipSkin={
+            picker.mode === 'recolor' ? (id) => updateTagSkin(picker.name, id) : undefined
+          }
           onClose={() => setPicker(null)}
           onLocked={goToStore}
         />

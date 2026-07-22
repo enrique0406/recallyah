@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import gcoinImg from '@/assets/coins/gcoin.png';
 import geckcoinImg from '@/assets/coins/geckcoin.png';
 import { useCoins } from './useCoins';
@@ -104,6 +104,7 @@ function Capsula({
 // queda sin camino a Pro — Ajustes ya tenía su propia sección.
 export default function CoinBar() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { balances, listo } = useCoins();
 
   // Hasta que llegue el primer dato no se dibuja nada: mostrar 0 y que salte a 24
@@ -114,7 +115,7 @@ export default function CoinBar() {
     <button
       type="button"
       className="coinbar"
-      onClick={() => navigate('/tienda')}
+      onClick={() => navigate('/tienda', { state: { backgroundLocation: location } })}
       aria-label={`Abrir la tienda. Tenés ${balances.geckcoin} geckcoin y ${balances.gcoin} gcoin`}
     >
       <Capsula img={geckcoinImg} valor={balances.geckcoin} nombre="geckcoin" />

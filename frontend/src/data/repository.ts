@@ -44,6 +44,8 @@ export interface Repository {
   // Tags (PLAN GRATIS): granular, un método por operación (como items).
   createTag(tag: Tag): Promise<void>;
   updateTagColor(id: string, color: string): Promise<void>;
+  // Equipar/des-equipar el skin de una etiqueta (id de skin, o null).
+  updateTagSkin(id: string, skinId: string | null): Promise<void>;
   deleteTag(id: string): Promise<void>;
   // Reemplaza el set de tags de un item (filas item_tags) por estos tagIds.
   setItemTags(itemId: string, tagIds: string[]): Promise<void>;

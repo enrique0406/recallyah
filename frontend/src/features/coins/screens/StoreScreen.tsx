@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check } from 'lucide-react';
 import gcoinImg from '@/assets/coins/gcoin.png';
@@ -9,101 +9,113 @@ import { notifyError, notifySuccess } from '@/shared/ui/toast';
 import { useCoins } from '../useCoins';
 import { useStoreCatalog } from '@/features/store/useStoreCatalog';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
-import { ColorSwatch } from '@/features/store/ColorSwatch';
 import { ExampleEvent } from '@/features/store/ExampleEvent';
-import { Carousel } from '@/features/store/Carousel';
+import { StoreFrame, type StoreSection } from '@/features/store/StoreFrame';
+import { SkinPreview } from '@/features/skins/SkinPreview';
+import { SKIN_SKU_PREFIX } from '@/features/skins/catalog';
 import type { CatalogItem } from '@/data/storeCatalog';
 import ProCard from '../ProCard';
 
-// Vista previa de un paquete: UN evento de ejemplo con el diseño + el resto de
-// colores como swatches. Ver cómo queda un evento es la mitad de la decisión de
-// compra; un nombre y un precio no alcanzan para querer un estilo.
-function PackPreview({ sku }: { sku: string }) {
-  const colores = PAID_COLORS.filter((c) => c.sku === sku);
-  const [ejemplo, ...resto] = colores;
-  return (
-    <div className="store-pack__preview">
-      {ejemplo && (
-        <ExampleEvent color={ejemplo.value} rgb={ejemplo.rgb} title="Gimnasio" tag="salud" />
-      )}
-      {resto.length > 0 && (
-        <div className="store-pack__swatches">
-          {resto.map((c) => (
-            <ColorSwatch key={c.value} value={c.value} rgb={c.rgb} size={22} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
+// Colores de muestra para las miniaturas de skin (los tintables rotan el matiz;
+// así el escaparate no queda todo del mismo tono). Los fijos ignoran el matiz.
+const SKIN_SAMPLE_COLORS = ['#6C8EF5', '#EF6C6C', '#63C7A6', '#E0A33E'];
 
-function PackCard({
-  item,
+// Tarjeta grande de la vitrina (una por vista del carrusel): nombre + precio
+// arriba, descripción, un evento de EJEMPLO con el estilo puesto, los swatches
+// (solo colores) y el botón "Conseguir" de madera. Comprada = "Tuyo" (sin
+// botón); sin saldo = botón deshabilitado "No te alcanza".
+function StoreCard({
+  preview,
+  name,
+  description,
+  price,
+  currency,
   owned,
-  saldo,
+  balances,
+  swatches,
   onBuy,
 }: {
-  item: CatalogItem;
+  preview: ReactNode;
+  name: string;
+  description: string;
+  price: number;
+  currency: 'geckcoin' | 'gcoin';
   owned: boolean;
-  saldo: number;
-  onBuy: (sku: string) => Promise<void>;
+  balances: { geckcoin: number; gcoin: number };
+  swatches?: ReactNode;
+  onBuy: () => Promise<void>;
 }) {
   const [ocupado, setOcupado] = useState(false);
-  const alcanza = saldo >= item.price;
+  const saldo = currency === 'gcoin' ? balances.gcoin : balances.geckcoin;
+  const coinImg = currency === 'gcoin' ? gcoinImg : geckcoinImg;
+  const alcanza = saldo >= price;
 
   const comprar = async () => {
-    if (ocupado || owned) return;
+    if (ocupado || owned || !alcanza) return;
     setOcupado(true);
     try {
-      await onBuy(item.sku);
+      await onBuy();
     } finally {
       setOcupado(false);
     }
   };
 
   return (
-    <div className={`store-pack${owned ? ' is-owned' : ''}`}>
-      <div className="store-pack__head">
-        <div className="store-pack__title">{item.name}</div>
+    <div className={`store-card${owned ? ' is-owned' : ''}`}>
+      <div className="store-card__head">
+        <span className="store-card__name">{name}</span>
         {owned ? (
-          <span className="store-pack__owned">
+          <span className="store-card__owned">
             <Check size={14} /> Tuyo
           </span>
         ) : (
-          <span className="store-pack__price">
-            <img src={geckcoinImg} alt="" aria-hidden="true" />
-            {item.price}
+          <span className="store-card__price">
+            <img src={coinImg} alt="" aria-hidden="true" />
+            {price}
           </span>
         )}
       </div>
 
-      <p className="store-pack__desc">{item.description}</p>
-      <PackPreview sku={item.sku} />
+      <p className="store-card__desc">{description}</p>
+      <div className="store-card__art">{preview}</div>
+      {swatches ? <div className="store-card__swatches">{swatches}</div> : null}
 
-      {!owned && (
+      {!owned ? (
         <button
           type="button"
-          className="btn-primary store-pack__buy"
+          className={`store-card__buy${currency === 'gcoin' ? ' is-gold' : ''}`}
           onClick={() => void comprar()}
           disabled={ocupado || !alcanza}
+          aria-label={`Conseguir ${name} por ${price}`}
         >
-          {alcanza ? `Conseguir por ${item.price}` : 'No te alcanza'}
+          {alcanza ? (
+            <>
+              Conseguir por
+              <img className="store-card__buy-coin" src={coinImg} alt="" aria-hidden="true" />
+              {price}
+            </>
+          ) : (
+            'No te alcanza'
+          )}
         </button>
-      )}
+      ) : null}
     </div>
   );
 }
 
-// Tienda. Los saldos en grande + los paquetes de colores + Pro.
-//
-// El saldo va ENTERO (no compacto): esta es la pantalla donde el usuario viene a
-// ver cuánto tiene exactamente. El formato corto es del HUD, que compite por
-// ancho con el título.
+// Preview de un paquete de color: un evento de ejemplo con el primer color.
+function ColorPreview({ sku }: { sku: string }) {
+  const [ejemplo] = PAID_COLORS.filter((c) => c.sku === sku);
+  if (!ejemplo) return null;
+  return <ExampleEvent color={ejemplo.value} rgb={ejemplo.rgb} title="Gimnasio" tag="salud" />;
+}
+
+// Tienda. Todo va dentro del MUEBLE de madera (marco + panel + cartel colgante
+// "TIENDA"): billeteras arriba, las secciones con sus carruseles en el medio, y
+// Pro abajo. El saldo va ENTERO (no compacto): esta es la pantalla donde el
+// usuario viene a ver cuánto tiene exactamente.
 export default function StoreScreen() {
   const navigate = useNavigate();
-  // En escritorio la tienda no ocupa el área ancha: se muestra como un mini-modal
-  // con ancho de celular (mismo estilo mobile-first de las tarjetas). En móvil es
-  // la pantalla completa de siempre.
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const { balances } = useCoins();
   const { catalog, ownedSkus, listo, comprar } = useStoreCatalog();
@@ -113,86 +125,120 @@ export default function StoreScreen() {
       await comprar(sku);
       notifySuccess('¡Listo! Aplicalo a una etiqueta desde Rutinas → #tags.');
     } catch (e) {
-      // El backend manda un code tipado: cada caso, su mensaje.
       const code = e instanceof ApiError ? e.code : undefined;
       if (code === 'insufficient') {
         notifyError('No te alcanzan las monedas para eso.');
       } else if (code === 'already-owned') {
-        notifyError('Ya tenés ese paquete.');
+        notifyError('Ya tenés eso.');
       } else {
         notifyError('No se pudo completar la compra. Probá de nuevo.');
       }
     }
   };
 
+  // Tarjetas de color (todas geckcoin) y de skin (currency según catálogo).
+  const colorCards = catalog
+    .filter((item) => item.kind !== 'skin')
+    .map((item: CatalogItem) => (
+      <StoreCard
+        key={item.sku}
+        preview={<ColorPreview sku={item.sku} />}
+        name={item.name}
+        description={item.description}
+        price={item.price}
+        currency={item.currency}
+        owned={ownedSkus.includes(item.sku)}
+        balances={balances}
+        swatches={PAID_COLORS.filter((c) => c.sku === item.sku).map((c) => (
+          <span key={c.value} className="store-swatch" style={{ background: c.value }} />
+        ))}
+        onBuy={() => onBuy(item.sku)}
+      />
+    ));
+
+  const skinCards = catalog
+    .filter((item) => item.kind === 'skin')
+    .map((item: CatalogItem, i) => {
+      const skinId = item.sku.startsWith(SKIN_SKU_PREFIX)
+        ? item.sku.slice(SKIN_SKU_PREFIX.length)
+        : item.sku;
+      return (
+        <StoreCard
+          key={item.sku}
+          preview={<SkinPreview skinId={skinId} color={SKIN_SAMPLE_COLORS[i % SKIN_SAMPLE_COLORS.length]} />}
+          name={item.name}
+          description={item.description}
+          price={item.price}
+          currency={item.currency}
+          owned={ownedSkus.includes(item.sku)}
+          balances={balances}
+          onBuy={() => onBuy(item.sku)}
+        />
+      );
+    });
+
+  const sections: StoreSection[] = [
+    { title: 'Colores de etiqueta', items: colorCards },
+    { title: 'Skins de evento', items: skinCards },
+  ];
+
   const screen = (
     <div className="screen store-screen">
-      <div className="screen-header store-head">
-        <button type="button" className="icon-btn" onClick={() => navigate(-1)} aria-label="Volver">
-          <ArrowLeft size={20} />
-        </button>
-        <div className="screen-title">Tienda</div>
-      </div>
-
-      <div className="store-wallet">
-        <div className="store-wallet__card">
-          <img src={geckcoinImg} alt="" aria-hidden="true" />
-          <div>
-            <div className="store-wallet__n">{balances.geckcoin.toLocaleString('es-CR')}</div>
-            <div className="store-wallet__label">geckcoin</div>
-            <div className="store-wallet__hint">Se ganan cumpliendo tu día</div>
-          </div>
+      <div className="store-mueble">
+        {/* Cartel colgante "TIENDA" sobre el travesaño de arriba del mueble. */}
+        <div className="store-mueble__signmount">
+          <span className="store-mueble__rope is-left" aria-hidden="true" />
+          <span className="store-mueble__rope is-right" aria-hidden="true" />
+          <div className="store-mueble__sign">TIENDA</div>
         </div>
 
-        <div className="store-wallet__card">
-          <img src={gcoinImg} alt="" aria-hidden="true" />
-          <div>
-            <div className="store-wallet__n">{balances.gcoin.toLocaleString('es-CR')}</div>
-            <div className="store-wallet__label">gcoin</div>
-            <div className="store-wallet__hint">Vienen con Pro</div>
+        <div className="store-mueble__pane">
+          <div className="store-head">
+            <button type="button" className="icon-btn" onClick={() => navigate(-1)} aria-label="Volver">
+              <ArrowLeft size={20} />
+            </button>
           </div>
+
+          <div className="store-wallet">
+            <div className="store-wallet__card">
+              <img src={geckcoinImg} alt="" aria-hidden="true" />
+              <div>
+                <div className="store-wallet__n">{balances.geckcoin.toLocaleString('es-CR')}</div>
+                <div className="store-wallet__label">geckcoin</div>
+                <div className="store-wallet__hint">Se ganan cumpliendo tu día</div>
+              </div>
+            </div>
+
+            <div className="store-wallet__card">
+              <img src={gcoinImg} alt="" aria-hidden="true" />
+              <div>
+                <div className="store-wallet__n">{balances.gcoin.toLocaleString('es-CR')}</div>
+                <div className="store-wallet__label">gcoin</div>
+                <div className="store-wallet__hint">Vienen con Pro</div>
+              </div>
+            </div>
+          </div>
+
+          {listo ? (
+            <StoreFrame sections={sections} />
+          ) : (
+            <div className="store-packs__loading">Cargando la tienda…</div>
+          )}
+
+          <ProCard />
         </div>
       </div>
-
-      {/* Paquetes de colores para las etiquetas. */}
-      <section className="store-section">
-        <h2 className="store-section__title">Colores de etiqueta</h2>
-        <p className="store-section__sub">
-          Los colores nuevos no suman etiquetas: le cambian el look a las que ya tenés.
-        </p>
-
-        {listo ? (
-          // UNA tarjeta de paquete a la vez, se pasa con los puntos.
-          <Carousel
-            ariaLabel="Paquetes de colores"
-            // La web solo vende COLORES; los skins (kind:'skin') son de móvil.
-            slides={catalog.filter((item) => item.kind !== 'skin').map((item) => (
-              <PackCard
-                key={item.sku}
-                item={item}
-                owned={ownedSkus.includes(item.sku)}
-                saldo={balances.geckcoin}
-                onBuy={onBuy}
-              />
-            ))}
-          />
-        ) : (
-          <div className="store-packs__loading">Cargando la tienda…</div>
-        )}
-      </section>
-
-      <ProCard />
     </div>
   );
 
   if (!isDesktop) return screen;
 
-  // Escritorio: el mismo contenido, encuadrado como mini-modal de celular sobre
-  // un backdrop. Cerrar = volver (clic afuera o el botón de atrás del header).
+  // Escritorio: la tienda va como mini-modal de ancho celular sobre un backdrop
+  // (clic afuera = volver). La madera del mueble hace de borde del modal.
   return (
     <div className="store-modal-backdrop" role="presentation" onClick={() => navigate(-1)}>
       <div
-        className="store-modal-frame"
+        className="store-modal"
         role="dialog"
         aria-modal="true"
         aria-label="Tienda"

@@ -65,6 +65,8 @@ interface TagsState {
   // --- mutaciones (optimista + sync). Devuelven codes para la UI. ---
   createTag: (name: string, preferColor?: string) => AddResult;
   updateTagColor: (name: string, color: string) => SetColorResult;
+  // Equipa/des-equipa el skin de una etiqueta (null = sin skin). Optimista.
+  updateTagSkin: (name: string, skinId: string | null) => void;
   deleteTag: (name: string) => void;
 
   // --- selectores (puros sobre el estado actual) ---
@@ -125,6 +127,20 @@ export const useTags = create<TagsState>((set, get) => ({
       set({ tags: get().tags.map((t) => (t.id === tag.id ? { ...t, color: prevColor } : t)) }),
     );
     return { ok: true };
+  },
+
+  updateTagSkin: (name, skinId) => {
+    const norm = normalizeTagName(name);
+    const { tags } = get();
+    const tag = tags.find((t) => t.name === norm);
+    if (!tag) return;
+    const prevSkin = tag.skinId ?? null;
+    if (prevSkin === skinId) return; // no-op: ya está equipado (o ya sin skin)
+    const next = tags.map((t) => (t.name === norm ? { ...t, skinId } : t));
+    set({ tags: next }); // optimista
+    track(repository.updateTagSkin(tag.id, skinId), () =>
+      set({ tags: get().tags.map((t) => (t.id === tag.id ? { ...t, skinId: prevSkin } : t)) }),
+    );
   },
 
   deleteTag: (name) => {

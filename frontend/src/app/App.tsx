@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Route, Routes, useLocation, type Location } from 'react-router-dom';
 import { useStore } from '@/data/store';
 import { useReminders } from '@/data/reminders';
 import TabBar from '@/app/shell/TabBar';
@@ -26,7 +26,15 @@ import DailyRewardCard from '@/features/coins/DailyRewardCard';
 import StoreScreen from '@/features/coins/screens/StoreScreen';
 
 export default function App() {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
+  // La tienda se abre como modal SOBRE la pantalla donde estabas: al navegar se
+  // guarda esa pantalla como `backgroundLocation`. Con eso, las rutas de fondo se
+  // renderizan con la ubicación anterior (para que se siga viendo la app detrás)
+  // y la tienda se dibuja encima como overlay. Sin fondo (URL directa / móvil),
+  // la tienda es una ruta normal.
+  const backgroundLocation = (location.state as { backgroundLocation?: Location } | null)
+    ?.backgroundLocation;
   const items = useStore((s) => s.items);
   const hydrated = useStore((s) => s.hydrated);
 
@@ -51,7 +59,7 @@ export default function App() {
           secciones, no en una. Ocupa el lugar que tenía el botón flotante de Pro,
           que se retiró: Pro pasó a vivir dentro de la tienda. */}
       <CoinBar />
-      <Routes>
+      <Routes location={backgroundLocation ?? location}>
         <Route path="/" element={<RoutinesScreen />} />
         <Route path="/habitos" element={<HabitsScreen />} />
         <Route path="/habitos/:id" element={<HabitDetailScreen />} />
@@ -64,6 +72,12 @@ export default function App() {
         <Route path="/legal/terminos" element={<TermsScreen />} />
         <Route path="/legal/reembolsos" element={<RefundScreen />} />
       </Routes>
+      {/* Overlay: la tienda encima de la ruta de fondo (deja ver la app detrás). */}
+      {backgroundLocation ? (
+        <Routes>
+          <Route path="/tienda" element={<StoreScreen />} />
+        </Routes>
+      ) : null}
       <ChatSheet />
       <HabitCounterSheet />
       <HabitDrawer />

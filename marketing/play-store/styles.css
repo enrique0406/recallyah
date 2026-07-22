@@ -1,0 +1,200 @@
+@import url("./fonts/fredoka.css");
+
+:root{
+  --crema:#F5EDDD;
+  --dorado:#E8A33D;
+  --coral:#ef5a78;
+  --coralDeep:#8e2f4b;
+  --navy:#2B2438;
+  --purple:#7C46C0;      /* morado del gecko (acentos) */
+  --creamText:#FDF7EC;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{background:#3a3340;}
+body{
+  font-family:'Fredoka',system-ui,sans-serif;
+  display:flex;flex-direction:column;align-items:center;gap:40px;padding:40px;
+}
+
+/* ---- canvas ---- */
+.slide{
+  position:relative;width:1080px;height:1920px;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;
+  isolation:isolate;
+}
+.slide.crema {background:var(--crema);}
+.slide.dorado{background:var(--dorado);}
+.slide.coral {background:var(--coral);}
+
+/* ---- decorative layer ---- */
+.deco{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+.blob{position:absolute;border-radius:50%;filter:blur(2px);}
+.dots{position:absolute;display:grid;grid-template-columns:repeat(4,20px);gap:26px;}
+.dots i{width:20px;height:20px;border-radius:50%;display:block;}
+
+/* ---- copy ---- */
+.copywrap{position:relative;z-index:3;width:100%;padding:132px 96px 0;}
+.kicker{
+  display:inline-flex;align-items:center;gap:16px;
+  font-weight:600;font-size:29px;letter-spacing:6px;text-transform:uppercase;
+  margin-bottom:30px;
+}
+.kicker .kdot{width:16px;height:16px;border-radius:50%;}
+.headline{
+  font-weight:600;font-size:118px;line-height:0.99;letter-spacing:-2.5px;
+}
+.headline b{font-weight:700;}
+.accentword{position:relative;}
+
+/* text colors per bg */
+.crema  .headline,.crema  .kicker{color:var(--navy);}
+.dorado .headline,.dorado .kicker{color:var(--navy);}
+.coral  .headline{color:var(--creamText);}
+.coral  .kicker{color:var(--creamText);}
+
+.crema  .kicker .kdot{background:var(--coral);}
+.dorado .kicker .kdot{background:var(--coralDeep);}
+.coral  .kicker .kdot{background:var(--creamText);}
+
+/* badge for hero (asistente) */
+.badge{
+  position:absolute;top:150px;right:96px;z-index:4;
+  display:inline-flex;align-items:center;gap:12px;
+  background:var(--creamText);color:var(--coralDeep);
+  font-weight:600;font-size:30px;padding:16px 30px;border-radius:100px;
+  box-shadow:0 14px 30px rgba(142,47,75,.35);transform:rotate(4deg);
+}
+
+/* ---- stage / phone ---- */
+.stage{flex:1;position:relative;width:100%;display:flex;justify-content:center;align-items:flex-start;padding-top:36px;z-index:2;}
+.phone{
+  position:relative;width:582px;background:var(--navy);
+  padding:11px;border-radius:52px;
+  box-shadow:0 44px 80px -20px rgba(43,36,56,.55),0 12px 26px rgba(43,36,56,.28);
+}
+.phone .screen{
+  position:relative;border-radius:44px;overflow:hidden;background:var(--crema);
+  display:flex;flex-direction:column;
+}
+/* Android status bar */
+.statusbar{
+  position:relative;height:44px;display:flex;align-items:center;
+  padding:0 30px;background:var(--crema);color:var(--navy);
+  font-family:'Fredoka';font-weight:600;font-size:21px;
+}
+.statusbar .sb-time{letter-spacing:.5px;}
+.statusbar .cam{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:15px;height:15px;border-radius:50%;background:#191320;
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.12);
+}
+.statusbar .sb-r{margin-left:auto;display:flex;align-items:center;gap:9px;}
+.statusbar .sb-r svg{display:block;}
+.phone img{display:block;width:100%;}
+
+/* ---- gecko ---- */
+.gecko{position:absolute;z-index:5;filter:drop-shadow(0 18px 26px rgba(43,36,56,.32));}
+.gecko.medalla{width:430px;right:-6px;bottom:-8px;transform:rotate(-6deg);}
+.gecko.leyendo{width:384px;right:-18px;bottom:0;transform:rotate(-7deg);}
+
+/* ---- footer wordmark ---- */
+.brand{
+  position:absolute;left:96px;bottom:68px;z-index:4;
+  display:flex;align-items:center;gap:20px;color:var(--navy);
+}
+.coral .brand{color:var(--creamText);}
+.brand img{height:62px;width:auto;display:block;}
+.brand span{font-weight:600;font-size:37px;letter-spacing:.3px;}
+
+/* =========================================================
+   KIT DE PIEZAS FLOTANTES
+   inclinación del mockup, chips, botones sueltos, taps, notas
+   (posiciones concretas van en el <style> de cada archivo)
+   ========================================================= */
+
+/* inclinación / entrada del teléfono */
+.phone.tilt-l{transform:rotate(-6deg);}
+.phone.tilt-r{transform:rotate(6deg);}
+/* stage libre: el phone se posiciona a mano (entradas desde la esquina) */
+.stage.free{align-items:flex-start;justify-content:flex-start;}
+.stage.free .phone{position:absolute;}
+
+/* teléfono anclado directo a la pieza: se usa para cortes que CONTINÚAN
+   de una captura a la siguiente (misma altura absoluta en ambas piezas,
+   sin depender del alto del titular) */
+.phone.loose{position:absolute;z-index:2;}
+
+/* pastilla / chip flotante */
+.chip{
+  position:absolute;z-index:6;display:inline-flex;align-items:center;gap:18px;
+  background:var(--creamText);color:var(--navy);
+  font-weight:600;font-size:31px;padding:18px 34px 18px 20px;border-radius:26px;
+  box-shadow:0 26px 50px -14px rgba(43,36,56,.5);white-space:nowrap;
+}
+.chip.pill{border-radius:100px;}
+.chip.coral{background:var(--coral);color:var(--creamText);}
+.chip.navy{background:var(--navy);color:var(--creamText);}
+.chip .ib{
+  width:62px;height:62px;border-radius:50%;flex:none;
+  display:flex;align-items:center;justify-content:center;
+}
+.chip .ib svg{width:34px;height:34px;display:block;}
+.chip .ct{display:flex;flex-direction:column;line-height:1.14;}
+.chip .cs{font-weight:500;font-size:24px;opacity:.6;}
+.chip.coral .cs,.chip.navy .cs{opacity:.8;}
+
+/* botón flotante circular (FAB) suelto fuera del mockup */
+.fab{
+  position:absolute;z-index:7;width:138px;height:138px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--dorado);color:var(--navy);
+  box-shadow:0 30px 56px -14px rgba(43,36,56,.6);
+}
+.fab svg{width:60px;height:60px;display:block;}
+.fab.coral{background:var(--coral);color:var(--creamText);}
+.fab.navy{background:var(--navy);color:var(--creamText);}
+.fab.cream{background:var(--creamText);color:var(--coral);}
+
+/* tarjeta / nota adhesiva flotante */
+.card{
+  position:absolute;z-index:6;background:var(--creamText);color:var(--navy);
+  border-radius:30px;padding:28px 34px;min-width:360px;
+  box-shadow:0 30px 60px -16px rgba(43,36,56,.5);
+}
+.card .c-row{display:flex;align-items:center;gap:18px;}
+.card .c-dot{width:26px;height:26px;border-radius:50%;flex:none;}
+.card .c-t{font-weight:600;font-size:33px;}
+.card .c-s{font-weight:500;font-size:25px;opacity:.55;margin-top:10px;}
+.card .pin{position:absolute;top:-14px;right:26px;font-size:40px;line-height:1;}
+
+/* indicador de "tap" (ripple + punto) */
+.tap{position:absolute;z-index:8;width:116px;height:116px;pointer-events:none;--rip:var(--coral);}
+.tap::before,.tap::after{
+  content:"";position:absolute;border-radius:50%;border:6px solid var(--rip);
+  left:50%;top:50%;transform:translate(-50%,-50%);
+}
+.tap::before{width:100%;height:100%;opacity:.9;}
+.tap::after{width:176%;height:176%;opacity:.3;border-width:5px;}
+.tap .th{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:54px;height:54px;border-radius:50%;background:var(--rip);
+  box-shadow:0 10px 20px rgba(43,36,56,.4);
+}
+
+/* =========================================================
+   HILO DE CONSTANCIA
+   línea punteada que cruza cada pieza y entra/sale por los
+   bordes a la misma altura (y=1150) → al alinear las 6 en la
+   Play Store el hilo se conecta de una captura a la siguiente
+   ========================================================= */
+.thread{position:absolute;inset:0;z-index:1;pointer-events:none;}
+.thread svg{width:100%;height:100%;display:block;overflow:visible;}
+.thread path{
+  fill:none;stroke:currentColor;stroke-width:9;
+  stroke-linecap:round;stroke-dasharray:0.1 30;opacity:.85;
+}
+.thread circle{fill:currentColor;}
+.crema  .thread{color:var(--coral);}
+.dorado .thread{color:var(--navy);}
+.coral  .thread{color:var(--creamText);}

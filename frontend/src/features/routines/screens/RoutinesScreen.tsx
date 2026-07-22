@@ -54,6 +54,7 @@ export default function RoutinesScreen() {
   const colorOf = useTags((s) => s.colorOf);
   const deleteTag = useTags((s) => s.deleteTag);
   const updateTagColor = useTags((s) => s.updateTagColor);
+  const updateTagSkin = useTags((s) => s.updateTagSkin);
   const { ownedSkus } = useStoreCatalog();
   const navigate = useNavigate();
 
@@ -321,10 +322,12 @@ export default function RoutinesScreen() {
           current={colorOf(stylingTag).value}
           takenColors={new Set(tags.map((t) => t.color))}
           ownedSkus={ownedSkus}
+          currentSkinId={tags.find((t) => t.name === stylingTag)?.skinId ?? null}
           onPick={(color) => {
             updateTagColor(stylingTag, color);
             setStylingTag(null);
           }}
+          onEquipSkin={(id) => updateTagSkin(stylingTag, id)}
           onClose={() => setStylingTag(null)}
           onLocked={() => {
             setStylingTag(null);

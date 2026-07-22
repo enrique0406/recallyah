@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Modal from '@/shared/ui/Modal';
-import { Lock } from 'lucide-react';
+import { Check, Lock } from 'lucide-react';
 import {
   BASE_COLORS,
   catalogColor,
@@ -9,9 +9,14 @@ import {
   SKU_NOCHE,
   SKU_RAYAS,
   SKU_TIERRA,
+  rgbOf,
+  tagInk,
   type TagColor,
 } from '@/domain/tags';
 import { colorBackground } from '@/shared/tagBg';
+import { SKINS, skinSku } from '@/features/skins/catalog';
+import { hueOf } from '@/features/skins/derive';
+import { SkinBackground } from '@/features/skins/SkinBackground';
 import { ExampleEvent } from './ExampleEvent';
 
 // Los diseños, en orden. Básicos es el primero: gratis y sin textura.
@@ -104,13 +109,82 @@ function Panel({
   );
 }
 
+// Fila de SKINS de evento: miniaturas con el skin puesto (matiz del color
+// elegido). Equipar es al toque y se persiste (onEquipSkin). Un skin no comprado
+// va con candado → tienda. "Sin skin" = color plano. Solo se muestra al editar
+// una etiqueta que YA existe (una nueva no tiene id al que equiparle nada).
+function SkinRow({
+  baseColor,
+  equipped,
+  ownedSkus,
+  onEquip,
+  onLocked,
+}: {
+  baseColor: string;
+  equipped: string | null;
+  ownedSkus: string[];
+  onEquip: (skinId: string | null) => void;
+  onLocked: (sku: string) => void;
+}) {
+  const hue = hueOf(baseColor);
+  const inkSin = tagInk(rgbOf(baseColor));
+  return (
+    <div className="cpk-skins" role="radiogroup" aria-label="Skin del evento">
+      <button
+        type="button"
+        role="radio"
+        aria-checked={!equipped}
+        className={`cpk-skin ${!equipped ? 'on' : ''}`}
+        onClick={() => onEquip(null)}
+      >
+        <span className="cpk-skin__art" style={{ background: baseColor }}>
+          <span className="cpk-skin__sin" style={{ color: inkSin }}>
+            Sin skin
+          </span>
+        </span>
+      </button>
+      {SKINS.map((sk) => {
+        const owned = ownedSkus.includes(skinSku(sk.id));
+        const on = equipped === sk.id;
+        return (
+          <button
+            key={sk.id}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            className={`cpk-skin ${on ? 'on' : ''}`}
+            onClick={() => (owned ? onEquip(sk.id) : onLocked(skinSku(sk.id)))}
+            aria-label={owned ? sk.name : `${sk.name} (en la tienda)`}
+          >
+            <span className="cpk-skin__art">
+              <SkinBackground skin={sk} hue={hue} />
+            </span>
+            {!owned ? (
+              <span className="cpk-skin__badge is-lock">
+                <Lock size={12} />
+              </span>
+            ) : on ? (
+              <span className="cpk-skin__badge is-on">
+                <Check size={12} />
+              </span>
+            ) : null}
+            <span className="cpk-skin__name">{sk.name}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function ColorPickerModal({
   title,
   tagName,
   current,
   takenColors,
   ownedSkus,
+  currentSkinId,
   onPick,
+  onEquipSkin,
   onClose,
   onLocked,
 }: {
@@ -119,7 +193,10 @@ export default function ColorPickerModal({
   current?: string;
   takenColors: Set<string>;
   ownedSkus: string[];
+  /** Skin equipado del tag. `undefined` = tag nuevo → no se muestra la fila de skins. */
+  currentSkinId?: string | null;
   onPick: (color: string) => void;
+  onEquipSkin?: (skinId: string | null) => void;
   onClose: () => void;
   onLocked: (sku: string) => void;
 }) {
@@ -157,6 +234,21 @@ export default function ColorPickerModal({
             </button>
           ))}
         </div>
+
+        {/* Skin del evento (solo al editar un tag existente). El matiz de la
+            miniatura sigue al color elegido, así se ve cómo tintaría. */}
+        {onEquipSkin && currentSkinId !== undefined && (
+          <>
+            <span className="cpk-skins__label">Skin del evento</span>
+            <SkinRow
+              baseColor={sel ?? current ?? BASE_COLORS[0].value}
+              equipped={currentSkinId ?? null}
+              ownedSkus={ownedSkus}
+              onEquip={onEquipSkin}
+              onLocked={onLocked}
+            />
+          </>
+        )}
 
         <Panel
           diseno={disenoActivo}

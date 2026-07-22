@@ -8,6 +8,9 @@ import { useTags } from '@/data/tagStore';
 import { useStore } from '@/data/store';
 import { completionCountOf } from '@/domain/metrics';
 import { tagBackgroundStyle } from '@/shared/tagBg';
+import { skinById } from '@/features/skins/catalog';
+import { hueOf, resolveRoles } from '@/features/skins/derive';
+import { SkinBackground } from '@/features/skins/SkinBackground';
 import { useCompleteCheck } from '@/shared/hooks/useCompleteCheck';
 import TagChip from '@/shared/ui/TagChip';
 import TagPicker from '@/features/routines/components/TagPicker';
@@ -50,11 +53,26 @@ function ItemCard({ item, onUpdate, onSetTags, showLens }: Props) {
   // TagChip vía useTags.colorOf. El nombre se muestra sin los #hashtags del texto.
   const colorOf = useTags((s) => s.colorOf);
   const tags = item.tags ?? [];
+  // Tag OBJETO del primero (para su skinId). Se selecciona del estado —no vía
+  // colorOf— para que equipar/quitar un skin re-renderice la card al toque
+  // (updateTagSkin crea un tag nuevo → cambia la referencia).
+  const firstTag = useTags((s) => {
+    const n = tags[0];
+    return n ? s.tags.find((t) => t.name === n) : undefined;
+  });
   const displayText = stripTags(item.text) || item.text;
   // Fondo con el/los color(es) de los tags (mismo criterio en toda la app).
   const cardStyle = editing
     ? undefined
     : tagBackgroundStyle(tags.map((t) => colorOf(t).value));
+
+  // SKIN equipado del primer tag: se pinta sobre TODA la card, tintado por el
+  // matiz del color del tag (misma regla que el móvil). Ink legible de los roles.
+  const skin = !editing && firstTag?.skinId ? skinById(firstTag.skinId) : null;
+  const skinHue = firstTag ? hueOf(firstTag.color) : 0;
+  const roles = skin ? resolveRoles(skin, skinHue) : null;
+  const cardStyleFinal =
+    cardStyle && roles ? { ...cardStyle, color: roles.text } : cardStyle;
 
   // El CHECK abre el medio-modal de completado (registra la 1ª vez + sonido).
   // Igual para 1 o varias veces/día.
@@ -96,7 +114,11 @@ function ItemCard({ item, onUpdate, onSetTags, showLens }: Props) {
   };
 
   return (
-    <div className={`card ${cardStyle ? 'is-tagged' : ''}`} style={cardStyle}>
+    <div
+      className={`card ${cardStyle ? 'is-tagged' : ''} ${skin ? 'has-skin' : ''}`}
+      style={cardStyleFinal}
+    >
+      {skin && <SkinBackground skin={skin} hue={skinHue} className="card-skin" />}
       <CountCheck count={count} target={target} onOpen={() => completeCheck(item)} />
 
       {editing ? (

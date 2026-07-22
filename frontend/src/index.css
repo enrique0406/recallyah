@@ -571,6 +571,72 @@ select:focus-visible,
   border-bottom-color: var(--card-lip);
 }
 
+/* Card con SKIN equipado: el fondo del skin (.card-skin) va detrás, recortado a
+   las esquinas; el contenido (check + cuerpo) se eleva por encima. */
+.card.has-skin {
+  overflow: hidden;
+}
+.card.has-skin > :not(.card-skin) {
+  position: relative;
+  z-index: 1;
+}
+.card-skin {
+  z-index: 0;
+}
+
+/* --- Animaciones de skins (holográfico foil, titanio sheen, constelación
+   titileo). Estáticas si el usuario pide menos movimiento. --------------------- */
+@keyframes skinFoil {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 200% 50%;
+  }
+}
+@keyframes skinTwinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes skinSheen {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  55%,
+  100% {
+    transform: translateX(320%) skewX(-18deg);
+  }
+}
+.skin-anim-foil {
+  background-size: 200% 100%;
+  animation: skinFoil 6s linear infinite;
+}
+.skin-anim-twinkle {
+  opacity: 0.25;
+  animation-name: skinTwinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+.skin-anim-sheen {
+  animation: skinSheen 5s linear infinite;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skin-anim-foil,
+  .skin-anim-twinkle,
+  .skin-anim-sheen {
+    animation: none;
+  }
+  .skin-anim-twinkle {
+    opacity: 0.85;
+  }
+}
+
 /* Los #tags se muestran como chips de color (consistente con Notas/Hábitos),
    no como tinte de toda la card: estilo neutro y moderno. */
 
@@ -6596,8 +6662,8 @@ body.sheet-open .tabbar {
 }
 
 /* --- Sección de la tienda (paquetes de colores) --------------------------- */
-/* Tienda en ESCRITORIO: mini-modal con ancho de celular (mismo estilo mobile).
-   En móvil la tienda es la pantalla completa y estas clases no se renderizan. */
+/* Tienda en ESCRITORIO: mini-modal de ancho celular sobre un backdrop. En móvil
+   la tienda es la pantalla completa y estas clases no se renderizan. */
 .store-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -6610,22 +6676,29 @@ body.sheet-open .tabbar {
   backdrop-filter: blur(2px);
   animation: modal-fade 0.15s ease;
 }
-.store-modal-frame {
+/* El MUEBLE de madera ES el modal: no hay contenedor extra alrededor, flota
+   directo sobre el backdrop y su madera es el borde. El cartel colgante y el
+   marco quedan FIJOS; el panel interior scrollea si el contenido no entra. */
+.store-modal {
   position: relative;
+  width: 440px;
+  max-width: 100%;
+}
+.store-modal .store-screen {
+  background: transparent;
+  overflow: visible;
+  padding-bottom: 0;
+}
+.store-modal .store-mueble {
+  margin: 0;
+  max-height: 88dvh;
   display: flex;
   flex-direction: column;
-  width: 390px;
-  max-width: 100%;
-  height: min(760px, 90dvh);
-  background: var(--bg);
-  border-radius: 22px;
-  overflow: hidden;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
 }
-/* Dentro del modal no hay tab bar: la pantalla ocupa el frame y hace su propio
-   scroll, sin el hueco inferior que deja espacio a la barra en móvil. */
-.store-modal-frame .screen {
-  padding-bottom: 1.5rem;
+.store-modal .store-mueble__pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .store-section {
@@ -6660,6 +6733,317 @@ body.sheet-open .tabbar {
   text-align: center;
   color: var(--ink-faint);
   font-size: var(--fs-small);
+}
+
+/* === Mueble de la tienda (StoreScreen + StoreFrame) =======================
+   La madera es el BORDE de la tienda entera (en escritorio, del modal). Marco
+   de madera con veta + panel de madera embutido; adentro flotan las tarjetas.
+   Cartel colgante "TIENDA" arriba y letreros de sección (tabla con tornillos).
+   Mundo de madera fijo (no sigue el tema claro/oscuro): la madera es la marca. */
+.store-screen {
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 40px),
+    linear-gradient(160deg, #241d16, #2f251b 55%, #201a13);
+}
+
+.store-mueble {
+  position: relative;
+  margin: 0.75rem;
+  padding: 20px;
+  padding-top: 4.5rem; /* aire para el cartel colgante */
+  border-radius: 22px;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.05) 0 3px, transparent 3px 22px),
+    linear-gradient(115deg, #4a3a2c, #6b5642 40%, #54432f 72%, #4a3a2c);
+  box-shadow:
+    0 16px 34px rgba(0, 0, 0, 0.55),
+    inset 0 2px 1px rgba(255, 255, 255, 0.15),
+    inset 0 -3px 2px rgba(0, 0, 0, 0.42),
+    inset 3px 0 3px rgba(0, 0, 0, 0.24),
+    inset -3px 0 3px rgba(0, 0, 0, 0.24);
+}
+
+/* Panel interior: TAMBIÉN madera (respaldo de la vitrina). */
+.store-mueble__pane {
+  position: relative;
+  border-radius: 12px;
+  padding: 0.75rem 0.75rem 1rem;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.06) 0 2px, transparent 2px 17px),
+    linear-gradient(120deg, #5a4632, #6e543c 45%, #54402d);
+  box-shadow:
+    inset 0 4px 10px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.25),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Cartel colgante "TIENDA". */
+.store-mueble__signmount {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+}
+.store-mueble__rope {
+  position: absolute;
+  top: -12px;
+  width: 3px;
+  height: 16px;
+  background: linear-gradient(#4a3a2c, #7c6549);
+}
+.store-mueble__rope.is-left { left: 16px; }
+.store-mueble__rope.is-right { right: 16px; }
+.store-mueble__rope::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #2b2b2b;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+}
+.store-mueble__sign {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  padding: 0 2.25rem;
+  border-radius: 9px;
+  border: 2px solid #3a2e20;
+  background: linear-gradient(180deg, #7c6549, #59452f);
+  box-shadow:
+    0 6px 12px rgba(0, 0, 0, 0.5),
+    inset 0 1px 1px rgba(255, 255, 255, 0.22),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.35);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 800;
+  letter-spacing: 0.5em;
+  text-indent: 0.5em;
+  font-size: 1.15rem;
+  color: #ead9be;
+  text-shadow: 0 0 2px rgba(40, 20, 6, 0.5), 0 1px 1px rgba(0, 0, 0, 0.55);
+}
+
+/* Header dentro del mueble: solo el botón de volver (el título lo da el cartel). */
+.store-mueble .store-head {
+  margin-bottom: 0.25rem;
+}
+.store-mueble .store-head .icon-btn {
+  color: #ead9be;
+  background: linear-gradient(180deg, #7c6549, #59452f);
+  border: 1px solid #3a2e20;
+  box-shadow: 0 2px 0 #3a2e20, inset 0 1px 1px rgba(255, 255, 255, 0.2);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.1s ease;
+}
+.store-mueble .store-head .icon-btn:hover {
+  filter: brightness(1.08);
+}
+.store-mueble .store-head .icon-btn:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2);
+}
+
+/* Billeteras: oscuras, para apoyarse sobre la madera. */
+.store-mueble .store-wallet {
+  padding: 0 0 1rem;
+}
+.store-mueble .store-wallet__card {
+  background: #1b1e24;
+  border: 1px solid rgba(0, 0, 0, 0.3);
+  border-bottom: 3px solid rgba(0, 0, 0, 0.45);
+  color: #e6e8eb;
+}
+.store-mueble .store-wallet__n,
+.store-mueble .store-wallet__label { color: #e6e8eb; }
+.store-mueble .store-wallet__hint { color: #9aa0a6; }
+
+/* Letrero de sección: tabla de madera con un tornillo en cada punta. */
+.store-sign {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  margin: 0 0 0.875rem;
+  padding: 0 1.875rem;
+  border-radius: 8px;
+  border: 1px solid #3a2e20;
+  background: linear-gradient(180deg, #7c6549, #59452f);
+  box-shadow:
+    0 5px 10px rgba(0, 0, 0, 0.4),
+    inset 0 1px 1px rgba(255, 255, 255, 0.2),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.3);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 800;
+  font-size: 0.9rem;
+  letter-spacing: 0.02em;
+  color: #ead9be;
+  text-shadow: 0 0 2px rgba(40, 20, 6, 0.5), 0 1px 1px rgba(0, 0, 0, 0.5);
+}
+.store-sign + .store-carousel-wrap { margin-bottom: 1.25rem; }
+.store-sign__screw {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 40% 35%, #c9b48f, #4a3a26);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45), 0 1px 1px rgba(0, 0, 0, 0.4);
+}
+.store-sign__screw::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 5px;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.5);
+}
+.store-sign__screw.is-left { left: 9px; }
+.store-sign__screw.is-right { right: 9px; }
+
+/* Carrusel: una tarjeta por vista, se pasa con swipe; puntitos debajo. */
+.store-carousel {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.store-carousel::-webkit-scrollbar { display: none; }
+.store-carousel__slide {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  box-sizing: border-box;
+}
+.store-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 0.75rem;
+}
+.store-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+  transition: width 0.15s ease, background 0.15s ease;
+}
+.store-dot.is-on {
+  width: 18px;
+  background: #e7c98c;
+}
+
+/* Tarjeta grande de producto (una por vista del carrusel). */
+.store-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.875rem;
+  border-radius: 16px;
+  background: #1b1e24;
+  color: #e6e8eb;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+}
+.store-card.is-owned { opacity: 0.92; }
+.store-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.store-card__name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1rem;
+}
+.store-card__price {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+.store-card__price img { width: 1.1rem; height: 1.1rem; }
+.store-card__owned {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--done);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.store-card__desc {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: #aeb4bb;
+}
+.store-card__art {
+  border-radius: 12px;
+  overflow: hidden;
+}
+.store-card__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.store-swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 2px solid #1b1e24;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* Botón "Conseguir" de madera (con labio inferior tipo tecla). */
+.store-card__buy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 0.25rem;
+  padding: 0.7rem 0.7rem 0.8rem;
+  border: 1px solid #3a2e20;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #8a6b49, #5e472f);
+  box-shadow: 0 3px 0 #3a2e20, inset 0 1px 1px rgba(255, 255, 255, 0.2);
+  color: #f1e2c4;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 800;
+  font-size: 0.875rem;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.1s ease;
+}
+.store-card__buy:hover:not(:disabled) { filter: brightness(1.06); }
+.store-card__buy:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #3a2e20, inset 0 1px 1px rgba(255, 255, 255, 0.2);
+}
+.store-card__buy:disabled {
+  opacity: 0.5;
+  cursor: default;
+  box-shadow: none;
+}
+.store-card__buy-coin {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: 0 0 auto;
+}
+/* Items en gcoin (moneda dorada de Pro): botón de madera DORADA. */
+.store-card__buy.is-gold {
+  border-color: #6b4e17;
+  background: linear-gradient(180deg, #f0d48a, #d9b457 40%, #b5892f 62%, #8a6621);
+  box-shadow: 0 3px 0 #5a3e17, inset 0 1px 1px rgba(255, 255, 255, 0.55);
+  color: #4a340f;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.store-card__buy.is-gold:active:not(:disabled) {
+  box-shadow: 0 1px 0 #5a3e17, inset 0 1px 1px rgba(255, 255, 255, 0.55);
 }
 
 .store-pack {
@@ -6865,6 +7249,99 @@ body.sheet-open .tabbar {
   align-self: flex-start;
 }
 
+/* Evento de ejemplo con SKIN: el fondo del skin (SkinBackground) va detrás,
+   absoluto y recortado; el contenido se eleva por encima. */
+.skin-ev {
+  position: relative;
+  overflow: hidden;
+}
+.skin-ev > .skin-ev__over {
+  position: relative;
+  z-index: 1;
+}
+.skin-ev__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+
+/* --- Fila de skins de evento (picker de estilo) --------------------------- */
+.cpk-skins__label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-faint);
+  margin-top: 0.25rem;
+}
+.cpk-skins {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  scrollbar-width: thin;
+}
+.cpk-skin {
+  position: relative;
+  flex: 0 0 auto;
+  width: 4.5rem;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  padding: 0;
+  cursor: pointer;
+  overflow: hidden;
+}
+.cpk-skin.on {
+  border-color: var(--accent);
+}
+.cpk-skin__art {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 2.75rem;
+  overflow: hidden;
+}
+.cpk-skin__sin {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.cpk-skin__name {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-align: center;
+  padding: 0.15rem 0.1rem;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cpk-skin__badge {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.2rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: var(--radius-full);
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.cpk-skin__badge.is-on {
+  background: var(--accent);
+}
+.cpk-skin__badge.is-lock {
+  background: rgba(0, 0, 0, 0.55);
+}
+
 /* --- Carrusel genérico (tienda + modal de color) --------------------------
    UNA tarjeta a la vez, igual en móvil y escritorio. Se pasa con swipe
    (scroll-snap), con las flechas o con los puntos. Un solo diseño que mantener. */
@@ -6885,9 +7362,21 @@ body.sheet-open .tabbar {
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none; /* la barra la reemplazan los puntos */
+  cursor: grab; /* desktop: se puede agarrar y arrastrar */
 }
 .crsl-track::-webkit-scrollbar {
   display: none;
+}
+/* Mientras se arrastra con el mouse: cursor cerrado, sin snap (pelearía con el
+   arrastre manual) y sin selección de texto/imagen. */
+.crsl-track.is-dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  user-select: none;
+}
+.crsl-track img {
+  -webkit-user-drag: none;
+  user-select: none;
 }
 .crsl-slide {
   flex: 0 0 100%;

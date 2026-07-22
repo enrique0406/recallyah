@@ -84,6 +84,13 @@ export class ApiRepository implements Repository {
     );
   }
 
+  updateTagSkin(id: string, skinId: string | null): Promise<void> {
+    return apiFetch(`/tags/${id}/skin`, {
+      method: 'PATCH',
+      body: { skinId },
+    }).then(() => undefined);
+  }
+
   deleteTag(id: string): Promise<void> {
     return apiFetch(`/tags/${id}`, { method: 'DELETE' }).then(() => undefined);
   }
