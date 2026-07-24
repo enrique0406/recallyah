@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import geckcoinImg from '@/assets/coins/geckcoin.png';
 import { previewCredit, useCoins } from './useCoins';
 import { flyCoins } from './coinFlight';
@@ -29,7 +29,10 @@ const PREVIEW_PENDING = {
   puedeDuplicar: true,
 };
 
-// Tarjeta de las monedas del día CERRADO. Aparece al día siguiente, una sola vez.
+// Tarjeta de las monedas del día CERRADO. El modal SOLO interrumpe cuando el día
+// se cumplió ENTERO (celebración). Un día a medias no abre el modal: su recompensa
+// se cobra sola al abrir la app al día siguiente, así el modal deja de aparecer
+// "siempre" y queda reservado para el día redondo.
 //
 // Es un overlay y no un cartel dentro de una pantalla: el usuario tiene que verla
 // entre a la sección que entre, y es el único momento en que la app le pide algo
@@ -48,9 +51,28 @@ export default function DailyRewardCard() {
   // Punto de partida del vuelo: la moneda grande de la tarjeta.
   const coinRef = useRef<HTMLSpanElement>(null);
 
-  // No hay nada que mostrar si: no cargó, no hay día cerrado, ya se cobró, o el día
-  // se falló entero (cobrable 0). De un día en cero no vale la pena hacer ceremonia.
-  if (!listo || cerrada || !pending.day || pending.cobrado || pending.cobrable <= 0) {
+  // ¿Hay un día cerrado con monedas sin cobrar? (cobrable 0 = día fallado entero,
+  // no hay nada que dar.)
+  const hayPendiente = listo && !!pending.day && !pending.cobrado && pending.cobrable > 0;
+  // Día REDONDO: cumpliste todo lo que había programado. Solo estos abren el modal.
+  const completo = pending.programados > 0 && pending.cumplidos >= pending.programados;
+
+  // Día A MEDIAS: la recompensa no se pierde ni interrumpe con un modal. Se acredita
+  // sola la primera vez que abrís la app con ese día pendiente ("conectarte para
+  // recibir la recompensa"); el HUD la muestra subiendo. El ref evita cobrar dos
+  // veces aunque el efecto se re-ejecute antes de que el servidor confirme.
+  const autoCobrado = useRef(false);
+  useEffect(() => {
+    if (PREVIEW) return;
+    if (hayPendiente && !completo && !autoCobrado.current) {
+      autoCobrado.current = true;
+      void coins.aceptar();
+    }
+  }, [hayPendiente, completo, coins]);
+
+  // El modal solo aparece para el día redondo (en vista previa se ignora este
+  // requisito para poder mirar el diseño con un ratio parcial).
+  if (!hayPendiente || cerrada || (!completo && !PREVIEW)) {
     return null;
   }
 
