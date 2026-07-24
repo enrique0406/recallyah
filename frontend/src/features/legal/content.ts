@@ -84,7 +84,7 @@ export const PRIVACIDAD: Documento = {
     {
       tipo: "p",
       texto:
-        "Únicamente para que Recallyah funcione: autenticarte, guardar y sincronizar tu información. **No vendemos tus datos**, no los cedemos a anunciantes y no usamos analítica ni publicidad. Para que la app funcione sí trabajamos con algunos proveedores que procesan datos por encargo nuestro — te los listamos todos más abajo, con qué recibe cada uno.",
+        "Únicamente para que Recallyah funcione: autenticarte, guardar y sincronizar tu información. **No vendemos tus datos** ni usamos analítica de terceros. La **app** puede mostrarte **anuncios recompensados opcionales** —los ves solo si elegís mirarlos para ganar monedas del juego— a través de Google AdMob; **no hay anuncios en la web ni en el resto de la app**, y no usamos tus datos para publicidad personalizada fuera del consentimiento que te pedimos. Para que la app funcione trabajamos con algunos proveedores que procesan datos por encargo nuestro — te los listamos todos más abajo, con qué recibe cada uno.",
     },
 
     { tipo: "h", texto: "Asistente de inteligencia artificial" },
@@ -163,6 +163,11 @@ export const PRIVACIDAD: Documento = {
     {
       tipo: "li",
       texto:
+        "**Google AdMob** — solo si mirás un anuncio recompensado en la app: recibe identificadores del dispositivo, incluido el identificador de publicidad, para mostrar el anuncio y prevenir fraude. No recibe tu contenido. No corre en la web.",
+    },
+    {
+      tipo: "li",
+      texto:
         "**Paddle, Google Play y App Store** — procesan el pago de la suscripción Pro, según dónde te suscribas: **Paddle** en la web (actúa como *merchant of record*), y **Google Play o App Store** en la app.",
     },
 
@@ -171,6 +176,13 @@ export const PRIVACIDAD: Documento = {
       tipo: "p",
       texto:
         "Las suscripciones a Pro se procesan a través de **Paddle** (si te suscribís en la web) o de **Google Play / App Store** (si te suscribís en la app). **Nunca vemos ni guardamos los datos de tu tarjeta**: el cobro lo maneja el procesador de pagos, y a nosotros solo nos llega la confirmación de que tu suscripción está activa.",
+    },
+
+    { tipo: "h", texto: "Anuncios" },
+    {
+      tipo: "p",
+      texto:
+        "La app puede ofrecerte **anuncios recompensados**: son opcionales y los ves solo si elegís mirarlos para ganar monedas del juego. No hay anuncios en el resto de la app ni en la web. Los provee **Google AdMob**. La primera vez te pedimos tu **consentimiento** con el formulario de Google (UMP) según tu región, y podés cambiarlo cuando quieras. AdMob recibe identificadores del dispositivo, incluido el **identificador de publicidad**, para mostrar el anuncio y prevenir fraude; podés restablecer o limitar ese identificador desde los ajustes de tu teléfono.",
     },
 
     { tipo: "h", texto: "Tus controles" },
