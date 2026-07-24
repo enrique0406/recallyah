@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Route, Routes, useLocation, type Location } from 'react-router-dom';
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { useStore } from '@/data/store';
 import { useReminders } from '@/data/reminders';
 import TabBar from '@/app/shell/TabBar';
@@ -26,15 +27,21 @@ import DailyRewardCard from '@/features/coins/DailyRewardCard';
 import StoreScreen from '@/features/coins/screens/StoreScreen';
 
 export default function App() {
+  const isDesktop = useMediaQuery('(min-width: 768px)');
   const location = useLocation();
   const { pathname } = location;
   // La tienda se abre como modal SOBRE la pantalla donde estabas: al navegar se
   // guarda esa pantalla como `backgroundLocation`. Con eso, las rutas de fondo se
   // renderizan con la ubicación anterior (para que se siga viendo la app detrás)
-  // y la tienda se dibuja encima como overlay. Sin fondo (URL directa / móvil),
-  // la tienda es una ruta normal.
-  const backgroundLocation = (location.state as { backgroundLocation?: Location } | null)
-    ?.backgroundLocation;
+  // y la tienda se dibuja encima como overlay.
+  //
+  // SOLO en escritorio: ahí la tienda es un modal flotante. En responsive/móvil
+  // la tienda NO es modal, así que si renderizáramos el fondo, la tienda quedaría
+  // APILADA debajo (p. ej. debajo de Rutinas). En móvil la queremos como su
+  // propia sección → ruta normal (sin fondo detrás).
+  const backgroundLocation = isDesktop
+    ? (location.state as { backgroundLocation?: Location } | null)?.backgroundLocation
+    : undefined;
   const items = useStore((s) => s.items);
   const hydrated = useStore((s) => s.hydrated);
 

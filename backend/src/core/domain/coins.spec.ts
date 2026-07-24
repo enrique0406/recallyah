@@ -108,10 +108,10 @@ describe('claimableFor: cuánto se cobra según lo cumplido', () => {
 });
 
 describe('conversión gcoin → geckcoin', () => {
-  it('1 gcoin da 3 geckcoin', () => {
-    expect(GCOIN_TO_GECKCOIN).toBe(3);
-    expect(gcoinToGeckcoin(1)).toBe(3);
-    expect(gcoinToGeckcoin(10)).toBe(30);
+  it('1 gcoin da 2 geckcoin', () => {
+    expect(GCOIN_TO_GECKCOIN).toBe(2);
+    expect(gcoinToGeckcoin(1)).toBe(2);
+    expect(gcoinToGeckcoin(10)).toBe(20);
   });
 
   it('cantidades no positivas no dan nada', () => {
@@ -120,7 +120,7 @@ describe('conversión gcoin → geckcoin', () => {
   });
 
   it('trunca los fraccionarios en vez de regalar', () => {
-    expect(gcoinToGeckcoin(2.9)).toBe(6);
+    expect(gcoinToGeckcoin(2.9)).toBe(4);
   });
 
   // Este test es un candado de producto, no de código: si alguien agrega la función

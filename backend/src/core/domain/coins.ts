@@ -32,8 +32,9 @@ export const GECKCOIN_DAILY_TIERS = [
 // moneda "de constancia" pasaría a ser una moneda "de plata" y se rompe la premisa.
 export const GECKCOIN_DAILY_CAP = 12;
 
-// 1 gcoin compra 3 geckcoin. SOLO en esa dirección.
-export const GCOIN_TO_GECKCOIN = 3;
+// 1 gcoin compra 2 geckcoin. SOLO en esa dirección. Los packs de cambio
+// (divisas-catalog.ts) usan exactamente esta tasa: geckcoinOut = gcoinCost * 2.
+export const GCOIN_TO_GECKCOIN = 2;
 
 // Techo de geckcoin del día según los eventos programados.
 export function dailyCapFor(eventosProgramados: number): number {

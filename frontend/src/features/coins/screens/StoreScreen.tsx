@@ -12,6 +12,7 @@ import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { ExampleEvent } from '@/features/store/ExampleEvent';
 import { StoreFrame, type StoreSection } from '@/features/store/StoreFrame';
 import { SkinPreview } from '@/features/skins/SkinPreview';
+import { DivisasSection } from '@/features/store/DivisasSection';
 import { SKIN_SKU_PREFIX } from '@/features/skins/catalog';
 import type { CatalogItem } from '@/data/storeCatalog';
 import ProCard from '../ProCard';
@@ -224,6 +225,8 @@ export default function StoreScreen() {
           ) : (
             <div className="store-packs__loading">Cargando la tienda…</div>
           )}
+
+          <DivisasSection />
 
           <ProCard />
         </div>
