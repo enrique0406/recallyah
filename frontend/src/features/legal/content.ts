@@ -163,14 +163,14 @@ export const PRIVACIDAD: Documento = {
     {
       tipo: "li",
       texto:
-        "**Google Play y App Store** — procesan el pago de la suscripción Pro, si te suscribís.",
+        "**Paddle, Google Play y App Store** — procesan el pago de la suscripción Pro, según dónde te suscribas: **Paddle** en la web (actúa como *merchant of record*), y **Google Play o App Store** en la app.",
     },
 
     { tipo: "h", texto: "Pagos" },
     {
       tipo: "p",
       texto:
-        "Las suscripciones a Pro se procesan a través de **Google Play o App Store**. **Nunca vemos ni guardamos los datos de tu tarjeta**: el cobro lo maneja la tienda, y a nosotros solo nos llega la confirmación de que tu suscripción está activa.",
+        "Las suscripciones a Pro se procesan a través de **Paddle** (si te suscribís en la web) o de **Google Play / App Store** (si te suscribís en la app). **Nunca vemos ni guardamos los datos de tu tarjeta**: el cobro lo maneja el procesador de pagos, y a nosotros solo nos llega la confirmación de que tu suscripción está activa.",
     },
 
     { tipo: "h", texto: "Tus controles" },
@@ -229,7 +229,7 @@ export const TERMINOS: Documento = {
     {
       tipo: "p",
       texto:
-        "El plan gratis permite hasta 10 elementos activos. **Pro es una suscripción mensual** que se cobra a través de tu tienda (Google Play o App Store) y se renueva sola hasta que la cancelés desde ahí. **Nunca vemos ni guardamos los datos de tu tarjeta.**",
+        "El plan gratis permite hasta 10 elementos activos. **Pro es una suscripción mensual** que se cobra a través de **Paddle** (si te suscribís en la web) o de **tu tienda, Google Play o App Store** (si te suscribís en la app), y se renueva sola hasta que la cancelés. **Nunca vemos ni guardamos los datos de tu tarjeta.**",
     },
     {
       tipo: "li",
