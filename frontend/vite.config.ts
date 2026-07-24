@@ -1,7 +1,49 @@
 import { fileURLToPath, URL } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+
+// Dominio canónico (con www) — el mismo que Vercel sirve y el que anuncia robots.txt.
+const SITE_URL = 'https://www.recallyah.com';
+
+// Rutas públicas indexables del deploy web (landing + legales + soporte).
+// Las rutas de la app (auth/config/tienda…) no viven en el deploy WAITLIST_ONLY,
+// así que no van al sitemap. `priority` orienta a los crawlers, no es obligatorio.
+const SITEMAP_ROUTES: { path: string; priority: number; changefreq: string }[] = [
+  { path: '/', priority: 1.0, changefreq: 'weekly' },
+  { path: '/waitlist', priority: 0.8, changefreq: 'weekly' },
+  { path: '/soporte', priority: 0.5, changefreq: 'monthly' },
+  { path: '/legal/privacidad', priority: 0.3, changefreq: 'yearly' },
+  { path: '/legal/terminos', priority: 0.3, changefreq: 'yearly' },
+  { path: '/legal/reembolsos', priority: 0.3, changefreq: 'yearly' },
+];
+
+// Genera dist/sitemap.xml en el build (emitFile → queda como asset servido en
+// /sitemap.xml por Vercel). Sin dependencias: rutas conocidas y estáticas.
+function sitemapPlugin(): Plugin {
+  const lastmod = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+  const urls = SITEMAP_ROUTES.map(
+    (r) =>
+      `  <url>\n` +
+      `    <loc>${SITE_URL}${r.path}</loc>\n` +
+      `    <lastmod>${lastmod}</lastmod>\n` +
+      `    <changefreq>${r.changefreq}</changefreq>\n` +
+      `    <priority>${r.priority.toFixed(1)}</priority>\n` +
+      `  </url>`,
+  ).join('\n');
+  const xml =
+    `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    `${urls}\n` +
+    `</urlset>\n`;
+  return {
+    name: 'recallyah-sitemap',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: xml });
+    },
+  };
+}
 
 // Proxy: el frontend llama /api/* y Vite lo reenvía al backend de IA (8787),
 // que es quien tiene la OPENAI_API_KEY. Así la key nunca llega al navegador.
@@ -36,6 +78,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    sitemapPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
       // En desarrollo NO registramos service worker: evita que un SW cachee la
