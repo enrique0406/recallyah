@@ -29,6 +29,28 @@ export function PetZone() {
   const view = usePet();
   const theme = t.scheme;
 
+  // Geckos COMPRADOS: desbloqueados directo. Van PRIMERO en el orden (después del
+  // nacido), así los puntos los completan antes de abrir por progreso al que falta.
+  const purchasedGeckos = useGeckos().owned;
+  // Orden OWNED-FIRST: nacido → comprados → resto. Cada gecko su propio 0→2700.
+  const order = useMemo(() => {
+    const base = view.order;
+    if (base.length === 0) return base;
+    const [born, ...rest] = base;
+    const owned = rest.filter((g) => purchasedGeckos.includes(g));
+    const locked = rest.filter((g) => !purchasedGeckos.includes(g));
+    return [born, ...owned, ...locked];
+  }, [view.order, purchasedGeckos]);
+  const geckoProgress = (i: number) =>
+    Math.max(0, Math.min(GECKO_SPAN, view.points - i * GECKO_SPAN));
+  // Desbloqueados = los que poseés (nacido + comprados) + los que abrió el progreso.
+  // Para abrir el SIGUIENTE por progreso hay que completar TODOS los que ya tenés.
+  const ownedBase = 1 + order.slice(1).filter((g) => purchasedGeckos.includes(g)).length;
+  const unlocked = Math.min(order.length || 1, Math.max(ownedBase, Math.floor(view.points / GECKO_SPAN) + 1));
+  const currentIdx = Math.min(Math.floor(view.points / GECKO_SPAN), Math.max(0, order.length - 1));
+  const currentType = order[currentIdx] ?? view.currentType;
+  const within = geckoProgress(currentIdx);
+
   // Eclosión al día 3 (el server asigna el tipo).
   const hatching = view.phase === "hatching";
   useEffect(() => {
@@ -41,18 +63,18 @@ export function PetZone() {
 
   // Gecko que se MIRA (colección). Por defecto el activo; al sumar puntos vuelve
   // al activo (patrón del web). El botón/hoja de colección lo cambian.
-  const [viewType, setViewType] = useState<GeckoType | null>(view.currentType);
+  const [viewType, setViewType] = useState<GeckoType | null>(currentType);
   const [collOpen, setCollOpen] = useState(false);
   const seenPts = useRef(view.points);
   if (view.points !== seenPts.current) {
     seenPts.current = view.points;
-    setViewType(view.currentType);
+    setViewType(currentType);
   }
-  const activeType = viewType ?? view.currentType;
-  const currentIdx = view.unlocked - 1;
-  const viewIdx = activeType ? view.order.indexOf(activeType) : -1;
-  // Geckos anteriores al activo están completos (270); el activo lleva within.
-  const viewedWithin = viewIdx >= 0 && viewIdx < currentIdx ? GECKO_SPAN : view.within;
+  const activeType = viewType ?? currentType;
+  const viewIdx = activeType ? order.indexOf(activeType) : -1;
+  // Cada gecko muestra SU progreso: antes del activo completos, el activo parcial,
+  // y los de después (p. ej. un comprado sin llegar) en 0.
+  const viewedWithin = viewIdx >= 0 ? geckoProgress(viewIdx) : within;
   const viewedPhase = geckoPhase(viewedWithin);
 
   // Fase que se está MIRANDO (‹ ›). Se resetea a la fase actual al cambiar de
@@ -75,24 +97,15 @@ export function PetZone() {
   const phaseWithin = Math.max(0, Math.min(viewedWithin - phaseLo, phaseSpan));
   const phasePct = phaseSpan ? Math.round((phaseWithin / phaseSpan) * 100) : 0;
 
-  // Puntos por gecko para la colección (anteriores completos, activo parcial).
-  // Geckos COMPRADOS en la tienda: se suman a los desbloqueados por progreso, así
-  // el que comprás aparece a color y seleccionable (no en silueta). Uno comprado
-  // sin progresar arranca en 0.
-  const purchasedGeckos = useGeckos().owned;
+  // Puntos por gecko para la colección: cada cuadro con SU propio progreso.
   const progressByType = useMemo(() => {
     const map: Partial<Record<GeckoType, number>> = {};
-    view.order.forEach((tp, i) => {
-      if (i < currentIdx) map[tp] = GECKO_SPAN;
-      else if (i === currentIdx) map[tp] = Math.min(view.within, GECKO_SPAN);
+    order.slice(0, unlocked).forEach((tp, i) => {
+      map[tp] = Math.max(0, Math.min(GECKO_SPAN, view.points - i * GECKO_SPAN));
     });
-    for (const tp of purchasedGeckos) if (map[tp] == null) map[tp] = 0;
     return map;
-  }, [view.order, currentIdx, view.within, purchasedGeckos]);
-  const collectionUnlocked = useMemo(
-    () => Array.from(new Set<GeckoType>([...view.order.slice(0, view.unlocked), ...purchasedGeckos])),
-    [view.order, view.unlocked, purchasedGeckos],
-  );
+  }, [order, unlocked, view.points]);
+  const collectionUnlocked = useMemo(() => order.slice(0, unlocked), [order, unlocked]);
 
   // Cambio de fase: flechas ‹ › y swipe horizontal sobre el gecko.
   const prevPhase = () => setViewPhase((p) => Math.max(1, p - 1));
