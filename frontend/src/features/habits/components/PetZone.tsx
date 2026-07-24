@@ -22,6 +22,7 @@ import { usePetFrames } from '@/features/habits/hooks/usePetFrames';
 import { Back, ChevronRight, Flame, LayoutGrid } from '@/shared/ui/icons';
 import GeckoPlayer from '@/features/habits/components/GeckoPlayer';
 import GeckoCollectionSheet from '@/features/habits/components/GeckoCollectionSheet';
+import { useGeckos } from '@/features/store/useGeckos';
 
 // FPS como en PR: idle más lento, interacción más viva.
 const IDLE_FPS = 7;
@@ -52,16 +53,26 @@ export default function PetZone() {
   const currentIdx = unlocked - 1; // índice del gecko ACTIVO (el que progresa)
   const currentType = order[currentIdx] ?? pet.tipo;
   const within = withinGeckoPoints(points);
+  // Geckos COMPRADOS en la tienda: se suman a los desbloqueados por progreso, así
+  // el que comprás aparece a color y seleccionable en la colección (no en silueta).
+  const purchasedGeckos = useGeckos().owned;
   // Puntos acumulados por gecko (para la barrita de cada cuadro): los anteriores
-  // están completos (270), el actual lleva `within`.
+  // están completos (270), el actual lleva `within`. Un gecko comprado que todavía
+  // no se progresó arranca en 0.
   const progressByType = useMemo(() => {
     const map: Partial<Record<GeckoType, number>> = {};
     order.forEach((t, i) => {
       if (i < unlocked - 1) map[t] = GECKO_SPAN;
       else if (i === unlocked - 1) map[t] = Math.min(within, GECKO_SPAN);
     });
+    for (const t of purchasedGeckos) if (map[t] == null) map[t] = 0;
     return map;
-  }, [order, unlocked, within]);
+  }, [order, unlocked, within, purchasedGeckos]);
+  // Lista de desbloqueados para la colección = progreso ∪ comprados.
+  const collectionUnlocked = useMemo(
+    () => Array.from(new Set<GeckoType>([...order.slice(0, unlocked), ...purchasedGeckos])),
+    [order, unlocked, purchasedGeckos],
+  );
 
   // Fase de UI, DERIVADA. Días 1-2 = huevo; al 3.º día (incubated >= 3) nace
   // directo el gecko: disparamos la eclosión y mostramos 'hatching' un instante.
@@ -247,7 +258,7 @@ export default function PetZone() {
         <GeckoCollectionSheet
           open={collOpen}
           onClose={() => setCollOpen(false)}
-          unlocked={order.slice(0, unlocked)}
+          unlocked={collectionUnlocked}
           progress={progressByType}
           selected={viewType}
           onSelect={(t) => {

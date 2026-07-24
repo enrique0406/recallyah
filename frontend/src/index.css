@@ -7267,6 +7267,170 @@ body.sheet-open .tabbar {
 }
 .div-pack__buy:disabled { opacity: 0.5; cursor: default; box-shadow: none; }
 
+/* --- Oferta de PERSONAJES DE RACHA (geckos) ------------------------------- */
+/* Tarjeta horizontal tipo "modal", con marco teñido del color del personaje y un
+   switch para alternar entre los dos disponibles. Vive dentro del mueble oscuro. */
+.gko-card {
+  --gko: #7a2e86;
+  --gko2: #a24fb0;
+  margin-top: 1.25rem;
+  padding: 0.9rem;
+  border-radius: 18px;
+  background: #14161b;
+  /* Anillo de color del personaje + un halo suave: se lee como una carta especial. */
+  box-shadow: 0 0 0 2px var(--gko), 0 10px 26px -10px var(--gko), 0 6px 16px rgba(0, 0, 0, 0.5);
+  transition: box-shadow 0.25s ease;
+}
+.gko-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.6rem;
+}
+.gko-card__eyebrow {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gko2);
+}
+.gko-info {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #cfd3d8;
+  cursor: pointer;
+}
+.gko-info:hover { background: rgba(255, 255, 255, 0.16); }
+
+/* Switch segmentado entre los personajes en venta. */
+.gko-switch {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 0.8rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.gko-switch__opt {
+  flex: 1;
+  padding: 0.4rem 0.5rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #aeb4bb;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background 0.16s, color 0.16s;
+}
+.gko-switch__opt.is-on {
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.gko-body {
+  display: flex;
+  gap: 0.9rem;
+  align-items: stretch;
+}
+/* Retrato recortado: cuadro que muestra cabeza + torso (no el cuerpo entero). */
+.gko-portrait {
+  position: relative;
+  flex: 0 0 40%;
+  max-width: 8.5rem;
+  aspect-ratio: 1 / 1;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0e1013;
+}
+.gko-portrait__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* El arte es un retrato alto con mucho margen; se encuadra en la cabeza/torso
+     y se agranda para que no sobre aire arriba. */
+  object-position: 50% 30%;
+  transform: scale(1.5);
+  transform-origin: 50% 26%;
+}
+
+.gko-info-col {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.gko-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.2rem;
+  color: #f2f4f6;
+}
+.gko-tag {
+  margin: 0.15rem 0 0.7rem;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: #aeb4bb;
+}
+.gko-buys {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+/* Botón de compra: se pinta del color del personaje cuando te alcanza; apagado si no. */
+.gko-buy {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: #23262d;
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 800;
+  cursor: pointer;
+  transition: filter 0.12s ease, transform 0.1s ease;
+}
+.gko-buy:hover:not(:disabled) { filter: brightness(1.08); }
+.gko-buy:active:not(:disabled) { transform: translateY(1px); }
+.gko-buy:disabled { opacity: 0.45; cursor: default; }
+.gko-buy img { width: 1.25rem; height: 1.25rem; flex: 0 0 auto; }
+.gko-buy__n { font-size: 0.95rem; }
+.gko-buy__u { font-size: 0.75rem; opacity: 0.85; font-weight: 700; }
+
+.gko-progress-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 0.6rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #9aa0a6;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+.gko-progress-hint:hover { color: #cfd3d8; }
+
+/* En pantallas muy angostas el retrato pasa arriba y el resto abajo. */
+@media (max-width: 360px) {
+  .gko-body { flex-direction: column; align-items: center; }
+  .gko-portrait { flex-basis: auto; width: 9rem; max-width: 9rem; }
+  .gko-info-col { width: 100%; }
+}
+
 /* --- Modal de elegir color (switch de estilos + preview del evento) -------- */
 /* Ancho tipo TELÉFONO en todos lados: en escritorio el picker es una "mini
    tienda" — el mismo carrusel del celular, no una grilla aparte. Un solo diseño
