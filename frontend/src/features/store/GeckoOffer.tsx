@@ -16,7 +16,6 @@ import { geckoFrames } from '@/data/petFrames';
 import { usePetFrames } from '@/features/habits/hooks/usePetFrames';
 import { notifyError, notifyInfo, notifySuccess } from '@/shared/ui/toast';
 import { Info } from '@/shared/ui/icons';
-import { useCoins } from '@/features/coins/useCoins';
 import { useGeckos } from './useGeckos';
 
 // Días conectados seguidos para que aparezca la oferta. Antes de la racha no
@@ -58,7 +57,6 @@ function BuyPill({
   img,
   price,
   label,
-  alcanza,
   busy,
   color,
   onClick,
@@ -66,7 +64,6 @@ function BuyPill({
   img: string;
   price: number;
   label: string;
-  alcanza: boolean;
   busy: boolean;
   color: string;
   onClick: () => void;
@@ -75,8 +72,8 @@ function BuyPill({
     <button
       type="button"
       className="gko-buy"
-      style={alcanza ? { background: color, borderColor: color } : undefined}
-      disabled={!alcanza || busy}
+      style={{ background: color, borderColor: color }}
+      disabled={busy}
       onClick={onClick}
       aria-label={`Comprar por ${price} ${label}`}
     >
@@ -95,7 +92,6 @@ export default function GeckoOffer() {
   const appDays = useStore((s) => s.appDays);
   const completions = useStore((s) => s.completions);
   const pet = useStore((s) => s.pet);
-  const { balances } = useCoins();
   const { owned: comprados, prices, comprar } = useGeckos();
 
   const [busy, setBusy] = useState(false);
@@ -186,7 +182,6 @@ export default function GeckoOffer() {
               img={geckcoinImg}
               price={prices.geckcoin}
               label="geckcoin"
-              alcanza={balances.geckcoin >= prices.geckcoin}
               busy={busy}
               color={meta.color}
               onClick={() => void buy('geckcoin')}
@@ -195,7 +190,6 @@ export default function GeckoOffer() {
               img={gcoinImg}
               price={prices.gcoin}
               label="gcoin"
-              alcanza={balances.gcoin >= prices.gcoin}
               busy={busy}
               color={meta.color}
               onClick={() => void buy('gcoin')}
