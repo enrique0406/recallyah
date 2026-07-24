@@ -92,7 +92,7 @@ const BENEFITS = [
 ] as const;
 
 // Preguntas frecuentes (acordeón). Respuestas alineadas al sistema real de
-// puntos/fases (PHASE_BOUNDS = 0/80/160/270).
+// puntos/fases (PHASE_BOUNDS = 0/800/1600/2700).
 const FAQ = [
   {
     q: '¿Recallyah es gratis?',
@@ -100,7 +100,7 @@ const FAQ = [
   },
   {
     q: '¿Cómo crece la mascota?',
-    a: 'Cada rutina o hábito que cumplís suma 1 punto. A los 80 puntos tu gecko pasa a fase 2, a los 160 a fase 3, y a los 270 lo completás. No es por días sueltos: crece con lo que cumplís.',
+    a: 'Cada rutina o hábito que cumplís suma puntos. A los 800 tu gecko pasa a fase 2, a los 1600 a fase 3, y a los 2700 lo completás. No es por días sueltos: crece con lo que cumplís.',
   },
   {
     q: '¿Qué pasa si rompo la racha?',
@@ -339,7 +339,7 @@ export default function LandingPage() {
             <Link className="lpw-btn-gold" to="/auth?mode=signup">Quiero la mía</Link>
           </div>
           <div className="lpw-reveal-stage lpw-reveal">
-            <div className="lpw-reveal-bubble">Cada hábito cumplido me hace crecer. ¡160 puntos y llegué a fase 3!</div>
+            <div className="lpw-reveal-bubble">Cada hábito cumplido me hace crecer. ¡1600 puntos y llegué a fase 3!</div>
             <img
               className="lpw-reveal-gecko"
               src={heroGecko}
@@ -357,8 +357,8 @@ export default function LandingPage() {
             <span className="lpw-eyebrow lpw-eyebrow--dark">Tu racha</span>
             <h2>No rompas la cadena.</h2>
             <p>
-              Cada hábito o rutina que cumplís suma <strong>1 punto</strong>: a los 80 tu gecko
-              pasa a fase 2, a los 160 a fase 3, y a 270 lo completás. La racha te mantiene el
+              Cada hábito o rutina que cumplís suma <strong>puntos</strong>: a los 800 tu gecko
+              pasa a fase 2, a los 1600 a fase 3, y a 2700 lo completás. La racha te mantiene el
               ritmo.
             </p>
             <div className="lpw-racha-stats">
