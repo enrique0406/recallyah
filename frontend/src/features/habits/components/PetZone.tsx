@@ -12,8 +12,6 @@ import {
   petPoints,
   phaseProgress,
   phaseTarget,
-  unlockedGeckoCount,
-  withinGeckoPoints,
 } from '@/domain/pet';
 import type { GeckoType } from '@/domain/types';
 import { eggFrames, geckoFrames, type EggKind, type PetTheme } from '@/data/petFrames';
@@ -48,31 +46,40 @@ export default function PetZone() {
   const points = useMemo(() => petPoints(completions), [completions]);
   // Progresión: gecko actual = el último desbloqueado; su fase depende de los
   // puntos DENTRO de ese gecko (cada 270 pts se completa uno y se abre el next).
-  const order = useMemo(() => geckoOrder(pet.tipo), [pet.tipo]);
-  const unlocked = unlockedGeckoCount(points); // 1..3
-  const currentIdx = unlocked - 1; // índice del gecko ACTIVO (el que progresa)
-  const currentType = order[currentIdx] ?? pet.tipo;
-  const within = withinGeckoPoints(points);
-  // Geckos COMPRADOS en la tienda: se suman a los desbloqueados por progreso, así
-  // el que comprás aparece a color y seleccionable en la colección (no en silueta).
+  // Geckos COMPRADOS en la tienda: desbloqueados directo. Van PRIMERO en el orden
+  // (después del nacido), así los puntos los completan antes de abrir por progreso
+  // al que falta.
   const purchasedGeckos = useGeckos().owned;
-  // Puntos acumulados por gecko (para la barrita de cada cuadro): los anteriores
-  // están completos (270), el actual lleva `within`. Un gecko comprado que todavía
-  // no se progresó arranca en 0.
+  // Orden de progresión OWNED-FIRST: nacido → comprados → el resto. Los puntos
+  // llenan cada gecko de a 2700 EN ESTE ORDEN; cada uno tiene su propio 0→2700.
+  const order = useMemo(() => {
+    const base = geckoOrder(pet.tipo);
+    if (base.length === 0) return base;
+    const [born, ...rest] = base;
+    const owned = rest.filter((g) => purchasedGeckos.includes(g));
+    const locked = rest.filter((g) => !purchasedGeckos.includes(g));
+    return [born, ...owned, ...locked];
+  }, [pet.tipo, purchasedGeckos]);
+  // Progreso PROPIO de cada gecko según su lugar en el orden.
+  const geckoProgress = (i: number) => Math.max(0, Math.min(GECKO_SPAN, points - i * GECKO_SPAN));
+  // Desbloqueados = siempre los que poseés (nacido + comprados) + los que abrió el
+  // progreso. Para abrir el SIGUIENTE por progreso hay que completar TODOS los que
+  // ya tenés (a menos que lo compres).
+  const ownedBase = 1 + order.slice(1).filter((g) => purchasedGeckos.includes(g)).length;
+  const unlocked = Math.min(order.length || 1, Math.max(ownedBase, Math.floor(points / GECKO_SPAN) + 1));
+  // Gecko ACTIVO = el que recibe puntos ahora (el primero sin completar).
+  const currentIdx = Math.min(Math.floor(points / GECKO_SPAN), Math.max(0, order.length - 1));
+  const currentType = order[currentIdx] ?? pet.tipo;
+  const within = geckoProgress(currentIdx);
+  // Puntos por gecko para la colección: cada cuadro con SU propio progreso.
   const progressByType = useMemo(() => {
     const map: Partial<Record<GeckoType, number>> = {};
-    order.forEach((t, i) => {
-      if (i < unlocked - 1) map[t] = GECKO_SPAN;
-      else if (i === unlocked - 1) map[t] = Math.min(within, GECKO_SPAN);
+    order.slice(0, unlocked).forEach((t, i) => {
+      map[t] = Math.max(0, Math.min(GECKO_SPAN, points - i * GECKO_SPAN));
     });
-    for (const t of purchasedGeckos) if (map[t] == null) map[t] = 0;
     return map;
-  }, [order, unlocked, within, purchasedGeckos]);
-  // Lista de desbloqueados para la colección = progreso ∪ comprados.
-  const collectionUnlocked = useMemo(
-    () => Array.from(new Set<GeckoType>([...order.slice(0, unlocked), ...purchasedGeckos])),
-    [order, unlocked, purchasedGeckos],
-  );
+  }, [order, unlocked, points]);
+  const collectionUnlocked = useMemo(() => order.slice(0, unlocked), [order, unlocked]);
 
   // Fase de UI, DERIVADA. Días 1-2 = huevo; al 3.º día (incubated >= 3) nace
   // directo el gecko: disparamos la eclosión y mostramos 'hatching' un instante.
@@ -106,7 +113,9 @@ export default function PetZone() {
   }
   // Puntos/fase del gecko que se MIRA: los anteriores al activo están completos.
   const viewIdx = order.indexOf(viewType);
-  const viewedWithin = viewIdx >= 0 && viewIdx < currentIdx ? GECKO_SPAN : within;
+  // Cada gecko muestra SU progreso: los de antes del activo están completos, el
+  // activo va parcial, y los de DESPUÉS (p. ej. uno comprado aún sin llegar) en 0.
+  const viewedWithin = viewIdx >= 0 ? geckoProgress(viewIdx) : within;
   const viewedPhase = geckoPhase(viewedWithin); // 1..3 del gecko mirado
   const viewedPct = Math.round(phaseProgress(viewedWithin) * 100);
 
