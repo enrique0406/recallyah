@@ -1,7 +1,9 @@
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Animated,
+  Easing,
   Image,
   LayoutChangeEvent,
   Pressable,
@@ -9,12 +11,14 @@ import {
   StyleSheet,
   Text,
   View,
+  type StyleProp,
+  type ViewStyle,
 } from "react-native";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Defs, LinearGradient, Path, Pattern, RadialGradient, Rect, Stop } from "react-native-svg";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { ApiError } from "@recallyah/api-client";
-import { ArrowLeft, Check, Sparkles } from "lucide-react-native";
+import { ArrowLeft, Check, Play, Sparkles } from "lucide-react-native";
 import { useTheme, type Theme } from "../src/theme/useTheme";
 import { brandFonts } from "../src/theme/fonts";
 import { useVw } from "../src/theme/scale";
@@ -31,9 +35,23 @@ import { showPro } from "../src/features/config/pro";
 import { useCoins } from "../src/features/coins/useCoins";
 import { formatCoinsFull } from "../src/features/coins/formatCoins";
 import { useStoreCatalog } from "../src/features/store/useStoreCatalog";
+import { useDivisas } from "../src/features/divisas/useDivisas";
+import type { ConversionPack, IapGcoinPack } from "../src/features/divisas/api";
 
 const GECKCOIN = require("../assets/coins/geckcoin.png");
 const GCOIN = require("../assets/coins/gcoin.png");
+
+// Contenedores de monedas por tier (oro = gcoin, plata = geckcoin).
+const GCOIN_TIER = {
+  monton: require("../assets/divisa/gcoin-oro-monton.png"),
+  bolsa: require("../assets/divisa/gcoin-oro-bolsa.png"),
+  cofre: require("../assets/divisa/gcoin-oro-cofre.png"),
+} as const;
+const GECKCOIN_TIER = {
+  monton: require("../assets/divisa/geckcoin-plata-monton.png"),
+  bolsa: require("../assets/divisa/geckcoin-plata-bolsa.png"),
+  cofre: require("../assets/divisa/geckcoin-plata-cofre.png"),
+} as const;
 
 // Paleta de madera del MUEBLE (espejo de la web: index.css `.store-mueble`). Los
 // degradados se pintan con react-native-svg (no hay expo-linear-gradient), igual
@@ -56,22 +74,152 @@ const WOOD = {
   screw: "#c9b48f",
   dot: "rgba(255,255,255,0.28)",
   dotOn: "#e7c98c",
+  lip: "#241a10",
+  edge: "rgba(255,255,255,0.22)",
+};
+
+// Sombras (formato RN: shadow* iOS + elevation Android), más marcadas que las
+// del theme para dar profundidad de mueble. El bisel "inset" del web se finge
+// con labio inferior oscuro (borderBottom) + filo superior claro (borderTop).
+const SHADOW = {
+  mueble: { shadowColor: "#000", shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.5, shadowRadius: 20, elevation: 14 },
+  raised: { shadowColor: "#000", shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.45, shadowRadius: 9, elevation: 7 },
+  card: { shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.4, shadowRadius: 7, elevation: 5 },
 };
 
 // Relleno de madera: degradado vertical que llena el contenedor. Va de PRIMERO
 // (debajo del contenido). El contenedor debe tener overflow:'hidden' para que
 // respete su borderRadius.
-function WoodFill({ colors }: { colors: readonly [string, string] }) {
-  const id = "wf" + useId().replace(/[^a-zA-Z0-9]/g, "");
+function WoodFill({
+  colors,
+  grain,
+  w,
+  h,
+}: {
+  colors: readonly [string, string];
+  /** Dibuja la veta (juntas de tablón + vetas verticales). Necesita w/h reales
+   *  para que el <Pattern> tape todo (RN-svg con "100%" a veces sólo tapa parte). */
+  grain?: boolean;
+  w?: number;
+  h?: number;
+}) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const gradId = "wf" + uid;
+  const grainId = "wg" + uid;
+  const dw = w && w > 0 ? w : "100%";
+  const dh = h && h > 0 ? h : "100%";
   return (
-    <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+    <Svg style={StyleSheet.absoluteFill} width={dw} height={dh} pointerEvents="none">
       <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+        <LinearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor={colors[0]} />
           <Stop offset="1" stopColor={colors[1]} />
         </LinearGradient>
+        {grain ? (
+          <Pattern id={grainId} width={120} height={30} patternUnits="userSpaceOnUse">
+            {/* Junta de tablón: línea oscura + filo claro debajo. */}
+            <Rect x={0} y={0} width={120} height={1.8} fill="rgba(0,0,0,0.18)" />
+            <Rect x={0} y={1.8} width={120} height={1} fill="rgba(255,255,255,0.05)" />
+            {/* Vetas verticales de distinto grosor/opacidad (se lee como madera). */}
+            <Rect x={14} y={0} width={1} height={30} fill="rgba(0,0,0,0.06)" />
+            <Rect x={31} y={0} width={1.5} height={30} fill="rgba(0,0,0,0.045)" />
+            <Rect x={52} y={0} width={1} height={30} fill="rgba(255,255,255,0.035)" />
+            <Rect x={70} y={0} width={1} height={30} fill="rgba(0,0,0,0.05)" />
+            <Rect x={92} y={0} width={1.5} height={30} fill="rgba(0,0,0,0.035)" />
+            <Rect x={106} y={0} width={1} height={30} fill="rgba(255,255,255,0.03)" />
+            {/* Veta curva del grano. */}
+            <Path d="M0,15 Q30,11 60,16 T120,15" stroke="rgba(0,0,0,0.05)" strokeWidth={1} fill="none" />
+          </Pattern>
+        ) : null}
       </Defs>
-      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
+      <Rect x="0" y="0" width={dw} height={dh} fill={`url(#${gradId})`} />
+      {grain ? <Rect x="0" y="0" width={dw} height={dh} fill={`url(#${grainId})`} /> : null}
+    </Svg>
+  );
+}
+
+// Tornillo de esquina del marco: cabeza metálica con cruz Phillips + brillo.
+function CornerScrew({ styles, pos }: { styles: Styles; pos: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[styles.frameScrew, pos]}>
+      <View style={styles.screwCrossH} />
+      <View style={styles.screwCrossV} />
+      <View style={styles.screwHi} />
+    </View>
+  );
+}
+
+// Destello que BARRE la moneda: una franja de luz diagonal que cruza el metal de
+// una esquina a la otra cada tanto (shine metálico). Recortada al círculo de la
+// moneda con overflow. Native driver.
+function CoinShine({ size }: { size: number }) {
+  const anim = useRef(new Animated.Value(0)).current;
+  const id = "shine" + useId().replace(/[^a-zA-Z0-9]/g, "");
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(anim, {
+          toValue: 1,
+          duration: 1400,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.delay(1800),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [anim]);
+  const barW = size * 0.5;
+  const barH = size * 1.9;
+  const translateX = anim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-size * 0.7, size * 1.2],
+  });
+  return (
+    <View
+      pointerEvents="none"
+      style={{ position: "absolute", width: size, height: size, borderRadius: 999, overflow: "hidden" }}
+    >
+      <Animated.View
+        style={{
+          position: "absolute",
+          top: (size - barH) / 2,
+          left: 0,
+          width: barW,
+          height: barH,
+          transform: [{ translateX }, { rotate: "22deg" }],
+        }}
+      >
+        <Svg width={barW} height={barH}>
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
+              <Stop offset="0" stopColor="#ffffff" stopOpacity={0} />
+              <Stop offset="0.5" stopColor="#ffffff" stopOpacity={0.6} />
+              <Stop offset="1" stopColor="#ffffff" stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          <Rect width={barW} height={barH} fill={`url(#${id})`} />
+        </Svg>
+      </Animated.View>
+    </View>
+  );
+}
+
+// Resplandor radial detrás de la imagen de un pack (oro para gcoin, plata para
+// geckcoin): hace que el montón "brille" y se sienta valioso. Radial = sin borde.
+function ShopGlow({ color }: { color: string }) {
+  const id = "sg" + useId().replace(/[^a-zA-Z0-9]/g, "");
+  return (
+    <Svg width={78} height={78} style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Defs>
+        <RadialGradient id={id} cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor={color} stopOpacity={0.55} />
+          <Stop offset="0.55" stopColor={color} stopOpacity={0.16} />
+          <Stop offset="1" stopColor={color} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Rect width={78} height={78} fill={`url(#${id})`} />
     </Svg>
   );
 }
@@ -120,16 +268,228 @@ function BuyButton({
         <ActivityIndicator color={gold ? WOOD.goldInk : WOOD.buyInk} />
       ) : (
         <View style={styles.buyInner}>
-          {coinImg ? <Image source={coinImg} style={styles.buyCoin} resizeMode="contain" /> : null}
           <Text style={[styles.buyText, gold && styles.buyTextGold]}>{label}</Text>
+          {coinImg ? <Image source={coinImg} style={styles.buyCoin} resizeMode="contain" /> : null}
         </View>
       )}
     </Pressable>
   );
 }
 
-// Tienda. Todo va dentro del MUEBLE de madera (marco + panel + cartel colgante
-// "TIENDA"): billeteras arriba, las secciones con sus carruseles, y Pro abajo.
+// Tarjeta de anuncio premiado: mirar un anuncio → geckcoins gratis (estilo Clash
+// Royale). Acento verde de "gratis". La acción real (AdMob) aún no está.
+function AdCard({
+  reward,
+  onPress,
+  t,
+  styles,
+}: {
+  reward: number;
+  onPress: () => void;
+  t: Theme;
+  styles: Styles;
+}) {
+  return (
+    <Pressable style={styles.adCard} onPress={onPress} accessibilityRole="button">
+      <View style={styles.adIcon}>
+        <Play size={20} color="#0c1a12" />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.adTitle}>Ver un anuncio</Text>
+        <Text style={styles.adSub}>Ganá geckcoins gratis</Text>
+      </View>
+      <View style={styles.adReward}>
+        <Text style={styles.adFree}>GRATIS</Text>
+        <View style={styles.adRewardRow}>
+          <Image source={GECKCOIN} style={styles.adCoin} resizeMode="contain" />
+          <Text style={styles.adPlus}>+{reward}</Text>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+// Tarjeta de un pack de recarga de gcoin (IAP). La compra real (RevenueCat) aún no
+// está: por ahora avisa "Próximamente".
+function IapPackCard({
+  pack,
+  onPress,
+  styles,
+}: {
+  pack: IapGcoinPack;
+  onPress: () => void;
+  styles: Styles;
+}) {
+  return (
+    <View style={[styles.bundle, pack.popular ? styles.bundleBest : null]}>
+      {pack.popular ? (
+        <View style={styles.popBadge}>
+          <Text style={styles.popBadgeText}>MÁS POPULAR</Text>
+        </View>
+      ) : null}
+      <View style={styles.shopImgWrap}>
+        <ShopGlow color="#ffd86b" />
+        <Image source={GCOIN_TIER[pack.tier]} style={styles.shopImg} resizeMode="contain" />
+      </View>
+      <View style={styles.shopAmountRow}>
+        <Text style={styles.bundleAmount}>{pack.gcoin}</Text>
+        <Image source={GCOIN} style={styles.shopAmountCoin} resizeMode="contain" />
+      </View>
+      {pack.bonusPct ? <Text style={styles.bundleBonus}>+{pack.bonusPct}%</Text> : null}
+      <Pressable
+        style={({ pressed }) => [styles.bundleBuy, pressed && styles.bundleBuyPressed]}
+        onPress={onPress}
+        accessibilityRole="button"
+      >
+        <Text style={styles.bundleBuyText}>{pack.priceHint}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+// Fila de cambio gcoin → geckcoin. Esto SÍ funciona (llama al backend): muestra lo
+// que recibís y lo que pagás, y cambia al tocar (idempotente por clave de cliente).
+function ConvertCard({
+  pack,
+  saldoGcoin,
+  bloqueado,
+  onConvert,
+  styles,
+}: {
+  pack: ConversionPack;
+  saldoGcoin: number;
+  bloqueado: boolean;
+  onConvert: () => Promise<unknown>;
+  styles: Styles;
+}) {
+  const [busy, setBusy] = useState(false);
+  const alcanza = saldoGcoin >= pack.gcoinCost;
+
+  const doConvert = async () => {
+    if (busy || bloqueado || !alcanza) return;
+    setBusy(true);
+    try {
+      await onConvert();
+      Alert.alert("¡Listo!", `Cambiaste ${pack.gcoinCost} gcoin por ${pack.geckcoinOut} geckcoin.`);
+    } catch (e) {
+      Alert.alert("Ups", e instanceof ApiError ? e.message : "No se pudo hacer el cambio.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={styles.bundle}>
+      <View style={styles.shopImgWrap}>
+        <ShopGlow color="#eaf0f6" />
+        <Image source={GECKCOIN_TIER[pack.tier]} style={styles.shopImg} resizeMode="contain" />
+      </View>
+      <View style={styles.shopAmountRow}>
+        <Text style={styles.bundleAmount}>{pack.geckcoinOut}</Text>
+        <Image source={GECKCOIN} style={styles.shopAmountCoin} resizeMode="contain" />
+      </View>
+      <View style={styles.convCostRow}>
+        <Image source={GCOIN} style={styles.convCostCoin} resizeMode="contain" />
+        <Text style={styles.convCost}>{pack.gcoinCost}</Text>
+      </View>
+      <Pressable
+        style={({ pressed }) => [
+          styles.bundleBuy,
+          styles.convBuy,
+          pressed && styles.bundleBuyPressed,
+          !alcanza && styles.convBtnOff,
+        ]}
+        onPress={doConvert}
+        disabled={busy || bloqueado || !alcanza}
+      >
+        {busy ? (
+          <ActivityIndicator color="#4a340f" />
+        ) : (
+          <Text style={[styles.bundleBuyText, styles.convBuyText]}>{alcanza ? "Cambiar" : "Sin gcoin"}</Text>
+        )}
+      </Pressable>
+    </View>
+  );
+}
+
+// Borde de COLORES (degradado) para destacar el banner de Pro. En RN no hay
+// gradient-border nativo: se pinta un degradado que llena el contenedor y una
+// tarjeta interior con margen lo tapa, dejando el degradado como anillo.
+function GradientBorder({
+  radius,
+  width,
+  children,
+}: {
+  radius: number;
+  width: number;
+  children: ReactNode;
+}) {
+  const id = "gb" + useId().replace(/[^a-zA-Z0-9]/g, "");
+  return (
+    <View style={{ borderRadius: radius, overflow: "hidden", ...SHADOW.card }}>
+      <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor="#FF6CAB" />
+            <Stop offset="0.35" stopColor="#8A7CFF" />
+            <Stop offset="0.7" stopColor="#22D3C5" />
+            <Stop offset="1" stopColor="#FFD46B" />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+      <View style={{ margin: width, borderRadius: Math.max(0, radius - width), overflow: "hidden" }}>
+        {children}
+      </View>
+    </View>
+  );
+}
+
+// Banner de Pro: va PRIMERO en la tienda, con borde de colores. Tocarlo abre la
+// hoja de beneficios de siempre (showPro → <ProUpgrade/>).
+function ProBanner({
+  esPro,
+  onPress,
+  t,
+  styles,
+}: {
+  esPro: boolean;
+  onPress: () => void;
+  t: Theme;
+  styles: Styles;
+}) {
+  return (
+    <GradientBorder radius={18} width={3}>
+      <Pressable
+        onPress={esPro ? undefined : onPress}
+        disabled={esPro}
+        accessibilityRole={esPro ? undefined : "button"}
+        style={styles.pro}
+      >
+        <View style={styles.proHead}>
+          <Sparkles size={16} color={t.colors.accent} />
+          <Text style={styles.proBadge}>Pro</Text>
+          {esPro ? (
+            <View style={styles.proEstado}>
+              <Check size={14} color={t.colors.accentText} />
+              <Text style={styles.proEstadoText}>Activo</Text>
+            </View>
+          ) : null}
+        </View>
+        <Text style={styles.proTitle}>Recallyah Pro</Text>
+        <Text style={styles.proSub}>
+          {esPro
+            ? "Eventos, etiquetas e IA sin límites. Gracias por el apoyo."
+            : "Eventos ilimitados, todos los colores de etiqueta e IA sin tope diario."}
+        </Text>
+        {!esPro ? <Text style={styles.proCta}>Ver qué incluye</Text> : null}
+      </Pressable>
+    </GradientBorder>
+  );
+}
+
+// Tienda. Pro va PRIMERO (banner con borde de colores); tocarlo abre la hoja de
+// beneficios de siempre. Después las billeteras y las secciones con carruseles.
 // Espejo de `recallyah/frontend/src/features/coins/screens/StoreScreen.tsx`.
 export default function TiendaScreen() {
   const t = useTheme();
@@ -138,12 +498,22 @@ export default function TiendaScreen() {
   const { user } = useAuth();
   const { balances, listo } = useCoins();
   const { ownedSkus, comprar, catalog } = useStoreCatalog();
+  const divisas = useDivisas();
   const skinItems = catalog.filter((c) => c.kind === "skin");
 
-  const coin = useVw(0.14, { min: 44, max: 72 });
+  const coin = useVw(0.11, { min: 34, max: 52 });
   const styles = useMemo(() => makeStyles(t, coin), [t, coin]);
 
+  // Tamaño real del marco y el panel, para que la veta (SVG pattern) los tape.
+  const [muebleSize, setMuebleSize] = useState({ w: 0, h: 0 });
+  const [paneSize, setPaneSize] = useState({ w: 0, h: 0 });
+
   const esPro = !!user?.isPro;
+
+  // Las divisas (recarga por dinero / geckcoins por anuncio) todavía no están
+  // conectadas: avisamos honestamente en vez de simular una compra.
+  const proximamente = (que: string) =>
+    Alert.alert("Próximamente", `${que} está casi listo — lo estamos terminando de conectar.`);
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -151,8 +521,19 @@ export default function TiendaScreen() {
         contentContainerStyle={[styles.body, { paddingBottom: TAB_BAR_CLEARANCE + insets.bottom }]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.mueble}>
-          <WoodFill colors={WOOD.frame} />
+        <View
+          style={styles.mueble}
+          onLayout={(e) =>
+            setMuebleSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })
+          }
+        >
+          <WoodFill colors={WOOD.frame} grain w={muebleSize.w} h={muebleSize.h} />
+
+          {/* Tornillos en las 4 esquinas del marco (look de mueble). */}
+          <CornerScrew styles={styles} pos={styles.screwTL} />
+          <CornerScrew styles={styles} pos={styles.screwTR} />
+          <CornerScrew styles={styles} pos={styles.screwBL} />
+          <CornerScrew styles={styles} pos={styles.screwBR} />
 
           {/* Cartel colgante "TIENDA" sobre el travesaño de arriba del mueble. */}
           <View style={styles.signMount} pointerEvents="none">
@@ -166,8 +547,13 @@ export default function TiendaScreen() {
             </View>
           </View>
 
-          <View style={styles.pane}>
-            <WoodFill colors={WOOD.pane} />
+          <View
+            style={styles.pane}
+            onLayout={(e) =>
+              setPaneSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })
+            }
+          >
+            <WoodFill colors={WOOD.pane} grain w={paneSize.w} h={paneSize.h} />
 
             <View style={styles.head}>
               <Pressable
@@ -181,23 +567,43 @@ export default function TiendaScreen() {
               </Pressable>
             </View>
 
-            {/* Montos ENTEROS (no compactados): el saldo exacto es lo que uno
-                viene a ver al abrir la tienda. */}
+            {/* Monedas PRIMERO, compactas. Cada una dice PARA QUÉ sirve (no cómo
+                se consigue). Montos enteros. */}
             <View style={styles.wallet}>
-              <View style={styles.walletCard}>
-                <Image source={GECKCOIN} style={styles.walletCoin} resizeMode="contain" />
-                <Text style={styles.walletN}>{listo ? formatCoinsFull(balances.geckcoin) : "—"}</Text>
-                <Text style={styles.walletLabel}>geckcoin</Text>
-                <Text style={styles.walletHint}>Se ganan cumpliendo tu día</Text>
+              <View style={[styles.walletCard, styles.walletGecko]}>
+                <View style={styles.coinWrap}>
+                  <Image source={GECKCOIN} style={styles.walletCoin} resizeMode="contain" />
+                  <CoinShine size={coin} />
+                </View>
+                <View style={styles.walletText}>
+                  <Text style={styles.walletN} numberOfLines={1} adjustsFontSizeToFit>
+                    {listo ? formatCoinsFull(balances.geckcoin) : "—"}
+                  </Text>
+                  <Text style={styles.walletDesc} numberOfLines={3}>
+                    Sirve para colores de etiqueta y skins de evento
+                  </Text>
+                </View>
               </View>
 
-              <View style={styles.walletCard}>
-                <Image source={GCOIN} style={styles.walletCoin} resizeMode="contain" />
-                <Text style={styles.walletN}>{listo ? formatCoinsFull(balances.gcoin) : "—"}</Text>
-                <Text style={styles.walletLabel}>gcoin</Text>
-                <Text style={styles.walletHint}>Vienen con Pro</Text>
+              <View style={[styles.walletCard, styles.walletGcoin]}>
+                <View style={styles.coinWrap}>
+                  <Image source={GCOIN} style={styles.walletCoin} resizeMode="contain" />
+                  <CoinShine size={coin} />
+                </View>
+                <View style={styles.walletText}>
+                  <Text style={styles.walletN} numberOfLines={1} adjustsFontSizeToFit>
+                    {listo ? formatCoinsFull(balances.gcoin) : "—"}
+                  </Text>
+                  <Text style={styles.walletDesc} numberOfLines={3}>
+                    Sirve para skins de evento premium
+                  </Text>
+                </View>
               </View>
             </View>
+
+            {/* Pro DESPUÉS de las monedas: banner con borde de colores. Al tocarlo
+                abre la hoja de beneficios de siempre. */}
+            <ProBanner esPro={esPro} onPress={() => showPro(null)} t={t} styles={styles} />
 
             {/* Paquetes de colores para las etiquetas. Se aplican en Rutinas →
                 #tags; acá solo se compran. Carrusel (uno por vista, con puntos). */}
@@ -237,34 +643,47 @@ export default function TiendaScreen() {
               </View>
             ) : null}
 
-            {/* Pro vive acá: es donde uno espera encontrar lo que se compra. La
-                hoja es la MISMA de siempre (<ProUpgrade/> la monta). */}
-            <Pressable
-              onPress={esPro ? undefined : () => showPro(null)}
-              disabled={esPro}
-              accessibilityRole={esPro ? undefined : "button"}
-              style={styles.pro}
-            >
-              <View style={styles.proHead}>
-                <Sparkles size={16} color={t.colors.accent} />
-                <Text style={styles.proBadge}>Pro</Text>
-                {esPro ? (
-                  <View style={styles.proEstado}>
-                    <Check size={14} color={t.colors.accentText} />
-                    <Text style={styles.proEstadoText}>Activo</Text>
-                  </View>
-                ) : null}
-              </View>
-
-              <Text style={styles.proTitle}>Recallyah Pro</Text>
-              <Text style={styles.proSub}>
-                {esPro
-                  ? "Eventos, etiquetas e IA sin límites. Gracias por el apoyo."
-                  : "Eventos ilimitados, todos los colores de etiqueta e IA sin tope diario."}
+            {/* Divisas: cambiar gcoin → geckcoin (FUNCIONA), recargar gcoin (IAP,
+                aún sin RevenueCat) y ganar geckcoins por anuncio (aún sin ads). */}
+            <View style={styles.section}>
+              <SectionSign label="Divisas" styles={styles} />
+              <Text style={styles.sectSub}>
+                Cambiá gcoin por geckcoin, recargá gcoin, o mirá un anuncio.
               </Text>
 
-              {!esPro ? <Text style={styles.proCta}>Ver qué incluye</Text> : null}
-            </Pressable>
+              <AdCard
+                reward={7}
+                onPress={() => proximamente("Ganar geckcoins por anuncios")}
+                t={t}
+                styles={styles}
+              />
+
+              <Text style={styles.divTitle}>Recargar gcoin</Text>
+              <View style={styles.bundles}>
+                {divisas.iapPacks.map((p) => (
+                  <IapPackCard
+                    key={p.id}
+                    pack={p}
+                    onPress={() => proximamente("La recarga de gcoin")}
+                    styles={styles}
+                  />
+                ))}
+              </View>
+
+              <Text style={styles.divTitle}>Cambiar gcoin por geckcoin</Text>
+              <View style={styles.bundles}>
+                {divisas.conversionPacks.map((p) => (
+                  <ConvertCard
+                    key={p.id}
+                    pack={p}
+                    saldoGcoin={balances.gcoin}
+                    bloqueado={divisas.cambiando}
+                    onConvert={() => divisas.cambiar(p.id)}
+                    styles={styles}
+                  />
+                ))}
+              </View>
+            </View>
           </View>
         </View>
       </ScrollView>
@@ -430,8 +849,8 @@ function SkinCard({
           </View>
         ) : (
           <View style={styles.cardPriceRow}>
-            <Image source={isGecko ? GECKCOIN : GCOIN} style={styles.cardCoin} resizeMode="contain" />
             <Text style={styles.cardPrice}>{item.price}</Text>
+            <Image source={isGecko ? GECKCOIN : GCOIN} style={styles.cardCoin} resizeMode="contain" />
           </View>
         )}
       </View>
@@ -498,8 +917,8 @@ function PackCard({
           </View>
         ) : (
           <View style={styles.cardPriceRow}>
-            <Image source={GECKCOIN} style={styles.cardCoin} resizeMode="contain" />
             <Text style={styles.cardPrice}>{item.price}</Text>
+            <Image source={GECKCOIN} style={styles.cardCoin} resizeMode="contain" />
           </View>
         )}
       </View>
@@ -538,16 +957,15 @@ function PackCard({
 
 const makeStyles = (t: Theme, coin: number) =>
   StyleSheet.create({
-    safe: { flex: 1, backgroundColor: WOOD.screen },
-    body: { padding: t.spacing.sm, gap: t.spacing.md },
+    safe: { flex: 1, backgroundColor: "#49382a" },
+    body: { flexGrow: 1 },
 
-    // --- Mueble ---
+    // --- Mueble (pantalla completa en el móvil: sin margen ni esquinas) ---
     mueble: {
-      borderRadius: 22,
+      flexGrow: 1,
       paddingTop: 66,
       padding: 18,
-      overflow: "hidden",
-      ...t.shadow.card,
+      backgroundColor: "#49382a",
     },
     pane: {
       borderRadius: 14,
@@ -561,15 +979,19 @@ const makeStyles = (t: Theme, coin: number) =>
     ropes: { flexDirection: "row", columnGap: 108, marginBottom: -2 },
     rope: { width: 3, height: 15, backgroundColor: "#5a4630", borderRadius: 2 },
     sign: {
-      height: 40,
+      height: 42,
       paddingHorizontal: 34,
       borderRadius: 9,
       borderWidth: 2,
       borderColor: WOOD.border,
+      borderTopColor: WOOD.edge,
+      borderBottomWidth: 4,
+      borderBottomColor: WOOD.lip,
+      backgroundColor: "#59452f",
       alignItems: "center",
       justifyContent: "center",
       overflow: "hidden",
-      ...t.shadow.card,
+      ...SHADOW.raised,
     },
     signText: {
       color: WOOD.cream,
@@ -585,53 +1007,108 @@ const makeStyles = (t: Theme, coin: number) =>
       borderRadius: 12,
       borderWidth: 1,
       borderColor: WOOD.border,
+      borderTopColor: WOOD.edge,
+      borderBottomWidth: 3,
+      borderBottomColor: WOOD.lip,
+      backgroundColor: "#59452f",
       alignItems: "center",
       justifyContent: "center",
       overflow: "hidden",
+      ...SHADOW.card,
     },
 
+    // --- Tornillos de esquina del marco ---
+    frameScrew: {
+      position: "absolute",
+      width: 13,
+      height: 13,
+      borderRadius: 999,
+      backgroundColor: "#7d6b4f",
+      borderWidth: 1,
+      borderColor: "rgba(0,0,0,0.55)",
+      ...SHADOW.card,
+    },
+    screwCrossH: {
+      position: "absolute",
+      left: 2,
+      top: 4.7,
+      width: 7,
+      height: 1.6,
+      borderRadius: 1,
+      backgroundColor: "rgba(0,0,0,0.5)",
+    },
+    screwCrossV: {
+      position: "absolute",
+      left: 4.7,
+      top: 2,
+      width: 1.6,
+      height: 7,
+      borderRadius: 1,
+      backgroundColor: "rgba(0,0,0,0.5)",
+    },
+    screwHi: {
+      position: "absolute",
+      top: 2,
+      left: 3,
+      width: 5,
+      height: 2,
+      borderRadius: 999,
+      backgroundColor: "rgba(255,255,255,0.28)",
+    },
+    screwTL: { top: 8, left: 8 },
+    screwTR: { top: 8, right: 8 },
+    screwBL: { bottom: 8, left: 8 },
+    screwBR: { bottom: 8, right: 8 },
+
     // --- Billeteras (oscuras, sobre la madera) ---
-    wallet: { flexDirection: "row", gap: t.spacing.md },
+    wallet: { flexDirection: "row", gap: t.spacing.sm },
     walletCard: {
       flex: 1,
+      flexDirection: "row",
       alignItems: "center",
-      paddingVertical: t.spacing.lg,
+      gap: t.spacing.sm,
+      paddingVertical: t.spacing.sm,
       paddingHorizontal: t.spacing.sm,
-      backgroundColor: WOOD.card,
+      backgroundColor: "#141019",
       borderRadius: t.radius.lg,
-      borderBottomWidth: 3,
-      borderBottomColor: "rgba(0,0,0,0.45)",
-      ...t.shadow.card,
+      borderWidth: 1.5,
+      overflow: "hidden",
+      ...SHADOW.card,
     },
+    walletGecko: { borderColor: "rgba(174,185,198,0.55)" },
+    walletGcoin: { borderColor: "rgba(240,212,138,0.6)" },
+    coinWrap: { alignItems: "center", justifyContent: "center" },
     walletCoin: { width: coin, height: coin },
+    walletText: { flex: 1, minWidth: 0 },
     walletN: {
-      color: WOOD.ink,
-      fontSize: t.fontSize.stat,
+      color: "#f4f5f7",
+      fontSize: t.fontSize.brand,
       fontFamily: brandFonts.h800,
       letterSpacing: -0.5,
-      marginTop: t.spacing.sm,
     },
-    walletLabel: { color: WOOD.ink, fontSize: t.fontSize.small, fontFamily: brandFonts.h700 },
-    walletHint: {
-      color: "#9aa0a6",
+    walletDesc: {
+      color: "#9297a1",
       fontSize: t.fontSize.meta,
       fontFamily: brandFonts.body,
-      textAlign: "center",
-      marginTop: t.spacing.xxs,
+      marginTop: 1,
     },
 
     // --- Sección + letrero ---
     section: { gap: t.spacing.sm },
     sect: {
-      height: 40,
+      height: 42,
       borderRadius: 8,
       borderWidth: 1,
       borderColor: WOOD.border,
+      borderTopColor: WOOD.edge,
+      borderBottomWidth: 4,
+      borderBottomColor: WOOD.lip,
+      backgroundColor: "#59452f",
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
       overflow: "hidden",
-      ...t.shadow.card,
+      ...SHADOW.raised,
     },
     sectText: {
       color: WOOD.cream,
@@ -663,7 +1140,9 @@ const makeStyles = (t: Theme, coin: number) =>
       borderRadius: t.radius.lg,
       padding: t.spacing.lg,
       gap: t.spacing.sm,
-      ...t.shadow.card,
+      borderTopWidth: 1,
+      borderTopColor: "rgba(255,255,255,0.06)",
+      ...SHADOW.card,
     },
     cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
     cardName: { color: WOOD.ink, fontSize: t.fontSize.card, fontFamily: brandFonts.h800 },
@@ -683,12 +1162,24 @@ const makeStyles = (t: Theme, coin: number) =>
       paddingVertical: 12,
       borderRadius: t.radius.md,
       borderWidth: 1,
+      borderBottomWidth: 4,
       alignItems: "center",
       justifyContent: "center",
       overflow: "hidden",
+      ...SHADOW.raised,
     },
-    buyBrown: { borderColor: WOOD.border },
-    buyGold: { borderColor: WOOD.goldBorder },
+    buyBrown: {
+      borderColor: WOOD.border,
+      borderTopColor: "rgba(255,255,255,0.28)",
+      borderBottomColor: WOOD.lip,
+      backgroundColor: "#5e472f",
+    },
+    buyGold: {
+      borderColor: WOOD.goldBorder,
+      borderTopColor: "rgba(255,255,255,0.5)",
+      borderBottomColor: "#5a3e17",
+      backgroundColor: "#8a6621",
+    },
     buyOff: { opacity: 0.5 },
     buyInner: { flexDirection: "row", alignItems: "center", gap: 6 },
     buyCoin: { width: 18, height: 18 },
@@ -698,11 +1189,7 @@ const makeStyles = (t: Theme, coin: number) =>
     // --- Pro ---
     pro: {
       padding: t.spacing.lg,
-      backgroundColor: WOOD.card,
-      borderRadius: t.radius.lg,
-      borderBottomWidth: 3,
-      borderBottomColor: "rgba(0,0,0,0.45)",
-      ...t.shadow.card,
+      backgroundColor: "#181521",
     },
     proHead: { flexDirection: "row", alignItems: "center", gap: 6 },
     proBadge: {
@@ -731,6 +1218,130 @@ const makeStyles = (t: Theme, coin: number) =>
       fontFamily: brandFonts.h700,
       marginTop: t.spacing.md,
     },
+
+    // --- Divisas (recarga + anuncios) ---
+    adCard: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: t.spacing.md,
+      backgroundColor: WOOD.card,
+      borderRadius: t.radius.lg,
+      padding: t.spacing.md,
+      borderWidth: 1,
+      borderColor: "rgba(89,192,127,0.55)",
+      ...SHADOW.card,
+    },
+    adIcon: {
+      width: 42,
+      height: 42,
+      borderRadius: 999,
+      backgroundColor: "#59c07f",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    adTitle: { color: WOOD.ink, fontSize: t.fontSize.card, fontFamily: brandFonts.h800 },
+    adSub: {
+      color: WOOD.inkSoft,
+      fontSize: t.fontSize.small,
+      fontFamily: brandFonts.body,
+      marginTop: 1,
+    },
+    adReward: { alignItems: "flex-end" },
+    adFree: {
+      color: "#0c1a12",
+      backgroundColor: "#59c07f",
+      fontSize: t.fontSize.meta,
+      fontFamily: brandFonts.h800,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: 6,
+      overflow: "hidden",
+      letterSpacing: 0.5,
+    },
+    adRewardRow: { flexDirection: "row", alignItems: "center", gap: 3, marginTop: 4 },
+    adCoin: { width: 16, height: 16 },
+    adPlus: { color: WOOD.ink, fontSize: t.fontSize.small, fontFamily: brandFonts.h800 },
+
+    bundles: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+    bundle: {
+      flexBasis: "30%",
+      flexGrow: 1,
+      alignItems: "center",
+      backgroundColor: WOOD.card,
+      borderRadius: t.radius.lg,
+      paddingVertical: t.spacing.md,
+      paddingHorizontal: 4,
+      borderWidth: 1,
+      borderColor: "rgba(0,0,0,0.3)",
+      ...SHADOW.card,
+    },
+    bundleBest: { borderColor: "rgba(231,201,140,0.75)", borderWidth: 1.5 },
+    bundleCoin: { width: 58, height: 58 },
+    bundleAmount: {
+      color: WOOD.ink,
+      fontSize: t.fontSize.brand,
+      fontFamily: brandFonts.h800,
+    },
+    bundleLabel: { color: WOOD.inkSoft, fontSize: t.fontSize.meta, fontFamily: brandFonts.body },
+    bundleBuy: {
+      marginTop: "auto",
+      alignSelf: "stretch",
+      alignItems: "center",
+      backgroundColor: "#59c07f",
+      borderRadius: t.radius.md,
+      paddingVertical: 9,
+      // Labio inferior tipo sticker, igual que los pills Hoy/Semana (accent +
+      // borde inferior más oscuro) — es el relieve que llama la atención en la app.
+      borderBottomWidth: 4,
+      borderBottomColor: "#2f8a52",
+      ...SHADOW.card,
+    },
+    // Hundido al tocar: baja y el labio casi desaparece (como proPressed).
+    bundleBuyPressed: { transform: [{ translateY: 2 }], borderBottomWidth: 1 },
+    bundleBuyText: { color: "#08160d", fontSize: t.fontSize.body, fontFamily: brandFonts.h800 },
+    bundleBonus: {
+      marginTop: 2,
+      backgroundColor: "rgba(89,192,127,0.92)",
+      color: "#0c1a12",
+      fontSize: t.fontSize.meta,
+      fontFamily: brandFonts.h800,
+      paddingHorizontal: 6,
+      paddingVertical: 1,
+      borderRadius: 6,
+      overflow: "hidden",
+    },
+    shopImgWrap: {
+      width: 78,
+      height: 78,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 2,
+    },
+    shopImg: { width: 64, height: 64 },
+    shopAmountRow: { flexDirection: "row", alignItems: "center", gap: 3 },
+    shopAmountCoin: { width: 16, height: 16 },
+    popBadge: {
+      backgroundColor: "#e7c98c",
+      borderRadius: 6,
+      paddingHorizontal: 6,
+      paddingVertical: 1,
+      marginBottom: 3,
+    },
+    popBadgeText: { color: "#4a340f", fontSize: 8, fontFamily: brandFonts.h800, letterSpacing: 0.3 },
+    divTitle: {
+      color: WOOD.cream,
+      fontSize: t.fontSize.small,
+      fontFamily: brandFonts.h800,
+      marginTop: t.spacing.xs,
+    },
+
+    // --- Cambio gcoin → geckcoin (mismas tarjetas de grilla que la recarga) ---
+    convCostRow: { flexDirection: "row", alignItems: "center", gap: 3 },
+    convCostCoin: { width: 14, height: 14 },
+    convCost: { color: WOOD.inkSoft, fontSize: t.fontSize.small, fontFamily: brandFonts.h700 },
+    convBuy: { backgroundColor: "#e7c98c", borderBottomColor: "#9c7a2b" },
+    convBuyText: { color: "#4a340f" },
+    convBtnOff: { opacity: 0.45 },
 
     dots: { flexDirection: "row", justifyContent: "center", gap: 6, marginTop: t.spacing.md },
     dot: { width: 7, height: 7, borderRadius: 999, backgroundColor: WOOD.dot },

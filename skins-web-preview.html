@@ -1,0 +1,93 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; background: #0f1115; font-family: system-ui, sans-serif; padding: 24px; color:#e6e8eb; }
+  h2 { font-size: 14px; color:#9aa0a6; font-weight:700; margin: 22px 0 10px; }
+  .grid { display: grid; grid-template-columns: repeat(2, 340px); gap: 14px; }
+  .card {
+    position: relative; height: 72px; border-radius: 14px; overflow: hidden;
+    border: 1px solid rgba(0,0,0,0.25); border-bottom: 3px solid rgba(0,0,0,0.3);
+    display: flex; align-items: center; gap: 12px; padding: 0 16px;
+  }
+  .art { position:absolute; inset:0; overflow:hidden; }
+  .art > span { position:absolute; }
+  .fill { inset:0; }
+  .check { position:relative; z-index:1; width:30px; height:30px; border-radius:999px; border:2.5px solid; opacity:.7; }
+  .body { position:relative; z-index:1; }
+  .title { font-weight:800; font-size:15px; }
+  .meta { font-weight:600; font-size:12px; margin-top:4px; opacity:.95; }
+
+  @keyframes skinFoil { from{background-position:0% 50%} to{background-position:200% 50%} }
+  @keyframes skinTwinkle { 0%,100%{opacity:.25} 50%{opacity:1} }
+  @keyframes skinSheen { 0%{transform:translateX(-120%) skewX(-18deg)} 55%,100%{transform:translateX(320%) skewX(-18deg)} }
+  .skin-anim-foil { background-size:200% 100%; animation:skinFoil 6s linear infinite; }
+  .skin-anim-twinkle { opacity:.25; animation-name:skinTwinkle; animation-timing-function:ease-in-out; animation-iteration-count:infinite; }
+  .skin-anim-sheen { animation:skinSheen 5s linear infinite; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+function hsl(hue,c){const h=(hue+c.dh+360)%360;const a=c.a!=null?c.a:1;return `hsla(${Math.round(h)}, ${c.s}%, ${c.l}%, ${a})`;}
+function hueOf(hex){const s=hex.replace('#','');const r=parseInt(s.slice(0,2),16)/255,g=parseInt(s.slice(2,4),16)/255,b=parseInt(s.slice(4,6),16)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;if(d===0)return 0;let h;if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;return Math.round(h<0?h+360:h);}
+const S={
+ libreta:{tint:1,ink:{dh:0,s:50,l:24},d:{paper:{dh:0,s:42,l:95},rule:{dh:0,s:22,l:80},margin:{dh:0,s:72,l:62},hole:{dh:0,s:25,l:86},label:{dh:0,s:35,l:42},star:{dh:0,s:0,l:0}}},
+ medalla:{tint:1,ink:{dh:-14,s:65,l:16},d:{g1:{dh:0,s:70,l:72},g2:{dh:-8,s:62,l:50},g3:{dh:-14,s:60,l:33}}},
+ neon:{tint:1,ink:{dh:0,s:80,l:93},d:{fondo:{dh:0,s:22,l:7},grid:{dh:0,s:90,l:62,a:0.17},glow:{dh:0,s:95,l:60,a:0.26}}},
+ constelacion:{tint:1,ink:{dh:0,s:0,l:100},d:{g1:{dh:0,s:45,l:13},g2:{dh:35,s:42,l:24},g3:{dh:75,s:40,l:36},star:{dh:50,s:90,l:80},halo:{dh:50,s:85,l:75,a:0.14},label:{dh:0,s:30,l:85}}},
+ holografico:{tint:0,ink:'rgba(60,25,55,.92)',p:{c1:'#FFB3C7',c2:'#C6B9FF',c3:'#9FE8E0',c4:'#FFE29A',c5:'#FFB3C7'}},
+ kintsugi:{tint:0,ink:'#F7EFDD',p:{bg1:'#1E1E22',bg2:'#2C2B31',bg3:'#141416',crackDark:'#C9962E',crackLight:'#F5D98A'}},
+ vitral:{tint:0,ink:'#17181B',p:{base:'#ECEDEF',p1:'#FFFFFF',p2:'#F1F2F4',p3:'#E3E5E8',p4:'#FAFBFC',p5:'#EAEBEE',p6:'#F5F6F8',lead:'#141416'}},
+ titanio:{tint:0,ink:'#181B1F',p:{g1:'#C6CBD1',g2:'#E6EAEF',g3:'#565B61',g4:'#6F747A',g5:'#AAAFB5',g6:'#D2D7DD'}},
+};
+function fill(style,cls){return `<span class="fill ${cls||''}" style="${style}"></span>`;}
+function layers(id,sk,hue){
+ const c=k=>hsl(hue,sk.d[k]);const p=sk.p;
+ switch(id){
+  case 'libreta':return fill(`background:${c('paper')}`)+
+    fill(`background:repeating-linear-gradient(to bottom, transparent 0 19px, ${c('rule')} 19px 20px);background-position:0 13px`)+
+    `<span style="top:0;bottom:0;left:30px;width:1.5px;background:${c('margin')}"></span>`+
+    [0.28,0.5,0.72].map(y=>`<span style="left:7px;top:calc(${y*100}% - 4px);width:8px;height:8px;border-radius:999px;background:${c('hole')}"></span>`).join('');
+  case 'medalla':return fill(`background:linear-gradient(160deg, ${c('g1')}, ${c('g2')} 60%, ${c('g3')})`)+
+    fill('background:repeating-linear-gradient(45deg, rgba(255,255,255,.14) 0 1px, transparent 1px 8px)')+
+    fill('background:repeating-linear-gradient(-45deg, rgba(0,0,0,.09) 0 1px, transparent 1px 8px)')+
+    `<span style="left:-59px;top:-59px;width:118px;height:118px;border-radius:999px;background:rgba(255,255,255,.17)"></span>`;
+  case 'neon':return fill(`background:${c('fondo')}`)+
+    fill(`background:repeating-linear-gradient(to right, ${c('grid')} 0 1px, transparent 1px 17px),repeating-linear-gradient(to bottom, ${c('grid')} 0 1px, transparent 1px 17px)`)+
+    `<span style="left:-67px;bottom:-67px;width:135px;height:135px;border-radius:999px;background:radial-gradient(circle, ${c('glow')}, transparent 70%)"></span>`;
+  case 'constelacion':{const stars=[['22%','30%',3,c('label'),2.4,0],['70%','22%',2.6,'#fff',3.1,.4],['55%','60%',3.4,c('star'),2.8,.9]];
+    return fill(`background:linear-gradient(170deg, ${c('g1')}, ${c('g2')} 55%, ${c('g3')})`)+
+    `<span style="right:-52px;bottom:-52px;width:105px;height:105px;border-radius:999px;background:radial-gradient(circle, ${c('halo')}, transparent 70%)"></span>`+
+    stars.map(([x,y,r,col,dur,del])=>`<span class="skin-anim-twinkle" style="left:${x};top:${y};width:${r*2}px;height:${r*2}px;margin-left:-${r}px;margin-top:-${r}px;border-radius:999px;background:${col};animation-duration:${dur}s;animation-delay:${del}s"></span>`).join('');}
+  case 'holografico':return fill(`background:linear-gradient(110deg, ${p.c1}, ${p.c2}, ${p.c3}, ${p.c4}, ${p.c5})`,'skin-anim-foil');
+  case 'kintsugi':{const d='M0,14 L20,28 L42,10 L63,26 L82,12 L100,24',bA='M42,10 L50,0',bB='M63,26 L70,38';
+    return fill(`background:linear-gradient(150deg, ${p.bg1}, ${p.bg2} 40%, ${p.bg3})`)+
+    `<svg viewBox="0 0 100 40" preserveAspectRatio="none" style="inset:0;width:100%;height:100%">`+
+    [bA,bB,d].map(pt=>`<path d="${pt}" stroke="${p.crackDark}" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><path d="${pt}" stroke="${p.crackLight}" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`).join('')+`</svg>`;}
+  case 'vitral':{const polys=[['0,0 42,0 30,32 0,26',p.p1],['42,0 100,0 100,22 58,30 30,32',p.p2],['0,26 30,32 22,60 0,60',p.p4],['30,32 58,30 52,60 22,60',p.p3],['58,30 100,22 100,44 74,60 52,60',p.p6],['100,44 100,60 74,60',p.p5]];
+    return fill(`background:${p.base}`)+
+    `<svg viewBox="0 0 100 60" preserveAspectRatio="none" style="inset:0;width:100%;height:100%">`+
+    polys.map(([pts,col])=>`<polygon points="${pts}" fill="${col}" stroke="${p.lead}" stroke-width="3.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`).join('')+`</svg>`+
+    fill('background:linear-gradient(145deg, rgba(255,255,255,.5), rgba(255,255,255,0) 50%, rgba(0,0,0,.08))');}
+  case 'titanio':return fill(`background:linear-gradient(180deg, ${p.g1} 0%, ${p.g2} 42%, ${p.g3} 50%, ${p.g4} 53%, ${p.g5} 70%, ${p.g6} 100%)`)+
+    `<span class="skin-anim-sheen" style="top:-30%;left:0;height:160%;width:60px;background:linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent)"></span>`;
+ }
+}
+function card(id,sk,baseColor){
+ const hue=hueOf(baseColor);
+ const ink = sk.tint ? hsl(hue,sk.ink) : sk.ink;
+ const base = sk.tint ? hsl(hue,sk.d.paper||sk.d.fondo||sk.d.g1) : (sk.p.bg1||sk.p.base||sk.p.g1);
+ return `<div class="card" style="background:${base};color:${ink}"><div class="art">${layers(id,sk,hue)}</div><div class="check" style="border-color:${ink}"></div><div class="body"><div class="title">Gimnasio · ${id}</div><div class="meta">7:00 · #salud</div></div></div>`;
+}
+const root=document.getElementById('root');
+// Tintables con 2 matices (azul y rojo) para ver el tintado; fijos una vez.
+const hues=['#6C8EF5','#EF6C6C'];
+['libreta','medalla','neon','constelacion'].forEach(id=>{
+ root.insertAdjacentHTML('beforeend',`<h2>${id} (tintable — 2 matices)</h2><div class="grid">${hues.map(h=>card(id,S[id],h)).join('')}</div>`);
+});
+root.insertAdjacentHTML('beforeend',`<h2>fijos</h2><div class="grid">${['holografico','kintsugi','vitral','titanio'].map(id=>card(id,S[id],'#6C8EF5')).join('')}</div>`);
+</script>
+</body>
+</html>

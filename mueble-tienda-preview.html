@@ -1,0 +1,165 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Tienda — mueble de madera</title>
+<style>
+  /* Mundo de madera: un solo tema (vitrina de madera). */
+  body {
+    margin:0;
+    background:
+      repeating-linear-gradient(90deg, rgba(0,0,0,.12) 0 2px, transparent 2px 40px),
+      linear-gradient(160deg,#241d16,#2f251b 55%,#201a13);
+    min-height:100vh;
+  }
+  .wrap { max-width:390px; margin:0 auto; padding:26px 16px 40px; font-family:system-ui,sans-serif; color:#e6e8eb; }
+
+  /* --- Marco de madera --- */
+  .mueble {
+    position:relative;
+    padding:20px;
+    padding-top:70px;
+    border-radius:22px;
+    background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,.05) 0 3px, transparent 3px 22px),
+      linear-gradient(115deg,#4A3A2C,#6B5642 40%,#54432F 72%,#4A3A2C);
+    box-shadow:
+      0 16px 34px rgba(0,0,0,.6),
+      inset 0 2px 1px rgba(255,255,255,.15),
+      inset 0 -3px 2px rgba(0,0,0,.42),
+      inset 3px 0 3px rgba(0,0,0,.24),
+      inset -3px 0 3px rgba(0,0,0,.24);
+  }
+
+  /* Panel interior: TAMBIEN madera (respaldo de vitrina). */
+  .pane {
+    position:relative;
+    border-radius:12px;
+    padding:16px 14px 18px;
+    background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,.06) 0 2px, transparent 2px 17px),
+      linear-gradient(120deg,#5A4632,#6E543C 45%,#54402D);
+    box-shadow:
+      inset 0 4px 10px rgba(0,0,0,.5),
+      inset 0 0 0 1px rgba(0,0,0,.25),
+      inset 0 -1px 0 rgba(255,255,255,.06);
+  }
+
+  /* --- TIENDA: cartel colgante (madera oscura, letra crema) --- */
+  .sign-mount { position:absolute; top:14px; left:50%; transform:translateX(-50%); z-index:3; }
+  .rope { position:absolute; top:-12px; width:3px; height:16px; background:linear-gradient(#4a3a2c,#7c6549); }
+  .rope.l{ left:16px; } .rope.r{ right:16px; }
+  .rope::before{ content:""; position:absolute; top:-4px; left:-2px; width:7px; height:7px; border-radius:999px; background:#2b2b2b; box-shadow:0 1px 1px rgba(0,0,0,.5); }
+  .sign {
+    height:38px; padding:0 34px; display:grid; place-items:center; border-radius:9px;
+    background:linear-gradient(180deg,#7C6549,#59452F);
+    border:2px solid #3A2E20;
+    box-shadow:0 6px 12px rgba(0,0,0,.5), inset 0 1px 1px rgba(255,255,255,.22), inset 0 -2px 3px rgba(0,0,0,.35);
+    font-family:Georgia,serif; font-weight:800; letter-spacing:.5em; text-indent:.5em; font-size:19px; color:#EAD9BE;
+    text-shadow:0 0 2px rgba(40,20,6,.5), 0 1px 1px rgba(0,0,0,.55);
+  }
+
+  /* --- Billeteras --- */
+  .wallet { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px; }
+  .wcard { background:#1b1e24; border-radius:12px; padding:10px 12px; box-shadow:0 3px 6px rgba(0,0,0,.4); }
+  .wn { font-weight:800; font-size:20px; } .wl { font-size:11px; color:#9aa0a6; }
+
+  /* --- Letrero de seccion: tabla con tornillos, mismo color que TIENDA --- */
+  .sect {
+    position:relative; height:40px; display:flex; align-items:center; padding:0 30px;
+    border-radius:8px; margin:0 0 14px;
+    background:linear-gradient(180deg,#7C6549,#59452F);
+    border:1px solid #3A2E20;
+    box-shadow:0 5px 10px rgba(0,0,0,.4), inset 0 1px 1px rgba(255,255,255,.2), inset 0 -2px 3px rgba(0,0,0,.3);
+    font-family:Georgia,serif; font-weight:800; letter-spacing:.06em; font-size:14px; color:#EAD9BE;
+    text-shadow:0 0 2px rgba(40,20,6,.5), 0 1px 1px rgba(0,0,0,.5);
+  }
+  .sect .screw { position:absolute; top:50%; width:8px; height:8px; margin-top:-4px; border-radius:999px;
+    background:radial-gradient(circle at 40% 35%, #c9b48f, #4a3a26); box-shadow:inset 0 0 0 1px rgba(0,0,0,.45), 0 1px 1px rgba(0,0,0,.4); }
+  .sect .screw::after{ content:""; position:absolute; inset:0; margin:auto; width:5px; height:1px; background:rgba(0,0,0,.5); }
+  .sect .screw.l{ left:9px; } .sect .screw.r{ right:9px; }
+  .secttop { margin-top:8px; }
+
+  /* --- Carrusel (switch): una tarjeta grande a la vez, se pasa con swipe --- */
+  .carousel { overflow-x:auto; scroll-snap-type:x mandatory; display:flex; gap:14px; margin:0 -14px; padding:0 14px 2px; -webkit-overflow-scrolling:touch; }
+  .carousel::-webkit-scrollbar{ display:none; }
+  .card { scroll-snap-align:center; flex:0 0 100%; box-sizing:border-box; background:#1b1e24; border-radius:16px; padding:14px; box-shadow:0 6px 14px rgba(0,0,0,.45); }
+  .chead { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+  .cname { font-weight:800; font-size:16px; }
+  .cprice { display:flex; align-items:center; gap:5px; font-weight:800; font-size:14px; }
+  .cdesc { color:#aeb4bb; font-size:12px; line-height:1.4; margin-bottom:12px; }
+  .cart { position:relative; height:92px; border-radius:12px; overflow:hidden; display:flex; align-items:center; gap:10px; padding:0 14px; margin-bottom:12px; }
+  .cart > .lay { position:absolute; }
+  .cart .chk{ position:relative; z-index:1; width:26px; height:26px; border-radius:999px; border:2px solid; opacity:.7; }
+  .cart .bd{ position:relative; z-index:1; }
+  .cart .t{ font-weight:800; font-size:14px; } .cart .m{ font-weight:600; font-size:11px; opacity:.9; margin-top:2px; }
+  .swatches { display:flex; gap:9px; margin-bottom:12px; }
+  .sw { width:30px; height:30px; border-radius:999px; border:2px solid #1b1e24; box-shadow:0 0 0 1px rgba(255,255,255,.08); }
+  .cbuy { text-align:center; padding:11px 11px 13px; border-radius:11px; background:linear-gradient(180deg,#8A6B49,#5E472F); color:#F1E2C4; border:1px solid #3A2E20; box-shadow:0 3px 0 #3a2e20, inset 0 1px 1px rgba(255,255,255,.2); font-family:Georgia,serif; font-weight:800; font-size:14px; letter-spacing:.04em; text-shadow:0 1px 1px rgba(0,0,0,.5); }
+  .coin{ width:17px; height:17px; border-radius:999px; background:radial-gradient(circle at 35% 30%, #f7e07a, #caa42e); display:inline-block; }
+  .coin.g{ background:radial-gradient(circle at 35% 30%, #e9edf2, #a7adb5); }
+
+  .dots { display:flex; justify-content:center; gap:6px; margin:12px 0 24px; }
+  .dot { width:7px; height:7px; border-radius:999px; background:rgba(255,255,255,.28); }
+  .dot.on { width:18px; background:#E7C98C; }
+
+  .fill{inset:0;}
+  @keyframes skinFoil { from{background-position:0% 50%} to{background-position:200% 50%} }
+  .an-foil{ background-size:200% 100%; animation:skinFoil 6s linear infinite; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="mueble">
+    <div class="sign-mount"><span class="rope l"></span><span class="rope r"></span><div class="sign">TIENDA</div></div>
+    <div class="pane" id="pane"></div>
+  </div>
+</div>
+<script>
+function hsl(hue,c){const h=(hue+c.dh+360)%360;const a=c.a!=null?c.a:1;return `hsla(${Math.round(h)}, ${c.s}%, ${c.l}%, ${a})`;}
+function hueOf(hex){const s=hex.replace('#','');const r=parseInt(s.slice(0,2),16)/255,g=parseInt(s.slice(2,4),16)/255,b=parseInt(s.slice(4,6),16)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;if(d===0)return 0;let h;if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;return Math.round(h<0?h+360:h);}
+const S={
+ neon:{tint:1,ink:{dh:0,s:80,l:93},d:{fondo:{dh:0,s:22,l:7},grid:{dh:0,s:90,l:62,a:0.17},glow:{dh:0,s:95,l:60,a:0.26}}},
+ holografico:{tint:0,ink:'rgba(60,25,55,.92)',p:{c1:'#FFB3C7',c2:'#C6B9FF',c3:'#9FE8E0',c4:'#FFE29A',c5:'#FFB3C7'}},
+};
+function fill(s,cls){return `<span class="lay fill ${cls||''}" style="${s}"></span>`;}
+function layers(id,sk,hue){const c=k=>hsl(hue,sk.d[k]);const p=sk.p;switch(id){
+ case 'neon':return fill(`background:${c('fondo')}`)+fill(`background:repeating-linear-gradient(to right, ${c('grid')} 0 1px, transparent 1px 22px),repeating-linear-gradient(to bottom, ${c('grid')} 0 1px, transparent 1px 22px)`)+`<span class="lay" style="left:-67px;bottom:-67px;width:150px;height:150px;border-radius:999px;background:radial-gradient(circle, ${c('glow')}, transparent 70%)"></span>`;
+ case 'holografico':return fill(`background:linear-gradient(110deg, ${p.c1}, ${p.c2}, ${p.c3}, ${p.c4}, ${p.c5})`,'an-foil');
+}}
+
+function coinSpan(cur){return `<span class="coin ${cur==='g'?'g':''}"></span>`;}
+
+function colorCard(color,name,desc,swatches,price){
+ return `<div class="card"><div class="chead"><span class="cname">${name}</span><span class="cprice">${coinSpan('k')}${price}</span></div>`+
+  `<div class="cdesc">${desc}</div>`+
+  `<div class="cart" style="background:${color};color:#3a2a2a"><span class="chk" style="border-color:#3a2a2a"></span><span class="bd"><span class="t">Gimnasio</span><span class="m">#salud · 7:00</span></span></div>`+
+  `<div class="swatches">${swatches.map(s=>`<span class="sw" style="background:${s}"></span>`).join('')}</div>`+
+  `<div class="cbuy">Conseguir por ${price}</div></div>`;
+}
+function skinCard(id,sample,name,desc,price,cur){
+ const sk=S[id];const hue=hueOf(sample);const ink=sk.tint?hsl(hue,sk.ink):sk.ink;const base=sk.tint?hsl(hue,sk.d.fondo||sk.d.g1):(sk.p.base||sk.p.c1);
+ return `<div class="card"><div class="chead"><span class="cname">${name}</span><span class="cprice">${coinSpan(cur)}${price}</span></div>`+
+  `<div class="cdesc">${desc}</div>`+
+  `<div class="cart" style="background:${base};color:${ink}">${layers(id,sk,hue)}<span class="chk" style="border-color:${ink}"></span><span class="bd"><span class="t">Gimnasio</span><span class="m">7:00</span></span></div>`+
+  `<div class="cbuy">Conseguir por ${price}</div></div>`;
+}
+function dots(n,on){let h='';for(let i=0;i<n;i++)h+=`<span class="dot ${i===on?'on':''}"></span>`;return `<div class="dots">${h}</div>`;}
+function sect(txt,top){return `<div class="sect${top?' secttop':''}"><span class="screw l"></span>${txt}<span class="screw r"></span></div>`;}
+
+const colorCards=[
+ colorCard('#F7B7C6','Confeti','Colores vivos y alegres para tus etiquetas.',['#F7B7C6','#F6C6A8','#C7E2A8','#A8CCE2'],60),
+ colorCard('#C9A87C','Tierra','Tonos cálidos y terrosos, sobrios.',['#C9A87C','#B99A6A','#9C7F53','#7E6540'],40),
+];
+const skinCards=[
+ skinCard('neon','#EF6C6C','Neón','Grilla luminosa con brillo de fondo. Se ve en los eventos de la etiqueta.',120,'k'),
+ skinCard('holografico','#6C8EF5','Holográfico','Foil animado que corre entre colores.',35,'g'),
+];
+
+document.getElementById('pane').innerHTML =
+ `<div class="wallet"><div class="wcard"><div class="wn">312</div><div class="wl">geckcoin</div></div><div class="wcard"><div class="wn">40</div><div class="wl">gcoin</div></div></div>`+
+ sect('Colores de etiqueta',true)+`<div class="carousel">${colorCards.join('')}</div>${dots(4,0)}`+
+ sect('Skins de evento')+`<div class="carousel">${skinCards.join('')}</div>${dots(6,0)}`;
+</script>
+</body>
+</html>

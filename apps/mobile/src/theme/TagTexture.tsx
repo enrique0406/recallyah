@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { StyleSheet } from "react-native";
 import Svg, { Circle, Defs, Path, Pattern, Rect } from "react-native-svg";
 import { catalogColor } from "./theme";
@@ -21,15 +22,30 @@ function texInk(rgb: string): string {
   return `rgba(${Math.round(r * f)}, ${Math.round(g * f)}, ${Math.round(b * f)}, 0.6)`;
 }
 
-export function TagTexture({ hex, rgb }: { hex: string; rgb: string }) {
+export function TagTexture({
+  hex,
+  rgb,
+  w,
+  h,
+}: {
+  hex: string;
+  rgb: string;
+  /** Tamaño real del contenedor. Sin esto, RN-svg con "100%" a veces sólo tapa
+   *  una parte (el ancho por flex resuelve mal). Con números tapa TODO. */
+  w?: number;
+  h?: number;
+}) {
   const color = catalogColor(hex);
   if (!color?.texture) return null;
 
   const tinta = texInk(rgb);
   const texture = color.texture;
-  // Id determinista por (textura, hex): dos tarjetas del mismo color comparten
-  // una definición idéntica, así que no hay conflicto aunque el id sea global.
-  const id = `tex-${texture}-${hex.replace("#", "")}`;
+  // Id ÚNICO por instancia (useId): react-native-svg no maneja bien ids de
+  // <Pattern> duplicados entre distintos <Svg> (p. ej. el mismo color en el
+  // ejemplo del evento Y en su swatch) — uno renderiza la textura incompleta o
+  // vacía. Con un id por instancia cada textura tiene su propio patrón.
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const id = `tex-${texture}-${uid}`;
 
   let size = 12;
   let contenido: React.ReactNode = null;
@@ -59,14 +75,16 @@ export function TagTexture({ hex, rgb }: { hex: string; rgb: string }) {
       break;
   }
 
+  const dw = w && w > 0 ? w : "100%";
+  const dh = h && h > 0 ? h : "100%";
   return (
-    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">
+    <Svg style={StyleSheet.absoluteFill} width={dw} height={dh} pointerEvents="none">
       <Defs>
         <Pattern id={id} width={size} height={size} patternUnits="userSpaceOnUse">
           {contenido}
         </Pattern>
       </Defs>
-      <Rect x={0} y={0} width="100%" height="100%" fill={`url(#${id})`} />
+      <Rect x={0} y={0} width={dw} height={dh} fill={`url(#${id})`} />
     </Svg>
   );
 }

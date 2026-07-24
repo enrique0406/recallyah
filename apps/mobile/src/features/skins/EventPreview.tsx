@@ -45,7 +45,7 @@ export function EventPreview({
         {skin ? (
           <SkinBackground skin={skin} hue={hue} w={w} h={height} animate={false} />
         ) : (
-          <TagTexture hex={color} rgb={hexToRgb(color)} />
+          <TagTexture hex={color} rgb={hexToRgb(color)} w={w} h={height} />
         )}
       </View>
 
