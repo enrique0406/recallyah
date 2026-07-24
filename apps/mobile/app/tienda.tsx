@@ -36,6 +36,7 @@ import { useCoins } from "../src/features/coins/useCoins";
 import { formatCoinsFull } from "../src/features/coins/formatCoins";
 import { useStoreCatalog } from "../src/features/store/useStoreCatalog";
 import { useDivisas } from "../src/features/divisas/useDivisas";
+import { GeckoOffer } from "../src/features/geckos/GeckoOffer";
 import type { ConversionPack, IapGcoinPack } from "../src/features/divisas/api";
 
 const GECKCOIN = require("../assets/coins/geckcoin.png");
@@ -642,6 +643,10 @@ export default function TiendaScreen() {
                 />
               </View>
             ) : null}
+
+            {/* Personajes de racha: comprar los geckos que no tenés (aparece tras
+                3 días conectados). El backend ya lo persiste (reusa UserItem). */}
+            <GeckoOffer />
 
             {/* Divisas: cambiar gcoin → geckcoin (FUNCIONA), recargar gcoin (IAP,
                 aún sin RevenueCat) y ganar geckcoins por anuncio (aún sin ads). */}

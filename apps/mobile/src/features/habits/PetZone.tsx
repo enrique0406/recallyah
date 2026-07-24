@@ -11,6 +11,7 @@ import { usePet } from "./usePet";
 import { eggFrames, geckoFrames } from "./petFrames";
 import { GeckoPlayer } from "./GeckoPlayer";
 import { GeckoCollectionSheet } from "./GeckoCollectionSheet";
+import { useGeckos } from "../geckos/useGeckos";
 
 const IDLE_FPS = 7;
 const INTER_FPS = 11;
@@ -75,14 +76,23 @@ export function PetZone() {
   const phasePct = phaseSpan ? Math.round((phaseWithin / phaseSpan) * 100) : 0;
 
   // Puntos por gecko para la colección (anteriores completos, activo parcial).
+  // Geckos COMPRADOS en la tienda: se suman a los desbloqueados por progreso, así
+  // el que comprás aparece a color y seleccionable (no en silueta). Uno comprado
+  // sin progresar arranca en 0.
+  const purchasedGeckos = useGeckos().owned;
   const progressByType = useMemo(() => {
     const map: Partial<Record<GeckoType, number>> = {};
     view.order.forEach((tp, i) => {
       if (i < currentIdx) map[tp] = GECKO_SPAN;
       else if (i === currentIdx) map[tp] = Math.min(view.within, GECKO_SPAN);
     });
+    for (const tp of purchasedGeckos) if (map[tp] == null) map[tp] = 0;
     return map;
-  }, [view.order, currentIdx, view.within]);
+  }, [view.order, currentIdx, view.within, purchasedGeckos]);
+  const collectionUnlocked = useMemo(
+    () => Array.from(new Set<GeckoType>([...view.order.slice(0, view.unlocked), ...purchasedGeckos])),
+    [view.order, view.unlocked, purchasedGeckos],
+  );
 
   // Cambio de fase: flechas ‹ › y swipe horizontal sobre el gecko.
   const prevPhase = () => setViewPhase((p) => Math.max(1, p - 1));
@@ -276,7 +286,7 @@ export function PetZone() {
         <GeckoCollectionSheet
           open={collOpen}
           onClose={() => setCollOpen(false)}
-          unlockedTypes={view.order.slice(0, view.unlocked)}
+          unlockedTypes={collectionUnlocked}
           progress={progressByType}
           selected={activeType}
           onSelect={(tp) => {
