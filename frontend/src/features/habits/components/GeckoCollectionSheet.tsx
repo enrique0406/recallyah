@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { createPortal } from 'react-dom';
 import type { GeckoType } from '@/domain/types';
 import { geckoName, GECKO_SPAN } from '@/domain/pet';
 import { geckoFrames, type PetTheme } from '@/data/petFrames';
@@ -96,7 +97,7 @@ export default function GeckoCollectionSheet({
   onSelect,
   theme,
 }: Props) {
-  return (
+  const contenido = (
     <AnimatePresence>
       {open && (
         <motion.div
@@ -149,4 +150,8 @@ export default function GeckoCollectionSheet({
       )}
     </AnimatePresence>
   );
+  // Portalizado a <body>: si no, el sheet queda atrapado en el contexto de
+  // apilamiento de PetZone (transforms de framer-motion) y la lista de hábitos le
+  // pinta encima. Igual que TimePicker.
+  return typeof document !== 'undefined' ? createPortal(contenido, document.body) : null;
 }
