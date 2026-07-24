@@ -71,7 +71,7 @@ Empezá hoy. Tu primer hábito está a un toque de distancia.
 1. **Tono**: está juguetón/motivador. Si lo querés más "productividad seria", avisá y lo reescribo.
 2. **Idioma**: español neutro para toda LATAM (no tico cerrado). Si la app es solo para Costa Rica, se puede tropicalizar.
 3. **Funciones mencionadas**: verificá que TODO lo que aparece acá esté de verdad en el build que van a probar los testers (dictado por voz ✅, rachas ✅, personajes ✅, geckos ✅, recordatorios ✅, notas ✅). Si algo no está activo todavía, quitalo de la descripción — prometer una función que no existe puede ser causa de rechazo.
-4. **Compras dentro de la app**: NO las mencioné a propósito. Si el build de testers ya tiene compras activas (RevenueCat), habría que declararlo en la ficha y en Data Safety. Confirmá si van o no en esta fase.
+4. **Compras dentro de la app**: NO las mencioné a propósito. Si el build de testers ya tiene compras activas (IAP vía `expo-iap` — Play Billing / StoreKit), habría que declararlo en la ficha y en Data Safety. Confirmá si van o no en esta fase.
 5. **Categoría sugerida**: "Productividad" o "Estilo de vida". Recallyah encaja en ambas; yo iría por **Productividad**.
 
 ---
