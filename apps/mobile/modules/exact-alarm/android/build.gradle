@@ -7,6 +7,9 @@ def expoModulesCorePlugin = new File(project(":expo-modules-core").projectDir.ab
 apply from: expoModulesCorePlugin
 applyKotlinExpoModulesCorePlugin()
 useCoreDependencies()
+// Toma compileSdk/minSdk/targetSdk del proyecto raíz. Sin esto, el AGP nuevo
+// aborta con "does not specify `compileSdk`" al configurar este módulo.
+useDefaultAndroidSdkVersions()
 useExpoPublishing()
 
 android {

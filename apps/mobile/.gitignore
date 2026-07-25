@@ -14,6 +14,12 @@ qr-expo.png
 /ios
 /android
 
+# Salida de Gradle de los módulos nativos LOCALES. `/android` de arriba no los
+# cubre: `modules/*/android/` es código fuente versionado, pero su `build/` y su
+# `.gradle/` son artefactos del compilador.
+modules/*/android/build/
+modules/*/android/.gradle/
+
 # Metro
 .metro-health-check*
 
