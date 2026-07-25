@@ -8,6 +8,7 @@ import { Assistant } from "../../src/features/assistant/Assistant";
 import { ProUpgrade } from "../../src/features/config/ProUpgrade";
 import { CoinBar } from "../../src/features/coins/CoinBar";
 import { CoinFlightLayer } from "../../src/features/coins/CoinFlightLayer";
+import { ConfettiLayer } from "../../src/features/celebration/ConfettiLayer";
 import { DailyRewardCard } from "../../src/features/coins/DailyRewardCard";
 import { useTheme } from "../../src/theme/useTheme";
 
@@ -152,6 +153,9 @@ export default function TabsLayout() {
           el modal se retira, las monedas ya van en camino y tienen que verse por
           delante. No intercepta toques. */}
       <CoinFlightLayer />
+      {/* Confeti de celebración al completar un hábito/rutina. Arriba del todo,
+          sin interceptar toques. */}
+      <ConfettiLayer />
     </NavigationContent>
   );
 }

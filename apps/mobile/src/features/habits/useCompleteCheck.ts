@@ -7,8 +7,9 @@ import { timesPerDayOf } from "../../domain/lens";
 import { completionCountOf } from "../../domain/metrics";
 import { todayKey } from "../../domain/dates";
 import { playToggle } from "../../lib/sound";
-import { tapHaptic } from "../../lib/haptics";
+import { tapHaptic, successHaptic } from "../../lib/haptics";
 import { showPro } from "../config/pro";
+import { celebrate } from "../celebration/confetti";
 
 // Tocar el check de un evento (rutina o hábito): registra UNA vez (capado al
 // objetivo) + háptica, y abre el medio-modal donde se puede seguir sumando si el
@@ -44,7 +45,14 @@ export function useCompleteCheck() {
       const done = cur >= 1;
       setCount(item.id, day, done ? 0 : 1);
       playToggle(!done);
-      tapHaptic();
+      // Confeti + háptica de logro SOLO al marcar (no al desmarcar): celebrar
+      // que se quita un check se sentiría al revés.
+      if (!done) {
+        successHaptic();
+        celebrate();
+      } else {
+        tapHaptic();
+      }
       return;
     }
 
@@ -52,7 +60,13 @@ export function useCompleteCheck() {
     const next = Math.min(cur + 1, target);
     if (next !== cur) setCount(item.id, day, next);
     playToggle(true);
-    tapHaptic();
+    // Solo festeja cuando esta suma COMPLETA el objetivo del día.
+    if (next === target && cur < target) {
+      successHaptic();
+      celebrate();
+    } else {
+      tapHaptic();
+    }
     open(item);
   };
 }

@@ -9,3 +9,13 @@ export function tapHaptic() {
     // sin háptica si el nativo no está disponible
   }
 }
+
+// Háptica de "logro" para cuando se completa un hábito/rutina: el golpe de
+// éxito acompaña al confeti. Guardada igual que tapHaptic.
+export function successHaptic() {
+  try {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  } catch {
+    // sin háptica si el nativo no está disponible
+  }
+}
