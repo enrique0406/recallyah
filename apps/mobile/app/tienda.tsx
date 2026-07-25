@@ -17,6 +17,7 @@ import {
 import Svg, { Defs, LinearGradient, Path, Pattern, RadialGradient, Rect, Stop } from "react-native-svg";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@recallyah/api-client";
 import { ArrowLeft, Check, Play, Sparkles } from "lucide-react-native";
 import { useTheme, type Theme } from "../src/theme/useTheme";
@@ -32,7 +33,8 @@ import { EventPreview } from "../src/features/skins/EventPreview";
 import { TAB_BAR_CLEARANCE } from "../src/shell/AppTabBar";
 import { useAuth } from "../src/auth/AuthContext";
 import { showPro } from "../src/features/config/pro";
-import { useCoins } from "../src/features/coins/useCoins";
+import { AD_REWARD_GECKCOIN, AD_REWARD_SE_ACREDITA, useRewardedAds } from "../src/features/ads";
+import { previewCredit, useCoins } from "../src/features/coins/useCoins";
 import { formatCoinsFull } from "../src/features/coins/formatCoins";
 import { useStoreCatalog } from "../src/features/store/useStoreCatalog";
 import { useDivisas } from "../src/features/divisas/useDivisas";
@@ -278,22 +280,35 @@ function BuyButton({
 }
 
 // Tarjeta de anuncio premiado: mirar un anuncio → geckcoins gratis (estilo Clash
-// Royale). Acento verde de "gratis". La acción real (AdMob) aún no está.
+// Royale). Acento verde de "gratis". Muestra un rewarded de AdMob al tocarla.
 function AdCard({
   reward,
   onPress,
+  ocupado,
   t,
   styles,
 }: {
   reward: number;
   onPress: () => void;
+  /** El anuncio se está cargando o ya está en pantalla: no aceptar otro toque. */
+  ocupado?: boolean;
   t: Theme;
   styles: Styles;
 }) {
   return (
-    <Pressable style={styles.adCard} onPress={onPress} accessibilityRole="button">
+    <Pressable
+      style={[styles.adCard, ocupado && { opacity: 0.6 }]}
+      onPress={onPress}
+      disabled={ocupado}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!ocupado, busy: !!ocupado }}
+    >
       <View style={styles.adIcon}>
-        <Play size={20} color="#0c1a12" />
+        {ocupado ? (
+          <ActivityIndicator size="small" color="#0c1a12" />
+        ) : (
+          <Play size={20} color="#0c1a12" />
+        )}
       </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.adTitle}>Ver un anuncio</Text>
@@ -497,6 +512,7 @@ export default function TiendaScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useAuth();
+  const qc = useQueryClient();
   const { balances, listo } = useCoins();
   const { ownedSkus, comprar, catalog } = useStoreCatalog();
   const divisas = useDivisas();
@@ -511,10 +527,50 @@ export default function TiendaScreen() {
 
   const esPro = !!user?.isPro;
 
-  // Las divisas (recarga por dinero / geckcoins por anuncio) todavía no están
-  // conectadas: avisamos honestamente en vez de simular una compra.
+  // La recarga por dinero (IAP) todavía no está conectada: avisamos honestamente
+  // en vez de simular una compra.
   const proximamente = (que: string) =>
     Alert.alert("Próximamente", `${que} está casi listo — lo estamos terminando de conectar.`);
+
+  // Anuncios recompensados (AdMob). El hook precarga uno al entrar a la tienda,
+  // así el botón responde al instante; el anuncio se muestra SOLO al tocarlo.
+  const ads = useRewardedAds();
+
+  const verAnuncio = async () => {
+    const r = await ads.ver({
+      // ⚠️ ACÁ VA EL CRÉDITO DE GECKCOINS. Se dispara cuando el usuario completa
+      // el anuncio. Falta el endpoint del backend: `POST /coins/ad-reward` (que
+      // acredite AD_REWARD_GECKCOIN, idempotente por día y verificado con SSV de
+      // AdMob, igual que el ×2 de `/coins/ad-bonus`). Hasta que exista, en
+      // desarrollo se acredita local para ver el flujo completo y en release solo
+      // se avisa: no inventamos un saldo que el servidor no tiene.
+      onEarnedReward: () => {
+        if (__DEV__) previewCredit(qc, AD_REWARD_GECKCOIN);
+      },
+    });
+
+    if (r.earned) {
+      Alert.alert(
+        "¡Gracias por mirarlo!",
+        AD_REWARD_SE_ACREDITA
+          ? `Te ganaste ${AD_REWARD_GECKCOIN} geckcoin. Ya están en tu saldo.`
+          : `Te ganaste ${AD_REWARD_GECKCOIN} geckcoin. El crédito automático se activa en la próxima actualización.`,
+      );
+      return;
+    }
+    if (r.error === "unavailable") {
+      Alert.alert("Sin anuncios por ahora", "No hay anuncios disponibles en este dispositivo.");
+    } else if (r.error === "load-failed") {
+      Alert.alert(
+        "No se pudo cargar el anuncio",
+        "Puede ser la conexión o que no haya anuncios disponibles justo ahora. Probá de nuevo en un rato.",
+      );
+    } else if (r.error === "show-failed") {
+      Alert.alert("Ups", "El anuncio no se pudo mostrar. Probá de nuevo.");
+    }
+    // Si `error` es null y no ganó, lo cerró antes de terminar: no hay nada que
+    // decirle, ya sabe lo que hizo.
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -649,7 +705,8 @@ export default function TiendaScreen() {
             <GeckoOffer />
 
             {/* Divisas: cambiar gcoin → geckcoin (FUNCIONA), recargar gcoin (IAP,
-                aún sin RevenueCat) y ganar geckcoins por anuncio (aún sin ads). */}
+                aún sin conectar) y ganar geckcoins por anuncio (AdMob rewarded:
+                el anuncio SE MUESTRA; falta el endpoint que acredite). */}
             <View style={styles.section}>
               <SectionSign label="Divisas" styles={styles} />
               <Text style={styles.sectSub}>
@@ -657,8 +714,9 @@ export default function TiendaScreen() {
               </Text>
 
               <AdCard
-                reward={7}
-                onPress={() => proximamente("Ganar geckcoins por anuncios")}
+                reward={AD_REWARD_GECKCOIN}
+                onPress={() => void verAnuncio()}
+                ocupado={ads.ocupado}
                 t={t}
                 styles={styles}
               />

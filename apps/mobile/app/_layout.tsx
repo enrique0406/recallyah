@@ -26,6 +26,7 @@ import {
 } from "../src/features/boot/useSkeletonGate";
 import { bootMark } from "../src/lib/boottrace";
 import { warmUpSound } from "../src/lib/sound";
+import { initAds } from "../src/features/ads";
 
 // Puerta de arranque (portada del BootGate del web): muestra el BootSplash
 // animado ENCIMA de la app hasta que (a) pasó un mínimo de marca (~1.1s) y
@@ -132,6 +133,11 @@ export default function RootLayout() {
   useEffect(() => {
     void queryClient.prefetchQuery({ queryKey: SNAPSHOT_KEY, queryFn: fetchSnapshot });
     warmUpSound(); // construye el AudioPlayer nativo ahora, no en el primer palomeo
+    // Mobile Ads (AdMob): resuelve consentimiento (UMP) + inicializa el SDK una
+    // sola vez. No precarga ningún anuncio: eso lo hace la pantalla que tiene el
+    // botón. Idempotente y a prueba de binarios sin el módulo nativo, así que no
+    // puede trabar el arranque.
+    void initAds();
   }, []);
 
   useEffect(() => {

@@ -61,10 +61,10 @@ export function claimDaily(): Promise<CoinsState> {
 // Duplica lo cobrado tras ver un anuncio. Responde 403 mientras ADS_ENABLED esté
 // apagado en el backend, que es el estado normal por ahora.
 //
-// OJO: hoy NO hay ningún SDK de anuncios en el binario. Mientras la bandera siga
-// apagada el botón no se dibuja (el backend manda `puedeDuplicar: false`), así
-// que la promesa "ver anuncio" no llega a mostrarse. Antes de encender la
-// bandera hay que integrar los anuncios de verdad.
+// El anuncio SÍ se muestra antes de llamar acá: `DailyRewardCard` exige un
+// rewarded de AdMob visto completo (ver `src/features/ads/`). Falta lo del
+// servidor: hoy este endpoint confía en el cliente. Antes de encender
+// ADS_ENABLED conviene validarlo con la verificación server-side (SSV) de AdMob.
 export function claimAdBonus(): Promise<CoinsState> {
   return api.request<CoinsState>("/coins/ad-bonus", { method: "POST" });
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -12,6 +12,7 @@ import Animated, {
 import { useQueryClient } from "@tanstack/react-query";
 import { flyCoins } from "./coinFlight";
 import { playCoinBurst } from "../../lib/sound";
+import { useRewardedAds } from "../ads";
 import { useTheme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { useVw } from "../../theme/scale";
@@ -128,6 +129,35 @@ export function DailyRewardCard() {
   const visible =
     listo && !cerrada && !!pending.day && !pending.cobrado && pending.cobrable > 0;
 
+  // Anuncio recompensado para el ×2. Se precarga SOLO si la tarjeta está en
+  // pantalla y el backend habilitó el duplicado: pedir un anuncio que nadie va a
+  // mirar ensucia las métricas de AdMob.
+  const ads = useRewardedAds({ precargar: visible && pending.puedeDuplicar });
+
+  // El ×2 ahora CUMPLE lo que promete: primero el anuncio, y solo si lo vio
+  // completo se cobra el doble. En vista previa no hay anuncio que mostrar (Expo
+  // Go no trae el módulo nativo) ni día real que cobrar, así que se saltea.
+  const duplicarConAnuncio = async () => {
+    if (ocupado || ads.ocupado) return;
+    if (PREVIEW) {
+      cobrar(duplicar);
+      return;
+    }
+    const r = await ads.ver();
+    if (r.earned) {
+      cobrar(duplicar);
+      return;
+    }
+    if (r.error === "load-failed" || r.error === "show-failed") {
+      Alert.alert(
+        "No se pudo mostrar el anuncio",
+        "Probá de nuevo en un rato. Podés cobrar tus monedas sin el ×2 cuando quieras.",
+      );
+    }
+    // Cerrado antes de terminar (`error: null`, sin premio): no se duplica y no
+    // hace falta decirle nada — la tarjeta sigue ahí para cobrar normal.
+  };
+
   if (!visible) return null;
 
   return (
@@ -181,19 +211,28 @@ export function DailyRewardCard() {
             )}
           </Pressable>
 
-          {/* Solo si el backend lo habilita (ADS_ENABLED). Con la bandera apagada,
-              `puedeDuplicar` viene false y el botón no existe: no tiene sentido
-              ofrecer un ×2 que el servidor va a rechazar con 403.
-              ⚠️ Y antes de encender la bandera hay que integrar anuncios de
-              verdad — hoy este botón cobra el doble sin mostrar nada. */}
-          {pending.puedeDuplicar ? (
+          {/* Dos condiciones, las dos necesarias: que el backend lo habilite
+              (ADS_ENABLED → `puedeDuplicar`) y que este dispositivo pueda mostrar
+              anuncios. Si no hay anuncio posible no ofrecemos el ×2: cobrar el
+              doble sin mostrar nada sería regalar monedas por una promesa que no
+              se cumple. */}
+          {pending.puedeDuplicar && (PREVIEW || ads.disponible) ? (
             <Pressable
-              onPress={() => cobrar(duplicar)}
-              disabled={ocupado}
+              onPress={() => void duplicarConAnuncio()}
+              disabled={ocupado || ads.ocupado}
               accessibilityRole="button"
-              style={({ pressed }) => [styles.x2, pressed && !ocupado && styles.x2Pressed]}
+              accessibilityState={{ busy: ads.ocupado }}
+              style={({ pressed }) => [
+                styles.x2,
+                pressed && !ocupado && styles.x2Pressed,
+                ads.ocupado && { opacity: 0.7 },
+              ]}
             >
-              <Text style={styles.x2Text}>Ver anuncio ×2</Text>
+              {ads.ocupado ? (
+                <ActivityIndicator size="small" color={t.colors.textSoft} />
+              ) : (
+                <Text style={styles.x2Text}>Ver anuncio ×2</Text>
+              )}
             </Pressable>
           ) : null}
 

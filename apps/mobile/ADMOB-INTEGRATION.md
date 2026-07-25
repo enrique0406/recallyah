@@ -1,114 +1,106 @@
-# AdMob (anuncios recompensados) — integración turnkey
+# AdMob — anuncios recompensados (rewarded)
 
-Estado: **código listo abajo, sin instalar**. Requiere tu cuenta de AdMob (App IDs +
-ad units) y un **build nativo EAS** (el SDK es nativo; no corre en Expo Go ni se puede
-probar en este entorno). Por eso no se commiteó el SDK: instalar un módulo nativo que
-no se puede compilar acá tocaría el lockfile del monorepo sin poder verificar el build.
+Estado: **integrado en el código** (SDK instalado, plugin configurado, servicio y
+botones conectados). **Falta un build nativo** para verlo andar: el SDK es nativo,
+no corre en Expo Go ni en un dev build viejo.
 
-La política y los términos (web + móvil) **ya declaran los anuncios**; ver
-`DATA-SAFETY.md` para el formulario de Play.
+**Único formato: rewarded.** No hay banners, ni interstitials, ni rewarded
+interstitials, ni app-open, ni nativos — y no conviene agregarlos sin volver a
+tocar la política de privacidad y el formulario de Data Safety.
 
-## 1. Instalar (pnpm, desde `apps/mobile`)
+## Qué hay dónde
+
+| Archivo | Qué hace |
+| --- | --- |
+| `app.json` → plugin `react-native-google-mobile-ads` | App ID de Android en el AndroidManifest (`com.google.android.gms.ads.APPLICATION_ID`) |
+| `src/features/ads/config.ts` | IDs, interruptor prueba/producción, premio, caducidades |
+| `src/features/ads/sdk.ts` | `require` perezoso y guardado del SDK nativo |
+| `src/features/ads/AdService.ts` | consentimiento (UMP) + init + precarga + mostrar + recargar |
+| `src/features/ads/useAds.ts` | `useRewardedAds()` para los botones |
+| `app/_layout.tsx` | `initAds()` al arrancar la app |
+| `app/tienda.tsx` | tarjeta "Ver un anuncio" (+7 geckcoin) |
+| `src/features/coins/DailyRewardCard.tsx` | botón "Ver anuncio ×2" del cobro diario |
+
+## IDs
+
+```
+App ID (Android):        ca-app-pub-8879912967464787~1680954736
+Ad unit rewarded (And.): ca-app-pub-8879912967464787/9459106473
+```
+
+**Prueba vs. producción es automático:** con `__DEV__` (Metro/dev build) se usan
+las unidades de prueba **oficiales de Google**; en un build de release, las reales.
+Pedir anuncios reales desde desarrollo es tráfico inválido y motivo de suspensión
+de la cuenta, así que el default nunca es el ID real.
+
+Para verificar las unidades reales una vez desde un dev build:
 
 ```bash
-npx expo install react-native-google-mobile-ads
+EXPO_PUBLIC_ADS_REAL=1 pnpm start
 ```
 
-## 2. `app.json` → agregar el plugin (con TUS App IDs de AdMob)
+**iOS está apagado a propósito** (`ADS_SOPORTADO = Platform.OS === "android"`):
+todavía no existe la app en AdMob, y sin `GADApplicationIdentifier` en el
+Info.plist el SDK nativo **crashea** al inicializar. Para encenderlo: crear la app
++ ad unit de iOS, agregar `"iosAppId"` al plugin en `app.json`, poner la unidad en
+`REWARDED_REAL` y borrar la bandera. Además, en `app.json` hay que sumar el
+propósito `ThirdPartyAdvertising` al `DeviceID` de `privacyManifests` (ver
+`DATA-SAFETY.md`).
 
-```jsonc
-"plugins": [
-  // …los que ya están…
-  [
-    "react-native-google-mobile-ads",
-    {
-      "androidAppId": "ca-app-pub-XXXXXXXX~XXXXXXXX",
-      "iosAppId": "ca-app-pub-XXXXXXXX~XXXXXXXX",
-      "userTrackingUsageDescription": "Usamos esto solo para mostrarte anuncios recompensados opcionales; no seguimos tu actividad en otras apps."
-    }
-  ]
-]
-```
+## Cómo se usa
 
-## 3. Módulo de anuncios (crear `src/features/ads/`)
-
-**`config.ts`** — gateado: `ADS_ENABLED=false` hasta tener las ad units reales.
 ```ts
-import { Platform } from "react-native";
-import { TestIds } from "react-native-google-mobile-ads";
+import { useRewardedAds } from "../src/features/ads";
 
-export const ADS_ENABLED = false; // → true cuando existan ad units + build
-export const AD_REWARD_GECKCOIN = 7;
+const ads = useRewardedAds();          // precarga uno al montar la pantalla
 
-export const REWARDED_AD_UNIT =
-  ADS_ENABLED
-    ? (Platform.select({
-        ios: "ca-app-pub-XXX/XXX",
-        android: "ca-app-pub-XXX/XXX",
-        default: TestIds.REWARDED,
-      }) as string)
-    : TestIds.REWARDED; // unidad de PRUEBA de Google (no paga)
+// SOLO desde el onPress de un botón:
+const r = await ads.ver({
+  onEarnedReward: (premio) => { /* acá se acreditan las geckcoins */ },
+});
+// r.earned  → lo vio completo
+// r.error   → "unavailable" | "busy" | "load-failed" | "show-failed" | null
 ```
 
-**`consent.ts`** — UMP (obligatorio en GDPR/US):
-```ts
-import { AdsConsent } from "react-native-google-mobile-ads";
+`ads.ocupado` sirve para deshabilitar el botón y mostrar el spinner;
+`ads.disponible` es `false` si no hay módulo nativo, la plataforma no tiene ad
+unit, o el usuario negó el consentimiento.
 
-export async function ensureAdConsent(): Promise<void> {
-  await AdsConsent.requestInfoUpdate();
-  await AdsConsent.loadAndShowConsentFormIfRequired();
-}
-```
+Ciclo que implementa `AdService`, tal como lo pide Google: inicializar una vez →
+precargar antes del botón → mostrar solo por gesto del usuario → tirar la
+instancia (son de un solo uso) → precargar la siguiente. Además: descarta el
+precargado si pasaron 45 min (caduca cerca de la hora) y corta la espera a los 12 s
+para no dejar el botón girando.
 
-**`rewarded.ts`** — carga + muestra, resuelve `true` si ganó la recompensa:
-```ts
-import mobileAds, {
-  RewardedAd, RewardedAdEventType, AdEventType,
-} from "react-native-google-mobile-ads";
-import { REWARDED_AD_UNIT } from "./config";
-import { ensureAdConsent } from "./consent";
+El consentimiento se resuelve con **UMP** (`AdsConsent.gatherConsent()`) antes de
+inicializar. Fuera de la EEA / los estados de EE.UU. con ley de privacidad no
+muestra ningún formulario y sigue de largo.
 
-let init = false;
-async function ready() {
-  if (init) return;
-  await ensureAdConsent();
-  await mobileAds().initialize();
-  init = true;
-}
+Las peticiones van con `requestNonPersonalizedAdsOnly: true`
+(`SOLO_ADS_NO_PERSONALIZADOS`), que es lo que ya declaran la política de
+privacidad, los términos y `DATA-SAFETY.md`. Activar personalizados implica
+cambiar esos tres documentos y el manifiesto de privacidad de iOS primero.
 
-export async function showRewardedAd(): Promise<boolean> {
-  await ready();
-  return new Promise((resolve) => {
-    const ad = RewardedAd.createForAdRequest(REWARDED_AD_UNIT);
-    let earned = false;
-    const cleanup: Array<() => void> = [];
-    const off = () => cleanup.forEach((f) => f());
-    cleanup.push(ad.addAdEventListener(RewardedAdEventType.LOADED, () => ad.show()));
-    cleanup.push(ad.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => { earned = true; }));
-    cleanup.push(ad.addAdEventListener(AdEventType.CLOSED, () => { off(); resolve(earned); }));
-    cleanup.push(ad.addAdEventListener(AdEventType.ERROR, () => { off(); resolve(false); }));
-    ad.load();
-  });
-}
-```
+## Lo que FALTA (backend)
 
-## 4. Wiring (donde hoy dice "Próximamente")
+El anuncio se muestra de verdad, pero **el premio todavía no se acredita**:
 
-- `app/tienda.tsx` — el `AdCard` (+7 geckcoin): `onPress` → si `ADS_ENABLED`,
-  `const ok = await showRewardedAd(); if (ok) creditá +7 geckcoin`; si no, `proximamente(...)`.
-- `src/features/coins/DailyRewardCard.tsx` — el botón "Ver anuncio ×2": antes de
-  `duplicar()`, `const ok = await showRewardedAd(); if (ok) duplicar()`.
+1. **`POST /coins/ad-reward`** (no existe): acredita `AD_REWARD_GECKCOIN` (7),
+   idempotente por día, gateado por `ADS_ENABLED`. El seam está marcado en
+   `app/tienda.tsx` (`onEarnedReward`). Mientras no exista, en desarrollo el
+   crédito se simula en local (`previewCredit`) y el aviso al usuario dice que el
+   crédito automático llega en la próxima versión — al conectarlo, poner
+   `AD_REWARD_SE_ACREDITA = true` en `config.ts` para cambiar ese texto.
+2. **`POST /coins/ad-bonus`** (el ×2) ya existe, pero confía en el cliente.
+3. **Verificación server-side (SSV)** de AdMob para los dos: sin eso, un cliente
+   modificado acredita monedas sin ver nada.
 
-**Backend**: el ×2 ya tiene endpoint (`POST /coins/ad-bonus`, gateado por `ADS_ENABLED`).
-Para el **+7 geckcoin** de la tienda falta un endpoint equivalente (acredita 7 geckcoin,
-idempotente por día, gateado por `ADS_ENABLED`). Recomendado: **verificación server-side
-(SSV)** de AdMob para no confiar en el cliente al acreditar.
+## Checklist para encender en producción
 
-## 5. Checklist para encender
-
-1. Crear app + ad units (rewarded) en AdMob (Android + iOS).
-2. Poner App IDs en `app.json` y ad units en `config.ts`; `ADS_ENABLED = true`.
-3. `app.json` iOS: agregar el propósito `ThirdPartyAdvertising` al `DeviceID` (ver `DATA-SAFETY.md`).
-4. Endpoint `+7 geckcoin` en el backend (con SSV).
-5. **Build EAS** (dev/preview) y probar el flujo con las TestIds antes de las reales.
-6. Play Console: completar **Data Safety** (Ad ID = sí) y declarar anuncios en la ficha.
+1. Endpoint `ad-reward` + SSV en el backend, y `ADS_ENABLED=true` en el `.env` del VPS.
+2. `eas build --profile preview --platform android` y probar con las TestIds
+   (tienda → "Ver un anuncio", y el ×2 del cobro diario).
+3. Recién después, un build de release para ver las unidades reales.
+4. Play Console: **Data Safety** con Ad ID = sí (ver `DATA-SAFETY.md`) y anuncios
+   declarados en la ficha — ya está hecho.
+5. Opcional: `MobileAds().openAdInspector()` desde Ajustes para depurar relleno.
