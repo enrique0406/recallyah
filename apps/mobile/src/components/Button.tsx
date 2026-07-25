@@ -7,9 +7,10 @@ import {
   type PressableProps,
 } from "react-native";
 import { useTheme, type Theme } from "../theme/useTheme";
+import { brand } from "../theme/theme";
 import { brandFonts } from "../theme/fonts";
 
-type Variant = "primary" | "ghost";
+type Variant = "primary" | "ghost" | "danger";
 
 interface ButtonProps extends Omit<PressableProps, "children" | "style"> {
   title: string;
@@ -18,7 +19,8 @@ interface ButtonProps extends Omit<PressableProps, "children" | "style"> {
 }
 
 // Botón base con el look de la web (.btn-primary / .btn-ghost). Primary = relleno
-// de acento sobre texto claro; ghost = superficie neutra para acciones secundarias.
+// de acento sobre texto claro; ghost = superficie neutra para acciones secundarias;
+// danger = relleno coral para lo que destruye datos (borrar, eliminar cuenta).
 export function Button({
   title,
   variant = "primary",
@@ -28,8 +30,15 @@ export function Button({
 }: ButtonProps) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
-  const isPrimary = variant === "primary";
   const isDisabled = disabled || loading;
+
+  const fondo = variant === "primary" ? styles.primary : variant === "danger" ? styles.danger : styles.ghost;
+  const presionado =
+    variant === "primary"
+      ? styles.primaryPressed
+      : variant === "danger"
+        ? styles.dangerPressed
+        : styles.ghostPressed;
 
   return (
     <Pressable
@@ -38,16 +47,34 @@ export function Button({
       disabled={isDisabled}
       style={({ pressed }) => [
         styles.base,
-        isPrimary ? styles.primary : styles.ghost,
-        pressed && !isDisabled && (isPrimary ? styles.primaryPressed : styles.ghostPressed),
+        fondo,
+        pressed && !isDisabled && presionado,
         isDisabled && styles.disabled,
       ]}
       {...rest}
     >
       {loading ? (
-        <ActivityIndicator color={isPrimary ? t.colors.onAccent : t.colors.textSoft} />
+        <ActivityIndicator
+          color={
+            variant === "primary"
+              ? t.colors.onAccent
+              : variant === "danger"
+                ? "#ffffff"
+                : t.colors.textSoft
+          }
+        />
       ) : (
-        <Text style={[styles.label, isPrimary ? styles.labelPrimary : styles.labelGhost]}>
+        <Text
+          style={[
+            styles.label,
+            variant === "primary"
+              ? styles.labelPrimary
+              : variant === "danger"
+                ? styles.labelDanger
+                : styles.labelGhost,
+          ]}
+          numberOfLines={1}
+        >
           {title}
         </Text>
       )}
@@ -75,6 +102,18 @@ const makeStyles = (t: Theme) =>
       transform: [{ translateY: 2 }],
       borderBottomWidth: 2,
     },
+    // Mismo sticker que el primario pero en el coral de marca. El labio usa
+    // coralDeep fijo (y no `dangerText`, que en oscuro es el mismo coral y
+    // dejaría el botón plano).
+    danger: {
+      backgroundColor: t.colors.danger,
+      borderBottomWidth: 4,
+      borderBottomColor: brand.coralDeep,
+    },
+    dangerPressed: {
+      transform: [{ translateY: 2 }],
+      borderBottomWidth: 2,
+    },
     ghost: {
       backgroundColor: t.colors.surface2,
     },
@@ -90,6 +129,9 @@ const makeStyles = (t: Theme) =>
     },
     labelPrimary: {
       color: t.colors.onAccent,
+    },
+    labelDanger: {
+      color: "#ffffff",
     },
     labelGhost: {
       color: t.colors.textSoft,

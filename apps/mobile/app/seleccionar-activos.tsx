@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Pressable,
   StyleSheet,
@@ -18,6 +17,7 @@ import { brandFonts } from "../src/theme/fonts";
 import { api } from "../src/lib/api";
 import { SNAPSHOT_KEY } from "../src/features/habits/api";
 import { FREE_LIMITS } from "../src/features/config/pro";
+import { dialogError, dialogInfo } from "../src/shell/dialog";
 import { useSnapshotItems } from "../src/features/config/useSnapshotItems";
 
 // Pantalla de selección del downgrade (D4). Se llega desde el aviso de "tenés
@@ -44,16 +44,20 @@ export default function SeleccionarActivos() {
   const restantes = tope - elegidos.size;
 
   const alternar = (id: string) => {
+    // El aviso va FUERA del updater: React puede reejecutarlo (StrictMode, o al
+    // reconciliar), y ahí un diálogo encolado dos veces se ve dos veces.
+    if (!elegidos.has(id) && elegidos.size >= tope) {
+      void dialogInfo(
+        "Sin espacio",
+        `El plan gratis permite ${tope} elementos activos. Desmarcá otro para activar este.`,
+        { tone: "warning" },
+      );
+      return;
+    }
     setElegidos((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
-      else if (next.size < tope) next.add(id);
-      else {
-        Alert.alert(
-          "Sin espacio",
-          `El plan gratis permite ${tope} elementos activos. Desmarcá otro para activar este.`,
-        );
-      }
+      else next.add(id);
       return next;
     });
   };
@@ -66,7 +70,7 @@ export default function SeleccionarActivos() {
       await qc.invalidateQueries({ queryKey: SNAPSHOT_KEY });
       router.back();
     } catch {
-      Alert.alert("Ups", "No se pudo guardar la selección. Probá de nuevo.");
+      void dialogError("Ups", "No se pudo guardar la selección. Probá de nuevo.");
     } finally {
       setGuardando(false);
     }

@@ -19,7 +19,12 @@ export interface PendingDay {
   cap: number;
   cobrable: number;
   cobrado: boolean;
+  /** El servidor ofrece el ×2. Exige tener el día YA cobrado, así que en esta
+   *  tarjeta (que solo se ve SIN cobrar) siempre llega en false: para el botón
+   *  se usa `adsHabilitados`. */
   puedeDuplicar: boolean;
+  /** ADS_ENABLED del servidor, sin la condición de haber cobrado. */
+  adsHabilitados: boolean;
 }
 
 export interface CoinsState {
@@ -37,6 +42,7 @@ export const EMPTY_COINS: CoinsState = {
     cobrable: 0,
     cobrado: false,
     puedeDuplicar: false,
+    adsHabilitados: false,
   },
 };
 

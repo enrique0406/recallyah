@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { Trash2, Unlink } from "lucide-react-native";
 import type { Tag } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
@@ -8,6 +8,7 @@ import { tagInk } from "../../theme/theme";
 import { TagTexture } from "../../theme/TagTexture";
 import { hexToRgb } from "../habits/tags";
 import { BottomSheet } from "../../shell/BottomSheet";
+import { dialogConfirm, dialogError } from "../../shell/dialog";
 import { useItemMutations } from "./mutations";
 
 // Opciones de una etiqueta. Las DOS formas de borrarla, bien separadas, porque
@@ -36,20 +37,34 @@ export function TagOptionsSheet({
     setBusy(true);
     deleteTag(tag.id, withItems)
       .then(onClose)
-      .catch(() => Alert.alert("Ups", "No se pudo borrar la etiqueta. Probá de nuevo."))
+      .catch(() => dialogError("Ups", "No se pudo borrar la etiqueta. Probá de nuevo."))
       .finally(() => setBusy(false));
   };
 
-  const confirmWithItems = () => {
+  // Quitar la etiqueta no borra eventos, pero sí toca los N que la usan: se
+  // confirma igual, con el número adelante para que se vea el alcance.
+  const confirmSoloEtiqueta = async () => {
     if (!tag) return;
-    Alert.alert(
-      `¿Borrar #${tag.name} y sus ${itemCount} eventos?`,
-      `Se eliminan los ${itemCount} eventos que tienen esta etiqueta, con todo su historial de completadas. No se puede deshacer.`,
-      [
-        { text: "Cancelar", style: "cancel" },
-        { text: "Sí, borrar todo", style: "destructive", onPress: () => run(true) },
-      ],
-    );
+    const ok = await dialogConfirm({
+      title: `¿Quitar #${tag.name}?`,
+      message:
+        itemCount > 0
+          ? `Se despega de sus ${itemCount} eventos, que quedan como están. La etiqueta desaparece.`
+          : "La etiqueta desaparece. No tiene eventos asociados.",
+      confirmText: "Quitar",
+    });
+    if (ok) run(false);
+  };
+
+  const confirmWithItems = async () => {
+    if (!tag) return;
+    const ok = await dialogConfirm({
+      title: `¿Borrar #${tag.name} y sus ${itemCount} eventos?`,
+      message: `Se eliminan los ${itemCount} eventos que tienen esta etiqueta, con todo su historial de completadas. No se puede deshacer.`,
+      tone: "danger",
+      confirmText: "Sí, borrar todo",
+    });
+    if (ok) run(true);
   };
 
   const rgb = tag ? hexToRgb(tag.color) : "0,0,0";
@@ -77,7 +92,7 @@ export function TagOptionsSheet({
             <ActivityIndicator color={t.colors.accent} style={{ marginVertical: 24 }} />
           ) : (
             <>
-              <Pressable style={styles.opt} onPress={() => run(false)}>
+              <Pressable style={styles.opt} onPress={confirmSoloEtiqueta}>
                 <Unlink size={20} color={t.colors.textSoft} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.optTitle}>Quitar la etiqueta</Text>

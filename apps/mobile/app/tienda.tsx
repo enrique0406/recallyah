@@ -1,7 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Animated,
   Easing,
   Image,
@@ -40,9 +39,28 @@ import { useStoreCatalog } from "../src/features/store/useStoreCatalog";
 import { useDivisas } from "../src/features/divisas/useDivisas";
 import { GeckoOffer } from "../src/features/geckos/GeckoOffer";
 import type { ConversionPack, IapGcoinPack } from "../src/features/divisas/api";
+import {
+  dialogConfirm,
+  dialogError,
+  dialogExito,
+  dialogInfo,
+  dialogPremio,
+} from "../src/shell/dialog";
 
 const GECKCOIN = require("../assets/coins/geckcoin.png");
 const GCOIN = require("../assets/coins/gcoin.png");
+
+// Confirmación previa a TODA compra del catálogo. Gastar monedas es
+// irreversible (no hay devolución), y la tarjeta entera es el área tocable: sin
+// esto, un toque de más vacía el saldo.
+function confirmarCompra(item: StoreCatalogItem): Promise<boolean> {
+  const moneda = item.currency === "geckcoin" ? "geckcoin" : "gcoin";
+  return dialogConfirm({
+    title: `¿Comprar ${item.name}?`,
+    message: `Te cuesta ${item.price} ${moneda}. Las monedas gastadas no se devuelven.`,
+    confirmText: "Comprar",
+  });
+}
 
 // Contenedores de monedas por tier (oro = gcoin, plata = geckcoin).
 const GCOIN_TIER = {
@@ -386,9 +404,12 @@ function ConvertCard({
     setBusy(true);
     try {
       await onConvert();
-      Alert.alert("¡Listo!", `Cambiaste ${pack.gcoinCost} gcoin por ${pack.geckcoinOut} geckcoin.`);
+      void dialogExito(
+        "¡Listo!",
+        `Cambiaste ${pack.gcoinCost} gcoin por ${pack.geckcoinOut} geckcoin.`,
+      );
     } catch (e) {
-      Alert.alert("Ups", e instanceof ApiError ? e.message : "No se pudo hacer el cambio.");
+      void dialogError("Ups", e instanceof ApiError ? e.message : "No se pudo hacer el cambio.");
     } finally {
       setBusy(false);
     }
@@ -530,13 +551,29 @@ export default function TiendaScreen() {
   // La recarga por dinero (IAP) todavía no está conectada: avisamos honestamente
   // en vez de simular una compra.
   const proximamente = (que: string) =>
-    Alert.alert("Próximamente", `${que} está casi listo — lo estamos terminando de conectar.`);
+    void dialogInfo(
+      "Próximamente",
+      `${que} está casi listo — lo estamos terminando de conectar.`,
+    );
 
   // Anuncios recompensados (AdMob). El hook precarga uno al entrar a la tienda,
   // así el botón responde al instante; el anuncio se muestra SOLO al tocarlo.
   const ads = useRewardedAds();
 
   const verAnuncio = async () => {
+    // Opt-in ANTES de lanzar el anuncio. No es adorno: la política de anuncios
+    // recompensados de Google exige que el usuario elija verlo sabiendo qué
+    // gana y que puede decir que no. El toque en la tarjeta abre esto, no el
+    // video.
+    const quiere = await dialogConfirm({
+      title: `Mirá un anuncio y ganá ${AD_REWARD_GECKCOIN} geckcoin`,
+      message:
+        "Los anuncios son lo que mantiene Recallyah en pie: pagan el servidor donde viven tus rutinas y tu progreso, y por eso la app es gratis. Son opcionales — nunca vas a ver uno sin haberlo pedido, y ninguna función se te bloquea por no mirarlos.\n\nDura menos de un minuto y hay que verlo completo para llevarse las monedas. Si lo cerrás antes, no cuenta.",
+      confirmText: "Ver anuncio",
+      cancelText: "Ahora no",
+    });
+    if (!quiere) return;
+
     const r = await ads.ver({
       // ⚠️ ACÁ VA EL CRÉDITO DE GECKCOINS. Se dispara cuando el usuario completa
       // el anuncio. Falta el endpoint del backend: `POST /coins/ad-reward` (que
@@ -550,23 +587,25 @@ export default function TiendaScreen() {
     });
 
     if (r.earned) {
-      Alert.alert(
-        "¡Gracias por mirarlo!",
-        AD_REWARD_SE_ACREDITA
-          ? `Te ganaste ${AD_REWARD_GECKCOIN} geckcoin. Ya están en tu saldo.`
-          : `Te ganaste ${AD_REWARD_GECKCOIN} geckcoin. El crédito automático se activa en la próxima actualización.`,
-      );
+      void dialogPremio({
+        title: "¡Gracias por mirarlo!",
+        coins: AD_REWARD_GECKCOIN,
+        message: AD_REWARD_SE_ACREDITA
+          ? "Ya están en tu saldo."
+          : "El crédito automático se activa en la próxima actualización.",
+        confirmText: "Genial",
+      });
       return;
     }
     if (r.error === "unavailable") {
-      Alert.alert("Sin anuncios por ahora", "No hay anuncios disponibles en este dispositivo.");
+      void dialogError("Sin anuncios por ahora", "No hay anuncios disponibles en este dispositivo.");
     } else if (r.error === "load-failed") {
-      Alert.alert(
+      void dialogError(
         "No se pudo cargar el anuncio",
         "Puede ser la conexión o que no haya anuncios disponibles justo ahora. Probá de nuevo en un rato.",
       );
     } else if (r.error === "show-failed") {
-      Alert.alert("Ups", "El anuncio no se pudo mostrar. Probá de nuevo.");
+      void dialogError("Ups", "El anuncio no se pudo mostrar. Probá de nuevo.");
     }
     // Si `error` es null y no ganó, lo cerró antes de terminar: no hay nada que
     // decirle, ya sabe lo que hizo.
@@ -890,12 +929,16 @@ function SkinCard({
 
   const doBuy = async () => {
     if (busy || owned) return;
+    if (!(await confirmarCompra(item))) return;
     setBusy(true);
     try {
       await onBuy(item.sku);
-      Alert.alert("¡Listo!", "Equipalo a una etiqueta desde su picker de estilo (botón de paleta).");
+      void dialogExito(
+        "¡Listo!",
+        "Equipalo a una etiqueta desde su picker de estilo (botón de paleta).",
+      );
     } catch (e) {
-      Alert.alert("Ups", e instanceof ApiError ? e.message : "No se pudo completar la compra.");
+      void dialogError("Ups", e instanceof ApiError ? e.message : "No se pudo completar la compra.");
     } finally {
       setBusy(false);
     }
@@ -958,12 +1001,13 @@ function PackCard({
 
   const doBuy = async () => {
     if (busy || owned) return;
+    if (!(await confirmarCompra(item))) return;
     setBusy(true);
     try {
       await onBuy(item.sku);
-      Alert.alert("¡Listo!", "Aplicalo a una etiqueta desde Rutinas → #tags.");
+      void dialogExito("¡Listo!", "Aplicalo a una etiqueta desde Rutinas → #tags.");
     } catch (e) {
-      Alert.alert("Ups", e instanceof ApiError ? e.message : "No se pudo completar la compra.");
+      void dialogError("Ups", e instanceof ApiError ? e.message : "No se pudo completar la compra.");
     } finally {
       setBusy(false);
     }

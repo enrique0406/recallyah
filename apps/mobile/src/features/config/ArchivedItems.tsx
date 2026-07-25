@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, Dumbbell, RotateCcw, Trash2 } from "lucide-react-native";
 import type { Item } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { fetchSnapshot, SNAPSHOT_KEY } from "../habits/api";
+import { dialogConfirm, dialogError } from "../../shell/dialog";
 import { useItemMutations } from "../routines/mutations";
 
 /** Cuántos eventos archivados tiene (para la fila de Ajustes que lleva acá). */
@@ -42,25 +43,20 @@ export function ArchivedItems() {
       .finally(() => setBusyId(null));
   };
 
-  const confirmDelete = (item: Item) => {
+  const confirmDelete = async (item: Item) => {
     if (busyId) return;
-    Alert.alert(
-      `¿Borrar "${item.text}"?`,
-      "Se elimina para siempre, con todo su historial de completadas. No se puede deshacer.",
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Borrar",
-          style: "destructive",
-          onPress: () => {
-            setBusyId(item.id);
-            deleteItem(item.id)
-              .catch(() => Alert.alert("Ups", "No se pudo borrar. Probá de nuevo."))
-              .finally(() => setBusyId(null));
-          },
-        },
-      ],
-    );
+    const ok = await dialogConfirm({
+      title: `¿Borrar "${item.text}"?`,
+      message:
+        "Se elimina para siempre, con todo su historial de completadas. No se puede deshacer.",
+      tone: "danger",
+      confirmText: "Borrar",
+    });
+    if (!ok) return;
+    setBusyId(item.id);
+    deleteItem(item.id)
+      .catch(() => dialogError("Ups", "No se pudo borrar. Probá de nuevo."))
+      .finally(() => setBusyId(null));
   };
 
   if (isLoading) return <ActivityIndicator color={t.colors.accent} style={{ marginVertical: 16 }} />;

@@ -27,6 +27,7 @@ import {
 import { bootMark } from "../src/lib/boottrace";
 import { warmUpSound } from "../src/lib/sound";
 import { initAds } from "../src/features/ads";
+import { AppDialog } from "../src/shell/dialog";
 
 // Puerta de arranque (portada del BootGate del web): muestra el BootSplash
 // animado ENCIMA de la app hasta que (a) pasó un mínimo de marca (~1.1s) y
@@ -173,6 +174,10 @@ export default function RootLayout() {
               </StylePickerProvider>
             </AuthProvider>
           </QueryClientProvider>
+          {/* Diálogos de la app (confirmaciones, avisos, premios). Fuera del
+              QueryClientProvider y del BootGate a propósito: es la capa más
+              alta, y un fallo de arranque también tiene que poder avisar. */}
+          <AppDialog />
         </KeyboardProvider>
       </ThemeModeProvider>
     </SafeAreaProvider>

@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
-import { Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { ApiError } from "@recallyah/api-client";
 import type { Tag } from "@recallyah/schemas";
+import { dialogError } from "../../shell/dialog";
 import { useItemMutations } from "../routines/mutations";
 import { StylePickerSheet } from "./StylePickerSheet";
 
@@ -46,7 +46,7 @@ export function StylePickerProvider({ children }: { children: ReactNode }) {
           updateTagSkin(id, skinId).catch((e: unknown) => {
             const msg =
               e instanceof ApiError ? e.message : "No se pudo cambiar el skin. Probá de nuevo.";
-            Alert.alert("Ups", msg);
+            void dialogError("Ups", msg);
           });
         }}
         onApply={(color) => {
@@ -56,7 +56,7 @@ export function StylePickerProvider({ children }: { children: ReactNode }) {
           updateTagColor(id, color).catch((e: unknown) => {
             const msg =
               e instanceof ApiError ? e.message : "No se pudo aplicar el estilo. Probá de nuevo.";
-            Alert.alert("Ups", msg);
+            void dialogError("Ups", msg);
           });
         }}
       />

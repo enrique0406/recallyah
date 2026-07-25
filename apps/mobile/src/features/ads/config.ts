@@ -42,8 +42,16 @@ export const REWARDED_AD_UNIT_ID: string | null = USANDO_ADS_DE_PRUEBA
   ? REWARDED_TEST
   : REWARDED_REAL;
 
-/** Geckcoins que paga un anuncio visto completo (espejo del `reward={7}` de la tienda). */
-export const AD_REWARD_GECKCOIN = 7;
+/**
+ * Geckcoins que paga un anuncio visto completo. Fuente ÚNICA del monto: la
+ * tarjeta de la tienda, el opt-in y el diálogo del premio lo leen de acá, así
+ * que cambiándolo acá cambian los tres.
+ *
+ * Cuando exista `POST /coins/ad-reward`, este número tiene que quedar igual al
+ * del servidor (que es el que manda de verdad) o la app va a prometer un monto
+ * y el saldo va a subir otro.
+ */
+export const AD_REWARD_GECKCOIN = 5;
 
 // ¿El servidor ya sabe acreditar el premio del anuncio de la tienda? Hoy NO:
 // falta `POST /coins/ad-reward` (con verificación server-side de AdMob). Solo

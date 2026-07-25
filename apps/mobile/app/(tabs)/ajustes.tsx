@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Linking,
   Pressable,
   ScrollView,
@@ -37,6 +36,7 @@ import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { brand, ACCENTS } from "../../src/theme/theme";
 import { brandFonts } from "../../src/theme/fonts";
 import { useThemeMode, type ThemeMode } from "../../src/theme/ThemeMode";
+import { dialogConfirm, dialogError, dialogExito } from "../../src/shell/dialog";
 import { useAuth } from "../../src/auth/AuthContext";
 import { api } from "../../src/lib/api";
 import { queryClient } from "../../src/lib/query";
@@ -109,14 +109,14 @@ export default function AjustesScreen() {
       // Denegado desde el sistema: la app no puede volver a preguntar, así que la
       // única salida honesta es mandarlo a Ajustes del SO.
       if (!ok) {
-        Alert.alert(
-          "Activá las notificaciones",
-          "Recallyah no tiene permiso para avisarte. Activalo en los ajustes del sistema.",
-          [
-            { text: "Ahora no", style: "cancel" },
-            { text: "Ir a Ajustes", onPress: () => void Linking.openSettings() },
-          ],
-        );
+        const irASistema = await dialogConfirm({
+          title: "Activá las notificaciones",
+          message:
+            "Recallyah no tiene permiso para avisarte. Activalo en los ajustes del sistema.",
+          confirmText: "Ir a Ajustes",
+          cancelText: "Ahora no",
+        });
+        if (irASistema) void Linking.openSettings();
       }
     }
     setSavingPush(false);
@@ -135,7 +135,7 @@ export default function AjustesScreen() {
     // Si el servidor no confirmó, el switch NO se mueve: mostrar "apagado" cuando
     // el backend sigue teniendo el consentimiento activo sería mentir sobre lo que
     // se está enviando.
-    if (!ok) Alert.alert("Ups", "No se pudo guardar el cambio. Probá de nuevo.");
+    if (!ok) void dialogError("Ups", "No se pudo guardar el cambio. Probá de nuevo.");
   };
 
   const startEditName = () => {
@@ -157,7 +157,7 @@ export default function AjustesScreen() {
         setUser(updated);
         setEditingName(false);
       })
-      .catch(() => Alert.alert("Ups", "No se pudo guardar el nombre. Probá de nuevo."))
+      .catch(() => dialogError("Ups", "No se pudo guardar el nombre. Probá de nuevo."))
       .finally(() => setSavingName(false));
   };
 
@@ -167,7 +167,7 @@ export default function AjustesScreen() {
     api
       .resendVerification()
       .then(() => setResent(true))
-      .catch(() => Alert.alert("Ups", "No se pudo reenviar el correo. Probá más tarde."))
+      .catch(() => dialogError("Ups", "No se pudo reenviar el correo. Probá más tarde."))
       .finally(() => setResending(false));
   };
 
@@ -180,19 +180,22 @@ export default function AjustesScreen() {
     setSoundMuted(!next);
   };
 
-  const confirmSignOut = () =>
-    Alert.alert("Cerrar sesión", "¿Seguro que querés salir de tu cuenta?", [
-      { text: "Cancelar", style: "cancel" },
-      { text: "Cerrar sesión", style: "destructive", onPress: () => void signOut() },
-    ]);
+  const confirmSignOut = async () => {
+    const ok = await dialogConfirm({
+      title: "Cerrar sesión",
+      message: "¿Seguro que querés salir de tu cuenta?",
+      confirmText: "Cerrar sesión",
+    });
+    if (ok) void signOut();
+  };
 
   const closeOtherSessions = () => {
     if (revoking) return;
     setRevoking(true);
     api
       .logoutOtherSessions()
-      .then(() => Alert.alert("Listo", "Cerramos las sesiones de otros dispositivos."))
-      .catch(() => Alert.alert("Ups", "No se pudo cerrar las otras sesiones."))
+      .then(() => dialogExito("Listo", "Cerramos las sesiones de otros dispositivos."))
+      .catch(() => dialogError("Ups", "No se pudo cerrar las otras sesiones."))
       .finally(() => setRevoking(false));
   };
 
@@ -206,20 +209,21 @@ export default function AjustesScreen() {
         setUser(null); // dispara el redirect a /login
       })
       .catch(() => {
-        Alert.alert("Ups", "No se pudo eliminar la cuenta. Intentá de nuevo.");
+        void dialogError("Ups", "No se pudo eliminar la cuenta. Intentá de nuevo.");
         setDeleting(false);
       });
   };
 
-  const confirmDelete = () =>
-    Alert.alert(
-      "Eliminar cuenta",
-      "Esto elimina tu cuenta y TODO su contenido —rutinas, hábitos, notas, tu gecko y tu progreso— de forma permanente. No se puede deshacer.",
-      [
-        { text: "Cancelar", style: "cancel" },
-        { text: "Sí, eliminar todo", style: "destructive", onPress: runDelete },
-      ],
-    );
+  const confirmDelete = async () => {
+    const ok = await dialogConfirm({
+      title: "Eliminar cuenta",
+      message:
+        "Esto elimina tu cuenta y TODO su contenido —rutinas, hábitos, notas, tu gecko y tu progreso— de forma permanente. No se puede deshacer.",
+      tone: "danger",
+      confirmText: "Sí, eliminar todo",
+    });
+    if (ok) runDelete();
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -633,7 +637,7 @@ export default function AjustesScreen() {
         onClose={() => setPwSheet(false)}
         onDone={() => {
           setPwSheet(false);
-          Alert.alert("Listo", "Tu contraseña quedó actualizada.");
+          void dialogExito("Listo", "Tu contraseña quedó actualizada.");
         }}
       />
     </SafeAreaView>

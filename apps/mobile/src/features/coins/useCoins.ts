@@ -39,6 +39,18 @@ export interface UseCoins extends CoinsState {
   ocupado: boolean;
   aceptar: () => void;
   duplicar: () => void;
+  /**
+   * Cobra el día y ENCIMA pide el ×2, en ese orden y esperando cada paso.
+   *
+   * El orden no es negociable: `POST /coins/ad-bonus` exige que el día ya esté
+   * cobrado (`DoubleWithAdUseCase` lo verifica leyendo la DB), así que lanzar
+   * los dos en paralelo hace que el segundo se caiga con 403.
+   *
+   * Devuelve `true` solo si las DOS partes entraron. Si el ×2 falla, el cobro
+   * base ya quedó hecho — que es lo correcto: el usuario no pierde sus monedas
+   * del día por un problema del bonus.
+   */
+  cobrarYDuplicar: () => Promise<boolean>;
 }
 
 export function useCoins(): UseCoins {
@@ -82,11 +94,28 @@ export function useCoins(): UseCoins {
 
   const state = query.data ?? EMPTY_COINS;
 
+  const cobrarYDuplicar = async (): Promise<boolean> => {
+    try {
+      // `mutateAsync` y no `mutate`: hace falta ESPERAR que el cobro esté
+      // asentado antes de pedir el bonus (ver el doc de la interfaz).
+      await aceptarM.mutateAsync();
+    } catch {
+      return false; // ni siquiera cobró: no tiene sentido intentar el ×2
+    }
+    try {
+      await duplicarM.mutateAsync();
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   return {
     ...state,
     listo: query.isSuccess,
     ocupado: aceptarM.isPending || duplicarM.isPending,
     aceptar: () => aceptarM.mutate(),
     duplicar: () => duplicarM.mutate(),
+    cobrarYDuplicar,
   };
 }

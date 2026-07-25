@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { Archive, Pencil, Trash2 } from "lucide-react-native";
 import type { Item } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { BottomSheet } from "../../shell/BottomSheet";
+import { dialogConfirm, dialogError } from "../../shell/dialog";
 import { stripTags } from "../habits/tags";
 import { useItemMutations } from "./mutations";
 
@@ -32,35 +33,36 @@ export function ItemOptionsSheet({
 
   const name = item ? stripTags(item.text) || item.text : "";
 
-  const archive = () => {
+  const archive = async () => {
     if (!item || busy) return;
+    const ok = await dialogConfirm({
+      title: "Archivar evento",
+      message: "Sale de tus listas y libera cupo, pero conserva su historial. Lo restaurás desde Ajustes.",
+      confirmText: "Archivar",
+    });
+    if (!ok) return;
     setBusy(true);
     archiveItem(item.id)
       .then(onClose)
-      .catch(() => Alert.alert("Ups", "No se pudo archivar. Probá de nuevo."))
+      .catch(() => dialogError("Ups", "No se pudo archivar. Probá de nuevo."))
       .finally(() => setBusy(false));
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!item) return;
-    Alert.alert(
-      `¿Borrar "${name}"?`,
-      "Se elimina para siempre, con todo su historial de completadas. No se puede deshacer.\n\nSi solo querés sacarlo de las listas, archivalo: se puede restaurar.",
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Borrar",
-          style: "destructive",
-          onPress: () => {
-            setBusy(true);
-            deleteItem(item.id)
-              .then(onClose)
-              .catch(() => Alert.alert("Ups", "No se pudo borrar. Probá de nuevo."))
-              .finally(() => setBusy(false));
-          },
-        },
-      ],
-    );
+    const ok = await dialogConfirm({
+      title: `¿Borrar "${name}"?`,
+      message:
+        "Se elimina para siempre, con todo su historial de completadas. No se puede deshacer.\n\nSi solo querés sacarlo de las listas, archivalo: se puede restaurar.",
+      tone: "danger",
+      confirmText: "Borrar",
+    });
+    if (!ok) return;
+    setBusy(true);
+    deleteItem(item.id)
+      .then(onClose)
+      .catch(() => dialogError("Ups", "No se pudo borrar. Probá de nuevo."))
+      .finally(() => setBusy(false));
   };
 
   return (

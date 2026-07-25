@@ -1,5 +1,5 @@
 import { memo, useMemo } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Lock } from "lucide-react-native";
 import type { Item, Tag } from "@recallyah/schemas";
@@ -11,6 +11,7 @@ import { CountCheck } from "./CountCheck";
 import { useCompleteCheck } from "./useCompleteCheck";
 import { colorForTag, hexToRgb, stripTags } from "./tags";
 import { SwipeRow } from "../../shell/SwipeRow";
+import { dialogConfirm } from "../../shell/dialog";
 import { useItemMutations } from "../routines/mutations";
 
 interface Props {
@@ -49,11 +50,14 @@ function HabitRowBase({ item, count, target, streak, tags, index, onLongPress, d
   const tinted = !!firstHex;
   const ink = firstHex ? tagInk(hexToRgb(firstHex)) : t.colors.text;
 
-  const confirmArchive = () =>
-    Alert.alert("Pausar hábito", "Se archiva y sale de tus listas. Podés reactivarlo luego.", [
-      { text: "Cancelar", style: "cancel" },
-      { text: "Pausar", style: "destructive", onPress: () => archiveItem(item.id) },
-    ]);
+  const confirmArchive = async () => {
+    const ok = await dialogConfirm({
+      title: "Pausar hábito",
+      message: "Se archiva y sale de tus listas. Podés reactivarlo luego.",
+      confirmText: "Pausar",
+    });
+    if (ok) archiveItem(item.id);
+  };
 
   return (
     <SwipeRow onSwipeRight={() => completeCheck(item)} onSwipeLeft={confirmArchive} disabled={dragging}>

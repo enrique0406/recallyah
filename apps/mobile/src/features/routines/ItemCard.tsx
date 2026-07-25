@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import type { Item, Tag } from "@recallyah/schemas";
 import { Bell, CalendarDays, Clock, Flame, Lock } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
@@ -15,6 +15,7 @@ import { colorForTag, hexToRgb, stripTags } from "../habits/tags";
 import { LENS_LABEL, lensOf } from "../../domain/lens";
 import { fmtTime, timeRange, WEEKDAY_LABELS, WEEKDAY_ORDER } from "../../domain/dates";
 import { SwipeRow } from "../../shell/SwipeRow";
+import { dialogConfirm } from "../../shell/dialog";
 import { useItemMutations } from "./mutations";
 
 interface Props {
@@ -59,11 +60,14 @@ function ItemCardBase({
   const name = stripTags(item.text) || item.text;
   const [size, setSize] = useState({ w: 0, h: 0 });
 
-  const confirmArchive = () =>
-    Alert.alert("Pausar rutina", "Se archiva y sale de tus listas. Podés reactivarla luego.", [
-      { text: "Cancelar", style: "cancel" },
-      { text: "Pausar", style: "destructive", onPress: () => archiveItem(item.id) },
-    ]);
+  const confirmArchive = async () => {
+    const ok = await dialogConfirm({
+      title: "Pausar rutina",
+      message: "Se archiva y sale de tus listas. Podés reactivarla luego.",
+      confirmText: "Pausar",
+    });
+    if (ok) archiveItem(item.id);
+  };
 
   // Color de fondo por tag (sólido con el 1er tag; gradiente 2+ queda para más
   // adelante). Sin tags → superficie normal.

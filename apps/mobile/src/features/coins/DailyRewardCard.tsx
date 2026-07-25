@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -13,6 +13,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { flyCoins } from "./coinFlight";
 import { playCoinBurst } from "../../lib/sound";
 import { useRewardedAds } from "../ads";
+import { dialogConfirm, dialogError } from "../../shell/dialog";
 import { useTheme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { useVw } from "../../theme/scale";
@@ -43,6 +44,7 @@ const PREVIEW_PENDING = {
   // En true a propósito: con ADS_ENABLED apagado en el backend el botón ×2 nunca
   // se dibuja, así que esta es la única forma de ver cómo queda con los tres.
   puedeDuplicar: true,
+  adsHabilitados: true,
 };
 
 // Tarjeta de las monedas del día CERRADO. Aparece al día siguiente, una sola vez.
@@ -65,6 +67,10 @@ export function DailyRewardCard() {
   // Cerrada a mano: se guarda en memoria, no en disco. Si el usuario reabre la
   // app vuelve a verla, y está bien — no cobrar es perder monedas ganadas.
   const [cerrada, setCerrada] = useState(false);
+  // El ×2 esperando al servidor (cobro + bonus, encadenados). `coins.ocupado`
+  // no alcanza: entre las dos mutaciones hay un instante en que ninguna está en
+  // vuelo y el botón volvería a estar tocable.
+  const [duplicando, setDuplicando] = useState(false);
 
   const coin = useVw(0.22, { min: 64, max: 120 });
   const styles = useMemo(() => makeStyles(t, coin), [t, coin]);
@@ -107,21 +113,41 @@ export function DailyRewardCard() {
   // El vuelo arranca ANTES de esperar al servidor a propósito: el usuario ya
   // tocó, y hacerlo esperar la ida y vuelta rompe la causa-efecto. Si falla,
   // `useCoins` resincroniza y el saldo vuelve a su valor real.
-  const cobrar = (fn: () => void) => {
+  const cobrar = (fn: () => void, monedas = pending.cobrable) => {
     if (ocupado) return;
     coinRef.current?.measureInWindow((x, y, w, h) => {
-      flyCoins("geckcoin", { x: x + w / 2, y: y + h / 2 }, pending.cobrable);
+      volar(monedas, { x: x + w / 2, y: y + h / 2 });
     });
-    playCoinBurst(pending.cobrable);
     fn();
     setTimeout(() => setCerrada(true), 220);
+  };
+
+  /**
+   * Dónde nace el vuelo, medido AHORA. El ×2 tiene que llamarlo antes de cobrar:
+   * al asentarse el cobro la tarjeta deja de ser `visible` y se desmonta, y con
+   * ella se va `coinRef` — medir después devolvería null y no volaría nada.
+   */
+  const medirOrigen = () =>
+    new Promise<{ x: number; y: number } | null>((resolver) => {
+      const nodo = coinRef.current;
+      if (!nodo) return resolver(null);
+      nodo.measureInWindow((x, y, w, h) => resolver({ x: x + w / 2, y: y + h / 2 }));
+    });
+
+  // El vuelo + el sonido, sin la parte de cobrar. `CoinFlightLayer` vive en la
+  // raíz, así que esto sigue funcionando aunque la tarjeta ya no esté montada.
+  const volar = (monedas: number, origen: { x: number; y: number } | null) => {
+    if (origen) flyCoins("geckcoin", origen, monedas);
+    playCoinBurst(monedas);
   };
 
   // En vista previa no se cobra de verdad (no hay día cerrado que cobrar), pero
   // el saldo se acredita en local para ver el efecto completo: vuelo, sonido y
   // contador subiendo.
   const aceptar = PREVIEW ? () => previewCredit(qc, pending.cobrable) : coins.aceptar;
-  const duplicar = PREVIEW ? () => previewCredit(qc, pending.cobrable) : coins.duplicar;
+  // En vista previa el ×2 acredita el DOBLE de una, para que el saldo coincida
+  // con las monedas que vuelan. En real son dos llamadas encadenadas.
+  const duplicar = PREVIEW ? () => previewCredit(qc, pending.cobrable * 2) : coins.duplicar;
 
   // No hay nada que mostrar si: no cargó, no hay día cerrado, ya se cobró, o el
   // día se falló entero (cobrable 0). De un día en cero no vale la pena hacer
@@ -132,30 +158,72 @@ export function DailyRewardCard() {
   // Anuncio recompensado para el ×2. Se precarga SOLO si la tarjeta está en
   // pantalla y el backend habilitó el duplicado: pedir un anuncio que nadie va a
   // mirar ensucia las métricas de AdMob.
-  const ads = useRewardedAds({ precargar: visible && pending.puedeDuplicar });
+  const ads = useRewardedAds({ precargar: visible && pending.adsHabilitados });
 
-  // El ×2 ahora CUMPLE lo que promete: primero el anuncio, y solo si lo vio
-  // completo se cobra el doble. En vista previa no hay anuncio que mostrar (Expo
-  // Go no trae el módulo nativo) ni día real que cobrar, así que se saltea.
+  // El ×2 en UN SOLO toque: opt-in → anuncio → cobro del día + bonus, y la
+  // tarjeta recién se va cuando las dos partes entraron.
+  //
+  // Por qué se cobra DESPUÉS del anuncio y esperando al servidor (y no como el
+  // botón normal, que vuela primero y confía): acá son dos llamadas encadenadas
+  // —`/coins/claim` y después `/coins/ad-bonus`, que exige el día ya cobrado—,
+  // así que si volara antes tendría que adivinar el total y podría mostrar el
+  // doble de monedas cuando solo entró la mitad. El usuario ya esperó el
+  // anuncio; un instante más con el spinner del botón es preferible a un número
+  // que miente.
+  //
+  // En vista previa no hay anuncio que mostrar (Expo Go no trae el módulo
+  // nativo) ni día real que cobrar, así que se saltea todo.
   const duplicarConAnuncio = async () => {
-    if (ocupado || ads.ocupado) return;
+    if (ocupado || ads.ocupado || duplicando) return;
     if (PREVIEW) {
-      cobrar(duplicar);
+      cobrar(duplicar, pending.cobrable * 2);
       return;
     }
+    // El monto se congela ACÁ: apenas el cobro entra, el servidor devuelve
+    // `cobrable: 0` y leerlo después daría cero en el vuelo y en los textos.
+    const base = pending.cobrable;
+    // Opt-in antes de lanzar el video. La política de anuncios recompensados de
+    // Google pide que el usuario elija verlo sabiendo qué gana y pudiendo decir
+    // que no; el botón solo no alcanza.
+    const quiere = await dialogConfirm({
+      title: `Mirá un anuncio y llevate ${base * 2}`,
+      message: `Los anuncios son lo que mantiene Recallyah en pie: pagan el servidor donde viven tus rutinas y tu progreso, y por eso la app es gratis. Son opcionales — nunca vas a ver uno sin haberlo pedido.\n\nEn vez de ${base} geckcoin te llevás ${base * 2}. Hay que verlo completo: si lo cerrás antes, cobrás tus ${base} normales y listo.`,
+      confirmText: "Ver anuncio",
+      cancelText: "Ahora no",
+    });
+    if (!quiere) return;
+
     const r = await ads.ver();
-    if (r.earned) {
-      cobrar(duplicar);
-      return;
-    }
+
     if (r.error === "load-failed" || r.error === "show-failed") {
-      Alert.alert(
+      void dialogError(
         "No se pudo mostrar el anuncio",
         "Probá de nuevo en un rato. Podés cobrar tus monedas sin el ×2 cuando quieras.",
       );
+      return;
     }
-    // Cerrado antes de terminar (`error: null`, sin premio): no se duplica y no
-    // hace falta decirle nada — la tarjeta sigue ahí para cobrar normal.
+    // Lo cerró antes de terminar: no hay premio y no hace falta decirle nada —
+    // la tarjeta sigue ahí para cobrar normal.
+    if (!r.earned) return;
+
+    // Medir antes de cobrar: después la tarjeta ya no está (ver `medirOrigen`).
+    const origen = await medirOrigen();
+
+    setDuplicando(true);
+    const doble = await coins.cobrarYDuplicar();
+    setDuplicando(false);
+
+    // `doble` false = el ×2 no entró. El cobro base sí pudo haber entrado, así
+    // que volamos lo que realmente se acreditó, no lo que prometimos.
+    volar(doble ? base * 2 : base, origen);
+    setTimeout(() => setCerrada(true), 220);
+
+    if (!doble) {
+      void dialogError(
+        "El ×2 no se pudo acreditar",
+        `Cobramos tus ${base} geckcoin del día, pero el premio del anuncio no entró. Escribinos si te pasa seguido.`,
+      );
+    }
   };
 
   if (!visible) return null;
@@ -212,23 +280,23 @@ export function DailyRewardCard() {
           </Pressable>
 
           {/* Dos condiciones, las dos necesarias: que el backend lo habilite
-              (ADS_ENABLED → `puedeDuplicar`) y que este dispositivo pueda mostrar
+              (ADS_ENABLED → `adsHabilitados`) y que este dispositivo pueda mostrar
               anuncios. Si no hay anuncio posible no ofrecemos el ×2: cobrar el
               doble sin mostrar nada sería regalar monedas por una promesa que no
               se cumple. */}
-          {pending.puedeDuplicar && (PREVIEW || ads.disponible) ? (
+          {pending.adsHabilitados && (PREVIEW || ads.disponible) ? (
             <Pressable
               onPress={() => void duplicarConAnuncio()}
-              disabled={ocupado || ads.ocupado}
+              disabled={ocupado || ads.ocupado || duplicando}
               accessibilityRole="button"
-              accessibilityState={{ busy: ads.ocupado }}
+              accessibilityState={{ busy: ads.ocupado || duplicando }}
               style={({ pressed }) => [
                 styles.x2,
                 pressed && !ocupado && styles.x2Pressed,
-                ads.ocupado && { opacity: 0.7 },
+                (ads.ocupado || duplicando) && { opacity: 0.7 },
               ]}
             >
-              {ads.ocupado ? (
+              {ads.ocupado || duplicando ? (
                 <ActivityIndicator size="small" color={t.colors.textSoft} />
               ) : (
                 <Text style={styles.x2Text}>Ver anuncio ×2</Text>

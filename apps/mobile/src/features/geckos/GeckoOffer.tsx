@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Info } from "lucide-react-native";
 import type { GeckoType } from "@recallyah/schemas";
 import { ApiError } from "@recallyah/api-client";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { geckoName } from "../../domain/pet";
+import { dialogConfirm, dialogError, dialogExito, dialogInfo } from "../../shell/dialog";
 import { geckoFrames } from "../habits/petFrames";
 import { usePet } from "../habits/usePet";
 import { useGeckos } from "./useGeckos";
@@ -54,19 +55,29 @@ export function GeckoOffer() {
 
   const buy = async (currency: "geckcoin" | "gcoin") => {
     if (trabajando) return;
+    // Mismo criterio que el resto de la tienda: gastar monedas se confirma antes.
+    const ok = await dialogConfirm({
+      title: `¿Desbloquear a ${geckoName(activo)}?`,
+      message: `Te cuesta ${prices[currency]} ${currency}. Las monedas gastadas no se devuelven.`,
+      confirmText: "Comprar",
+    });
+    if (!ok) return;
     setBusy(true);
     try {
       await comprar(activo, currency);
-      Alert.alert("¡Listo!", `${geckoName(activo)} desbloqueado. Ya lo tenés en tu colección de geckos.`);
+      void dialogExito(
+        "¡Listo!",
+        `${geckoName(activo)} desbloqueado. Ya lo tenés en tu colección de geckos.`,
+      );
     } catch (e) {
-      Alert.alert("Ups", e instanceof ApiError ? e.message : "No se pudo completar la compra.");
+      void dialogError("Ups", e instanceof ApiError ? e.message : "No se pudo completar la compra.");
     } finally {
       setBusy(false);
     }
   };
 
   const verProgreso = () =>
-    Alert.alert(
+    void dialogInfo(
       "También gratis",
       "Los personajes también se desbloquean solos al progresar tus geckos (en orden aleatorio). Comprarlos es solo el atajo.",
     );

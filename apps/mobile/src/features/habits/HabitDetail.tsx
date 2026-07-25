@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { dialogConfirm } from "../../shell/dialog";
 import type { Completion, HabitTarget, HabitTargetType, Item, Tag, Weekday } from "@recallyah/schemas";
 import { Minus, Plus } from "lucide-react-native";
 import { useTheme, type Theme } from "../../theme/useTheme";
@@ -87,34 +88,27 @@ export function HabitDetail({
     setItemTags(item.id, names);
   };
 
-  const confirmUnfollow = () =>
-    Alert.alert(
-      "Dejar de seguir",
-      "El ítem sigue en tus rutinas, pero deja de contarse como hábito.",
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Dejar de seguir",
-          onPress: () => {
-            updateItem(item.id, { isHabit: false });
-            onClose();
-          },
-        },
-      ],
-    );
+  const confirmUnfollow = async () => {
+    const ok = await dialogConfirm({
+      title: "Dejar de seguir",
+      message: "El ítem sigue en tus rutinas, pero deja de contarse como hábito.",
+      confirmText: "Dejar de seguir",
+    });
+    if (!ok) return;
+    updateItem(item.id, { isHabit: false });
+    onClose();
+  };
 
-  const confirmArchive = () =>
-    Alert.alert("Archivar hábito", "Se pausa y sale de tus listas. Podés reactivarlo luego.", [
-      { text: "Cancelar", style: "cancel" },
-      {
-        text: "Archivar",
-        style: "destructive",
-        onPress: () => {
-          archiveItem(item.id);
-          onClose();
-        },
-      },
-    ]);
+  const confirmArchive = async () => {
+    const ok = await dialogConfirm({
+      title: "Archivar hábito",
+      message: "Se pausa y sale de tus listas. Podés reactivarlo luego.",
+      confirmText: "Archivar",
+    });
+    if (!ok) return;
+    archiveItem(item.id);
+    onClose();
+  };
 
   return (
     <View style={styles.wrap}>
