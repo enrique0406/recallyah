@@ -1,0 +1,62 @@
+# Qué NO se sube a EAS Build.
+#
+# OJO: si este archivo existe, REEMPLAZA a `.gitignore` para armar el tarball —
+# no lo complementa. Por eso repite cosas obvias como node_modules: sacarlas de
+# acá las volvería a incluir.
+#
+# Por qué existe: el archivador de EAS aplica las reglas de la RAÍZ, y el
+# `/android` que ignora el proyecto nativo vive en `apps/mobile/.gitignore`
+# (anidado). Sin esto se colaban los ~2,8 GB de artefactos de Gradle y el
+# tarball terminaba en 967 MB — el upload se cortaba a mitad de camino.
+
+# --- Dependencias e historial -------------------------------------------------
+node_modules/
+.git/
+.pnpm-store/
+
+# --- Proyectos nativos: EAS corre `prebuild` en sus propias máquinas ----------
+apps/mobile/android/
+apps/mobile/ios/
+
+# Artefactos de Gradle de los módulos nativos LOCALES. El código fuente de
+# `modules/*/android/` SÍ se sube (lo necesita el autolinking); su salida no.
+apps/mobile/modules/*/android/build/
+apps/mobile/modules/*/android/.gradle/
+
+# --- Fuera del build móvil ----------------------------------------------------
+# No están en `pnpm-workspace.yaml` (solo `apps/*` y `packages/*`), así que el
+# install de EAS ni los mira.
+frontend/
+backend/
+marketing/
+
+# --- Salidas de build y cachés ------------------------------------------------
+dist/
+build/
+web-build/
+.turbo/
+.expo/
+.metro-health-check*
+*.tsbuildinfo
+coverage/
+
+# --- Secretos: NUNCA en el tarball -------------------------------------------
+# `google-services.json` NO va acá a propósito: no es secreto (viaja dentro del
+# AAB) y sin él el prebuild falla.
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.mobileprovision
+google-service-account*.json
+*-firebase-adminsdk-*.json
+
+# --- Ruido --------------------------------------------------------------------
+*.log
+.DS_Store
+.vscode/
+.idea/
