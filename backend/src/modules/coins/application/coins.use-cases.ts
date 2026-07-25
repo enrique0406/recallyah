@@ -22,6 +22,15 @@ export interface PendingDay {
   cobrado: boolean;
   /** ¿Se puede duplicar con anuncio? Requiere haber cobrado y no haber duplicado. */
   puedeDuplicar: boolean;
+  /**
+   * ¿Los anuncios están habilitados en el servidor (ADS_ENABLED)?
+   *
+   * Distinto de `puedeDuplicar`, que además exige tener el día YA cobrado. El
+   * cliente móvil ofrece el x2 ANTES de cobrar —un solo toque que hace anuncio,
+   * cobro y bonus encadenados— y para eso necesita saber si la bandera está
+   * prendida sin que `cobrado` sea todavía true.
+   */
+  adsHabilitados: boolean;
 }
 
 export interface CoinsState {
@@ -42,6 +51,7 @@ const SIN_PENDIENTE: PendingDay = {
   cobrable: 0,
   cobrado: false,
   puedeDuplicar: false,
+  adsHabilitados: false,
 };
 
 // Resuelve el día pendiente de cobrar: SIEMPRE AYER, nunca otro.
@@ -110,6 +120,7 @@ export class GetCoinsUseCase {
       // reemplaza. Y detrás de la bandera, para no regalar monedas mientras el
       // anuncio real no exista.
       puedeDuplicar: this.adsEnabled() && cobrado && !duplicado && claimableFor(programados, cumplidos) > 0,
+      adsHabilitados: this.adsEnabled(),
     };
   }
 
@@ -154,7 +165,7 @@ export class ClaimDailyUseCase {
     const cobrado = { ...antes, cobrable: 0, cobrado: true };
     return {
       balances,
-      pending: { ...cobrado, puedeDuplicar: this.getCoins.adsEnabled() },
+      pending: { ...cobrado, puedeDuplicar: this.getCoins.adsEnabled(), adsHabilitados: this.getCoins.adsEnabled() },
     };
   }
 }
