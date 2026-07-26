@@ -51,8 +51,11 @@ export function totalPoints(perDayCounts: number[]): number {
 }
 
 // Umbrales de puntos por fase (acumulados), DENTRO de un gecko:
-//   Fase 1: 0–800 · Fase 2: 800–1600 · Fase 3: 1600–2700 (tope).
-export const PHASE_BOUNDS = [0, 800, 1600, 2700] as const;
+//   Fase 1: 0–900 · Fase 2: 900–1800 · Fase 3: 1800–2700 (tope).
+// Los tres tramos miden LO MISMO (900). Antes eran 800/800/1100 y la barra de
+// la última fase pedía 1100 mientras las otras dos pedían 800: se leía como un
+// error de cuentas. El tope del gecko no cambió.
+export const PHASE_BOUNDS = [0, 900, 1800, 2700] as const;
 
 // Completar un gecko = llegar al tope de la fase 3. Son el mismo número por
 // definición: el último umbral de fase ES el span del gecko.

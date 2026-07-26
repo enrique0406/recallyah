@@ -148,8 +148,9 @@ export function petPoints(completions: Completion[]): number {
 }
 
 // Umbrales de puntos por fase (acumulados):
-//   Fase 1: 0–800 · Fase 2: 800–1600 · Fase 3: 1600–2700 (tope).
-export const PHASE_BOUNDS = [0, 800, 1600, 2700] as const;
+//   Fase 1: 0–900 · Fase 2: 900–1800 · Fase 3: 1800–2700 (tope).
+// Los tres tramos miden LO MISMO (900); antes eran 800/800/1100.
+export const PHASE_BOUNDS = [0, 900, 1800, 2700] as const;
 export const MAX_POINTS = PHASE_BOUNDS[3]; // 2700
 
 // Fase actual (1, 2 o 3) según los puntos acumulados.

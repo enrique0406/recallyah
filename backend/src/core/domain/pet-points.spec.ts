@@ -58,13 +58,15 @@ describe('paridad con la fórmula vieja (1 punto por completion)', () => {
     }
   });
 
-  it('un free que completa sus 10 eventos llega a fase 2 en 8 días, igual que antes', () => {
-    const dias = Array(8).fill(10);
-    expect(totalPoints(dias)).toBe(800);
+  // Con los tramos parejos (900 c/u) el free necesita 9 días en vez de 8 para la
+  // fase 2. El gecko COMPLETO sigue costando lo mismo: 2700 pts = 27 días.
+  it('un free que completa sus 10 eventos llega a fase 2 en 9 días', () => {
+    const dias = Array(9).fill(10);
+    expect(totalPoints(dias)).toBe(900);
     expect(geckoPhase(totalPoints(dias))).toBe(2);
 
-    const sieteDias = Array(7).fill(10);
-    expect(geckoPhase(totalPoints(sieteDias))).toBe(1); // al 7.º día todavía no
+    const ochoDias = Array(8).fill(10);
+    expect(geckoPhase(totalPoints(ochoDias))).toBe(1); // al 8.º día todavía no
   });
 });
 
@@ -87,17 +89,17 @@ describe('totalPoints', () => {
 
 describe('fases y colección', () => {
   it('los umbrales son los esperados', () => {
-    expect(PHASE_BOUNDS).toEqual([0, 800, 1600, 2700]);
+    expect(PHASE_BOUNDS).toEqual([0, 900, 1800, 2700]);
     expect(GECKO_SPAN).toBe(2700);
     expect(MAX_POINTS).toBe(2700);
   });
 
   it('geckoPhase respeta los bordes', () => {
     expect(geckoPhase(0)).toBe(1);
-    expect(geckoPhase(799)).toBe(1);
-    expect(geckoPhase(800)).toBe(2);
-    expect(geckoPhase(1599)).toBe(2);
-    expect(geckoPhase(1600)).toBe(3);
+    expect(geckoPhase(899)).toBe(1);
+    expect(geckoPhase(900)).toBe(2);
+    expect(geckoPhase(1799)).toBe(2);
+    expect(geckoPhase(1800)).toBe(3);
     expect(geckoPhase(2700)).toBe(3);
   });
 
