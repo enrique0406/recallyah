@@ -10,12 +10,30 @@ import {
   geckoPhase,
   incubationDayCount,
   INCUBATION_DAYS,
+  GECKO_SEQUENCE,
+  GECKO_SPAN,
   petPoints,
   phaseProgress,
   phaseTarget,
   unlockedGeckoCount,
   withinGeckoPoints,
 } from "../../domain/pet";
+
+// VISTA PREVIA (solo desarrollo). Pone los puntos del pet en el tope: los 3
+// geckos desbloqueados, cada uno en fase 3. Sirve para REVISAR EL ARTE — las 9
+// combinaciones de personaje × fase — sin esperar meses de uso real.
+//
+//   EXPO_PUBLIC_PET_MAX=1 pnpm device
+//
+// Por qué una bandera y no tocar la base: el móvil NO usa `pet.puntos` del
+// servidor, los recalcula de las completions del snapshot (ver `points` abajo).
+// Para moverlos de verdad harían falta ~810 completions falsas repartidas en 81
+// días, que te dejan el heatmap y las rachas mintiendo para siempre.
+//
+// Doblemente cerrada: se lee UNA vez y va dentro de `__DEV__`, que Metro
+// reemplaza por `false` al compilar release. En la app publicada esta rama no
+// existe ni aunque alguien deje la variable puesta.
+const PET_MAX = __DEV__ && process.env.EXPO_PUBLIC_PET_MAX === "1";
 
 export interface PetView {
   phase: "egg" | "hatching" | "born";
@@ -51,7 +69,10 @@ export function usePet(): PetView {
   // el gecko anima. Ahora solo se recalcula si cambia el snapshot.
   const incubated = useMemo(() => incubationDayCount(appDays), [appDays]);
   const connStreak = useMemo(() => connectionStreak(appDays), [appDays]);
-  const points = useMemo(() => petPoints(completions), [completions]);
+  const points = useMemo(
+    () => (PET_MAX ? GECKO_SPAN * GECKO_SEQUENCE.length : petPoints(completions)),
+    [completions],
+  );
   const order = useMemo(() => geckoOrder(pet.tipo), [pet.tipo]);
   const unlocked = unlockedGeckoCount(points);
   const currentType = order[unlocked - 1] ?? pet.tipo;

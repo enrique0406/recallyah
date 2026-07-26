@@ -53,7 +53,7 @@ export function geckoName(tipo: GeckoType | null): string {
 // Colección / progresión: tenés un gecko a la vez; al completarlo (2700 pts) se
 // desbloquea el siguiente. El orden arranca con el tipo nacido.
 // ---------------------------------------------------------------------------
-const GECKO_SEQUENCE: GeckoType[] = ["princesa", "mago", "ninja"];
+export const GECKO_SEQUENCE: GeckoType[] = ["princesa", "mago", "ninja"];
 export const GECKO_SPAN = 2700; // puntos para completar un gecko
 
 export function geckoOrder(first: GeckoType | null): GeckoType[] {
@@ -134,8 +134,15 @@ export function petPoints(completions: Completion[]): number {
   return total;
 }
 
-// Umbrales acumulados por fase: F1 0–800 · F2 800–1600 · F3 1600–2700 (tope).
-export const PHASE_BOUNDS = [0, 800, 1600, 2700] as const;
+// Umbrales acumulados por fase: F1 0–900 · F2 900–1800 · F3 1800–2700 (tope).
+// Los tres tramos miden LO MISMO (900). Antes eran 800/800/1100 y la barra de la
+// fase 3 pedía 1100 mientras las otras dos pedían 800 — se leía como un error de
+// cuentas. El tope del gecko (2700) no cambió.
+//
+// ESPEJO de backend/src/core/domain/pet-points.ts y frontend/src/domain/pet.ts:
+// hay un test anti-drift (frontend/src/domain/pet-sync.test.ts) que falla si las
+// tres copias no declaran lo mismo.
+export const PHASE_BOUNDS = [0, 900, 1800, 2700] as const;
 export const MAX_POINTS = PHASE_BOUNDS[3]; // 2700
 
 // Fase actual (1, 2 o 3) según puntos acumulados.
