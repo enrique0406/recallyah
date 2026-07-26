@@ -558,7 +558,11 @@ export default function TiendaScreen() {
 
   // Anuncios recompensados (AdMob). El hook precarga uno al entrar a la tienda,
   // así el botón responde al instante; el anuncio se muestra SOLO al tocarlo.
-  const ads = useRewardedAds();
+  //
+  // Sin `AD_REWARD_SE_ACREDITA` la tarjeta no se dibuja, así que TAMPOCO se
+  // precarga: pedir un anuncio que nadie va a poder mirar ensucia las métricas
+  // de AdMob (fill rate, impresiones sin mostrar).
+  const ads = useRewardedAds({ precargar: AD_REWARD_SE_ACREDITA });
 
   const verAnuncio = async () => {
     // Opt-in ANTES de lanzar el anuncio. No es adorno: la política de anuncios
@@ -744,21 +748,29 @@ export default function TiendaScreen() {
             <GeckoOffer />
 
             {/* Divisas: cambiar gcoin → geckcoin (FUNCIONA), recargar gcoin (IAP,
-                aún sin conectar) y ganar geckcoins por anuncio (AdMob rewarded:
-                el anuncio SE MUESTRA; falta el endpoint que acredite). */}
+                aún sin conectar) y ganar geckcoins por anuncio. */}
             <View style={styles.section}>
               <SectionSign label="Divisas" styles={styles} />
               <Text style={styles.sectSub}>
-                Cambiá gcoin por geckcoin, recargá gcoin, o mirá un anuncio.
+                {AD_REWARD_SE_ACREDITA
+                  ? "Cambiá gcoin por geckcoin, recargá gcoin, o mirá un anuncio."
+                  : "Cambiá gcoin por geckcoin o recargá gcoin."}
               </Text>
 
-              <AdCard
-                reward={AD_REWARD_GECKCOIN}
-                onPress={() => void verAnuncio()}
-                ocupado={ads.ocupado}
-                t={t}
-                styles={styles}
-              />
+              {/* La tarjeta del anuncio SOLO existe si el servidor sabe acreditar
+                  el premio. Mientras falte `POST /coins/ad-reward`, mostrarla
+                  sería cobrarle al usuario un minuto de su tiempo (y a nosotros
+                  pagarnos el impression) por monedas que nunca le llegan.
+                  Se enciende sola al poner `AD_REWARD_SE_ACREDITA = true`. */}
+              {AD_REWARD_SE_ACREDITA ? (
+                <AdCard
+                  reward={AD_REWARD_GECKCOIN}
+                  onPress={() => void verAnuncio()}
+                  ocupado={ads.ocupado}
+                  t={t}
+                  styles={styles}
+                />
+              ) : null}
 
               <Text style={styles.divTitle}>Recargar gcoin</Text>
               <View style={styles.bundles}>
