@@ -89,6 +89,11 @@ export function PetZone() {
   const lockedView = viewPhase > viewedPhase; // fase aún no desbloqueada
   const canInteract = !lockedView;
 
+  // El gecko de fase 1 es una cría: ocupa mucho menos de su lienzo que el
+  // adulto, así que a igual `size` se veía chiquito. Se dibuja más grande sin
+  // tocar el alto del contenedor — como está anclado abajo, crece hacia arriba.
+  const spriteSize = Math.round(size * (viewPhase === 1 ? 1.18 : 1));
+
   // Progreso de la fase MIRADA: anteriores = completas, actual = parcial,
   // bloqueadas = 0.
   const phaseLo = PHASE_BOUNDS[viewPhase - 1] ?? 0;
@@ -207,7 +212,7 @@ export function PetZone() {
                 fps={showInter ? INTER_FPS : IDLE_FPS}
                 loop={!showInter}
                 onEnd={showInter ? () => setEstado("idle") : undefined}
-                style={{ width: size, height: size }}
+                style={{ width: spriteSize, height: spriteSize }}
                 tint={lockedView ? t.colors.surface2 : undefined}
               />
             </Pressable>
@@ -326,7 +331,9 @@ const makeStyles = (t: Theme) =>
       paddingBottom: t.spacing.md,
       paddingHorizontal: t.spacing.lg,
       alignItems: "center",
-      gap: t.spacing.sm,
+      // Mitad del gap anterior (era `sm`): el gecko quedaba despegado de su
+      // etiqueta de fase y de la barra.
+      gap: t.spacing.xs,
       ...t.shadow.card,
     },
     collBtn: {
