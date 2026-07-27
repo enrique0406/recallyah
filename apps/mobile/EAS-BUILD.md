@@ -1,7 +1,13 @@
 # Builds en la nube (EAS) — Android e iOS
 
-> Estado al **2026-07-12**: `eas.json` listo, `app.json` preparado. Falta vincular
-> el proyecto a una cuenta de Expo (paso interactivo: lo tiene que correr David).
+> Estado al **2026-07-26**: proyecto ya vinculado a la cuenta de Expo
+> (`owner: oscarwu2007`, `extra.eas.projectId` en `app.json`). Android ya salió a
+> producción; iOS preparado y sin buildear todavía.
+>
+> **`eas-cli` no está instalado en la máquina de David, y `npx eas …` NO funciona**
+> (npm busca un paquete llamado `eas`, que no trae ejecutable, y falla con *"could
+> not determine executable to run"*). Todos los comandos de acá van con
+> `npx eas-cli@latest`; la alternativa es `npm install -g eas-cli` y usar `eas`.
 
 ## Por qué EAS
 
@@ -10,13 +16,17 @@ compilan el `.ipa` (iOS) y el `.aab`/`.apk` (Android) sin necesidad de una Mac.
 
 ---
 
-## Primer arranque (una sola vez)
+## Primer arranque (YA HECHO — no repetir)
 
 ```bash
 cd apps/mobile
-npx eas login          # cuenta de Expo (gratis)
-npx eas init           # crea el proyecto y escribe extra.eas.projectId en app.json
+npx eas-cli@latest login    # cuenta de Expo (gratis)
+npx eas-cli@latest init     # crea el proyecto y escribe extra.eas.projectId en app.json
 ```
+
+`init` ya corrió y el `projectId` está en `app.json`: **no lo vuelvas a correr**.
+Generaría un proyecto nuevo y perdería el versionCode remoto de Android. Si solo
+querés saber con qué cuenta estás: `npx eas-cli@latest whoami`.
 
 ---
 
@@ -37,7 +47,7 @@ NO con tu backend local.
 ## Android (se puede HOY, sin pagar nada)
 
 ```bash
-npx eas build --platform android --profile preview
+npx eas-cli@latest build --platform android --profile preview
 ```
 Devuelve un link con el APK: se descarga y se instala en cualquier Android. Sirve
 para que otras personas prueben sin tu PC ni cable.
@@ -45,19 +55,25 @@ para que otras personas prueben sin tu PC ni cable.
 Para la tienda (`--profile production`) hace falta la **cuenta de Google Play
 Console (25 USD, pago único)**.
 
-## iOS (BLOQUEADO hasta tener cuenta de Apple)
+## iOS → TestFlight
 
-Para instalar en un iPhone real —incluso solo para probarlo— Apple exige el
-**Apple Developer Program: 99 USD/año**. No hay atajo desde Windows.
+El proyecto ya está preparado (2026-07-26). **Los pasos, las trampas y lo que
+falta están en [`IOS-TESTFLIGHT.md`](./IOS-TESTFLIGHT.md)** — leelo antes de
+correr nada.
 
-Con la cuenta:
+Resumen: hace falta el **Apple Developer Program (99 USD/año)**, y después son dos
+comandos con el perfil `production` (no `preview`: ese es *ad hoc* y no sirve para
+TestFlight).
+
 ```bash
-npx eas build --platform ios --profile preview   # EAS genera las credenciales solo
-npx eas submit --platform ios                    # sube a TestFlight
+npx eas-cli@latest build  --platform ios --profile production
+npx eas-cli@latest submit --platform ios --latest
 ```
-Y la instalás desde TestFlight en el iPhone.
 
-**Sin cuenta**, la única opción es un build de simulador
+> `npx eas …` (sin `-cli`) **no funciona**: no existe ese ejecutable. O se usa
+> `npx eas-cli@latest`, o se instala con `npm install -g eas-cli` y se llama `eas`.
+
+**Sin cuenta de Apple**, la única opción es un build de simulador
 (`--profile development`, que trae `"simulator": true`), pero el simulador de iOS
 **solo corre en macOS**. Desde Windows no sirve.
 

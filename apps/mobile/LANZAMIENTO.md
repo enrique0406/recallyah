@@ -21,6 +21,15 @@ la cuenta de EAS; se baja con `eas credentials -p android`.
 
 ---
 
+## iOS
+
+Preparado el 2026-07-26, **sin buildear todavía**. Pasos, credenciales y trampas:
+[`IOS-TESTFLIGHT.md`](./IOS-TESTFLIGHT.md). Resumen: cuenta de Apple + dos comandos
+con el perfil `production`, y TestFlight con testers **internos** no pasa por App
+Review.
+
+---
+
 ## Pendiente de despliegue
 
 ### 1. Backend al VPS — NO se despliega solo
