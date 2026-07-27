@@ -4,8 +4,9 @@ import { Platform } from "react-native";
 // banners, ni interstitials, ni app-open, ni nativos.
 //
 // El App ID no se usa desde JS: va en `app.json` (plugin de
-// react-native-google-mobile-ads) y de ahí al AndroidManifest.
+// react-native-google-mobile-ads) y de ahí al AndroidManifest / Info.plist.
 //   Android App ID: ca-app-pub-8879912967464787~1680954736
+//   iOS App ID:     el de PRUEBA de Google (~1458002511) — ver abajo
 
 // Ad unit REAL (la que paga). Android es lo único publicado hoy.
 const REWARDED_REAL: string | null =
@@ -31,10 +32,16 @@ const FORZAR_REALES = process.env.EXPO_PUBLIC_ADS_REAL === "1";
 
 export const USANDO_ADS_DE_PRUEBA = __DEV__ && !FORZAR_REALES;
 
-// iOS queda afuera a propósito: todavía no existe la app en AdMob, y sin
-// `GADApplicationIdentifier` en el Info.plist el SDK nativo CRASHEA al
-// inicializar. Cuando haya App ID + ad unit de iOS: agregar `iosAppId` al plugin
-// en `app.json`, poner la unidad en `REWARDED_REAL` y borrar esta bandera.
+// iOS queda afuera a propósito: todavía no existe la app en AdMob, así que no hay
+// ad unit real que pedir. Acá NO se pide ni un anuncio en iOS.
+//
+// OJO con el App ID: el SDK de Google CRASHEA AL ARRANCAR (no al inicializar) si
+// el binario lo trae linkeado y falta `GADApplicationIdentifier` en el Info.plist
+// — pasa aunque nunca llamemos `initialize()`. Por eso `app.json` lleva el App ID
+// de PRUEBA de Google en `iosAppId`: satisface al SDK sin pedir nada.
+//
+// Cuando exista la app de iOS en AdMob: cambiar `iosAppId` por el REAL, poner la
+// ad unit en `REWARDED_REAL` y borrar esta bandera.
 export const ADS_SOPORTADO = Platform.OS === "android";
 
 /** La unidad que se pide de verdad. `null` = no hay anuncios en esta plataforma. */

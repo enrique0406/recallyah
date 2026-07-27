@@ -141,7 +141,7 @@
         "react-native-google-mobile-ads",
         {
           "androidAppId": "ca-app-pub-8879912967464787~1680954736",
-          "userTrackingUsageDescription": "Lo usamos solo para mostrarte anuncios opcionales que te dan geckcoins. No seguimos tu actividad en otras apps."
+          "iosAppId": "ca-app-pub-3940256099942544~1458002511"
         }
       ]
     ],
