@@ -25,6 +25,7 @@
       "channel": "production",
       "autoIncrement": true,
       "android": { "buildType": "app-bundle" },
+      "ios": { "image": "latest" },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.recallyah.com/api"
       }
