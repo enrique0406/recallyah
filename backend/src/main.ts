@@ -8,6 +8,11 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
   const config = app.get(ConfigService);
 
+  // Sin esto, Express manda ETag y responde 304 con body vacío en GETs
+  // repetidos (ej. /api/data) — clientes sin caché HTTP propia (apps
+  // nativas) reciben "nada" en vez del JSON completo.
+  app.getHttpAdapter().getInstance().set('etag', false);
+
   app.use(cookieParser());
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
