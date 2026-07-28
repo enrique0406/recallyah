@@ -13,7 +13,10 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSSpeechRecognitionUsageDescription": "Recallyah transcribe lo que dictás para crear tus hábitos y rutinas.",
-        "NSMicrophoneUsageDescription": "Recallyah usa el micrófono para que dictes tus hábitos y rutinas."
+        "NSMicrophoneUsageDescription": "Recallyah usa el micrófono para que dictes tus hábitos y rutinas.",
+        "NSPhotoLibraryUsageDescription": "Recallyah solo accede a tus fotos si elegís adjuntar una imagen; la app no las lee por su cuenta.",
+        "NSPhotoLibraryAddUsageDescription": "Recallyah guarda una imagen en tu fototeca solo si pedís exportarla.",
+        "NSFaceIDUsageDescription": "Recallyah puede usar Face ID para proteger los datos guardados en este dispositivo."
       },
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -107,7 +110,9 @@
       "permissions": [
         "android.permission.SCHEDULE_EXACT_ALARM",
         "android.permission.RECORD_AUDIO",
-        "android.permission.MODIFY_AUDIO_SETTINGS"
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
       ]
     },
     "plugins": [
@@ -154,6 +159,12 @@
         "projectId": "451307b9-34e4-436d-805d-30e3933ee33d"
       }
     },
-    "owner": "oscarwu2007"
+    "owner": "oscarwu2007",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/451307b9-34e4-436d-805d-30e3933ee33d"
+    }
   }
 }
