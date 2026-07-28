@@ -19,7 +19,10 @@ async function bootstrap(): Promise<void> {
   );
 
   const origin = config.get<string>('CORS_ORIGIN') ?? 'http://localhost:5173';
-  app.enableCors({ origin: origin.split(','), credentials: true });
+  app.enableCors({
+    origin: origin.trim() === '*' ? true : origin.split(','),
+    credentials: true,
+  });
 
   const port = Number(config.get<string>('PORT') ?? 8787);
   await app.listen(port);
