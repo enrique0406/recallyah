@@ -19,6 +19,12 @@ import { CurrentUser } from '../../../../shared/auth/current-user.decorator';
 const COOKIE_NAME = 'session';
 const COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 días
 
+// Clientes sin manejo de cookies (apps nativas/React Native) deben usar este
+// `token` como header `Authorization: Bearer <token>` — el guard ya lo acepta
+// como fallback (ver JwtAuthGuard.extractToken). El frontend web puede
+// ignorarlo y seguir dependiendo solo de la cookie httpOnly.
+type AuthResponse = PublicUser & { token: string };
+
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -30,10 +36,10 @@ export class AuthController {
   async register(
     @Body() dto: RegisterDto,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<PublicUser> {
+  ): Promise<AuthResponse> {
     const { user, token } = await this.auth.register(dto.email, dto.password, dto.name);
     this.setSessionCookie(res, token);
-    return user;
+    return { ...user, token };
   }
 
   @Post('login')
@@ -41,10 +47,10 @@ export class AuthController {
   async login(
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<PublicUser> {
+  ): Promise<AuthResponse> {
     const { user, token } = await this.auth.login(dto.email, dto.password);
     this.setSessionCookie(res, token);
-    return user;
+    return { ...user, token };
   }
 
   @Post('google')
@@ -52,10 +58,10 @@ export class AuthController {
   async google(
     @Body() dto: GoogleDto,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<PublicUser> {
+  ): Promise<AuthResponse> {
     const { user, token } = await this.auth.loginWithGoogle(dto.idToken);
     this.setSessionCookie(res, token);
-    return user;
+    return { ...user, token };
   }
 
   @Post('logout')
