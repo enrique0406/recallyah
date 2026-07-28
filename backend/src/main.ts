@@ -14,6 +14,20 @@ async function bootstrap(): Promise<void> {
   app.getHttpAdapter().getInstance().set('etag', false);
 
   app.use(cookieParser());
+
+  // TEMPORAL — diagnóstico de "no carga nada" desde la app móvil. Quitar
+  // una vez confirmado el origen. No loguea el valor del token.
+  app.use((req: any, res: any, next: any) => {
+    const hasAuth = typeof req.headers['authorization'] === 'string';
+    const authPrefix = hasAuth ? req.headers['authorization'].slice(0, 7) : null;
+    const start = Date.now();
+    res.on('finish', () => {
+      new Logger('DiagReq').log(
+        `${req.method} ${req.originalUrl} auth=${hasAuth}(${authPrefix}) origin=${req.headers['origin'] ?? '-'} ua=${req.headers['user-agent'] ?? '-'} -> ${res.statusCode} (${Date.now() - start}ms)`,
+      );
+    });
+    next();
+  });
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
     new ValidationPipe({
