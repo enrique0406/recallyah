@@ -82,6 +82,32 @@ function BootGate({ children, fontsLoaded }: { children: ReactNode; fontsLoaded:
   );
 }
 
+// ARRANQUE: pide el snapshot apenas hay sesión CONFIRMADA, y no antes.
+//
+// Vivía suelto en el efecto de RootLayout, que corre FUERA del AuthProvider: en
+// una instalación nueva (o con el llavero vacío) el GET /data salía sin
+// Authorization y el backend contestaba 401. Y un 401 no es gratis en el
+// api-client: borra el token de memoria Y del llavero (ver client.ts), con un
+// `onUnauthorized` que en móvil no hace nada. Resultado: si ese 401 aterrizaba
+// después de que el registro guardó su token, se llevaba puesto el token recién
+// emitido — cuenta creada, sesión "activa" en la UI, cero datos y sin vuelta al
+// login.
+//
+// Ahora espera a `authed`, así que cuesta un /auth/me de más antes de salir. Se
+// paga con gusto: igual el BootGate no levanta el splash hasta que la sesión
+// resuelve, y el snapshot sigue viajando en paralelo con la carga de fuentes.
+function SnapshotPrefetch() {
+  const { status } = useAuth();
+
+  useEffect(() => {
+    if (status !== "authed") return;
+    bootMark("sesión lista → prefetch GET /data");
+    void queryClient.prefetchQuery({ queryKey: SNAPSHOT_KEY, queryFn: fetchSnapshot });
+  }, [status]);
+
+  return null;
+}
+
 // Raíz de la app: el AuthProvider vive dentro del árbol de navegación (usa
 // useRouter/useSegments) y protege las rutas. Sin headers nativos: cada pantalla
 // arma su propio layout con el sistema visual de la web.
@@ -123,16 +149,10 @@ export default function RootLayout() {
     SplashScreen.hideAsync().catch(() => {});
   }, []);
 
-  // ARRANQUE: el snapshot se pide YA, sin esperar a las fuentes.
-  // Antes, el `useQuery(SNAPSHOT_KEY)` vivía dentro de las pantallas, y las
-  // pantallas solo se montan con `fontsReady` → la cadena real era
-  // fuentes → montar Stack → useRoutines → GET /data, todo EN SERIE. Con el
-  // prefetch, la red corre en paralelo con la carga de fuentes y el snapshot suele
-  // estar listo antes de que el splash termine: la lista aparece sin spinner.
-  // (El api-client resuelve el token de forma perezosa dentro de request(), así que
-  // no hay que esperar al AuthProvider.)
+  // El snapshot ya no se pide acá: este efecto corre fuera del AuthProvider y no
+  // puede saber si hay sesión. Lo pide <SnapshotPrefetch/>, que sí está adentro y
+  // espera a `authed` (ver arriba el porqué).
   useEffect(() => {
-    void queryClient.prefetchQuery({ queryKey: SNAPSHOT_KEY, queryFn: fetchSnapshot });
     warmUpSound(); // construye el AudioPlayer nativo ahora, no en el primer palomeo
     // Mobile Ads (AdMob): resuelve consentimiento (UMP) + inicializa el SDK una
     // sola vez. No precarga ningún anuncio: eso lo hace la pantalla que tiene el
@@ -152,6 +172,9 @@ export default function RootLayout() {
         <KeyboardProvider>
           <QueryClientProvider client={queryClient}>
             <AuthProvider>
+              {/* Snapshot en cuanto la sesión está confirmada. NO va gateado por
+                  `fontsReady`: la red tiene que correr en paralelo con las fuentes. */}
+              <SnapshotPrefetch />
               <StylePickerProvider>
               <CounterSheetProvider>
                 {/* La ventana del armazón de carga: envuelve al BootGate (que la

@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Completion, Item, Tag } from "@recallyah/schemas";
 import { fetchSnapshot, SNAPSHOT_KEY } from "../habits/api";
+import { useAuth } from "../../auth/AuthContext";
 import { useToggleCompletion } from "../data/useToggleCompletion";
 import { buildCompletionIndex, type CompletionIndex } from "../../domain/metrics";
 import { todayKey } from "../../domain/dates";
@@ -24,7 +25,16 @@ interface UseRoutines {
 const NO_COMPLETIONS: Completion[] = [];
 
 export function useRoutines(): UseRoutines {
-  const query = useQuery({ queryKey: SNAPSHOT_KEY, queryFn: fetchSnapshot });
+  // La query NO sale hasta que hay sesión confirmada. En una instalación nueva la
+  // ruta inicial es "/", así que esta pantalla monta detrás del splash ANTES de que
+  // el redirect a /login ocurra: sin este gate, el GET /data salía sin Authorization
+  // y el 401 le borraba el token al api-client (memoria + llavero).
+  const { status } = useAuth();
+  const query = useQuery({
+    queryKey: SNAPSHOT_KEY,
+    queryFn: fetchSnapshot,
+    enabled: status === "authed",
+  });
   const snap = query.data;
 
   // Rutinas muestra TODOS los items activos (incluidos los seguidos como hábito),
