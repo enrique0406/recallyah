@@ -89,10 +89,21 @@ export function PetZone() {
   const lockedView = viewPhase > viewedPhase; // fase aún no desbloqueada
   const canInteract = !lockedView;
 
-  // El gecko de fase 1 es una cría: ocupa mucho menos de su lienzo que el
-  // adulto, así que a igual `size` se veía chiquito. Se dibuja más grande sin
-  // tocar el alto del contenedor — como está anclado abajo, crece hacia arriba.
-  const spriteSize = Math.round(size * (viewPhase === 1 ? 1.18 : 1));
+  // El gecko de fase 1 es una cría: en el arte ocupa una porción mucho menor
+  // de su lienzo que el adulto (personaje: ~32-43% del alto según el tipo,
+  // contra ~65-68% en fases 2/3 — medido sobre los frames reales de los 3
+  // tipos) y encima trae más "piso" transparente bajo los pies (pies al 76.9%
+  // del lienzo, contra ~86.6% en fases 2/3). Sin corregir, se ve chico. Se
+  // compensa en dos pasos, sin tocar el alto del contenedor (así no salta el
+  // layout al cambiar de fase con ‹ ›):
+  //   1) se agranda el sprite (spriteSize);
+  //   2) se lo empuja hacia abajo (spriteShiftY) para recortar ESE piso extra
+  //      por abajo en vez de la cabeza por arriba — así se "gana" ventana para
+  //      mostrar más cabeza en vez de desperdiciarla en aire transparente.
+  // Calibrado contra el arte real (mago/ninja/princesa, fase 1, idle +
+  // interacción): ningún tipo clipea la cabeza, con margen de sobra.
+  const spriteSize = Math.round(size * (viewPhase === 1 ? 1.5 : 1));
+  const spriteShiftY = viewPhase === 1 ? Math.round(spriteSize * 0.2) : 0;
 
   // Progreso de la fase MIRADA: anteriores = completas, actual = parcial,
   // bloqueadas = 0.
@@ -212,7 +223,11 @@ export function PetZone() {
                 fps={showInter ? INTER_FPS : IDLE_FPS}
                 loop={!showInter}
                 onEnd={showInter ? () => setEstado("idle") : undefined}
-                style={{ width: spriteSize, height: spriteSize }}
+                style={{
+                  width: spriteSize,
+                  height: spriteSize,
+                  transform: [{ translateY: spriteShiftY }],
+                }}
                 tint={lockedView ? t.colors.surface2 : undefined}
               />
             </Pressable>
@@ -331,9 +346,9 @@ const makeStyles = (t: Theme) =>
       paddingBottom: t.spacing.md,
       paddingHorizontal: t.spacing.lg,
       alignItems: "center",
-      // Mitad del gap anterior (era `sm`): el gecko quedaba despegado de su
-      // etiqueta de fase y de la barra.
-      gap: t.spacing.xs,
+      // Al mínimo de la escala (antes `xs`, la mitad de `sm`): seguía viéndose
+      // aire de más entre la animación y su etiqueta de fase.
+      gap: t.spacing.xxs,
       ...t.shadow.card,
     },
     collBtn: {
@@ -358,7 +373,16 @@ const makeStyles = (t: Theme) =>
     },
     phaseNav: { flexDirection: "row", alignItems: "center", gap: t.spacing.xs },
     arrow: { padding: 4 },
-    phaseLabel: { fontSize: t.fontSize.small, fontFamily: brandFonts.body600, color: t.colors.textSoft },
+    phaseLabel: {
+      fontSize: t.fontSize.small,
+      fontFamily: brandFonts.body600,
+      color: t.colors.textSoft,
+      // El recorte del sprite (Pressable de arriba) deja un margen transparente
+      // fijo bajo los pies del gecko/huevo (parte del propio arte, no un
+      // padding nuestro) — sin este ajuste, ese aire se sumaba al `gap` de la
+      // zona y el texto quedaba flotando lejos de la animación.
+      marginTop: -8,
+    },
     streak: { flexDirection: "row", alignItems: "center", gap: 6 },
     streakText: { fontSize: t.fontSize.body, fontFamily: brandFonts.h700, color: t.colors.streakText },
     progress: { alignSelf: "stretch", marginTop: t.spacing.sm },
