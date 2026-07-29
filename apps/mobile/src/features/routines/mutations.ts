@@ -113,8 +113,29 @@ export function useItemMutations() {
 
   // Borrado DEFINITIVO: se lleva el historial de completions del item. Archivar
   // es lo blando; esto no tiene vuelta atrás.
+  //
+  // Optimista (con rollback): sin esto, el cache solo se actualizaba tras el
+  // invalidate() posterior, que trae los items reordenados por índice —
+  // react-query recicla referencias por posición, no por id, así que TODOS los
+  // items después del borrado cambiaban de referencia de golpe, rompiendo el
+  // memo de cada ItemCard/HabitRow restante y disparando un re-render (con
+  // reataché de gesto en SwipeRow) simultáneo de toda la lista. Sacando el item
+  // del cache ANTES del invalidate, el refetch llega ya alineado por índice y
+  // structuralSharing no toca ninguna referencia de más.
   async function deleteItem(id: string): Promise<void> {
-    await api.request(`/items/${id}`, { method: "DELETE" });
+    const previous = qc.getQueryData<DataSnapshot>(SNAPSHOT_KEY);
+    if (previous) {
+      qc.setQueryData<DataSnapshot>(SNAPSHOT_KEY, {
+        ...previous,
+        items: previous.items.filter((it) => it.id !== id),
+      });
+    }
+    try {
+      await api.request(`/items/${id}`, { method: "DELETE" });
+    } catch (e) {
+      if (previous) qc.setQueryData(SNAPSHOT_KEY, previous);
+      throw e;
+    }
     invalidate();
   }
 

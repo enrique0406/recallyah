@@ -4,6 +4,7 @@ import PagerView from "react-native-pager-view";
 import { Freeze } from "react-freeze";
 import { useTabsWithTriggers } from "expo-router/ui";
 import { AppTabBar } from "../../src/shell/AppTabBar";
+import { registrarControlDePager } from "../../src/shell/pagerGesture";
 import { Assistant } from "../../src/features/assistant/Assistant";
 import { ProUpgrade } from "../../src/features/config/ProUpgrade";
 import { CoinBar } from "../../src/features/coins/CoinBar";
@@ -50,6 +51,15 @@ export default function TabsLayout() {
   });
 
   const pagerRef = useRef<PagerView>(null);
+
+  // Le da a SwipeRow (muchos niveles abajo, en cada fila) una forma de decirle
+  // al pager "no me robes el toque" apenas empieza un swipe de fila — ver
+  // shell/pagerGesture.ts. setScrollEnabled es un comando nativo imperativo,
+  // no una prop: se aplica sin esperar un render de React.
+  useEffect(() => {
+    registrarControlDePager((enabled) => pagerRef.current?.setScrollEnabled(enabled));
+    return () => registrarControlDePager(null);
+  }, []);
 
   // El ORDEN lo mandamos NOSOTROS (TAB_ORDER), no el router: `state.routes` viene
   // en el orden en que el router registró los archivos, que no es el de la barra

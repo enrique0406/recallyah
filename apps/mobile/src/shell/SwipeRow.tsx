@@ -13,6 +13,7 @@ import { Archive, Check } from "lucide-react-native";
 import { useTheme, type Theme } from "../theme/useTheme";
 import { brandFonts } from "../theme/fonts";
 import { tapHaptic } from "../lib/haptics";
+import { filaTocada, filaSoltada } from "./pagerGesture";
 
 const THRESHOLD = 96;
 const SPRING = { damping: 20, stiffness: 240, mass: 0.6 };
@@ -48,6 +49,17 @@ export function SwipeRow({
     .enabled(!disabled)
     .activeOffsetX([-14, 14]) // activa en horizontal
     .failOffsetY([-10, 10]) // si es vertical, gana el scroll de la lista
+    // El evento SIEMPRE gana el gesto sobre el cambio de sección: apenas el dedo
+    // toca la fila (antes de saber si es swipe o un simple tap) le avisamos al
+    // PagerView que se quede quieto, para no perder la carrera de touch-slop
+    // contra su gesto nativo. onFinalize corre siempre (fin, falla o cancela),
+    // así el pager nunca queda trabado.
+    .onBegin(() => {
+      runOnJS(filaTocada)();
+    })
+    .onFinalize(() => {
+      runOnJS(filaSoltada)();
+    })
     .onUpdate((e) => {
       // Resistencia: cuesta un poco más pasado el umbral.
       const tx = e.translationX;
