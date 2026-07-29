@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -14,7 +14,7 @@ import { brandFonts } from "../../theme/fonts";
 import { BottomSheet } from "../../shell/BottomSheet";
 import { useAuth } from "../../auth/AuthContext";
 import { useItemMutations, type NewItemInput } from "../routines/mutations";
-import { countWords, showPro, usePlan } from "../config/pro";
+import { countWords, FREE_LIMITS, showPro, usePlan } from "../config/pro";
 import {
   extractItems,
   reportExtraction,
@@ -83,6 +83,7 @@ export function AssistantSheet({
   const [reportStep, setReportStep] = useState<"none" | "form" | "sent">("none");
   const [reason, setReason] = useState("");
 
+  const inputRef = useRef<TextInput>(null);
   const onDictationError = useCallback((message: string) => setError(message), []);
   const {
     supported: voiceSupported,
@@ -109,6 +110,18 @@ export function AssistantSheet({
     setResult(null);
     setReportStep("none");
     setReason("");
+
+    // Foco DIFERIDO (en vez de `autoFocus` en el TextInput): esta hoja es de
+    // alto FIJO (heightPct), así que en BottomSheet.tsx el teclado se suma al
+    // MISMO transform (translateY) que la animación de entrada de la hoja.
+    // Con `autoFocus` el teclado se abre apenas monta, en simultáneo con esa
+    // animación — dos movimientos compitiendo sobre la misma propiedad, que
+    // terminan subiendo la hoja de más y la dejan inestable (cuesta
+    // arrastrarla/cerrarla) hasta que ambas terminan de asentarse. Esperar a
+    // que la hoja YA esté presentada (el spring de entrada tarda ~300ms) deja
+    // que el teclado sea el único que mueva la hoja.
+    const focusTimer = setTimeout(() => inputRef.current?.focus(), 350);
+    return () => clearTimeout(focusTimer);
   }, [visible, user?.name, stopListening]);
 
   const canSend = input.trim().length > 0 && !busy;
@@ -126,8 +139,16 @@ export function AssistantSheet({
       return;
     }
     if (!canAddItems()) {
-      onClose();
-      return; // canAddItems ya abrió la hoja Pro con el aviso de tope
+      // NO cerrar esta hoja acá: `canAddItems()` ya disparó `showPro(...)`,
+      // que abre OTRO modal (la hoja Pro) — cerrar esta hoja en la MISMA
+      // pasada síncrona presenta un modal de RN mientras el de acá todavía
+      // está cerrándose. Es el mismo problema que en ItemOptionsSheet: en iOS
+      // la transición nativa se traba esperando el `dismiss` anterior, y se
+      // sentía como que la app se cerraba/colgaba. El resto de los topes de
+      // esta función (arriba y abajo) ya se quedan quietos así — este era el
+      // único que además cerraba la hoja.
+      setError(`Llegaste a los ${FREE_LIMITS.events} eventos del plan gratis.`);
+      return;
     }
 
     setBusy(true);
@@ -312,13 +333,13 @@ export function AssistantSheet({
         {/* Barra de input = una sola pill: [campo · onda · enviar] */}
         <View style={styles.inputPill}>
           <TextInput
+            ref={inputRef}
             style={styles.field}
             placeholder={listening ? "Escuchando…" : "Decí qué hábito o rutina crear…"}
             placeholderTextColor={t.colors.textFaint}
             value={input}
             onChangeText={(v) => setInput(v.slice(0, MAX_INPUT_CHARS))}
             editable={!busy}
-            autoFocus
             returnKeyType="send"
             onSubmitEditing={submit}
           />
