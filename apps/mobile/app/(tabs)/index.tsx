@@ -53,7 +53,7 @@ export default function RutinasScreen() {
   const { active, tags, index, doneToday, isLoading, isError, refetch } = useRoutines();
   const showSkeleton = useSkeletonGate(isLoading);
   const day = todayKey();
-  const { createItem } = useItemMutations();
+  const { createItem, createItemsBatch } = useItemMutations();
   const { canAddItems } = usePlan();
   const openStyle = useStylePicker();
 
@@ -184,15 +184,17 @@ export default function RutinasScreen() {
     [],
   );
 
-  // Aplica una plantilla: crea cada bloque como item (con su tag si tiene).
-  // La plantilla entra ENTERA o no entra: si no hay cupo para todos los bloques,
-  // hoja Pro y no se crea ninguno (mejor que dejarla a medias).
+  // Aplica una plantilla: crea todos sus bloques de una vez (createItemsBatch
+  // resuelve los tags del lote una sola vez y crea los items en paralelo —
+  // ver el comentario en mutations.ts). Antes era un `for` con `await
+  // createItem(...)` bloque a bloque: cada uno pagaba su propio round-trip
+  // secuencial, y en una red real (no localhost) 3-4 bloques del onboarding
+  // se sentían como que la app no respondía por varios segundos.
   const applyTemplate = async (blocks: (typeof TEMPLATES)[number]["blocks"]) => {
     if (!canAddItems(blocks.length)) return;
-    for (let i = 0; i < blocks.length; i++) {
-      const b = blocks[i];
-      await createItem(
-        {
+    await createItemsBatch(
+      blocks.map((b, i) => ({
+        input: {
           text: b.text,
           startTime: b.startTime,
           days: b.days,
@@ -200,9 +202,9 @@ export default function RutinasScreen() {
           order: active.length + i,
           archived: false,
         },
-        b.tag ? [b.tag] : [],
-      );
-    }
+        tags: b.tag ? [b.tag] : [],
+      })),
+    );
   };
 
   return (

@@ -71,8 +71,10 @@ export function useItemMutations() {
     return ids;
   }
 
-  async function createItem(input: NewItemInput, tags: string[]): Promise<void> {
-    const tagIds = tags.length ? await resolveTagIds(tags) : [];
+  // POST /items + (si trae) PUT de tags YA resueltos a id. Compartido por
+  // `createItem` (un item, resuelve sus tags por nombre) y `createItemsBatch`
+  // (varios items, tags resueltos una sola vez para todo el lote — ver abajo).
+  async function createItemRaw(input: NewItemInput, tagIds: string[]): Promise<void> {
     // Red de seguridad del tope: los gates de la UI miran el snapshot cacheado,
     // que puede estar viejo (creaste en otro device, o `isPro` quedó stale). El
     // server es la verdad: su 403 abre la hoja Pro en vez de un "no se pudo
@@ -86,6 +88,46 @@ export function useItemMutations() {
     if (tagIds.length) {
       await api.request(`/items/${item.id}/tags`, { method: "PUT", body: { tagIds } });
     }
+  }
+
+  async function createItem(input: NewItemInput, tags: string[]): Promise<void> {
+    const tagIds = tags.length ? await resolveTagIds(tags) : [];
+    await createItemRaw(input, tagIds);
+    invalidate();
+  }
+
+  // Crea VARIOS items de una sola vez (plantillas del onboarding: un toque
+  // suelta 2-4 bloques juntos). Llamar `createItem` una vez por bloque, cada
+  // una esperando su propia resolución de tags + POST + PUT antes de arrancar
+  // la siguiente, hacía que N bloques pagaran N round-trips SECUENCIALES — en
+  // una red real (no localhost) eso se siente como que el onboarding "no
+  // responde" varios segundos.
+  //
+  // Los tags se resuelven UNA vez para TODO el lote, no por bloque: además de
+  // ahorrar round-trips redundantes, evita la carrera de crear el mismo tag
+  // nuevo dos veces si dos bloques comparten uno (p. ej. "salud" en dos
+  // bloques de "Mañana productiva") — `resolveTagIds` ya colapsa nombres
+  // repetidos DENTRO de una misma llamada, cosa que no pasaba llamándola una
+  // vez por bloque (el snapshot cacheado de tags no se actualiza hasta que
+  // vuelve el refetch del `invalidate()` anterior).
+  async function createItemsBatch(
+    blocks: { input: NewItemInput; tags: string[] }[],
+  ): Promise<void> {
+    const allNames = blocks.flatMap((b) => b.tags);
+    const resolvedIds = allNames.length ? await resolveTagIds(allNames) : [];
+    const idByName = new Map<string, string>();
+    allNames.forEach((raw, i) => idByName.set(raw.trim().toLowerCase(), resolvedIds[i]));
+
+    await Promise.all(
+      blocks.map(({ input, tags }) =>
+        createItemRaw(
+          input,
+          tags
+            .map((t) => idByName.get(t.trim().toLowerCase()))
+            .filter((id): id is string => !!id),
+        ),
+      ),
+    );
     invalidate();
   }
 
@@ -189,6 +231,7 @@ export function useItemMutations() {
 
   return {
     createItem,
+    createItemsBatch,
     updateItem,
     archiveItem,
     restoreItem,
