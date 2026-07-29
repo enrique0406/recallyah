@@ -84,7 +84,7 @@ export default function AjustesScreen() {
   const [nameDraft, setNameDraft] = useState("");
   const [savingName, setSavingName] = useState(false);
   const [pwSheet, setPwSheet] = useState(false);
-  // La activación vive en la hoja Pro (ProUpgrade), montada en el layout de tabs:
+  // La activación vive en la hoja Pro (ProUpgrade), montada en el layout raíz:
   // desde acá solo la abrimos. Un único lugar donde enchufar el pago cuando haya.
 
   // Avisos del gecko (push del servidor). El switch refleja si ESTE dispositivo

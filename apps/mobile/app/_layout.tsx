@@ -14,6 +14,7 @@ import { GeckoLayer } from "../src/features/notifications/GeckoLayer";
 import { RemindersSync } from "../src/features/reminders/RemindersSync";
 import { PushTokenSync } from "../src/features/notifications/PushTokenSync";
 import { AppDaySync } from "../src/features/habits/AppDaySync";
+import { ProUpgrade } from "../src/features/config/ProUpgrade";
 import { queryClient } from "../src/lib/query";
 import { fetchSnapshot, SNAPSHOT_KEY } from "../src/features/habits/api";
 import { useTheme } from "../src/theme/useTheme";
@@ -183,6 +184,13 @@ export default function RootLayout() {
                   <BootGate fontsLoaded={fontsReady}>
                     {/* Montamos las pantallas SOLO con la fuente lista (anti-clip). */}
                     {fontsReady ? <ThemedStack /> : null}
+                    {/* Hoja de Pro: HERMANA del Stack, no de una pantalla en particular
+                        (antes vivía en (tabs)/_layout.tsx). `showPro(...)` se puede
+                        llamar desde CUALQUIER pantalla (p.ej. /tienda, que se apila
+                        ENCIMA de (tabs) en el Stack raíz) — montada adentro de (tabs),
+                        su Modal quedaba atrás de la pantalla apilada y no se veía hasta
+                        volver a (tabs). Acá arriba, por delante de todo el Stack. */}
+                    {fontsReady ? <ProUpgrade /> : null}
                     {/* Toasts del gecko: por encima de las pantallas, bajo el splash. */}
                     {fontsReady ? <GeckoLayer /> : null}
                     {/* Recordatorios de evento del SO (notificaciones locales). */}

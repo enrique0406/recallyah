@@ -71,7 +71,11 @@ const LIMIT_COPY: Record<Exclude<ProReason, null>, { title: string; body: string
 };
 
 // La hoja que muestra qué incluye el plan y lo activa. Se oculta si ya sos Pro.
-// Se monta una vez en el layout de tabs.
+// Se monta una vez en el layout RAÍZ (app/_layout.tsx), hermana del <Stack>
+// entero — no de una pantalla en particular. `showPro(...)` se puede llamar
+// desde cualquier pantalla, incluidas las que se apilan ENCIMA de (tabs) (p.ej.
+// /tienda): montada adentro de (tabs), el <Modal> de esta hoja quedaba detrás
+// de esa pantalla apilada y no se veía hasta volver a (tabs).
 //
 // EL BOTÓN FLOTANTE SE RETIRÓ (igual que en la web): Pro pasó a vivir DENTRO de
 // la tienda, que es donde uno espera encontrar lo que se compra, y ese hueco
