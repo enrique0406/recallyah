@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { useMemo } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Archive, Pencil, Trash2 } from "lucide-react-native";
 import type { Item } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
@@ -8,6 +8,17 @@ import { BottomSheet } from "../../shell/BottomSheet";
 import { dialogConfirm, dialogError } from "../../shell/dialog";
 import { stripTags } from "../habits/tags";
 import { useItemMutations } from "./mutations";
+
+// Mismo tiempo (+ margen) que el `withTiming(0, { duration: 200 })` de cierre
+// en shell/BottomSheet.tsx. Cada opción de este menú abre OTRO modal
+// (confirmación o el formulario de editar) apenas se elige: si ese modal se
+// presenta mientras el de esta hoja todavía está cerrándose (el `<Modal>` de
+// RN sigue montado durante la animación de salida), en iOS la transición
+// nativa de UIKit queda esperando a que termine el `dismiss` anterior antes
+// de aceptar el próximo `present` — eso es lo que se ve como que la app se
+// congela (o tarda varios segundos) al tocar cualquier opción. Por eso hay
+// que esperar a que ESTA hoja termine de cerrarse antes de abrir la próxima.
+const SHEET_CLOSE_MS = 220;
 
 // Opciones de un evento (mantener apretada la tarjeta). Mismo criterio que la
 // hoja de etiquetas: las acciones destructivas SEPARADAS y explicadas, porque
@@ -29,40 +40,54 @@ export function ItemOptionsSheet({
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const { archiveItem, deleteItem } = useItemMutations();
-  const [busy, setBusy] = useState(false);
 
   const name = item ? stripTags(item.text) || item.text : "";
 
-  const archive = async () => {
-    if (!item || busy) return;
-    const ok = await dialogConfirm({
-      title: "Archivar evento",
-      message: "Sale de tus listas y libera cupo, pero conserva su historial. Lo restaurás desde Ajustes.",
-      confirmText: "Archivar",
-    });
-    if (!ok) return;
-    setBusy(true);
-    archiveItem(item.id)
-      .then(onClose)
-      .catch(() => dialogError("Ups", "No se pudo archivar. Probá de nuevo."))
-      .finally(() => setBusy(false));
+  // Cierra esta hoja YA y, recién cuando termina de desmontarse del todo,
+  // corre `fn` (que puede abrir el próximo modal).
+  const closeThen = (fn: () => void) => {
+    onClose();
+    setTimeout(fn, SHEET_CLOSE_MS);
   };
 
-  const confirmDelete = async () => {
+  const archive = () => {
     if (!item) return;
-    const ok = await dialogConfirm({
-      title: `¿Borrar "${name}"?`,
-      message:
-        "Se elimina para siempre, con todo su historial de completadas. No se puede deshacer.\n\nSi solo querés sacarlo de las listas, archivalo: se puede restaurar.",
-      tone: "danger",
-      confirmText: "Borrar",
+    const id = item.id;
+    closeThen(async () => {
+      const ok = await dialogConfirm({
+        title: "Archivar evento",
+        message:
+          "Sale de tus listas y libera cupo, pero conserva su historial. Lo restaurás desde Ajustes.",
+        confirmText: "Archivar",
+      });
+      if (!ok) return;
+      try {
+        await archiveItem(id);
+      } catch {
+        dialogError("Ups", "No se pudo archivar. Probá de nuevo.");
+      }
     });
-    if (!ok) return;
-    setBusy(true);
-    deleteItem(item.id)
-      .then(onClose)
-      .catch(() => dialogError("Ups", "No se pudo borrar. Probá de nuevo."))
-      .finally(() => setBusy(false));
+  };
+
+  const confirmDelete = () => {
+    if (!item) return;
+    const id = item.id;
+    const label = name;
+    closeThen(async () => {
+      const ok = await dialogConfirm({
+        title: `¿Borrar "${label}"?`,
+        message:
+          "Se elimina para siempre, con todo su historial de completadas. No se puede deshacer.\n\nSi solo querés sacarlo de las listas, archivalo: se puede restaurar.",
+        tone: "danger",
+        confirmText: "Borrar",
+      });
+      if (!ok) return;
+      try {
+        await deleteItem(id);
+      } catch {
+        dialogError("Ups", "No se pudo borrar. Probá de nuevo.");
+      }
+    });
   };
 
   return (
@@ -73,50 +98,44 @@ export function ItemOptionsSheet({
             {name}
           </Text>
 
-          {busy ? (
-            <ActivityIndicator color={t.colors.accent} style={{ marginVertical: 28 }} />
-          ) : (
-            <>
-              {onEdit ? (
-                <Pressable
-                  style={styles.opt}
-                  onPress={() => {
-                    onClose();
-                    onEdit(item);
-                  }}
-                >
-                  <Pencil size={20} color={t.colors.textSoft} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.optTitle}>Editar</Text>
-                    <Text style={styles.optSub}>Cambiar nombre, horario, días o etiquetas.</Text>
-                  </View>
-                </Pressable>
-              ) : null}
+          {onEdit ? (
+            <Pressable
+              style={styles.opt}
+              onPress={() => {
+                const it = item;
+                closeThen(() => onEdit(it));
+              }}
+            >
+              <Pencil size={20} color={t.colors.textSoft} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.optTitle}>Editar</Text>
+                <Text style={styles.optSub}>Cambiar nombre, horario, días o etiquetas.</Text>
+              </View>
+            </Pressable>
+          ) : null}
 
-              <Pressable style={styles.opt} onPress={archive}>
-                <Archive size={20} color={t.colors.textSoft} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.optTitle}>Archivar</Text>
-                  <Text style={styles.optSub}>
-                    Sale de tus listas y libera cupo del plan. Conserva su historial y lo restaurás
-                    desde Ajustes.
-                  </Text>
-                </View>
-              </Pressable>
+          <Pressable style={styles.opt} onPress={archive}>
+            <Archive size={20} color={t.colors.textSoft} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.optTitle}>Archivar</Text>
+              <Text style={styles.optSub}>
+                Sale de tus listas y libera cupo del plan. Conserva su historial y lo restaurás
+                desde Ajustes.
+              </Text>
+            </View>
+          </Pressable>
 
-              <Pressable style={styles.opt} onPress={confirmDelete}>
-                <Trash2 size={20} color={t.colors.dangerText} />
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.optTitle, { color: t.colors.dangerText }]}>
-                    Borrar definitivamente
-                  </Text>
-                  <Text style={styles.optSub}>
-                    Se va con todo su historial de completadas. No se puede deshacer.
-                  </Text>
-                </View>
-              </Pressable>
-            </>
-          )}
+          <Pressable style={styles.opt} onPress={confirmDelete}>
+            <Trash2 size={20} color={t.colors.dangerText} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.optTitle, { color: t.colors.dangerText }]}>
+                Borrar definitivamente
+              </Text>
+              <Text style={styles.optSub}>
+                Se va con todo su historial de completadas. No se puede deshacer.
+              </Text>
+            </View>
+          </Pressable>
         </View>
       ) : null}
     </BottomSheet>
