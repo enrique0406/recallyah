@@ -115,36 +115,72 @@ model User {
   @@map("users")
 }
 
-// Suscripción de la tienda (Play o App Store). La fuente de verdad del Pro de
-// pago: `users.isPro` es el espejo rápido, esto es el registro de qué se compró,
-// hasta cuándo vale y en qué estado está.
+// De dónde sale el registro de Subscription:
+//   apple/google → compra real, la tocan /billing/verify y los webhooks.
+//   manual       → la creó un admin desde el backoffice (POST /admin/.../grant-pro).
+// Los endpoints admin SOLO pueden crear/tocar filas 'manual': una fila
+// apple/google es la verdad de la tienda y tocarla a mano la desincroniza (el
+// próximo webhook la pisa igual, y ahí sí queda inconsistente con lo que la
+// tienda realmente cobró).
+enum SubscriptionSource {
+  apple
+  google
+  manual
+}
+
+// Suscripción de la tienda (Play o App Store), o un Pro regalado a mano desde el
+// backoffice. La fuente de verdad del Pro de pago: `users.isPro` es el espejo
+// rápido, esto es el registro de qué se compró/regaló, hasta cuándo vale y en qué
+// estado está.
 //
 // `transactionId` es único: es lo que hace idempotente a POST /billing/verify (el
 // cliente puede reenviar el mismo recibo por reintento, o el webhook y el cliente
-// pueden llegar los dos con la misma compra).
+// pueden llegar los dos con la misma compra). Para las filas 'manual' se usa
+// `manual:<userId>` como transactionId: como máximo un Pro manual vigente por
+// usuario, y regalar de nuevo actualiza la misma fila en vez de duplicarla.
 model Subscription {
-  id                     String    @id @default(uuid())
+  id                     String             @id @default(uuid())
   userId                 String
-  platform               String    @db.VarChar(16) // 'google' | 'apple'
-  productId              String    @db.VarChar(64)
-  transactionId          String    @unique @db.VarChar(255)
+  platform               String             @db.VarChar(16) // 'google' | 'apple' | 'manual'
+  source                 SubscriptionSource
+  productId              String             @db.VarChar(64)
+  transactionId          String             @unique @db.VarChar(255)
   // Google: purchaseToken. Apple: originalTransactionId. Es el identificador con
   // el que se le vuelve a preguntar a la tienda por el estado de ESTA suscripción.
-  purchaseToken          String    @db.VarChar(512)
+  // En 'manual' no hay tienda que preguntar: es el mismo valor que transactionId.
+  purchaseToken          String             @db.VarChar(512)
   // 'active' | 'canceled' | 'expired' | 'grace_period' | 'refunded'
   // Ojo: 'canceled' NO es lo mismo que 'expired'. Cancelar = no se renueva más,
   // pero el usuario sigue siendo Pro hasta expiresAt (ya pagó ese período).
-  status                 String    @db.VarChar(24)
+  status                 String             @db.VarChar(24)
   expiresAt              DateTime?
-  autoRenewing           Boolean   @default(true)
-  createdAt              DateTime  @default(now())
-  updatedAt              DateTime  @updatedAt
+  autoRenewing           Boolean            @default(true)
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([purchaseToken])
   @@map("subscriptions")
+}
+
+// Auditoría de acciones del backoffice admin. Append-only (nunca se edita ni se
+// borra): quién hizo qué, a quién y por qué, para las acciones que mueven plata o
+// plan. Sin FK a User a propósito: no debe desaparecer si se borra la cuenta del
+// admin, y si se borra la cuenta del usuario afectado (deleteAccount, cascada)
+// igual queda el rastro de que la acción ocurrió.
+model AuditLog {
+  id           String   @id @default(uuid())
+  adminId      String
+  action       String   @db.VarChar(32) // 'pro.grant' | 'pro.revoke'
+  targetUserId String
+  metadata     Json?
+  createdAt    DateTime @default(now())
+
+  @@index([targetUserId, createdAt])
+  @@index([adminId, createdAt])
+  @@map("audit_logs")
 }
 
 // Reporte de un resultado de la IA (Play exige un canal para marcar contenido

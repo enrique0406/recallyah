@@ -26,6 +26,7 @@ import { DataModule } from './modules/data/data.module';
 import { MetricsModule } from './modules/metrics/metrics.module';
 import { AiModule } from './modules/ai/ai.module';
 import { BillingModule } from './modules/billing/billing.module';
+import { AdminModule } from './modules/admin/admin.module';
 import { WhitelistModule } from './modules/whitelist/whitelist.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { EmailModule } from './email/email.module';
@@ -68,6 +69,7 @@ import { EmailModule } from './email/email.module';
     MetricsModule,
     AiModule,
     BillingModule,
+    AdminModule,
     WhitelistModule,
     NotificationsModule,
   ],

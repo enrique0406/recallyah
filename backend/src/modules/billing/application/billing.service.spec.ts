@@ -156,7 +156,7 @@ describe('BillingService — ciclo de vida', () => {
     expect(vencida.usuario.isPro).toBe(false);
   });
 
-  it('NO le toca el Pro a una cuenta REGALADA (proSource=grant)', async () => {
+  it('NO le toca el Pro a una cuenta REGALADA sin Subscription (proSource=grant, scripts/grant-pro.ts)', async () => {
     // Sin esta excepción, el cron de expiración les apagaría el Pro a las cuentas de
     // prueba y a la del revisor de Apple — que no tienen suscripción que renovar.
     const { service, prisma, usuario } = armar({ proSource: 'grant', subs: [] });
@@ -165,6 +165,26 @@ describe('BillingService — ciclo de vida', () => {
 
     expect(prisma.user.update).not.toHaveBeenCalled();
     expect(usuario.proSource).toBe('grant');
+  });
+
+  it('un Pro manual (backoffice admin) SÍ vence: expira como cualquier suscripción', async () => {
+    // A diferencia del caso de arriba, un grant del backoffice deja una Subscription
+    // con source='manual'. Esa fila participa del cálculo igual que una de apple/
+    // google: si venció, el cron le apaga el Pro.
+    const { service, usuario } = armar({
+      proSource: 'grant',
+      subs: [{ status: 'active', expiresAt: MANANA, source: 'manual' } as never],
+    });
+    await service.refreshUserPlan('u1');
+    expect(usuario.isPro).toBe(true);
+
+    const vencido = armar({
+      proSource: 'grant',
+      subs: [{ status: 'expired', expiresAt: AYER, source: 'manual' } as never],
+    });
+    await vencido.service.refreshUserPlan('u1');
+    expect(vencido.usuario.isPro).toBe(false);
+    expect(vencido.usuario.proSource).toBe(null);
   });
 
   it('el barrido diario expira las vencidas y recalcula el plan', async () => {

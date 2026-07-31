@@ -33,6 +33,7 @@ async function main() {
     create: {
       userId: user.id,
       platform: 'google',
+      source: 'google',
       productId: 'pro_monthly',
       transactionId: `dev-${user.id}`,
       purchaseToken: `dev-token-${user.id}`,

@@ -49,6 +49,10 @@ export class BillingService {
       create: {
         userId,
         platform: sub.platform,
+        // Platform ('google' | 'apple') y SubscriptionSource comparten esos dos
+        // valores exactos: una compra real siempre entra por acá, nunca 'manual'
+        // (eso solo lo crea el backoffice, en admin-billing.service.ts).
+        source: sub.platform,
         productId: sub.productId,
         transactionId: sub.transactionId,
         purchaseToken: sub.purchaseToken,
@@ -69,9 +73,15 @@ export class BillingService {
   /**
    * Recalcula el Pro de un usuario a partir de sus suscripciones.
    *
-   * A las cuentas con `proSource = 'grant'` no se las toca: son regalos (pruebas,
-   * la cuenta del revisor de Apple) y no tienen suscripción que vencer. Sin esta
-   * excepción, el cron de expiración les apagaría el Pro.
+   * Las cuentas "regaladas a mano" vienen de dos vías distintas:
+   *   · `scripts/grant-pro.ts` (pruebas, la cuenta del revisor de Apple): setea
+   *     proSource='grant' SIN crear ninguna Subscription. A esas no se las toca
+   *     acá (subs.length === 0): no tienen nada que vencer, y sin esta excepción
+   *     el cron de expiración les apagaría el Pro.
+   *   · POST /admin/users/:id/grant-pro (backoffice): SÍ crea una Subscription
+   *     con source='manual' y expiresAt real. Esa participa del cálculo de
+   *     `vigente` igual que una de apple/google, así que el cron de arriba
+   *     (`expireStale`) también la vence cuando corresponde.
    */
   async refreshUserPlan(userId: string): Promise<void> {
     const user = await this.prisma.user.findUnique({
@@ -79,18 +89,27 @@ export class BillingService {
       select: { proSource: true },
     });
     if (!user) return;
-    if (user.proSource === 'grant') return;
 
     const subs = await this.prisma.subscription.findMany({ where: { userId } });
-    const vigente = subs.some((s) =>
-      grantsPro(s.status as StoreSubscription['status'], s.expiresAt),
+    if (user.proSource === 'grant' && subs.length === 0) return;
+
+    const activeManual = subs.some(
+      (s) =>
+        s.source === 'manual' &&
+        grantsPro(s.status as StoreSubscription['status'], s.expiresAt),
     );
+    const activeReal = subs.some(
+      (s) =>
+        s.source !== 'manual' &&
+        grantsPro(s.status as StoreSubscription['status'], s.expiresAt),
+    );
+    const vigente = activeManual || activeReal;
 
     await this.prisma.user.update({
       where: { id: userId },
       data: {
         isPro: vigente,
-        proSource: vigente ? 'purchase' : null,
+        proSource: activeManual ? 'grant' : activeReal ? 'purchase' : null,
       },
     });
 

@@ -3,8 +3,9 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import type { JwtSignOptions, JwtVerifyOptions } from '@nestjs/jwt';
 import { JwtAuthGuard } from './jwt-auth.guard';
+import { AdminGuard } from './admin.guard';
 
-// Configura el JWT propio (firma + verificación) y expone el guard a todos los
+// Configura el JWT propio (firma + verificación) y expone los guards a todos los
 // controllers. Como es @Global y reexporta JwtModule, JwtService queda
 // disponible para inyectar en cualquier módulo (p. ej. AuthService).
 @Global()
@@ -30,7 +31,7 @@ import { JwtAuthGuard } from './jwt-auth.guard';
       }),
     }),
   ],
-  providers: [JwtAuthGuard],
-  exports: [JwtAuthGuard, JwtModule],
+  providers: [JwtAuthGuard, AdminGuard],
+  exports: [JwtAuthGuard, AdminGuard, JwtModule],
 })
 export class SharedAuthModule {}
