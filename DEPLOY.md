@@ -130,12 +130,14 @@ Después seguí el resto del checklist de seguridad (§2–§4) y la verificaci�
   | `NODE_ENV` | `production` | Activa cookies `secure` + HSTS |
   | `JWT_SECRET` | (nueva, rotada) | — |
   | `DATABASE_URL` | `mysql://…?connection_limit=10&pool_timeout=10&connect_timeout=10` | Pool acotado: evita agotar MySQL |
-  | `CORS_ORIGIN` | `https://recallyah.com,https://www.recallyah.com` | Solo tus dominios (en prod NO se abre la LAN) |
+  | `CORS_ORIGIN` | `https://recallyah.com,https://www.recallyah.com,https://<tu-dominio>.vercel.app` | Solo tus dominios (en prod NO se abre la LAN) — el dominio de Vercel es el del backoffice `recalia-admin` |
   | `APP_URL` | `https://recallyah.com` | Base de los enlaces de los correos |
   | `OPENAI_API_KEY` | (nueva, rotada) | — |
   | `AI_DAILY_LIMIT` | `100` | Cap diario de IA por usuario |
   | `AUTH_CACHE_TTL_MS` | `30000` | Cache de sesión (menos carga a la DB) |
   | `BREVO_API_KEY` | (nueva, rotada) | — |
+| `ADMIN_READ_EMAILS` | tu email | Backoffice: quién puede buscar/ver usuarios (`GET /admin/users/*`) |
+| `ADMIN_BILLING_EMAILS` | tu email | Backoffice: quién puede mutar (Pro, geckos, fase, monedas). Implica `ADMIN_READ_EMAILS` |
 
 - [ ] `npm run prisma:deploy` (aplica migraciones) antes de arrancar.
 

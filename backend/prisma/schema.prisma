@@ -17,6 +17,14 @@ enum GeckoType {
   ninja
 }
 
+// Distingue un UserItem comprado de uno otorgado a mano desde el backoffice
+// (testing). Mismo criterio que SubscriptionSource para Pro: 'manual' es el
+// único que el backoffice puede revocar.
+enum ItemSource {
+  purchase
+  manual
+}
+
 enum HabitTargetType {
   daily
   days_per_week
@@ -173,7 +181,7 @@ model Subscription {
 model AuditLog {
   id           String   @id @default(uuid())
   adminId      String
-  action       String   @db.VarChar(32) // 'pro.grant' | 'pro.revoke'
+  action       String   @db.VarChar(32) // 'pro.grant' | 'pro.revoke' | 'gecko.grant' | 'gecko.revoke' | 'pet.set-phase' | 'coins.adjust'
   targetUserId String
   metadata     Json?
   createdAt    DateTime @default(now())
@@ -441,6 +449,10 @@ model UserItem {
   // precio, el historial no miente sobre lo que pagó esta persona.
   paidAmount Int
   paidIn     Currency
+  // 'purchase' (default, todas las filas existentes) o 'manual' (otorgado
+  // desde el backoffice, ver AdminGeckosService). Solo 'manual' se puede
+  // revocar desde ahí.
+  source     ItemSource @default(purchase)
   createdAt  DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

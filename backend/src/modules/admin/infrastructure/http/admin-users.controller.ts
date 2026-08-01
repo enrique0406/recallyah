@@ -6,7 +6,13 @@ import { CurrentUser } from '../../../../shared/auth/current-user.decorator';
 import type { AuthUser } from '../../../../shared/auth/jwt-auth.guard';
 import { AdminBillingService } from '../../application/admin-billing.service';
 import { AdminProfileService } from '../../application/admin-profile.service';
+import { AdminGeckosService } from '../../application/admin-geckos.service';
+import { AdminPetService } from '../../application/admin-pet.service';
+import { AdminCoinsService } from '../../application/admin-coins.service';
 import { GrantProDto, RevokeProDto } from './dto/admin-billing.dto';
+import { GrantGeckoDto, RevokeGeckoDto } from './dto/admin-gecko.dto';
+import { SetPetPhaseDto } from './dto/admin-pet.dto';
+import { AdjustCoinsDto } from './dto/admin-coins.dto';
 
 // Backoffice admin — base. Todo bajo /admin/*, y todo detrás de JwtAuthGuard
 // (sesión válida) + AdminGuard (el email de esa sesión tiene el rol que pide la
@@ -17,6 +23,9 @@ export class AdminUsersController {
   constructor(
     private readonly adminBilling: AdminBillingService,
     private readonly adminProfile: AdminProfileService,
+    private readonly adminGeckos: AdminGeckosService,
+    private readonly adminPet: AdminPetService,
+    private readonly adminCoins: AdminCoinsService,
   ) {}
 
   // ':id' acá acepta el id real O el email (búsqueda del backoffice). Las dos
@@ -53,5 +62,58 @@ export class AdminUsersController {
   @HttpCode(200)
   revokePro(@Param('id') id: string, @CurrentUser() admin: AuthUser, @Body() dto: RevokeProDto) {
     return this.adminBilling.revokePro(id, admin.userId, dto.reason);
+  }
+
+  // Geckos (personajes de racha) que tiene este usuario y cómo los consiguió.
+  // Solo lectura: admin:read, igual que /profile.
+  @Get(':id/geckos')
+  @AdminRoles('admin:read')
+  getGeckos(@Param('id') id: string) {
+    return this.adminGeckos.listGeckos(id);
+  }
+
+  // Da un gecko a mano (testing), sin pasar por streak ni coins. Igual que
+  // grant-pro, queda como UserItem con source='manual' + AuditLog.
+  @Post(':id/grant-gecko')
+  @AdminRoles('admin:billing')
+  @HttpCode(200)
+  grantGecko(@Param('id') id: string, @CurrentUser() admin: AuthUser, @Body() dto: GrantGeckoDto) {
+    return this.adminGeckos.grantGecko(id, admin.userId, dto.type, dto.reason);
+  }
+
+  // Solo revoca un gecko con source='manual'. Si se compró con monedas, el
+  // servicio rechaza — eso no se desarma desde el backoffice.
+  @Post(':id/revoke-gecko')
+  @AdminRoles('admin:billing')
+  @HttpCode(200)
+  revokeGecko(@Param('id') id: string, @CurrentUser() admin: AuthUser, @Body() dto: RevokeGeckoDto) {
+    return this.adminGeckos.revokeGecko(id, admin.userId, dto.type, dto.reason);
+  }
+
+  // Estado de la mascota (huevo/nacido, fase, puntos). Solo lectura.
+  @Get(':id/pet')
+  @AdminRoles('admin:read')
+  getPet(@Param('id') id: string) {
+    return this.adminPet.getPet(id);
+  }
+
+  // Salta a mano a la fase pedida (1/2/3) del gecko actual, sin completar
+  // hábitos de verdad. Ver el aviso sobre RecalcPetPointsUseCase en
+  // AdminPetService: en cuentas con actividad real, el próximo palomeo puede
+  // recalcular y pisar este avance.
+  @Post(':id/set-pet-phase')
+  @AdminRoles('admin:billing')
+  @HttpCode(200)
+  setPetPhase(@Param('id') id: string, @CurrentUser() admin: AuthUser, @Body() dto: SetPetPhaseDto) {
+    return this.adminPet.setPhase(id, admin.userId, dto.fase, dto.reason, dto.tipo);
+  }
+
+  // Recarga (o descuenta, con delta negativo) geckcoin/gcoin a mano. Pasa por
+  // CoinsRepository.credit — nunca toca coin_balances directo.
+  @Post(':id/adjust-coins')
+  @AdminRoles('admin:billing')
+  @HttpCode(200)
+  adjustCoins(@Param('id') id: string, @CurrentUser() admin: AuthUser, @Body() dto: AdjustCoinsDto) {
+    return this.adminCoins.adjustCoins(id, admin.userId, dto.currency, dto.delta, dto.reason);
   }
 }
