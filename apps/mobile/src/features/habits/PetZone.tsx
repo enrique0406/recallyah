@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "r
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
 import { ChevronLeft, ChevronRight, Flame, LayoutGrid } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import type { GeckoType } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
@@ -22,6 +23,7 @@ const EGG_FPS = 9;
 // el huevo se rompe/mueve al tocarlo. Barra de fase + racha de conexión.
 export function PetZone() {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const { width } = useWindowDimensions();
   const size = Math.round(Math.min(300, Math.max(210, width * 0.66)));
@@ -61,13 +63,16 @@ export function PetZone() {
   // ---- Gecko nacido: idle en loop; tap → inter una vez → vuelve a idle.
   const [estado, setEstado] = useState<"idle" | "inter">("idle");
 
-  // Gecko que se MIRA (colección). Por defecto el activo; al sumar puntos vuelve
-  // al activo (patrón del web). El botón/hoja de colección lo cambian.
+  // Gecko que se MIRA (colección). Por defecto el activo; mientras todavía se
+  // están desbloqueando geckos, sigue al que progresa (patrón del web). Una vez
+  // desbloqueados los 3, el progreso ya no lo mueve: desde ahí manda SOLO la
+  // selección del usuario (botón/hoja de colección).
   const [viewType, setViewType] = useState<GeckoType | null>(currentType);
   const [collOpen, setCollOpen] = useState(false);
-  const seenPts = useRef(view.points);
-  if (view.points !== seenPts.current) {
-    seenPts.current = view.points;
+  const allUnlocked = order.length > 0 && unlocked >= order.length;
+  const seenType = useRef(currentType);
+  if (!allUnlocked && currentType !== seenType.current) {
+    seenType.current = currentType;
     setViewType(currentType);
   }
   const activeType = viewType ?? currentType;
@@ -169,8 +174,8 @@ export function PetZone() {
     view.phase === "born"
       ? geckoName(activeType)
       : view.phase === "hatching"
-        ? "¡Naciendo!"
-        : "Incubando";
+        ? tr("habits.petZone.naciendo")
+        : tr("habits.petZone.incubando");
 
   return (
     <View style={styles.zone}>
@@ -179,7 +184,7 @@ export function PetZone() {
           onPress={() => setCollOpen(true)}
           hitSlop={8}
           style={styles.collBtn}
-          accessibilityLabel="Ver tus geckos"
+          accessibilityLabel={tr("habits.petZone.verGeckos")}
         >
           <LayoutGrid size={18} color={t.colors.textSoft} />
         </Pressable>
@@ -195,7 +200,7 @@ export function PetZone() {
               disabled={viewPhase <= 1}
               hitSlop={10}
               style={styles.arrow}
-              accessibilityLabel="Fase anterior"
+              accessibilityLabel={tr("habits.petZone.faseAnterior")}
             >
               <ChevronLeft size={26} color={viewPhase <= 1 ? t.colors.border : t.colors.textSoft} />
             </Pressable>
@@ -204,8 +209,8 @@ export function PetZone() {
               onPress={() => canInteract && setEstado("inter")}
               accessibilityLabel={
                 canInteract
-                  ? `Interactuar con tu gecko ${geckoName(activeType)}`
-                  : `Fase ${viewPhase} bloqueada`
+                  ? tr("habits.petZone.interactuar", { name: geckoName(activeType) })
+                  : tr("habits.petZone.faseBloqueada", { fase: viewPhase })
               }
               // Recorta el aire transparente del sprite para que el gecko llene
               // el cuadro y no se vea con margen alrededor.
@@ -218,7 +223,7 @@ export function PetZone() {
               }}
             >
               <GeckoPlayer
-                key={`${theme}-${viewPhase}-${lockedView ? "lock" : showInter ? "inter" : "idle"}`}
+                key={`${theme}-${viewPhase}-${lockedView ? "lock" : "gecko"}`}
                 frames={showInter ? interFrames : idleFrames}
                 fps={showInter ? INTER_FPS : IDLE_FPS}
                 loop={!showInter}
@@ -237,7 +242,7 @@ export function PetZone() {
               disabled={viewPhase >= 3}
               hitSlop={10}
               style={styles.arrow}
-              accessibilityLabel="Fase siguiente"
+              accessibilityLabel={tr("habits.petZone.faseSiguiente")}
             >
               <ChevronRight size={26} color={viewPhase >= 3 ? t.colors.border : t.colors.textSoft} />
             </Pressable>
@@ -245,14 +250,18 @@ export function PetZone() {
           </GestureDetector>
 
           <Text style={styles.phaseLabel}>
-            Fase {viewPhase} de 3
-            {lockedView ? " · bloqueada" : viewPhase === view.viewedPhase ? " · actual" : ""}
+            {tr("habits.petZone.faseDeTotal", { fase: viewPhase })}
+            {lockedView
+              ? ` · ${tr("habits.petZone.bloqueada")}`
+              : viewPhase === view.viewedPhase
+                ? ` · ${tr("habits.petZone.actual")}`
+                : ""}
           </Text>
 
           <View style={styles.streak}>
             <Flame size={16} color={t.colors.streak} />
             <Text style={styles.streakText}>
-              {view.connStreak} {view.connStreak === 1 ? "día" : "días"} en Recallyah
+              {tr("habits.petZone.diasEnRecallyah", { count: view.connStreak })}
             </Text>
           </View>
 
@@ -260,7 +269,7 @@ export function PetZone() {
             <View style={styles.track}>
               <View style={[styles.fill, { width: `${phasePct}%` }]} />
               <Text style={styles.progressText}>
-                {phaseWithin} / {phaseSpan} pts
+                {tr("habits.petZone.puntos", { within: phaseWithin, span: phaseSpan })}
               </Text>
             </View>
           </View>
@@ -274,7 +283,7 @@ export function PetZone() {
             loop={false}
             style={{ width: eggSize, height: eggSize }}
           />
-          <Text style={styles.phaseLabel}>Rompiendo el cascarón…</Text>
+          <Text style={styles.phaseLabel}>{tr("habits.petZone.rompiendoCascaron")}</Text>
         </>
       ) : (
         <>
@@ -284,7 +293,7 @@ export function PetZone() {
               setEggToken((n) => n + 1);
               setEggPlaying(true);
             }}
-            accessibilityLabel="Tocar el huevo"
+            accessibilityLabel={tr("habits.petZone.tocarHuevo")}
           >
             {eggPlaying ? (
               <GeckoPlayer
@@ -305,7 +314,10 @@ export function PetZone() {
             )}
           </Pressable>
           <Text style={styles.phaseLabel}>
-            Día {Math.min(view.incubated, INCUBATION_DAYS)} de {INCUBATION_DAYS}
+            {tr("habits.petZone.diaDeIncubacion", {
+              dia: Math.min(view.incubated, INCUBATION_DAYS),
+              total: INCUBATION_DAYS,
+            })}
           </Text>
           <View style={styles.dots}>
             {Array.from({ length: INCUBATION_DAYS }, (_, i) => (

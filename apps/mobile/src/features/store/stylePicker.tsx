@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { ApiError } from "@recallyah/api-client";
 import type { Tag } from "@recallyah/schemas";
 import { dialogError } from "../../shell/dialog";
@@ -23,6 +24,7 @@ export function useStylePicker(): OpenFn {
 
 export function StylePickerProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const { t: tr } = useTranslation();
   const { updateTagColor, updateTagSkin } = useItemMutations();
   const [state, setState] = useState<{ tag: Tag; tags: Tag[] } | null>(null);
 
@@ -44,9 +46,8 @@ export function StylePickerProvider({ children }: { children: ReactNode }) {
           const id = state?.tag.id;
           if (!id) return;
           updateTagSkin(id, skinId).catch((e: unknown) => {
-            const msg =
-              e instanceof ApiError ? e.message : "No se pudo cambiar el skin. Probá de nuevo.";
-            void dialogError("Ups", msg);
+            const msg = e instanceof ApiError ? e.message : tr("store.stylePicker.errorSkin");
+            void dialogError(tr("common.ups"), msg);
           });
         }}
         onApply={(color) => {
@@ -54,9 +55,8 @@ export function StylePickerProvider({ children }: { children: ReactNode }) {
           close();
           if (!id) return;
           updateTagColor(id, color).catch((e: unknown) => {
-            const msg =
-              e instanceof ApiError ? e.message : "No se pudo aplicar el estilo. Probá de nuevo.";
-            void dialogError("Ups", msg);
+            const msg = e instanceof ApiError ? e.message : tr("store.stylePicker.errorEstilo");
+            void dialogError(tr("common.ups"), msg);
           });
         }}
       />

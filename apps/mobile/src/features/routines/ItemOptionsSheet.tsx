@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Archive, Pencil, Trash2 } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import type { Item } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
@@ -38,6 +39,7 @@ export function ItemOptionsSheet({
   onClose: () => void;
 }) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const { archiveItem, deleteItem } = useItemMutations();
 
@@ -55,16 +57,15 @@ export function ItemOptionsSheet({
     const id = item.id;
     closeThen(async () => {
       const ok = await dialogConfirm({
-        title: "Archivar evento",
-        message:
-          "Sale de tus listas y libera cupo, pero conserva su historial. Lo restaurás desde Ajustes.",
-        confirmText: "Archivar",
+        title: tr("routines.opciones.archivarEventoTitulo"),
+        message: tr("routines.opciones.archivarEventoMensaje"),
+        confirmText: tr("routines.item.pausar"),
       });
       if (!ok) return;
       try {
         await archiveItem(id);
       } catch {
-        dialogError("Ups", "No se pudo archivar. Probá de nuevo.");
+        dialogError(tr("common.ups"), tr("routines.opciones.errorArchivar"));
       }
     });
   };
@@ -75,17 +76,16 @@ export function ItemOptionsSheet({
     const label = name;
     closeThen(async () => {
       const ok = await dialogConfirm({
-        title: `¿Borrar "${label}"?`,
-        message:
-          "Se elimina para siempre, con todo su historial de completadas. No se puede deshacer.\n\nSi solo querés sacarlo de las listas, archivalo: se puede restaurar.",
+        title: tr("routines.opciones.borrarTitulo", { label }),
+        message: tr("routines.opciones.borrarMensaje"),
         tone: "danger",
-        confirmText: "Borrar",
+        confirmText: tr("common.borrar"),
       });
       if (!ok) return;
       try {
         await deleteItem(id);
       } catch {
-        dialogError("Ups", "No se pudo borrar. Probá de nuevo.");
+        dialogError(tr("common.ups"), tr("routines.opciones.errorBorrar"));
       }
     });
   };
@@ -108,8 +108,8 @@ export function ItemOptionsSheet({
             >
               <Pencil size={20} color={t.colors.textSoft} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.optTitle}>Editar</Text>
-                <Text style={styles.optSub}>Cambiar nombre, horario, días o etiquetas.</Text>
+                <Text style={styles.optTitle}>{tr("common.editar")}</Text>
+                <Text style={styles.optSub}>{tr("routines.opciones.editarSub")}</Text>
               </View>
             </Pressable>
           ) : null}
@@ -117,11 +117,8 @@ export function ItemOptionsSheet({
           <Pressable style={styles.opt} onPress={archive}>
             <Archive size={20} color={t.colors.textSoft} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.optTitle}>Archivar</Text>
-              <Text style={styles.optSub}>
-                Sale de tus listas y libera cupo del plan. Conserva su historial y lo restaurás
-                desde Ajustes.
-              </Text>
+              <Text style={styles.optTitle}>{tr("routines.opciones.archivar")}</Text>
+              <Text style={styles.optSub}>{tr("routines.opciones.archivarSub")}</Text>
             </View>
           </Pressable>
 
@@ -129,11 +126,9 @@ export function ItemOptionsSheet({
             <Trash2 size={20} color={t.colors.dangerText} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.optTitle, { color: t.colors.dangerText }]}>
-                Borrar definitivamente
+                {tr("routines.opciones.borrarDefinitivo")}
               </Text>
-              <Text style={styles.optSub}>
-                Se va con todo su historial de completadas. No se puede deshacer.
-              </Text>
+              <Text style={styles.optSub}>{tr("routines.opciones.borrarDefinitivoSub")}</Text>
             </View>
           </Pressable>
         </View>

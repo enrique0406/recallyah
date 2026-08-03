@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { Eye, EyeOff } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { ApiError } from "@recallyah/api-client";
 import { BottomSheet } from "../shell/BottomSheet";
 import { api } from "../lib/api";
@@ -28,6 +29,7 @@ export function ChangePasswordSheet({
   onDone: () => void;
 }) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
 
   const [current, setCurrent] = useState("");
@@ -48,19 +50,19 @@ export function ChangePasswordSheet({
   async function submit() {
     setError("");
     if (!current || !next || !confirm) {
-      setError("Completá los tres campos.");
+      setError(tr("auth.cambiarContrasena.completarCampos"));
       return;
     }
     if (next.length < 8) {
-      setError("La nueva contraseña necesita al menos 8 caracteres.");
+      setError(tr("auth.errores.contrasenaCorta"));
       return;
     }
     if (next !== confirm) {
-      setError("Las contraseñas nuevas no coinciden.");
+      setError(tr("auth.cambiarContrasena.noCoinciden"));
       return;
     }
     if (next === current) {
-      setError("La nueva debe ser distinta de la actual.");
+      setError(tr("auth.cambiarContrasena.debeSerDistinta"));
       return;
     }
     setSaving(true);
@@ -68,7 +70,7 @@ export function ChangePasswordSheet({
       await api.changePassword(current, next);
       onDone();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "No se pudo cambiar la contraseña.");
+      setError(err instanceof ApiError ? err.message : tr("auth.cambiarContrasena.errorGenerico"));
       setSaving(false);
     }
   }
@@ -76,7 +78,7 @@ export function ChangePasswordSheet({
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <View style={styles.head}>
-        <Text style={styles.title}>CAMBIAR CONTRASEÑA</Text>
+        <Text style={styles.title}>{tr("ajustes.cuenta.cambiarContrasena").toUpperCase()}</Text>
       </View>
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -84,7 +86,7 @@ export function ChangePasswordSheet({
         style={styles.body}
       >
         <PasswordField
-          label="Contraseña actual"
+          label={tr("auth.cambiarContrasena.actual")}
           value={current}
           onChangeText={setCurrent}
           autoComplete="current-password"
@@ -94,7 +96,7 @@ export function ChangePasswordSheet({
           styles={styles}
         />
         <PasswordField
-          label="Nueva contraseña"
+          label={tr("auth.cambiarContrasena.nueva")}
           value={next}
           onChangeText={setNext}
           autoComplete="new-password"
@@ -103,7 +105,7 @@ export function ChangePasswordSheet({
           styles={styles}
         />
         <PasswordField
-          label="Repetir nueva"
+          label={tr("auth.cambiarContrasena.repetirNueva")}
           value={confirm}
           onChangeText={setConfirm}
           autoComplete="new-password"
@@ -130,7 +132,7 @@ export function ChangePasswordSheet({
           {saving ? (
             <ActivityIndicator color={t.colors.onAccent} />
           ) : (
-            <Text style={styles.saveText}>Guardar</Text>
+            <Text style={styles.saveText}>{tr("common.guardar")}</Text>
           )}
         </Pressable>
       </ScrollView>
@@ -164,6 +166,7 @@ function PasswordField({
 }) {
   const [show, setShow] = useState(false);
   const [focused, setFocused] = useState(false);
+  const { t: tr } = useTranslation();
 
   return (
     <>
@@ -189,7 +192,7 @@ function PasswordField({
           hitSlop={10}
           style={styles.eyeBtn}
           accessibilityRole="button"
-          accessibilityLabel={show ? "Ocultar contraseña" : "Mostrar contraseña"}
+          accessibilityLabel={show ? tr("auth.ocultarContrasena") : tr("auth.mostrarContrasena")}
         >
           {show ? (
             <EyeOff size={20} color={t.colors.textFaint} />

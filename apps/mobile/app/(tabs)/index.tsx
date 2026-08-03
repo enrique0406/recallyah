@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Dumbbell, Palette, Plus, Sparkles, Sunrise, Sunset } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import type { Item, Tag } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { tagCardInk } from "../../src/theme/theme";
@@ -32,11 +33,13 @@ type Lens = RoutineFilter | "tags";
 
 // Fila de la lista virtualizada: o una cabecera de franja, o una tarjeta.
 type Row = { kind: "head"; label: string } | { kind: "card"; item: Item };
-const FILTERS: { key: Lens; label: string }[] = [
-  { key: "hoy", label: "Hoy" },
-  { key: "semana", label: "Semana" },
-  { key: "horario", label: "Horario" },
-  { key: "libre", label: "Libre" },
+// "tags" queda como "#tags" en TODOS los idiomas: es la misma sintaxis que
+// usan las etiquetas en el resto de la app (#salud, #foco…), no una palabra.
+const FILTERS: { key: Lens; label: string | null }[] = [
+  { key: "hoy", label: null },
+  { key: "semana", label: null },
+  { key: "horario", label: null },
+  { key: "libre", label: null },
   { key: "tags", label: "#tags" },
 ];
 
@@ -48,6 +51,7 @@ const TPL_ICONS: Record<string, typeof Sparkles> = {
 
 export default function RutinasScreen() {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const { active, tags, index, doneToday, isLoading, isError, refetch } = useRoutines();
@@ -195,7 +199,7 @@ export default function RutinasScreen() {
     await createItemsBatch(
       blocks.map((b, i) => ({
         input: {
-          text: b.text,
+          text: tr(b.text),
           startTime: b.startTime,
           days: b.days,
           isHabit: false,
@@ -210,7 +214,7 @@ export default function RutinasScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <View style={styles.header}>
-        <Text style={styles.title}>Hoy</Text>
+        <Text style={styles.title}>{tr("common.hoy")}</Text>
         <Text style={styles.sub}>{formatToday()}</Text>
       </View>
 
@@ -219,6 +223,7 @@ export default function RutinasScreen() {
       <View style={styles.pills}>
         {FILTERS.map((f) => {
           const on = filter === f.key;
+          const label = f.label ?? tr(`tabs.rutinas.filtros.${f.key}`);
           return (
             <Pressable
               key={f.key}
@@ -228,7 +233,7 @@ export default function RutinasScreen() {
                 setTagFilter(null);
               }}
             >
-              <Text style={[styles.pillText, on && styles.pillTextOn]}>{f.label}</Text>
+              <Text style={[styles.pillText, on && styles.pillTextOn]}>{label}</Text>
             </Pressable>
           );
         })}
@@ -242,9 +247,9 @@ export default function RutinasScreen() {
         </View>
       ) : isError ? (
         <View style={[styles.center, { paddingBottom: bottomPad }]}>
-          <Text style={styles.stateLead}>No pudimos cargar tus rutinas.</Text>
+          <Text style={styles.stateLead}>{tr("tabs.rutinas.errorCarga")}</Text>
           <Pressable style={styles.retry} onPress={refetch}>
-            <Text style={styles.retryText}>Reintentar</Text>
+            <Text style={styles.retryText}>{tr("common.reintentar")}</Text>
           </Pressable>
         </View>
       ) : filter === "tags" ? (
@@ -255,12 +260,10 @@ export default function RutinasScreen() {
           showsVerticalScrollIndicator={false}
         >
           {tagStats.length === 0 ? (
-            <EmptyMini t={t}>Todavía no tenés etiquetas.</EmptyMini>
+            <EmptyMini t={t}>{tr("tabs.rutinas.sinEtiquetas")}</EmptyMini>
           ) : (
             <>
-              <Text style={styles.tagHint}>
-                Tocá una etiqueta para filtrar. Mantenela apretada para borrarla.
-              </Text>
+              <Text style={styles.tagHint}>{tr("tabs.rutinas.hintEtiquetas")}</Text>
               <View style={styles.tagGrid}>
                 {tagStats.map((s) => {
                   const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
@@ -321,7 +324,7 @@ export default function RutinasScreen() {
                         style={styles.tagStyleBtn}
                         onPress={() => openStyle(s.tag, tags)}
                         hitSlop={8}
-                        accessibilityLabel={`Estilo de #${s.name}`}
+                        accessibilityLabel={tr("tabs.rutinas.estiloDe", { name: s.name })}
                       >
                         <Palette size={16} color={iconColor} />
                       </Pressable>
@@ -350,7 +353,7 @@ export default function RutinasScreen() {
             showEmpty ? (
               <EmptyTemplates t={t} onPick={applyTemplate} />
             ) : (
-              <EmptyMini t={t}>Nada en esta lente todavía.</EmptyMini>
+              <EmptyMini t={t}>{tr("tabs.rutinas.sinNada")}</EmptyMini>
             )
           }
         />
@@ -361,7 +364,7 @@ export default function RutinasScreen() {
         style={[styles.fab, { bottom: bottomPad - 8, right: t.spacing.lg }]}
         onPress={openCreate}
         accessibilityRole="button"
-        accessibilityLabel="Crear"
+        accessibilityLabel={tr("tabs.rutinas.crear")}
       >
         <Plus size={28} color={t.colors.onAccent} />
       </Pressable>
@@ -403,12 +406,13 @@ function EmptyTemplates({
   t: Theme;
   onPick: (blocks: (typeof TEMPLATES)[number]["blocks"]) => void;
 }) {
+  const { t: tr } = useTranslation();
   const s = useMemo(() => makeStyles(t), [t]);
   return (
     <View style={{ gap: 14 }}>
       <View style={{ marginBottom: 4 }}>
-        <Text style={s.emptyLead}>Arrancá en un toque</Text>
-        <Text style={s.sub}>Elegí una plantilla y soltá bloques ya armados. Todo es editable después.</Text>
+        <Text style={s.emptyLead}>{tr("tabs.rutinas.plantillas.titulo")}</Text>
+        <Text style={s.sub}>{tr("tabs.rutinas.plantillas.subtitulo")}</Text>
       </View>
       {TEMPLATES.map((tpl) => {
         const Icon = TPL_ICONS[tpl.id] ?? Sparkles;
@@ -418,8 +422,10 @@ function EmptyTemplates({
               <Icon size={22} color={t.colors.accentText} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={s.tplTitle}>{tpl.title}</Text>
-              <Text style={s.tplCount}>{tpl.blocks.length} bloques</Text>
+              <Text style={s.tplTitle}>{tr(tpl.title)}</Text>
+              <Text style={s.tplCount}>
+                {tr("tabs.rutinas.plantillas.bloques", { count: tpl.blocks.length })}
+              </Text>
             </View>
             <Plus size={20} color={t.colors.accentText} />
           </Pressable>

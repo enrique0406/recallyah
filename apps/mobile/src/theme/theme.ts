@@ -426,12 +426,14 @@ export interface StoreCatalogItem {
   currency: "geckcoin" | "gcoin";
 }
 
-// Espejo de CATALOG del backend (precios en geckcoin). Para la vitrina de la tienda.
+// Espejo de CATALOG del backend (precios en geckcoin). Para la vitrina de la
+// tienda. `name`/`description` son CLAVES de traducción (store.disenos.* /
+// store.disenosDesc.*), resueltas por quien las consume (ver app/tienda.tsx).
 export const STORE_CATALOG: readonly StoreCatalogItem[] = [
-  { sku: SKU_CONFETI, name: "Confeti", description: "Seis colores con bolitas.", price: 60, currency: "geckcoin" },
-  { sku: SKU_TIERRA, name: "Tierra", description: "Seis tonos apagados y cálidos.", price: 40, currency: "geckcoin" },
-  { sku: SKU_NOCHE, name: "Noche", description: "Seis colores profundos con anillos.", price: 60, currency: "geckcoin" },
-  { sku: SKU_RAYAS, name: "Rayas", description: "Seis colores con diagonales suaves.", price: 60, currency: "geckcoin" },
+  { sku: SKU_CONFETI, name: "store.disenos.confeti", description: "store.disenosDesc.confeti", price: 60, currency: "geckcoin" },
+  { sku: SKU_TIERRA, name: "store.disenos.tierra", description: "store.disenosDesc.tierra", price: 40, currency: "geckcoin" },
+  { sku: SKU_NOCHE, name: "store.disenos.noche", description: "store.disenosDesc.noche", price: 60, currency: "geckcoin" },
+  { sku: SKU_RAYAS, name: "store.disenos.rayas", description: "store.disenosDesc.rayas", price: 60, currency: "geckcoin" },
 ];
 
 /** Busca el color en el catálogo por hex (para saber su textura al dibujar). */

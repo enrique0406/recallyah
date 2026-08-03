@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 import type { Item } from "@recallyah/schemas";
 import { ItemOptionsSheet } from "../../src/features/routines/ItemOptionsSheet";
 import { Button } from "../../src/components";
@@ -24,6 +25,7 @@ import { useSkeletonGate } from "../../src/features/boot/useSkeletonGate";
 // llegan en la Fase 2.
 export default function HabitosScreen() {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const { habits, completions, index, daysByItem, tags, isLoading, isError, refetch } =
@@ -66,8 +68,8 @@ export default function HabitosScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <View style={styles.header}>
-        <Text style={styles.title}>Hábitos</Text>
-        <Text style={styles.subtitle}>Lo que importa es la constancia.</Text>
+        <Text style={styles.title}>{tr("tabs.tabbar.habitos")}</Text>
+        <Text style={styles.subtitle}>{tr("tabs.habitos.subtitulo")}</Text>
       </View>
 
       {showSkeleton ? (
@@ -78,10 +80,10 @@ export default function HabitosScreen() {
         </View>
       ) : isError ? (
         <View style={[styles.center, { paddingBottom: bottomPad }]}>
-          <Text style={styles.stateLead}>No pudimos cargar tus hábitos.</Text>
-          <Text style={styles.stateSub}>Revisá tu conexión y probá de nuevo.</Text>
+          <Text style={styles.stateLead}>{tr("tabs.habitos.errorCarga")}</Text>
+          <Text style={styles.stateSub}>{tr("tabs.habitos.errorCargaSub")}</Text>
           <View style={styles.retry}>
-            <Button title="Reintentar" variant="ghost" onPress={refetch} />
+            <Button title={tr("common.reintentar")} variant="ghost" onPress={refetch} />
           </View>
         </View>
       ) : (
@@ -101,10 +103,8 @@ export default function HabitosScreen() {
           ListEmptyComponent={
             <View style={styles.empty}>
               <Text style={styles.emptyMark}>🦎</Text>
-              <Text style={styles.stateLead}>Todavía no seguís ningún hábito.</Text>
-              <Text style={styles.stateSub}>
-                Creá una rutina y activá “Seguir como hábito”.
-              </Text>
+              <Text style={styles.stateLead}>{tr("tabs.habitos.sinHabitos")}</Text>
+              <Text style={styles.stateSub}>{tr("tabs.habitos.sinHabitosSub")}</Text>
             </View>
           }
           renderItem={renderItem}

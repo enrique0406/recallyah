@@ -14,24 +14,27 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { StatusBar } from "expo-status-bar";
 import { Eye, EyeOff } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { ApiError } from "@recallyah/api-client";
 import { useAuth } from "./AuthContext";
 import { api } from "../lib/api";
 import { brand } from "../theme/theme";
 import { brandFonts, useBrandFonts } from "../theme/fonts";
+import i18n from "../i18n/config";
 
 type Mode = "login" | "register";
 
 // Espejo del manejo de errores de la web: mensaje del backend (ApiError) o de
 // validación local (ZodError por forma); cualquier otra cosa, genérico de red.
+// Plano (no-hook): se llama desde dentro de un catch, por eso usa i18n.t directo.
 function errorMessage(err: unknown): string {
   if (err instanceof ApiError) return err.message;
   if (err && typeof err === "object" && (err as { name?: string }).name === "ZodError") {
     const issues = (err as { issues?: { message?: string }[] }).issues;
-    return issues?.[0]?.message ?? "Revisá los datos ingresados.";
+    return issues?.[0]?.message ?? i18n.t("auth.errores.datosInvalidos");
   }
   if (err instanceof Error && err.message) return err.message;
-  return "No se pudo conectar. Probá de nuevo.";
+  return i18n.t("auth.errores.sinConexion");
 }
 
 // Pantalla de autenticación con la PIEL "sticker" del login web (coral/crema/
@@ -40,6 +43,7 @@ function errorMessage(err: unknown): string {
 // contra el backend; términos solo al registrarse.
 export function AuthScreen({ initialMode }: { initialMode: Mode }) {
   const [fontsLoaded, fontError] = useBrandFonts();
+  const { t: tr } = useTranslation();
   const { setUser } = useAuth();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState("");
@@ -70,16 +74,16 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
   async function submit() {
     setError("");
     if (isSignup && !acceptedTerms) {
-      setError("Tenés que aceptar los términos y la privacidad para registrarte.");
+      setError(tr("auth.errores.aceptarTerminos"));
       return;
     }
     const cleanEmail = email.trim();
     if (!cleanEmail || !password) {
-      setError("Completá correo y contraseña.");
+      setError(tr("auth.errores.completarCampos"));
       return;
     }
     if (isSignup && password.length < 8) {
-      setError("La contraseña necesita al menos 8 caracteres.");
+      setError(tr("auth.errores.contrasenaCorta"));
       return;
     }
 
@@ -144,9 +148,9 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
 
           {/* Título + subtítulo */}
           <Text style={styles.title}>
-            {isSignup ? "Creá tu cuenta" : "Entrá a tu cuenta"}
+            {isSignup ? tr("auth.crearCuenta") : tr("auth.entrarCuenta")}
           </Text>
-          <Text style={styles.subtitle}>Rutinas, hábitos y notas. Sin fricción.</Text>
+          <Text style={styles.subtitle}>{tr("auth.subtitulo")}</Text>
 
           {/* Switch login / registro */}
           <View style={styles.switch} accessibilityRole="tablist">
@@ -157,7 +161,7 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
               onPress={() => switchMode("login")}
             >
               <Text style={[styles.switchTxt, !isSignup && styles.switchTxtActive]}>
-                Iniciar sesión
+                {tr("auth.iniciarSesion")}
               </Text>
             </Pressable>
             <Pressable
@@ -167,7 +171,7 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
               onPress={() => switchMode("register")}
             >
               <Text style={[styles.switchTxt, isSignup && styles.switchTxtActive]}>
-                Crear cuenta
+                {tr("auth.crearCuentaCorta")}
               </Text>
             </Pressable>
           </View>
@@ -185,13 +189,13 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
                 {acceptedTerms ? <Text style={styles.checkboxTick}>✓</Text> : null}
               </View>
               <Text style={styles.termsText}>
-                Acepto los{" "}
+                {tr("auth.acepto")}{" "}
                 <Text style={styles.termsLink} onPress={() => setShowPolicy(true)}>
-                  términos
+                  {tr("auth.terminos")}
                 </Text>{" "}
-                y la{" "}
+                {tr("auth.yLa")}{" "}
                 <Text style={styles.termsLink} onPress={() => setShowPolicy(true)}>
-                  política de privacidad
+                  {tr("auth.politicaPrivacidad")}
                 </Text>
                 .
               </Text>
@@ -202,10 +206,10 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
           <View style={styles.form}>
             {isSignup && (
               <>
-                <Text style={styles.label}>Nombre</Text>
+                <Text style={styles.label}>{tr("auth.nombre")}</Text>
                 <TextInput
                   style={inputStyle("firstName")}
-                  placeholder="Tu nombre"
+                  placeholder={tr("auth.nombrePlaceholder")}
                   placeholderTextColor={brand.tintaFaint}
                   autoCapitalize="words"
                   autoComplete="name-given"
@@ -215,10 +219,10 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
                   onFocus={onFieldFocus("firstName")}
                   onBlur={() => setFocused(null)}
                 />
-                <Text style={styles.label}>Apellido</Text>
+                <Text style={styles.label}>{tr("auth.apellido")}</Text>
                 <TextInput
                   style={inputStyle("lastName")}
-                  placeholder="Tu apellido (opcional)"
+                  placeholder={tr("auth.apellidoPlaceholder")}
                   placeholderTextColor={brand.tintaFaint}
                   autoCapitalize="words"
                   autoComplete="name-family"
@@ -231,10 +235,10 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
               </>
             )}
 
-            <Text style={styles.label}>Correo</Text>
+            <Text style={styles.label}>{tr("auth.correo")}</Text>
             <TextInput
               style={inputStyle("email")}
-              placeholder="vos@correo.com"
+              placeholder={tr("auth.correoPlaceholder")}
               placeholderTextColor={brand.tintaFaint}
               keyboardType="email-address"
               autoCapitalize="none"
@@ -247,7 +251,7 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
               onBlur={() => setFocused(null)}
             />
 
-            <Text style={styles.label}>Contraseña</Text>
+            <Text style={styles.label}>{tr("auth.contrasena")}</Text>
             {/* La caja pasa al contenedor y el input queda "pelado" adentro: es lo
                 que deja meter el ojo dentro del borde, en vez de al lado. */}
             <View style={[styles.passwordWrap, focused === "password" && styles.inputFocused]}>
@@ -269,7 +273,7 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
                 hitSlop={10}
                 style={styles.eyeBtn}
                 accessibilityRole="button"
-                accessibilityLabel={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                accessibilityLabel={showPassword ? tr("auth.ocultarContrasena") : tr("auth.mostrarContrasena")}
               >
                 {showPassword ? (
                   <EyeOff size={20} color={brand.tintaFaint} />
@@ -289,7 +293,7 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
                 style={styles.forgotLink}
                 accessibilityRole="button"
               >
-                <Text style={styles.forgotLinkText}>¿Olvidaste tu contraseña?</Text>
+                <Text style={styles.forgotLinkText}>{tr("auth.olvidasteContrasena")}</Text>
               </Pressable>
             )}
 
@@ -310,7 +314,7 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
                 <ActivityIndicator color={brand.tinta} />
               ) : (
                 <Text style={styles.submitTxt}>
-                  {isSignup ? "Crear cuenta" : "Entrar"}
+                  {isSignup ? tr("auth.crearCuentaCorta") : tr("auth.entrar")}
                 </Text>
               )}
             </Pressable>
@@ -339,12 +343,13 @@ function ForgotPasswordView({
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   const [focused, setFocused] = useState(false);
+  const { t: tr } = useTranslation();
 
   async function submit() {
     setError("");
     const cleanEmail = email.trim();
     if (!cleanEmail) {
-      setError("Escribí tu correo.");
+      setError(tr("auth.errores.escribirCorreo"));
       return;
     }
     setLoading(true);
@@ -383,11 +388,8 @@ function ForgotPasswordView({
 
           {sent ? (
             <>
-              <Text style={styles.title}>Revisá tu correo</Text>
-              <Text style={styles.subtitle}>
-                Si hay una cuenta con ese correo, te enviamos un enlace para crear una
-                contraseña nueva. Abrilo desde tu correo y seguí los pasos.
-              </Text>
+              <Text style={styles.title}>{tr("auth.recuperar.revisarCorreo")}</Text>
+              <Text style={styles.subtitle}>{tr("auth.recuperar.enviadoMensaje")}</Text>
               <Pressable
                 onPress={onBack}
                 style={({ pressed }) => [
@@ -397,21 +399,19 @@ function ForgotPasswordView({
                 ]}
                 accessibilityRole="button"
               >
-                <Text style={styles.submitTxt}>Volver a iniciar sesión</Text>
+                <Text style={styles.submitTxt}>{tr("auth.recuperar.volverAIniciar")}</Text>
               </Pressable>
             </>
           ) : (
             <>
-              <Text style={styles.title}>Recuperá tu contraseña</Text>
-              <Text style={styles.subtitle}>
-                Escribí tu correo y te enviamos un enlace para crear una nueva.
-              </Text>
+              <Text style={styles.title}>{tr("auth.recuperar.titulo")}</Text>
+              <Text style={styles.subtitle}>{tr("auth.recuperar.subtitulo")}</Text>
 
               <View style={styles.form}>
-                <Text style={styles.label}>Correo</Text>
+                <Text style={styles.label}>{tr("auth.correo")}</Text>
                 <TextInput
                   style={[styles.input, focused && styles.inputFocused]}
-                  placeholder="vos@correo.com"
+                  placeholder={tr("auth.correoPlaceholder")}
                   placeholderTextColor={brand.tintaFaint}
                   keyboardType="email-address"
                   autoCapitalize="none"
@@ -443,12 +443,12 @@ function ForgotPasswordView({
                   {loading ? (
                     <ActivityIndicator color={brand.tinta} />
                   ) : (
-                    <Text style={styles.submitTxt}>Enviar enlace</Text>
+                    <Text style={styles.submitTxt}>{tr("auth.recuperar.enviarEnlace")}</Text>
                   )}
                 </Pressable>
 
                 <Pressable onPress={onBack} hitSlop={8} style={styles.backLink}>
-                  <Text style={styles.backLinkText}>Volver a iniciar sesión</Text>
+                  <Text style={styles.backLinkText}>{tr("auth.recuperar.volverAIniciar")}</Text>
                 </Pressable>
               </View>
             </>
@@ -461,30 +461,28 @@ function ForgotPasswordView({
 
 // Modal de términos y privacidad, con la misma piel crema del login web.
 function PolicyModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { t: tr } = useTranslation();
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <Pressable style={styles.modalBackdrop} onPress={onClose}>
         <Pressable style={styles.modalShell} onPress={(e) => e.stopPropagation()}>
           <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>Términos y privacidad</Text>
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={10}>
+            <Text style={styles.modalTitle}>{tr("auth.politica.titulo")}</Text>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={tr("common.cerrar")} hitSlop={10}>
               <Text style={styles.modalClose}>✕</Text>
             </Pressable>
           </View>
           <ScrollView contentContainerStyle={styles.modalBody}>
-            <Text style={styles.modalSection}>Privacidad</Text>
-            <PolicyCard title="Tus datos">
-              Guardamos tus rutinas, hábitos y notas en tu cuenta para sincronizarlas entre
-              dispositivos. No vendemos ni compartimos tu información con terceros.
+            <Text style={styles.modalSection}>{tr("auth.politica.privacidad")}</Text>
+            <PolicyCard title={tr("auth.politica.datosTitulo")}>
+              {tr("auth.politica.datosTexto")}
             </PolicyCard>
-            <PolicyCard title="Almacenamiento">
-              Tu información se guarda en tu cuenta en el servidor. Recallyah necesita conexión a
-              internet para funcionar.
+            <PolicyCard title={tr("auth.politica.almacenamientoTitulo")}>
+              {tr("auth.politica.almacenamientoTexto")}
             </PolicyCard>
-            <Text style={styles.modalSection}>Términos de uso</Text>
-            <PolicyCard title="Cuenta">
-              Sos responsable de tu cuenta y del contenido que creás. Recallyah es una herramienta
-              personal de organización, sin garantías.
+            <Text style={styles.modalSection}>{tr("auth.politica.terminosDeUso")}</Text>
+            <PolicyCard title={tr("auth.politica.cuentaTitulo")}>
+              {tr("auth.politica.cuentaTexto")}
             </PolicyCard>
           </ScrollView>
         </Pressable>

@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../theme/useTheme";
 import { brandFonts } from "../theme/fonts";
 import { TAB_BAR_CLEARANCE } from "./AppTabBar";
@@ -20,6 +21,7 @@ export function ComingSoon({
   children?: ReactNode;
 }) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
 
@@ -31,7 +33,7 @@ export function ComingSoon({
       </View>
       <View style={[styles.center, { paddingBottom: TAB_BAR_CLEARANCE + insets.bottom }]}>
         <Text style={styles.mark}>🚧</Text>
-        <Text style={styles.note}>En construcción — {phase}</Text>
+        <Text style={styles.note}>{tr("dialog.enConstruccion", { phase })}</Text>
         {children}
       </View>
     </SafeAreaView>

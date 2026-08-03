@@ -1,8 +1,10 @@
 import { useMemo } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { useHabits } from "../../src/features/habits/useHabits";
 import { HabitDetail } from "../../src/features/habits/HabitDetail";
@@ -12,6 +14,7 @@ import { brandFonts } from "../../src/theme/fonts";
 // las tabs. Lee el id de la ruta y busca el hábito en el snapshot.
 export default function HabitDetailScreen() {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -27,26 +30,28 @@ export default function HabitDetailScreen() {
           onPress={() => router.back()}
           hitSlop={10}
           accessibilityRole="button"
-          accessibilityLabel="Volver"
+          accessibilityLabel={tr("common.volver")}
           style={styles.backBtn}
         >
           <ChevronLeft size={26} color={t.colors.text} />
         </Pressable>
       </View>
 
-      <ScrollView
+      <KeyboardAwareScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + t.spacing.xxl }]}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        bottomOffset={24}
       >
         {item ? (
           <HabitDetail item={item} completions={completions} tags={tags} onClose={() => router.back()} />
         ) : (
           <View style={styles.empty}>
             <Text style={styles.emptyMark}>🦎</Text>
-            <Text style={styles.emptyText}>Este hábito ya no existe.</Text>
+            <Text style={styles.emptyText}>{tr("tabs.habito.noExiste")}</Text>
           </View>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }

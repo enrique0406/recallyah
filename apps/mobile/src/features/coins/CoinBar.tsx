@@ -9,6 +9,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 import { useTheme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { useVw } from "../../theme/scale";
@@ -125,6 +126,7 @@ function Capsula({
   styles: ReturnType<typeof makeStyles>;
   coin: number;
 }) {
+  const { t: tr } = useTranslation();
   const [mostrado, subiendo] = useCountUp(valor);
   const bump = useBumpOnIncrease(subiendo ? valor : mostrado);
   const ref = useRef<View>(null);
@@ -146,7 +148,7 @@ function Capsula({
       ref={ref}
       onLayout={medir}
       style={styles.cap}
-      accessibilityLabel={`${valor} ${nombre}`}
+      accessibilityLabel={tr("store.coinBar.saldo", { valor, nombre })}
     >
       <Animated.View style={[styles.coinWrap, bump]}>
         <Image source={img} style={{ width: coin, height: coin }} resizeMode="contain" />
@@ -167,6 +169,7 @@ function Capsula({
 // propia sección, y los gates de límite siguen abriendo la hoja con showPro().
 export function CoinBar() {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { balances, listo } = useCoins();
@@ -184,7 +187,10 @@ export function CoinBar() {
     <Pressable
       onPress={() => router.push("/tienda")}
       accessibilityRole="button"
-      accessibilityLabel={`Abrir la tienda. Tenés ${balances.geckcoin} geckcoin y ${balances.gcoin} gcoin`}
+      accessibilityLabel={tr("store.coinBar.abrirTienda", {
+        geckcoin: balances.geckcoin,
+        gcoin: balances.gcoin,
+      })}
       hitSlop={8}
       style={({ pressed }) => [
         styles.bar,

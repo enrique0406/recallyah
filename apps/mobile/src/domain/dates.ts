@@ -1,4 +1,19 @@
 import type { Weekday } from "@recallyah/schemas";
+import i18n from "../i18n/config";
+
+// Locale BCP-47 para Intl/toLocaleDateString por idioma soportado (ver
+// src/i18n/config.ts). No es el mismo string que la clave de i18next: acá
+// hace falta la región para que mes/día de semana salgan bien.
+const INTL_LOCALE: Record<string, string> = {
+  es: "es-419",
+  en: "en-US",
+  "pt-BR": "pt-BR",
+  fr: "fr-FR",
+  de: "de-DE",
+};
+export function intlLocale(): string {
+  return INTL_LOCALE[i18n.language] ?? "es-419";
+}
 
 // Utilidades de fecha en hora LOCAL. DayKey = "YYYY-MM-DD". Portadas de
 // frontend/src/domain/dates.ts (+ dateFormatters.ts). Mismos resultados que el
@@ -51,33 +66,22 @@ export function timeRange(start?: string, end?: string): string {
   return end ? `${fmtTime(start)}–${fmtTime(end)}` : fmtTime(start);
 }
 
-// Etiquetas de días de la semana (0 = domingo).
-export const WEEKDAY_LABELS: Record<Weekday, string> = {
-  0: "D",
-  1: "L",
-  2: "M",
-  3: "M",
-  4: "J",
-  5: "V",
-  6: "S",
-};
-
 // Orden de la UI: L M M J V S D.
 export const WEEKDAY_ORDER: Weekday[] = [1, 2, 3, 4, 5, 6, 0];
 
-export const WEEKDAY_LONG: Record<Weekday, string> = {
-  0: "Domingo",
-  1: "Lunes",
-  2: "Martes",
-  3: "Miércoles",
-  4: "Jueves",
-  5: "Viernes",
-  6: "Sábado",
-};
+// Etiqueta corta de un día de semana (una letra), en el idioma activo.
+export function weekdayShort(d: Weekday): string {
+  return i18n.t(`tabs.calendario.diasCorto.${d}`);
+}
+
+// Etiqueta larga de un día de semana ("Lunes"…), en el idioma activo.
+export function weekdayLong(d: Weekday): string {
+  return i18n.t(`tabs.calendario.diasLargo.${d}`);
+}
 
 // Fecha de hoy en largo: "viernes, 6 de junio".
 export function formatToday(date: Date = new Date()): string {
-  return date.toLocaleDateString("es-CR", {
+  return date.toLocaleDateString(intlLocale(), {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -87,8 +91,11 @@ export function formatToday(date: Date = new Date()): string {
 // Días de recurrencia legibles: [1,3] -> "lun y mié".
 export function recurrenceLabel(days: Weekday[]): string {
   const short = WEEKDAY_ORDER.filter((d) => days.includes(d)).map((d) =>
-    WEEKDAY_LONG[d].slice(0, 3).toLowerCase(),
+    weekdayLong(d).slice(0, 3).toLowerCase(),
   );
   if (short.length <= 1) return short.join("");
-  return `${short.slice(0, -1).join(", ")} y ${short[short.length - 1]}`;
+  return i18n.t("tabs.calendario.recurrenciaY", {
+    lista: short.slice(0, -1).join(", "),
+    ultimo: short[short.length - 1],
+  });
 }

@@ -2,6 +2,7 @@ import { memo, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import type { Item, Tag } from "@recallyah/schemas";
 import { Bell, CalendarDays, Clock, Flame, Lock } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { tagCardInk } from "../../theme/theme";
 import { TagTexture } from "../../theme/TagTexture";
@@ -12,8 +13,8 @@ import { brandFonts } from "../../theme/fonts";
 import { CountCheck } from "../habits/CountCheck";
 import { useCompleteCheck } from "../habits/useCompleteCheck";
 import { colorForTag, hexToRgb, stripTags } from "../habits/tags";
-import { LENS_LABEL, lensOf } from "../../domain/lens";
-import { fmtTime, timeRange, WEEKDAY_LABELS, WEEKDAY_ORDER } from "../../domain/dates";
+import { lensLabel, lensOf } from "../../domain/lens";
+import { fmtTime, timeRange, weekdayShort, WEEKDAY_ORDER } from "../../domain/dates";
 import { SwipeRow } from "../../shell/SwipeRow";
 import { dialogConfirm } from "../../shell/dialog";
 import { useItemMutations } from "./mutations";
@@ -53,6 +54,7 @@ function ItemCardBase({
   locked,
 }: Props) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const completeCheck = useCompleteCheck();
   const { archiveItem } = useItemMutations();
   const done = count >= target;
@@ -62,9 +64,9 @@ function ItemCardBase({
 
   const confirmArchive = async () => {
     const ok = await dialogConfirm({
-      title: "Pausar rutina",
-      message: "Se archiva y sale de tus listas. Podés reactivarla luego.",
-      confirmText: "Pausar",
+      title: tr("routines.item.pausarTitulo"),
+      message: tr("routines.item.pausarMensaje"),
+      confirmText: tr("routines.item.pausar"),
     });
     if (ok) archiveItem(item.id);
   };
@@ -96,7 +98,7 @@ function ItemCardBase({
   const days =
     item.days && item.days.length > 0
       ? WEEKDAY_ORDER.filter((d) => item.days!.includes(d))
-          .map((d) => WEEKDAY_LABELS[d])
+          .map((d) => weekdayShort(d))
           .join(" ")
       : null;
 
@@ -150,7 +152,7 @@ function ItemCardBase({
           {item.frozen ? (
             <View style={styles.metaChip}>
               <Lock size={13} color={inkSoft} />
-              <Text style={[styles.metaText, { color: inkSoft }]}>Congelado</Text>
+              <Text style={[styles.metaText, { color: inkSoft }]}>{tr("tabs.habitRow.congelado")}</Text>
             </View>
           ) : null}
           {item.startTime ? (
@@ -190,18 +192,20 @@ function ItemCardBase({
           {item.isHabit ? (
             <View style={styles.metaChip}>
               <Flame size={13} color={t.colors.streak} />
-              <Text style={[styles.metaText, { color: t.colors.streak }]}>hábito</Text>
+              <Text style={[styles.metaText, { color: t.colors.streak }]}>
+                {tr("routines.item.habito")}
+              </Text>
             </View>
           ) : null}
           {item.date ? (
             <View style={styles.metaChip}>
               <CalendarDays size={13} color={inkSoft} />
-              <Text style={[styles.metaText, { color: inkSoft }]}>evento</Text>
+              <Text style={[styles.metaText, { color: inkSoft }]}>{tr("routines.item.evento")}</Text>
             </View>
           ) : null}
           {showLens ? (
             <View style={[styles.lensBadge, { backgroundColor: t.colors.surface2 }]}>
-              <Text style={styles.lensText}>{LENS_LABEL[lensOf(item)]}</Text>
+              <Text style={styles.lensText}>{lensLabel(lensOf(item))}</Text>
             </View>
           ) : null}
         </View>

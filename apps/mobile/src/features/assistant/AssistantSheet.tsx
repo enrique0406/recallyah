@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { ArrowUp, Check, Flag } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { BottomSheet } from "../../shell/BottomSheet";
@@ -33,21 +34,21 @@ interface Result {
   dropped: number;
 }
 
-function resumen(items: ExtractedItem[]): string {
+function resumen(items: ExtractedItem[], tr: (key: string, opts?: Record<string, unknown>) => string): string {
   const n = items.length;
-  if (items.every((e) => e.isHabit)) return `Creé ${n} ${n === 1 ? "hábito" : "hábitos"}`;
-  if (items.every((e) => !e.isHabit)) return `Creé ${n} ${n === 1 ? "evento" : "eventos"}`;
-  return `Creé ${n} cosas`;
+  if (items.every((e) => e.isHabit)) return tr("assistant.resumen.habitos", { count: n });
+  if (items.every((e) => !e.isHabit)) return tr("assistant.resumen.eventos", { count: n });
+  return tr("assistant.resumen.cosas", { count: n });
 }
 
 // Saludo rotativo (calca ChatSheet del web): captura, NO conversación.
-function pickGreeting(name?: string): string {
+function pickGreeting(tr: (key: string, opts?: Record<string, unknown>) => string, name?: string): string {
   const n = name?.trim();
   const pool = [
-    "¿Qué hábito o rutina creamos?",
-    n ? `Decime qué organizar, ${n}` : "Decime qué organizar y lo creo",
-    "Dictá o escribí y lo agrego",
-    "Capturá un hábito por voz o texto",
+    tr("assistant.saludos.queCreamos"),
+    n ? tr("assistant.saludos.decimeConNombre", { name: n }) : tr("assistant.saludos.decimeSinNombre"),
+    tr("assistant.saludos.dictaOEscribi"),
+    tr("assistant.saludos.captura"),
   ];
   return pool[Math.floor(Math.random() * pool.length)];
 }
@@ -69,6 +70,7 @@ export function AssistantSheet({
   existingTags: string[];
 }) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const router = useRouter();
   const { user } = useAuth();
@@ -103,7 +105,7 @@ export function AssistantSheet({
       stopListening();
       return;
     }
-    setGreeting(pickGreeting(user?.name ?? undefined));
+    setGreeting(pickGreeting(tr, user?.name ?? undefined));
     setInput("");
     setError(null);
     setBusy(false);
@@ -134,7 +136,7 @@ export function AssistantSheet({
     // Los dos topes del plan gratis, ANTES de gastar una llamada a la IA:
     // el largo del pedido y que quede al menos un cupo de item.
     if (countWords(text) > aiWordLimit) {
-      setError(`El plan gratis permite ${aiWordLimit} palabras por pedido.`);
+      setError(tr("assistant.errores.limitePalabras", { aiWordLimit }));
       showPro("ai");
       return;
     }
@@ -147,7 +149,7 @@ export function AssistantSheet({
       // sentía como que la app se cerraba/colgaba. El resto de los topes de
       // esta función (arriba y abajo) ya se quedan quietos así — este era el
       // único que además cerraba la hoja.
-      setError(`Llegaste a los ${FREE_LIMITS.events} eventos del plan gratis.`);
+      setError(tr("assistant.errores.limiteEventos", { events: FREE_LIMITS.events }));
       return;
     }
 
@@ -157,7 +159,7 @@ export function AssistantSheet({
     const res = await extractItems(text, existingTags);
     if (!res.ok || res.items.length === 0) {
       setError(
-        (!res.ok && res.message) || "No entendí el pedido, probá de otra forma.",
+        (!res.ok && res.message) || tr("assistant.errores.noEntendi"),
       );
       setBusy(false);
       // Se acabaron los pedidos del día (3 en gratis) → ofrecer Pro, no "reintentá".
@@ -186,7 +188,7 @@ export function AssistantSheet({
         await createItem(item, e.tag ? [e.tag] : []);
       }
     } catch {
-      setError("No pude crear todo. Reintentá.");
+      setError(tr("assistant.errores.noPudeCrearTodo"));
       setBusy(false);
       return;
     }
@@ -213,7 +215,7 @@ export function AssistantSheet({
     const ok = await reportExtraction(result.input, result.items, reason);
     setBusy(false);
     if (!ok) {
-      setError("No se pudo enviar el reporte. Probá de nuevo.");
+      setError(tr("assistant.errores.noSePudoReportar"));
       return;
     }
     setError(null);
@@ -221,9 +223,9 @@ export function AssistantSheet({
   };
 
   const headline = busy
-    ? "Creando…"
+    ? tr("assistant.creando")
     : listening
-      ? `Escuchando… ${secondsLeft}s`
+      ? tr("assistant.escuchando", { secondsLeft })
       : greeting;
 
   // --- Resultado: lo que la IA creó, con la vía para reportarlo ---
@@ -233,18 +235,15 @@ export function AssistantSheet({
         <View style={styles.root}>
           {reportStep === "sent" ? (
             <View style={styles.body}>
-              <Text style={styles.doneTitle}>Gracias por avisar</Text>
-              <Text style={styles.doneBody}>
-                Vamos a revisar este resultado. Los hábitos que no quieras podés borrarlos como
-                cualquier otro.
-              </Text>
+              <Text style={styles.doneTitle}>{tr("assistant.reporte.graciasTitulo")}</Text>
+              <Text style={styles.doneBody}>{tr("assistant.reporte.graciasCuerpo")}</Text>
             </View>
           ) : reportStep === "form" ? (
             <View style={styles.body}>
-              <Text style={styles.doneTitle}>Reportar este resultado</Text>
+              <Text style={styles.doneTitle}>{tr("assistant.reporte.titulo")}</Text>
               <TextInput
                 style={styles.reasonField}
-                placeholder="¿Qué salió mal? (opcional)"
+                placeholder={tr("assistant.reporte.placeholder")}
                 placeholderTextColor={t.colors.textFaint}
                 value={reason}
                 onChangeText={(v) => setReason(v.slice(0, 500))}
@@ -254,7 +253,7 @@ export function AssistantSheet({
             </View>
           ) : (
             <View style={styles.resultBody}>
-              <Text style={styles.resultTitle}>{resumen(result.items)}</Text>
+              <Text style={styles.resultTitle}>{resumen(result.items, tr)}</Text>
               {result.items.slice(0, 4).map((e, i) => (
                 <View key={`${e.text}-${i}`} style={styles.resultRow}>
                   <Check size={16} color={t.colors.accentText} strokeWidth={3} />
@@ -264,7 +263,7 @@ export function AssistantSheet({
                 </View>
               ))}
               {result.items.length > 4 ? (
-                <Text style={styles.resultMore}>y {result.items.length - 4} más</Text>
+                <Text style={styles.resultMore}>{tr("assistant.resumen.yMas", { count: result.items.length - 4 })}</Text>
               ) : null}
             </View>
           )}
@@ -285,7 +284,7 @@ export function AssistantSheet({
               <ActivityIndicator color={t.colors.onAccent} size="small" />
             ) : (
               <Text style={styles.primaryText}>
-                {reportStep === "form" ? "Enviar reporte" : "Ver lo que creé"}
+                {reportStep === "form" ? tr("assistant.reporte.enviar") : tr("assistant.verLoQueCree")}
               </Text>
             )}
           </Pressable>
@@ -297,7 +296,7 @@ export function AssistantSheet({
               accessibilityRole="button"
             >
               <Flag size={14} color={t.colors.textFaint} />
-              <Text style={styles.reportText}>Reportar este resultado</Text>
+              <Text style={styles.reportText}>{tr("assistant.reporte.titulo")}</Text>
             </Pressable>
           ) : reportStep === "form" ? (
             <Pressable
@@ -308,7 +307,7 @@ export function AssistantSheet({
               }}
               accessibilityRole="button"
             >
-              <Text style={styles.reportText}>Cancelar</Text>
+              <Text style={styles.reportText}>{tr("common.cancelar")}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -335,7 +334,7 @@ export function AssistantSheet({
           <TextInput
             ref={inputRef}
             style={styles.field}
-            placeholder={listening ? "Escuchando…" : "Decí qué hábito o rutina crear…"}
+            placeholder={listening ? tr("assistant.escuchandoPlaceholder") : tr("assistant.inputPlaceholder")}
             placeholderTextColor={t.colors.textFaint}
             value={input}
             onChangeText={(v) => setInput(v.slice(0, MAX_INPUT_CHARS))}
@@ -348,7 +347,7 @@ export function AssistantSheet({
               style={styles.wave}
               onPress={toggleVoice}
               disabled={busy}
-              accessibilityLabel={listening ? "Detener dictado" : "Dictar por voz"}
+              accessibilityLabel={listening ? tr("assistant.detenerDictado") : tr("assistant.dictarPorVoz")}
               accessibilityState={{ selected: listening }}
               hitSlop={6}
             >
@@ -359,7 +358,7 @@ export function AssistantSheet({
             style={[styles.send, !canSend && styles.sendDisabled]}
             disabled={!canSend}
             onPress={submit}
-            accessibilityLabel="Crear"
+            accessibilityLabel={tr("tabs.rutinas.crear")}
           >
             {busy ? (
               <ActivityIndicator color={t.colors.onAccent} size="small" />

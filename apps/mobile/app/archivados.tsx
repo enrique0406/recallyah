@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { ArrowLeft } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../src/theme/useTheme";
 import { brandFonts } from "../src/theme/fonts";
 import { ArchivedItems } from "../src/features/config/ArchivedItems";
@@ -13,6 +14,7 @@ import { TAB_BAR_CLEARANCE } from "../src/shell/AppTabBar";
 // hay cuentas con decenas) y embutirla en Ajustes lo volvía un scroll infinito.
 export default function ArchivadosScreen() {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -20,12 +22,12 @@ export default function ArchivadosScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Volver">
+        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel={tr("common.volver")}>
           <ArrowLeft size={22} color={t.colors.text} />
         </Pressable>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Archivados</Text>
-          <Text style={styles.sub}>Restaurá lo que quieras volver a usar, o borralo para siempre</Text>
+          <Text style={styles.title}>{tr("tabs.archivados.titulo")}</Text>
+          <Text style={styles.sub}>{tr("tabs.archivados.subtitulo")}</Text>
         </View>
       </View>
 

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AlarmClock } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { BottomSheet } from "../../shell/BottomSheet";
@@ -18,6 +19,7 @@ import { openExactAlarmSettings } from "../../../modules/exact-alarm";
 // SCHEDULE_EXACT_ALARM, le importa que el recordatorio de las 7:00 llegue a las 7:00.
 export function ExactAlarmSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
 
   const abrir = () => {
@@ -34,26 +36,24 @@ export function ExactAlarmSheet({ visible, onClose }: { visible: boolean; onClos
           <AlarmClock size={28} color={t.colors.accentText} />
         </View>
 
-        <Text style={styles.title}>Para que el recordatorio llegue a tiempo</Text>
+        <Text style={styles.title}>{tr("assistant.alarmaExacta.titulo")}</Text>
 
-        <Text style={styles.body}>
-          Android necesita tu permiso para avisarte a la hora exacta. Sin él, tu recordatorio
-          de las 7:00 puede llegar horas —o días— más tarde, cuando al teléfono le convenga.
-        </Text>
+        <Text style={styles.body}>{tr("assistant.alarmaExacta.cuerpo")}</Text>
 
         <Text style={styles.hint}>
-          Te llevamos a Ajustes. Buscá <Text style={styles.hintStrong}>Alarmas y recordatorios</Text>{" "}
-          y activalo. Es una sola vez.
+          {tr("assistant.alarmaExacta.hintPre")}{" "}
+          <Text style={styles.hintStrong}>{tr("assistant.alarmaExacta.hintFuerte")}</Text>{" "}
+          {tr("assistant.alarmaExacta.hintPost")}
         </Text>
 
         <Pressable style={styles.primary} onPress={abrir} accessibilityRole="button">
-          <Text style={styles.primaryText}>Ir a Ajustes</Text>
+          <Text style={styles.primaryText}>{tr("ajustes.dialogos.irAAjustes")}</Text>
         </Pressable>
 
         {/* Se puede seguir sin conceder: el recordatorio igual se programa, solo que
             el sistema decide cuándo mostrarlo. No bloqueamos al usuario por esto. */}
         <Pressable style={styles.ghost} onPress={onClose} accessibilityRole="button">
-          <Text style={styles.ghostText}>Ahora no</Text>
+          <Text style={styles.ghostText}>{tr("store.recompensaDiaria.ahoraNo")}</Text>
         </Pressable>
       </View>
     </BottomSheet>

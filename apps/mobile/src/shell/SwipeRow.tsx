@@ -10,6 +10,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { Archive, Check } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../theme/useTheme";
 import { brandFonts } from "../theme/fonts";
 import { tapHaptic } from "../lib/haptics";
@@ -33,6 +34,7 @@ export function SwipeRow({
   disabled?: boolean;
 }) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const x = useSharedValue(0);
 
@@ -83,10 +85,10 @@ export function SwipeRow({
     <View style={styles.wrap}>
       <Animated.View style={[styles.bg, styles.doneBg, doneStyle]}>
         <Check size={20} color={t.colors.onAccent} />
-        <Text style={styles.bgText}>Listo</Text>
+        <Text style={styles.bgText}>{tr("common.listo")}</Text>
       </Animated.View>
       <Animated.View style={[styles.bg, styles.pauseBg, pauseStyle]}>
-        <Text style={styles.bgText}>Pausar</Text>
+        <Text style={styles.bgText}>{tr("routines.item.pausar")}</Text>
         <Archive size={20} color={t.colors.onAccent} />
       </Animated.View>
       <GestureDetector gesture={pan}>

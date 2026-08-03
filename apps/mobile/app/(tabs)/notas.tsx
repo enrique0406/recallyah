@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Plus, Search } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import type { Note } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { brandFonts } from "../../src/theme/fonts";
@@ -10,7 +11,7 @@ import { Button } from "../../src/components";
 import { useNotes } from "../../src/features/notes/useNotes";
 import { useNoteMutations } from "../../src/features/notes/mutations";
 import { NoteRow } from "../../src/features/notes/NoteRow";
-import { groupOf, matchesQuery, NOTE_GROUP_LABEL, type NoteGroupKey } from "../../src/domain/notes";
+import { groupOf, matchesQuery, type NoteGroupKey } from "../../src/domain/notes";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
 import { NotesSkeleton } from "../../src/features/boot/Skeletons";
 import { useSkeletonGate } from "../../src/features/boot/useSkeletonGate";
@@ -19,6 +20,7 @@ const ts = (n: Note) => new Date(n.updatedAt).getTime();
 
 export default function NotasScreen() {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -79,12 +81,12 @@ export default function NotasScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <View style={styles.header}>
-        <Text style={styles.title}>Notas</Text>
+        <Text style={styles.title}>{tr("tabs.tabbar.notas")}</Text>
         <View style={styles.search}>
           <Search size={18} color={t.colors.textSoft} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Buscar notas"
+            placeholder={tr("tabs.notas.buscar")}
             placeholderTextColor={t.colors.textSoft}
             value={query}
             onChangeText={setQuery}
@@ -100,18 +102,18 @@ export default function NotasScreen() {
         </View>
       ) : isError ? (
         <View style={[styles.center, { paddingBottom: bottomPad }]}>
-          <Text style={styles.stateLead}>No pudimos cargar tus notas.</Text>
+          <Text style={styles.stateLead}>{tr("tabs.notas.errorCarga")}</Text>
           <View style={styles.retry}>
-            <Button title="Reintentar" variant="ghost" onPress={() => refetch()} />
+            <Button title={tr("common.reintentar")} variant="ghost" onPress={() => refetch()} />
           </View>
         </View>
       ) : visible.length === 0 ? (
         <View style={[styles.center, { paddingBottom: bottomPad }]}>
           <Text style={styles.emptyMark}>🦎</Text>
           <Text style={styles.stateLead}>
-            {query ? "No hay notas que coincidan." : "Todavía no tenés notas."}
+            {query ? tr("tabs.notas.sinCoincidencias") : tr("tabs.notas.sinNotas")}
           </Text>
-          {!query && <Text style={styles.stateSub}>Tocá + para crear tu primera nota.</Text>}
+          {!query && <Text style={styles.stateSub}>{tr("tabs.notas.sinNotasSub")}</Text>}
         </View>
       ) : (
         <ScrollView
@@ -120,7 +122,7 @@ export default function NotasScreen() {
         >
           {groups.map((g) => (
             <View key={g.key} style={styles.group}>
-              <Text style={styles.groupTitle}>{NOTE_GROUP_LABEL[g.key]}</Text>
+              <Text style={styles.groupTitle}>{tr(`tabs.notas.grupos.${g.key}`)}</Text>
               {g.items.map((n) => (
                 <NoteRow
                   key={n.id}
@@ -137,9 +139,9 @@ export default function NotasScreen() {
 
       {pending && (
         <View style={[styles.snack, { bottom: bottomPad + 8 }]}>
-          <Text style={styles.snackText}>Nota eliminada</Text>
+          <Text style={styles.snackText}>{tr("tabs.notas.notaEliminada")}</Text>
           <Pressable onPress={undo} hitSlop={8}>
-            <Text style={styles.snackUndo}>Deshacer</Text>
+            <Text style={styles.snackUndo}>{tr("tabs.notas.deshacer")}</Text>
           </Pressable>
         </View>
       )}
@@ -147,7 +149,7 @@ export default function NotasScreen() {
       <Pressable
         style={[styles.fab, { bottom: bottomPad + 8 }]}
         onPress={crear}
-        accessibilityLabel="Nueva nota"
+        accessibilityLabel={tr("tabs.notas.nuevaNota")}
       >
         <Plus size={26} color={t.colors.onAccent} />
       </Pressable>

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Trash2, Unlink } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import type { Tag } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
@@ -34,6 +35,7 @@ export function TagOptionsSheet({
   onClose: () => void;
 }) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const { deleteTag } = useItemMutations();
 
@@ -48,7 +50,7 @@ export function TagOptionsSheet({
     try {
       await deleteTag(id, withItems);
     } catch {
-      dialogError("Ups", "No se pudo borrar la etiqueta. Probá de nuevo.");
+      dialogError(tr("common.ups"), tr("routines.tagOpciones.errorBorrar"));
     }
   };
 
@@ -61,12 +63,12 @@ export function TagOptionsSheet({
     const count = itemCount;
     closeThen(async () => {
       const ok = await dialogConfirm({
-        title: `¿Quitar #${label}?`,
+        title: tr("routines.tagOpciones.quitarTitulo", { label }),
         message:
           count > 0
-            ? `Se despega de sus ${count} eventos, que quedan como están. La etiqueta desaparece.`
-            : "La etiqueta desaparece. No tiene eventos asociados.",
-        confirmText: "Quitar",
+            ? tr("routines.tagOpciones.quitarMensajeConEventos", { count })
+            : tr("routines.tagOpciones.quitarMensajeSinEventos"),
+        confirmText: tr("routines.tagOpciones.quitar"),
       });
       if (ok) run(id, false);
     });
@@ -79,10 +81,10 @@ export function TagOptionsSheet({
     const count = itemCount;
     closeThen(async () => {
       const ok = await dialogConfirm({
-        title: `¿Borrar #${label} y sus ${count} eventos?`,
-        message: `Se eliminan los ${count} eventos que tienen esta etiqueta, con todo su historial de completadas. No se puede deshacer.`,
+        title: tr("routines.tagOpciones.borrarTitulo", { label, count }),
+        message: tr("routines.tagOpciones.borrarMensaje", { count }),
         tone: "danger",
-        confirmText: "Sí, borrar todo",
+        confirmText: tr("routines.tagOpciones.borrarConfirmar"),
       });
       if (ok) run(id, true);
     });
@@ -105,18 +107,18 @@ export function TagOptionsSheet({
               <Text style={[styles.chipText, { color: tagInk(rgb) }]}>#{tag.name}</Text>
             </View>
             <Text style={styles.count}>
-              {itemCount === 1 ? "en 1 evento" : `en ${itemCount} eventos`}
+              {tr("routines.tagOpciones.enEventos", { count: itemCount })}
             </Text>
           </View>
 
           <Pressable style={styles.opt} onPress={confirmSoloEtiqueta}>
             <Unlink size={20} color={t.colors.textSoft} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.optTitle}>Quitar la etiqueta</Text>
+              <Text style={styles.optTitle}>{tr("routines.tagOpciones.quitarEtiqueta")}</Text>
               <Text style={styles.optSub}>
                 {itemCount > 0
-                  ? `Se despega de sus ${itemCount} eventos. Los eventos quedan.`
-                  : "No la usa ningún evento."}
+                  ? tr("routines.tagOpciones.quitarSubConEventos", { count: itemCount })
+                  : tr("routines.tagOpciones.quitarSubSinEventos")}
               </Text>
             </View>
           </Pressable>
@@ -130,12 +132,12 @@ export function TagOptionsSheet({
                   itemCount === 0 ? { color: t.colors.textFaint } : { color: t.colors.dangerText },
                 ]}
               >
-                Borrar la etiqueta Y sus eventos
+                {tr("routines.tagOpciones.borrarEtiquetaYEventos")}
               </Text>
               <Text style={styles.optSub}>
                 {itemCount > 0
-                  ? `Elimina los ${itemCount} eventos y su historial. No se puede deshacer.`
-                  : "No hay eventos con esta etiqueta."}
+                  ? tr("routines.tagOpciones.borrarSubConEventos", { count: itemCount })
+                  : tr("routines.tagOpciones.borrarSubSinEventos")}
               </Text>
             </View>
           </Pressable>

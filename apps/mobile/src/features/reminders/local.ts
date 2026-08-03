@@ -1,6 +1,7 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import type { Item } from "@recallyah/schemas";
+import i18n from "../../i18n/config";
 
 // Recordatorios de evento como los del sistema: notificación en la bandeja a la
 // hora exacta, aunque la app esté cerrada, y al tocarla se abre la app.
@@ -15,7 +16,7 @@ const CHANNEL_ID = "recordatorios";
 export async function ensureChannel(): Promise<void> {
   if (Platform.OS !== "android") return;
   await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-    name: "Recordatorios",
+    name: i18n.t("assistant.alarmaExacta.canalNombre"),
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
@@ -97,7 +98,9 @@ export async function syncReminders(items: Item[]): Promise<number> {
       await Notifications.scheduleNotificationAsync({
         content: {
           title: item.text,
-          body: item.startTime ? `Empieza a las ${item.startTime}.` : "Es la hora.",
+          body: item.startTime
+            ? i18n.t("assistant.alarmaExacta.empiezaA", { hora: item.startTime })
+            : i18n.t("assistant.alarmaExacta.esLaHora"),
           data: { itemId: item.id, isHabit: item.isHabit },
         },
         trigger,

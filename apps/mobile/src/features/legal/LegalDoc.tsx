@@ -1,6 +1,7 @@
 import { Fragment, useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { ChevronLeft } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 // El texto vive en @recallyah/core (packages/core/src/legal.ts), compartido con el web:
@@ -47,6 +48,7 @@ export function LegalDoc({
   embedded?: boolean;
 }) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const { height } = useWindowDimensions();
   const { titulo, bloques } = DOCS[doc];
@@ -60,7 +62,7 @@ export function LegalDoc({
   return (
     <View style={embedded ? undefined : styles.screen}>
       <View style={styles.bar}>
-        <Pressable onPress={onBack} hitSlop={10} accessibilityLabel="Volver" accessibilityRole="button">
+        <Pressable onPress={onBack} hitSlop={10} accessibilityLabel={tr("common.volver")} accessibilityRole="button">
           <ChevronLeft size={24} color={t.colors.textSoft} />
         </Pressable>
         <Text style={styles.title} numberOfLines={1}>

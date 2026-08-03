@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Lock, X } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import type { GeckoType } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
@@ -32,13 +33,14 @@ export function GeckoCollectionSheet({
   theme: "light" | "dark";
 }) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
 
   return (
     <BottomSheet visible={open} onClose={onClose}>
       <View style={styles.head}>
-        <Text style={styles.title}>Tus geckos</Text>
-        <Pressable onPress={onClose} hitSlop={10} style={styles.x} accessibilityLabel="Cerrar">
+        <Text style={styles.title}>{tr("habits.coleccion.titulo")}</Text>
+        <Pressable onPress={onClose} hitSlop={10} style={styles.x} accessibilityLabel={tr("common.cerrar")}>
           <X size={18} color={t.colors.textSoft} />
         </Pressable>
       </View>
@@ -56,7 +58,11 @@ export function GeckoCollectionSheet({
               disabled={!unlocked}
               onPress={() => onSelect(tipo)}
               style={[styles.tile, isSel && styles.tileSel]}
-              accessibilityLabel={unlocked ? `Ver ${geckoName(tipo)}` : "Bloqueado"}
+              accessibilityLabel={
+                unlocked
+                  ? tr("habits.coleccion.ver", { name: geckoName(tipo) })
+                  : tr("habits.coleccion.bloqueado")
+              }
             >
               <View style={styles.art}>
                 {art && (
@@ -96,9 +102,7 @@ export function GeckoCollectionSheet({
         ))}
       </View>
 
-      <Text style={styles.note}>
-        Tocá un gecko para verlo. Al sumar puntos el display vuelve al que estás completando.
-      </Text>
+      <Text style={styles.note}>{tr("habits.coleccion.nota")}</Text>
     </BottomSheet>
   );
 }

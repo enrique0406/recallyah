@@ -2,6 +2,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { ArrowLeft } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../src/theme/useTheme";
 import { brandFonts } from "../src/theme/fonts";
 import { SKINS } from "../src/features/skins/catalog";
@@ -13,21 +14,22 @@ import type { Skin } from "../src/features/skins/types";
 // color con el matiz; los fijos se ven igual, su paleta es cerrada).
 const HUES = [20, 150, 275];
 
-function priceLabel(skin: Skin): string {
-  if (skin.kind === "tintable") return `${skin.price.amount} geckocoins`;
-  if (skin.price.amount === 0) return "desbloqueable";
-  return `${skin.price.amount} gcoins`;
-}
-
 export default function SkinsPreview() {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const router = useRouter();
   const styles = makeStyles(t);
+
+  const priceLabel = (skin: Skin): string => {
+    if (skin.kind === "tintable") return `${skin.price.amount} geckocoins`;
+    if (skin.price.amount === 0) return tr("store.desbloqueable");
+    return `${skin.price.amount} gcoins`;
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Volver">
+        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel={tr("common.volver")}>
           <ArrowLeft size={22} color={t.colors.text} />
         </Pressable>
         <Text style={styles.title}>Skins · preview</Text>
@@ -37,7 +39,7 @@ export default function SkinsPreview() {
         {SKINS.map((skin) => (
           <View key={skin.id} style={styles.group}>
             <Text style={styles.skinName}>
-              {skin.name} · {skin.rarity} · {priceLabel(skin)}
+              {tr(skin.name)} · {skin.rarity} · {priceLabel(skin)}
             </Text>
             <View style={styles.row}>
               {HUES.map((h) => (

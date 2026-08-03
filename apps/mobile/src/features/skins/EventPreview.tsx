@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Clock } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { brandFonts } from "../../theme/fonts";
 import { tagCardInk } from "../../theme/theme";
 import { TagTexture } from "../../theme/TagTexture";
@@ -15,7 +16,7 @@ import { SkinBackground } from "./renderers";
 export function EventPreview({
   skinId,
   color,
-  title = "Gimnasio",
+  title,
   time = "7:00",
   height = 66,
 }: {
@@ -27,6 +28,8 @@ export function EventPreview({
   time?: string;
   height?: number;
 }) {
+  const { t: tr } = useTranslation();
+  const displayTitle = title ?? tr("store.eventPreview.tituloDemo");
   const [w, setW] = useState(0);
   const skin = skinId ? skinById(skinId) : null;
   const hue = hueOf(color);
@@ -52,7 +55,7 @@ export function EventPreview({
       <View style={[styles.check, { borderColor: ink }]} />
       <View style={{ flex: 1 }}>
         <Text style={[styles.title, { color: ink }, shadow]} numberOfLines={1}>
-          {title}
+          {displayTitle}
         </Text>
         <View style={styles.metaRow}>
           <Clock size={11} color={ink} />

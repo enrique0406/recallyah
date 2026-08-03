@@ -9,6 +9,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { Pin, Trash2 } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import type { Note, Tag } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { tagInk } from "../../theme/theme";
@@ -32,6 +33,7 @@ export function NoteRow({
   onDelete: () => void;
 }) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const tx = useSharedValue(0);
   const tags = tagsOf(nota);
@@ -62,7 +64,7 @@ export function NoteRow({
     <View style={styles.wrap}>
       <View style={styles.bg}>
         <Trash2 size={20} color="#fff" />
-        <Text style={styles.bgText}>Borrar</Text>
+        <Text style={styles.bgText}>{tr("common.borrar")}</Text>
       </View>
       <GestureDetector gesture={pan}>
         <Animated.View style={fgStyle}>

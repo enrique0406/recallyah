@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Check, Lock } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import type { Tag } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
@@ -31,20 +32,21 @@ import { useStoreCatalog } from "./useStoreCatalog";
 
 interface Diseno {
   key: string;
-  label: string;
+  labelKey: string;
   sku?: string;
   colors: readonly TagColor[];
 }
 const DISENOS: Diseno[] = [
-  { key: "base", label: "Básicos", colors: BASE_COLORS },
-  { key: SKU_CONFETI, label: "Confeti", sku: SKU_CONFETI, colors: PAID_COLORS.filter((c) => c.sku === SKU_CONFETI) },
-  { key: SKU_TIERRA, label: "Tierra", sku: SKU_TIERRA, colors: PAID_COLORS.filter((c) => c.sku === SKU_TIERRA) },
-  { key: SKU_NOCHE, label: "Noche", sku: SKU_NOCHE, colors: PAID_COLORS.filter((c) => c.sku === SKU_NOCHE) },
-  { key: SKU_RAYAS, label: "Rayas", sku: SKU_RAYAS, colors: PAID_COLORS.filter((c) => c.sku === SKU_RAYAS) },
+  { key: "base", labelKey: "store.disenos.basicos", colors: BASE_COLORS },
+  { key: SKU_CONFETI, labelKey: "store.disenos.confeti", sku: SKU_CONFETI, colors: PAID_COLORS.filter((c) => c.sku === SKU_CONFETI) },
+  { key: SKU_TIERRA, labelKey: "store.disenos.tierra", sku: SKU_TIERRA, colors: PAID_COLORS.filter((c) => c.sku === SKU_TIERRA) },
+  { key: SKU_NOCHE, labelKey: "store.disenos.noche", sku: SKU_NOCHE, colors: PAID_COLORS.filter((c) => c.sku === SKU_NOCHE) },
+  { key: SKU_RAYAS, labelKey: "store.disenos.rayas", sku: SKU_RAYAS, colors: PAID_COLORS.filter((c) => c.sku === SKU_RAYAS) },
 ];
 
 // Evento de ejemplo: réplica chica de la tarjeta real (color + textura + chip).
 function ExampleEvent({ hex, tagName, t }: { hex: string; tagName: string; t: Theme }) {
+  const { t: tr } = useTranslation();
   const rgb = hexToRgb(hex);
   const ink = tagInk(rgb);
   const s = makeStyles(t);
@@ -55,9 +57,9 @@ function ExampleEvent({ hex, tagName, t }: { hex: string; tagName: string; t: Th
       </View>
       <View style={[s.exampleCheck, { borderColor: ink }]} />
       <View style={{ flex: 1 }}>
-        <Text style={[s.exampleTitle, { color: ink }]}>Gimnasio</Text>
+        <Text style={[s.exampleTitle, { color: ink }]}>{tr("store.eventPreview.tituloDemo")}</Text>
         <View style={[s.exampleChip, { backgroundColor: hex }]}>
-          <Text style={[s.exampleChipText, { color: ink }]}>#{tagName || "etiqueta"}</Text>
+          <Text style={[s.exampleChipText, { color: ink }]}>#{tagName || tr("store.stylePicker.etiquetaGenerica")}</Text>
         </View>
       </View>
     </View>
@@ -80,6 +82,7 @@ function Inner({
   onGoStore: () => void;
 }) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const s = useMemo(() => makeStyles(t), [t]);
   const { ownedSkus } = useStoreCatalog();
   // El skin equipado vive en el tag (backend). Equipar = mutación (onEquipSkin).
@@ -102,15 +105,15 @@ function Inner({
 
   return (
     <View style={{ gap: 12 }}>
-      <Text style={s.title}>Estilo de #{tag.name}</Text>
+      <Text style={s.title}>{tr("store.stylePicker.estiloDe", { name: tag.name })}</Text>
 
       {/* Skin del evento/cuadro. Se equipa al toque (persistido en el backend).
           La miniatura usa el color elegido como matiz base (los tintables rotan).
           Los no comprados van con candado → tienda. */}
-      <Text style={s.section}>Skin del evento</Text>
+      <Text style={s.section}>{tr("store.stylePicker.skinDelEvento")}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.skinRow}>
         <Pressable style={[s.skinThumb, { backgroundColor: sel }, !equippedSkin && s.skinThumbOn]} onPress={() => onEquipSkin(null)}>
-          <Text style={[s.skinThumbLabel, { color: tagInk(hexToRgb(sel)) }]}>Sin skin</Text>
+          <Text style={[s.skinThumbLabel, { color: tagInk(hexToRgb(sel)) }]}>{tr("store.stylePicker.sinSkin")}</Text>
         </Pressable>
         {SKINS.map((sk) => {
           const owned = ownedSkus.includes(skinSku(sk.id));
@@ -133,7 +136,7 @@ function Inner({
                 </View>
               ) : null}
               <Text style={s.skinThumbName} numberOfLines={1}>
-                {sk.name}
+                {tr(sk.name)}
               </Text>
             </Pressable>
           );
@@ -146,7 +149,7 @@ function Inner({
           const on = d.key === activo;
           return (
             <Pressable key={d.key} style={[s.tab, on && s.tabOn]} onPress={() => setActivo(d.key)}>
-              <Text style={[s.tabText, on && s.tabTextOn]}>{d.label}</Text>
+              <Text style={[s.tabText, on && s.tabTextOn]}>{tr(d.labelKey)}</Text>
               {!owned(d) ? <Lock size={11} color={on ? t.colors.onAccent : t.colors.textFaint} /> : null}
             </Pressable>
           );
@@ -179,24 +182,26 @@ function Inner({
       ) : (
         <Pressable style={s.getBtn} onPress={onGoStore}>
           <Lock size={15} color={t.colors.onAccent} />
-          <Text style={s.getBtnText}>Conseguir en la tienda</Text>
+          <Text style={s.getBtnText}>{tr("store.stylePicker.conseguirEnTienda")}</Text>
         </Pressable>
       )}
 
       <View style={s.foot}>
         <Text style={s.hint}>
-          {cambio ? `Elegido: ${nombreSel ?? sel}` : "Elegí un color y tocá Aplicar"}
+          {cambio
+            ? tr("store.stylePicker.elegido", { name: nombreSel ?? sel })
+            : tr("store.stylePicker.elegirYAplicar")}
         </Text>
         <View style={s.footActions}>
           <Pressable style={s.cancel} onPress={onClose}>
-            <Text style={s.cancelText}>Cancelar</Text>
+            <Text style={s.cancelText}>{tr("common.cancelar")}</Text>
           </Pressable>
           <Pressable
             style={[s.apply, !cambio && s.applyOff]}
             onPress={() => cambio && onApply(sel)}
             disabled={!cambio}
           >
-            <Text style={s.applyText}>Aplicar</Text>
+            <Text style={s.applyText}>{tr("store.stylePicker.aplicar")}</Text>
           </Pressable>
         </View>
       </View>

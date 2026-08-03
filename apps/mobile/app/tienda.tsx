@@ -19,6 +19,7 @@ import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@recallyah/api-client";
 import { ArrowLeft, Check, Play, Sparkles } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../src/theme/useTheme";
 import { brandFonts } from "../src/theme/fonts";
 import { useVw } from "../src/theme/scale";
@@ -46,6 +47,7 @@ import {
   dialogInfo,
   dialogPremio,
 } from "../src/shell/dialog";
+import i18n from "../src/i18n/config";
 
 const GECKCOIN = require("../assets/coins/geckcoin.png");
 const GCOIN = require("../assets/coins/gcoin.png");
@@ -55,10 +57,13 @@ const GCOIN = require("../assets/coins/gcoin.png");
 // esto, un toque de más vacía el saldo.
 function confirmarCompra(item: StoreCatalogItem): Promise<boolean> {
   const moneda = item.currency === "geckcoin" ? "geckcoin" : "gcoin";
+  // Nombre del item: puede ser una CLAVE de traducción (catálogo estático,
+  // ver STORE_CATALOG) o texto literal ya resuelto (catálogo del servidor).
+  const nombre = i18n.exists(item.name) ? i18n.t(item.name) : item.name;
   return dialogConfirm({
-    title: `¿Comprar ${item.name}?`,
-    message: `Te cuesta ${item.price} ${moneda}. Las monedas gastadas no se devuelven.`,
-    confirmText: "Comprar",
+    title: i18n.t("store.confirmarCompraTitulo", { name: nombre }),
+    message: i18n.t("store.confirmarCompraMensaje", { price: item.price, moneda }),
+    confirmText: i18n.t("store.comprar"),
   });
 }
 
@@ -313,6 +318,7 @@ function AdCard({
   t: Theme;
   styles: Styles;
 }) {
+  const { t: tr } = useTranslation();
   return (
     <Pressable
       style={[styles.adCard, ocupado && { opacity: 0.6 }]}
@@ -329,11 +335,11 @@ function AdCard({
         )}
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={styles.adTitle}>Ver un anuncio</Text>
-        <Text style={styles.adSub}>Ganá geckcoins gratis</Text>
+        <Text style={styles.adTitle}>{tr("store.adCard.titulo")}</Text>
+        <Text style={styles.adSub}>{tr("store.adCard.subtitulo")}</Text>
       </View>
       <View style={styles.adReward}>
-        <Text style={styles.adFree}>GRATIS</Text>
+        <Text style={styles.adFree}>{tr("store.adCard.gratis")}</Text>
         <View style={styles.adRewardRow}>
           <Image source={GECKCOIN} style={styles.adCoin} resizeMode="contain" />
           <Text style={styles.adPlus}>+{reward}</Text>
@@ -354,11 +360,12 @@ function IapPackCard({
   onPress: () => void;
   styles: Styles;
 }) {
+  const { t: tr } = useTranslation();
   return (
     <View style={[styles.bundle, pack.popular ? styles.bundleBest : null]}>
       {pack.popular ? (
         <View style={styles.popBadge}>
-          <Text style={styles.popBadgeText}>MÁS POPULAR</Text>
+          <Text style={styles.popBadgeText}>{tr("store.masPopular")}</Text>
         </View>
       ) : null}
       <View style={styles.shopImgWrap}>
@@ -396,6 +403,7 @@ function ConvertCard({
   onConvert: () => Promise<unknown>;
   styles: Styles;
 }) {
+  const { t: tr } = useTranslation();
   const [busy, setBusy] = useState(false);
   const alcanza = saldoGcoin >= pack.gcoinCost;
 
@@ -405,11 +413,11 @@ function ConvertCard({
     try {
       await onConvert();
       void dialogExito(
-        "¡Listo!",
-        `Cambiaste ${pack.gcoinCost} gcoin por ${pack.geckcoinOut} geckcoin.`,
+        tr("store.listoTitulo"),
+        tr("store.convertCard.cambiado", { gcoin: pack.gcoinCost, geckcoin: pack.geckcoinOut }),
       );
     } catch (e) {
-      void dialogError("Ups", e instanceof ApiError ? e.message : "No se pudo hacer el cambio.");
+      void dialogError(tr("common.ups"), e instanceof ApiError ? e.message : tr("store.convertCard.errorCambio"));
     } finally {
       setBusy(false);
     }
@@ -442,7 +450,9 @@ function ConvertCard({
         {busy ? (
           <ActivityIndicator color="#4a340f" />
         ) : (
-          <Text style={[styles.bundleBuyText, styles.convBuyText]}>{alcanza ? "Cambiar" : "Sin gcoin"}</Text>
+          <Text style={[styles.bundleBuyText, styles.convBuyText]}>
+            {alcanza ? tr("store.convertCard.cambiar") : tr("store.convertCard.sinGcoin")}
+          </Text>
         )}
       </Pressable>
     </View>
@@ -495,6 +505,7 @@ function ProBanner({
   t: Theme;
   styles: Styles;
 }) {
+  const { t: tr } = useTranslation();
   return (
     <GradientBorder radius={18} width={3}>
       <Pressable
@@ -509,17 +520,15 @@ function ProBanner({
           {esPro ? (
             <View style={styles.proEstado}>
               <Check size={14} color={t.colors.accentText} />
-              <Text style={styles.proEstadoText}>Activo</Text>
+              <Text style={styles.proEstadoText}>{tr("store.proBanner.activo")}</Text>
             </View>
           ) : null}
         </View>
         <Text style={styles.proTitle}>Recallyah Pro</Text>
         <Text style={styles.proSub}>
-          {esPro
-            ? "Eventos, etiquetas e IA sin límites. Gracias por el apoyo."
-            : "Eventos ilimitados, todos los colores de etiqueta e IA sin tope diario."}
+          {esPro ? tr("store.proBanner.subEsPro") : tr("store.proBanner.subNoPro")}
         </Text>
-        {!esPro ? <Text style={styles.proCta}>Ver qué incluye</Text> : null}
+        {!esPro ? <Text style={styles.proCta}>{tr("store.proBanner.verQueIncluye")}</Text> : null}
       </Pressable>
     </GradientBorder>
   );
@@ -530,6 +539,7 @@ function ProBanner({
 // Espejo de `recallyah/frontend/src/features/coins/screens/StoreScreen.tsx`.
 export default function TiendaScreen() {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useAuth();
@@ -551,10 +561,7 @@ export default function TiendaScreen() {
   // La recarga por dinero (IAP) todavía no está conectada: avisamos honestamente
   // en vez de simular una compra.
   const proximamente = (que: string) =>
-    void dialogInfo(
-      "Próximamente",
-      `${que} está casi listo — lo estamos terminando de conectar.`,
-    );
+    void dialogInfo(tr("store.proximamenteTitulo"), tr("store.proximamenteMensaje", { que }));
 
   // Anuncios recompensados (AdMob). El hook precarga uno al entrar a la tienda,
   // así el botón responde al instante; el anuncio se muestra SOLO al tocarlo.
@@ -570,11 +577,10 @@ export default function TiendaScreen() {
     // gana y que puede decir que no. El toque en la tarjeta abre esto, no el
     // video.
     const quiere = await dialogConfirm({
-      title: `Mirá un anuncio y ganá ${AD_REWARD_GECKCOIN} geckcoin`,
-      message:
-        "Los anuncios son lo que mantiene Recallyah en pie: pagan el servidor donde viven tus rutinas y tu progreso, y por eso la app es gratis. Son opcionales — nunca vas a ver uno sin haberlo pedido, y ninguna función se te bloquea por no mirarlos.\n\nDura menos de un minuto y hay que verlo completo para llevarse las monedas. Si lo cerrás antes, no cuenta.",
-      confirmText: "Ver anuncio",
-      cancelText: "Ahora no",
+      title: tr("store.verAnuncio.titulo", { amount: AD_REWARD_GECKCOIN }),
+      message: tr("store.verAnuncio.mensaje"),
+      confirmText: tr("store.recompensaDiaria.verAnuncio"),
+      cancelText: tr("store.recompensaDiaria.ahoraNo"),
     });
     if (!quiere) return;
 
@@ -592,24 +598,24 @@ export default function TiendaScreen() {
 
     if (r.earned) {
       void dialogPremio({
-        title: "¡Gracias por mirarlo!",
+        title: tr("store.verAnuncio.graciasTitulo"),
         coins: AD_REWARD_GECKCOIN,
         message: AD_REWARD_SE_ACREDITA
-          ? "Ya están en tu saldo."
-          : "El crédito automático se activa en la próxima actualización.",
-        confirmText: "Genial",
+          ? tr("store.verAnuncio.yaEnSaldo")
+          : tr("store.verAnuncio.creditoProximaActualizacion"),
+        confirmText: tr("store.verAnuncio.genial"),
       });
       return;
     }
     if (r.error === "unavailable") {
-      void dialogError("Sin anuncios por ahora", "No hay anuncios disponibles en este dispositivo.");
+      void dialogError(tr("store.verAnuncio.sinAnunciosTitulo"), tr("store.verAnuncio.sinAnunciosMensaje"));
     } else if (r.error === "load-failed") {
       void dialogError(
-        "No se pudo cargar el anuncio",
-        "Puede ser la conexión o que no haya anuncios disponibles justo ahora. Probá de nuevo en un rato.",
+        tr("store.verAnuncio.errorCargaTitulo"),
+        tr("store.verAnuncio.errorCargaMensaje"),
       );
     } else if (r.error === "show-failed") {
-      void dialogError("Ups", "El anuncio no se pudo mostrar. Probá de nuevo.");
+      void dialogError(tr("common.ups"), tr("store.recompensaDiaria.errorMostrarMensaje"));
     }
     // Si `error` es null y no ganó, lo cerró antes de terminar: no hay nada que
     // decirle, ya sabe lo que hizo.
@@ -643,7 +649,7 @@ export default function TiendaScreen() {
             </View>
             <View style={styles.sign}>
               <WoodFill colors={WOOD.sign} />
-              <Text style={styles.signText}>TIENDA</Text>
+              <Text style={styles.signText}>{tr("store.letrero").toUpperCase()}</Text>
             </View>
           </View>
 
@@ -659,7 +665,7 @@ export default function TiendaScreen() {
               <Pressable
                 onPress={() => router.back()}
                 hitSlop={10}
-                accessibilityLabel="Volver"
+                accessibilityLabel={tr("common.volver")}
                 style={styles.back}
               >
                 <WoodFill colors={WOOD.sign} />
@@ -680,7 +686,7 @@ export default function TiendaScreen() {
                     {listo ? formatCoinsFull(balances.geckcoin) : "—"}
                   </Text>
                   <Text style={styles.walletDesc} numberOfLines={3}>
-                    Sirve para colores de etiqueta y skins de evento
+                    {tr("store.wallet.geckcoinDesc")}
                   </Text>
                 </View>
               </View>
@@ -695,7 +701,7 @@ export default function TiendaScreen() {
                     {listo ? formatCoinsFull(balances.gcoin) : "—"}
                   </Text>
                   <Text style={styles.walletDesc} numberOfLines={3}>
-                    Sirve para skins de evento premium
+                    {tr("store.wallet.gcoinDesc")}
                   </Text>
                 </View>
               </View>
@@ -708,10 +714,8 @@ export default function TiendaScreen() {
             {/* Paquetes de colores para las etiquetas. Se aplican en Rutinas →
                 #tags; acá solo se compran. Carrusel (uno por vista, con puntos). */}
             <View style={styles.section}>
-              <SectionSign label="Colores de etiqueta" styles={styles} />
-              <Text style={styles.sectSub}>
-                Los colores nuevos no suman etiquetas: le cambian el look a las que ya tenés.
-              </Text>
+              <SectionSign label={tr("store.seccionColores")} styles={styles} />
+              <Text style={styles.sectSub}>{tr("store.seccionColoresSub")}</Text>
               <PacksCarousel
                 items={STORE_CATALOG}
                 ownedSkus={ownedSkus}
@@ -726,11 +730,8 @@ export default function TiendaScreen() {
                 Aparecen cuando el backend con la migración está corriendo. */}
             {skinItems.length > 0 ? (
               <View style={styles.section}>
-                <SectionSign label="Skins de evento" styles={styles} />
-                <Text style={styles.sectSub}>
-                  Diseños para tus etiquetas: se ven en los eventos que las usan. Equipalos desde el
-                  picker de estilo de la etiqueta.
-                </Text>
+                <SectionSign label={tr("store.seccionSkins")} styles={styles} />
+                <Text style={styles.sectSub}>{tr("store.seccionSkinsSub")}</Text>
                 <SkinsCarousel
                   items={skinItems}
                   ownedSkus={ownedSkus}
@@ -750,11 +751,11 @@ export default function TiendaScreen() {
             {/* Divisas: cambiar gcoin → geckcoin (FUNCIONA), recargar gcoin (IAP,
                 aún sin conectar) y ganar geckcoins por anuncio. */}
             <View style={styles.section}>
-              <SectionSign label="Divisas" styles={styles} />
+              <SectionSign label={tr("store.seccionDivisas")} styles={styles} />
               <Text style={styles.sectSub}>
                 {AD_REWARD_SE_ACREDITA
-                  ? "Cambiá gcoin por geckcoin, recargá gcoin, o mirá un anuncio."
-                  : "Cambiá gcoin por geckcoin o recargá gcoin."}
+                  ? tr("store.seccionDivisasSubConAnuncio")
+                  : tr("store.seccionDivisasSub")}
               </Text>
 
               {/* La tarjeta del anuncio SOLO existe si el servidor sabe acreditar
@@ -772,19 +773,19 @@ export default function TiendaScreen() {
                 />
               ) : null}
 
-              <Text style={styles.divTitle}>Recargar gcoin</Text>
+              <Text style={styles.divTitle}>{tr("store.recargarGcoin")}</Text>
               <View style={styles.bundles}>
                 {divisas.iapPacks.map((p) => (
                   <IapPackCard
                     key={p.id}
                     pack={p}
-                    onPress={() => proximamente("La recarga de gcoin")}
+                    onPress={() => proximamente(tr("store.laRecargaDeGcoin"))}
                     styles={styles}
                   />
                 ))}
               </View>
 
-              <Text style={styles.divTitle}>Cambiar gcoin por geckcoin</Text>
+              <Text style={styles.divTitle}>{tr("store.cambiarGcoinPorGeckcoin")}</Text>
               <View style={styles.bundles}>
                 {divisas.conversionPacks.map((p) => (
                   <ConvertCard
@@ -934,10 +935,15 @@ function SkinCard({
   t: Theme;
   styles: Styles;
 }) {
+  const { t: tr } = useTranslation();
   const [busy, setBusy] = useState(false);
   const id = item.sku.replace("skin.", "");
   const isGecko = item.currency === "geckcoin";
   const alcanza = saldo >= item.price;
+  // Nombre/descripción: CLAVE de traducción (catálogo estático) o texto
+  // literal ya resuelto (catálogo del servidor, ver comentario de StoreState).
+  const nombre = i18n.exists(item.name) ? tr(item.name) : item.name;
+  const descripcion = i18n.exists(item.description) ? tr(item.description) : item.description;
 
   const doBuy = async () => {
     if (busy || owned) return;
@@ -945,12 +951,9 @@ function SkinCard({
     setBusy(true);
     try {
       await onBuy(item.sku);
-      void dialogExito(
-        "¡Listo!",
-        "Equipalo a una etiqueta desde su picker de estilo (botón de paleta).",
-      );
+      void dialogExito(tr("store.listoTitulo"), tr("store.skinCard.equiparlo"));
     } catch (e) {
-      void dialogError("Ups", e instanceof ApiError ? e.message : "No se pudo completar la compra.");
+      void dialogError(tr("common.ups"), e instanceof ApiError ? e.message : tr("store.geckoOffer.errorCompra"));
     } finally {
       setBusy(false);
     }
@@ -959,11 +962,11 @@ function SkinCard({
   return (
     <View style={styles.card}>
       <View style={styles.cardHead}>
-        <Text style={styles.cardName}>{item.name}</Text>
+        <Text style={styles.cardName}>{nombre}</Text>
         {owned ? (
           <View style={styles.cardOwned}>
             <Check size={14} color={t.colors.doneText} />
-            <Text style={styles.cardOwnedText}>Tuyo</Text>
+            <Text style={styles.cardOwnedText}>{tr("store.tuyo")}</Text>
           </View>
         ) : (
           <View style={styles.cardPriceRow}>
@@ -973,12 +976,12 @@ function SkinCard({
         )}
       </View>
 
-      <Text style={styles.cardDesc}>{item.description}</Text>
-      <EventPreview skinId={id} color={SKIN_PREVIEW_COLOR} title="Gimnasio" />
+      <Text style={styles.cardDesc}>{descripcion}</Text>
+      <EventPreview skinId={id} color={SKIN_PREVIEW_COLOR} />
 
       {!owned ? (
         <BuyButton
-          label={alcanza ? `Conseguir por ${item.price}` : "No te alcanza"}
+          label={alcanza ? tr("store.conseguirPor", { price: item.price }) : tr("store.noAlcanza")}
           coinImg={alcanza ? (isGecko ? GECKCOIN : GCOIN) : undefined}
           gold={!isGecko}
           busy={busy}
@@ -1007,9 +1010,12 @@ function PackCard({
   t: Theme;
   styles: Styles;
 }) {
+  const { t: tr } = useTranslation();
   const [busy, setBusy] = useState(false);
   const colores = PAID_COLORS.filter((c) => c.sku === item.sku);
   const alcanza = saldo >= item.price;
+  const nombre = i18n.exists(item.name) ? tr(item.name) : item.name;
+  const descripcion = i18n.exists(item.description) ? tr(item.description) : item.description;
 
   const doBuy = async () => {
     if (busy || owned) return;
@@ -1017,9 +1023,9 @@ function PackCard({
     setBusy(true);
     try {
       await onBuy(item.sku);
-      void dialogExito("¡Listo!", "Aplicalo a una etiqueta desde Rutinas → #tags.");
+      void dialogExito(tr("store.listoTitulo"), tr("store.packCard.aplicarlo"));
     } catch (e) {
-      void dialogError("Ups", e instanceof ApiError ? e.message : "No se pudo completar la compra.");
+      void dialogError(tr("common.ups"), e instanceof ApiError ? e.message : tr("store.geckoOffer.errorCompra"));
     } finally {
       setBusy(false);
     }
@@ -1028,11 +1034,11 @@ function PackCard({
   return (
     <View style={styles.card}>
       <View style={styles.cardHead}>
-        <Text style={styles.cardName}>{item.name}</Text>
+        <Text style={styles.cardName}>{nombre}</Text>
         {owned ? (
           <View style={styles.cardOwned}>
             <Check size={14} color={t.colors.doneText} />
-            <Text style={styles.cardOwnedText}>Tuyo</Text>
+            <Text style={styles.cardOwnedText}>{tr("store.tuyo")}</Text>
           </View>
         ) : (
           <View style={styles.cardPriceRow}>
@@ -1042,9 +1048,9 @@ function PackCard({
         )}
       </View>
 
-      <Text style={styles.cardDesc}>{item.description}</Text>
+      <Text style={styles.cardDesc}>{descripcion}</Text>
 
-      {colores[0] ? <EventPreview color={colores[0].value} title="Gimnasio" /> : null}
+      {colores[0] ? <EventPreview color={colores[0].value} /> : null}
 
       <View style={styles.swatches}>
         {colores.map((c) => (
@@ -1061,7 +1067,7 @@ function PackCard({
 
       {!owned ? (
         <BuyButton
-          label={alcanza ? `Conseguir por ${item.price}` : "No te alcanza"}
+          label={alcanza ? tr("store.conseguirPor", { price: item.price }) : tr("store.noAlcanza")}
           coinImg={alcanza ? GECKCOIN : undefined}
           busy={busy}
           disabled={busy || !alcanza}

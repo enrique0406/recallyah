@@ -4,6 +4,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { ChevronLeft, ChevronRight, FileText, Plus } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import type { Item, Weekday } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { brandFonts } from "../../src/theme/fonts";
@@ -19,11 +20,13 @@ import { completionCountOf } from "../../src/domain/metrics";
 import {
   addDays,
   dayKeyToDate,
+  intlLocale,
+  recurrenceLabel,
   startOfWeek,
   toDayKey,
   todayKey,
   weekdayOf,
-  WEEKDAY_LABELS,
+  weekdayShort,
   WEEKDAY_ORDER,
 } from "../../src/domain/dates";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
@@ -31,12 +34,7 @@ import { CalendarSkeleton } from "../../src/features/boot/Skeletons";
 import { useSkeletonGate } from "../../src/features/boot/useSkeletonGate";
 
 type TypeFilter = "all" | "rutinas" | "habitos" | "eventos";
-const TYPE_FILTERS: { key: TypeFilter; label: string }[] = [
-  { key: "all", label: "Todos" },
-  { key: "rutinas", label: "Rutinas" },
-  { key: "habitos", label: "Hábitos" },
-  { key: "eventos", label: "Eventos" },
-];
+const TYPE_FILTERS: TypeFilter[] = ["all", "rutinas", "habitos", "eventos"];
 
 // PROYECCIÓN (igual que Rutinas "Hoy" + web): un evento con `date` aparece solo
 // en su día; una rutina/hábito se proyecta por weekday con isScheduledOn.
@@ -61,17 +59,9 @@ function monthCells(viewMonth: Date): Date[] {
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-// "se repite mar y jue"
-function recurrenceLabel(days: Weekday[]): string {
-  const short = WEEKDAY_ORDER.filter((d) => days.includes(d)).map((d) =>
-    WEEKDAY_LABELS[d].toLowerCase(),
-  );
-  if (short.length <= 1) return short.join("");
-  return `${short.slice(0, -1).join(", ")} y ${short[short.length - 1]}`;
-}
-
 export default function CalendarioScreen() {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -92,7 +82,8 @@ export default function CalendarioScreen() {
   // Sin "Editar": el calendario no monta el formulario de edición.
   const [itemMenu, setItemMenu] = useState<Item | null>(null);
 
-  const locked = selected > today; // futuro → no se puede completar
+  const locked = selected > today; // futuro → no se puede completar (eventos/rutinas)
+  const habitLocked = selected !== today; // hábitos: solo hoy se puede marcar/desmarcar
 
   // Días con al menos un Completion de un hábito → mantuvo racha ("río de fuego").
   const habitIds = useMemo(
@@ -137,10 +128,10 @@ export default function CalendarioScreen() {
   );
 
   const monthLabel = cap(
-    viewMonth.toLocaleDateString("es-CR", { month: "long", year: "numeric" }),
+    viewMonth.toLocaleDateString(intlLocale(), { month: "long", year: "numeric" }),
   );
   const selectedLabel = cap(
-    selectedDate.toLocaleDateString("es-CR", { weekday: "long", day: "numeric", month: "long" }),
+    selectedDate.toLocaleDateString(intlLocale(), { weekday: "long", day: "numeric", month: "long" }),
   );
   const shiftMonth = (delta: number) =>
     setViewMonth((m) => new Date(m.getFullYear(), m.getMonth() + delta, 1));
@@ -150,7 +141,7 @@ export default function CalendarioScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <View style={styles.header}>
-        <Text style={styles.title}>Calendario</Text>
+        <Text style={styles.title}>{tr("tabs.tabbar.calendario")}</Text>
       </View>
 
       {showSkeleton ? (
@@ -161,9 +152,9 @@ export default function CalendarioScreen() {
         </View>
       ) : isError ? (
         <View style={[styles.center, { paddingBottom: bottomPad }]}>
-          <Text style={styles.stateLead}>No pudimos cargar tu calendario.</Text>
+          <Text style={styles.stateLead}>{tr("tabs.calendario.errorCarga")}</Text>
           <Pressable style={styles.retry} onPress={refetch}>
-            <Text style={styles.retryText}>Reintentar</Text>
+            <Text style={styles.retryText}>{tr("common.reintentar")}</Text>
           </Pressable>
         </View>
       ) : (
@@ -174,11 +165,11 @@ export default function CalendarioScreen() {
         >
           {/* Barra de mes */}
           <View style={styles.monthBar}>
-            <Pressable onPress={() => shiftMonth(-1)} hitSlop={10} style={styles.navBtn} accessibilityLabel="Mes anterior">
+            <Pressable onPress={() => shiftMonth(-1)} hitSlop={10} style={styles.navBtn} accessibilityLabel={tr("tabs.calendario.mesAnterior")}>
               <ChevronLeft size={22} color={t.colors.text} />
             </Pressable>
             <Text style={styles.monthTitle}>{monthLabel}</Text>
-            <Pressable onPress={() => shiftMonth(1)} hitSlop={10} style={styles.navBtn} accessibilityLabel="Mes siguiente">
+            <Pressable onPress={() => shiftMonth(1)} hitSlop={10} style={styles.navBtn} accessibilityLabel={tr("tabs.calendario.mesSiguiente")}>
               <ChevronRight size={22} color={t.colors.text} />
             </Pressable>
           </View>
@@ -187,7 +178,7 @@ export default function CalendarioScreen() {
           <View style={styles.weekRow}>
             {WEEKDAY_ORDER.map((d) => (
               <Text key={d} style={styles.weekHead}>
-                {WEEKDAY_LABELS[d]}
+                {weekdayShort(d)}
               </Text>
             ))}
           </View>
@@ -210,7 +201,11 @@ export default function CalendarioScreen() {
                       key={key}
                       style={styles.cell}
                       onPress={() => setSelected(key)}
-                      accessibilityLabel={`${date.getDate()}${hasEvents ? ", con eventos" : ""}${fire ? ", racha" : ""}`}
+                      accessibilityLabel={
+                        date.getDate() +
+                        (hasEvents ? `, ${tr("tabs.calendario.conEventos")}` : "") +
+                        (fire ? `, ${tr("tabs.calendario.conRacha")}` : "")
+                      }
                     >
                       {/* Río de fuego: fondo cálido que conecta días consecutivos. */}
                       {fire && (
@@ -256,15 +251,17 @@ export default function CalendarioScreen() {
 
           {/* Filtro por tipo */}
           <View style={styles.pills}>
-            {TYPE_FILTERS.map((f) => {
-              const on = typeFilter === f.key;
+            {TYPE_FILTERS.map((key) => {
+              const on = typeFilter === key;
               return (
                 <Pressable
-                  key={f.key}
+                  key={key}
                   style={[styles.pill, on && styles.pillOn]}
-                  onPress={() => setTypeFilter(f.key)}
+                  onPress={() => setTypeFilter(key)}
                 >
-                  <Text style={[styles.pillText, on && styles.pillTextOn]}>{f.label}</Text>
+                  <Text style={[styles.pillText, on && styles.pillTextOn]}>
+                    {tr(`tabs.calendario.filtros.${key}`)}
+                  </Text>
                 </Pressable>
               );
             })}
@@ -293,7 +290,9 @@ export default function CalendarioScreen() {
 
           {dayEvents.length === 0 ? (
             <EmptyMini t={t}>
-              {tagFilter ? `Nada con #${tagFilter} este día.` : "Nada agendado este día."}
+              {tagFilter
+                ? tr("tabs.calendario.sinNadaConTag", { tag: tagFilter })
+                : tr("tabs.calendario.sinNada")}
             </EmptyMini>
           ) : (
             groupByDaypart(dayEvents).map((g) => (
@@ -308,11 +307,13 @@ export default function CalendarioScreen() {
                         target={timesPerDayOf(it)}
                         tags={tags}
                         day={selected}
-                        locked={locked}
+                        locked={it.isHabit ? habitLocked : locked}
                         onOptions={setItemMenu}
                       />
                       {it.days && it.days.length > 0 && (
-                        <Text style={styles.recur}>se repite {recurrenceLabel(it.days)}</Text>
+                        <Text style={styles.recur}>
+                          {tr("tabs.calendario.seRepite", { dias: recurrenceLabel(it.days) })}
+                        </Text>
                       )}
                     </View>
                   ))}
@@ -324,7 +325,9 @@ export default function CalendarioScreen() {
           {/* Notas con el #tag activo → abren el editor. */}
           {tagFilter && taggedNotes.length > 0 && (
             <View style={styles.daypart}>
-              <Text style={styles.daypartHead}>Notas con #{tagFilter}</Text>
+              <Text style={styles.daypartHead}>
+                {tr("tabs.calendario.notasConTag", { tag: tagFilter })}
+              </Text>
               <View style={styles.group}>
                 {taggedNotes.map((n) => (
                   <Pressable
@@ -335,7 +338,7 @@ export default function CalendarioScreen() {
                     <View style={[styles.noteDot, { backgroundColor: noteColor(n.id) }]} />
                     <FileText size={16} color={t.colors.textFaint} />
                     <Text style={styles.noteText} numberOfLines={1}>
-                      {deriveTitle(n.body) || "Nota"}
+                      {deriveTitle(n.body) || tr("tabs.calendario.notaSinTitulo")}
                     </Text>
                   </Pressable>
                 ))}
@@ -354,7 +357,7 @@ export default function CalendarioScreen() {
           setSheetOpen(true);
         }}
         accessibilityRole="button"
-        accessibilityLabel="Crear evento"
+        accessibilityLabel={tr("tabs.calendario.crearEvento")}
       >
         <Plus size={28} color={t.colors.onAccent} />
       </Pressable>

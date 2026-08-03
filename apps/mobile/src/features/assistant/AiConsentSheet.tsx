@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { Sparkles } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { BottomSheet } from "../../shell/BottomSheet";
@@ -24,6 +25,7 @@ export function AiConsentSheet({
   onAccepted: () => void;
 }) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const { setConsent } = useAiConsent();
   const [busy, setBusy] = useState(false);
@@ -43,7 +45,7 @@ export function AiConsentSheet({
       // No abrimos el asistente: el consentimiento vive en el SERVIDOR, y si no
       // quedó guardado, /ai/extract va a responder 403 igual. Mentirle al usuario
       // acá solo mueve el error dos pantallas más adelante.
-      setError("No pudimos guardar tu respuesta. Revisá la conexión.");
+      setError(tr("assistant.consentimiento.errorGuardar"));
       return;
     }
     onAccepted();
@@ -64,18 +66,14 @@ export function AiConsentSheet({
           <Sparkles size={28} color={t.colors.accentText} />
         </View>
 
-        <Text style={styles.title}>Antes de usar el asistente</Text>
+        <Text style={styles.title}>{tr("assistant.consentimiento.titulo")}</Text>
 
-        <Text style={styles.body}>
-          Para crear tus hábitos con inteligencia artificial, lo que escribís o dictás se envía de
-          forma segura a un proveedor externo de IA que lo procesa por nosotros. No se usa para
-          publicidad ni se vende. Podés cambiar esto cuando querás en Ajustes.
-        </Text>
+        <Text style={styles.body}>{tr("assistant.consentimiento.cuerpo")}</Text>
 
         <Text style={styles.hint}>
-          Más detalles en nuestra{" "}
+          {tr("assistant.consentimiento.masDetalles")}{" "}
           <Text style={styles.link} onPress={() => setLeyendo(true)}>
-            Política de Privacidad
+            {tr("assistant.consentimiento.politicaPrivacidad")}
           </Text>
           .
         </Text>
@@ -91,12 +89,12 @@ export function AiConsentSheet({
           {busy ? (
             <ActivityIndicator color={t.colors.onAccent} size="small" />
           ) : (
-            <Text style={styles.primaryText}>Aceptar y continuar</Text>
+            <Text style={styles.primaryText}>{tr("assistant.consentimiento.aceptarYContinuar")}</Text>
           )}
         </Pressable>
 
         <Pressable style={styles.ghost} onPress={onClose} accessibilityRole="button">
-          <Text style={styles.ghostText}>Ahora no</Text>
+          <Text style={styles.ghostText}>{tr("store.recompensaDiaria.ahoraNo")}</Text>
         </Pressable>
       </View>
     </BottomSheet>

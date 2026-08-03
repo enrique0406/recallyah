@@ -17,6 +17,7 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { Button } from "../../components/Button";
@@ -84,6 +85,7 @@ function Superficie({
   progress: SharedValue<number>;
 }) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const { width: winW } = useWindowDimensions();
   const { spec } = entrada;
@@ -109,7 +111,7 @@ function Superficie({
       <AnimatedPressable
         style={[styles.backdrop, backdropStyle]}
         onPress={() => responderDialog(false)}
-        accessibilityLabel="Cerrar"
+        accessibilityLabel={tr("common.cerrar")}
       />
       <Animated.View
         style={[styles.card, cardStyle]}
@@ -148,7 +150,7 @@ function Superficie({
           ) : null}
           <View style={styles.accionCol}>
             <Button
-              title={spec.confirmText ?? (esConfirmacion ? "Confirmar" : "Entendido")}
+              title={spec.confirmText ?? (esConfirmacion ? tr("common.confirmar") : tr("dialog.entendido"))}
               variant={tone === "danger" ? "danger" : "primary"}
               onPress={() => responderDialog(true)}
             />

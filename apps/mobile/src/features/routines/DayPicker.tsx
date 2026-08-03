@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { Weekday } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
-import { WEEKDAY_LABELS, WEEKDAY_ORDER } from "../../domain/dates";
+import { weekdayShort, WEEKDAY_ORDER } from "../../domain/dates";
 import { brandFonts } from "../../theme/fonts";
 
 // Selector multi-select L M M J V S D (espeja DayPicker del web / .day-cell).
@@ -30,7 +30,7 @@ export function DayPicker({
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
           >
-            <Text style={[styles.label, on && styles.labelOn]}>{WEEKDAY_LABELS[d]}</Text>
+            <Text style={[styles.label, on && styles.labelOn]}>{weekdayShort(d)}</Text>
           </Pressable>
         );
       })}

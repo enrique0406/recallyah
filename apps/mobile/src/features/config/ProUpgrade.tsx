@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import { Check, Lock, Sparkles } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import type { AuthUser } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
@@ -26,48 +27,35 @@ import {
 
 // Las dos listas dicen el MISMO número para lo mismo, en el mismo orden: así el
 // beneficio se lee de un vistazo (15 → sin tope · 5 → 12 · 3 → 100 · 50 → sin tope).
-const FREE = [
-  `${FREE_LIMITS.events} eventos activos (rutinas + hábitos)`,
-  `${FREE_LIMITS.tags} etiquetas con color`,
-  `${FREE_LIMITS.aiPerDay} pedidos a la IA por día`,
-  `Dictado de hasta ${FREE_LIMITS.aiWords} palabras`,
-  "Recordatorios, calendario y notas",
+// Claves de traducción (no texto): se resuelven en ProSheetBody con `tr()`.
+const FREE_KEYS = [
+  "pro.free.eventos",
+  "pro.free.etiquetas",
+  "pro.free.iaPorDia",
+  "pro.free.dictado",
+  "pro.compartidoLista",
 ];
 
 // NADA de "skins exclusivos" ni "gecko a tope": el gecko, las rachas y los skins
 // se ganan con HÁBITOS, no se compran (no es pay-to-win). Pro solo levanta topes
 // de uso. Y las etiquetas no son "ilimitadas": el color es único por tag en la DB,
 // así que el techo real es la paleta (12).
-const PRO = [
-  "Eventos activos ilimitados",
-  `${MAX_TAGS_PRO} etiquetas (todos los colores)`,
-  `${PRO_AI_DAILY} pedidos a la IA por día`,
-  "Dictado sin límite de palabras",
-  "Recordatorios, calendario y notas",
+const PRO_KEYS = [
+  "pro.pro.eventos",
+  "pro.pro.etiquetas",
+  "pro.pro.iaPorDia",
+  "pro.pro.dictado",
+  "pro.compartidoLista",
 ];
 
 // Aviso de tope: solo cuando la hoja se abrió porque el usuario CHOCÓ un límite.
-const LIMIT_COPY: Record<Exclude<ProReason, null>, { title: string; body: string }> = {
-  events: {
-    title: `Llegaste a los ${FREE_LIMITS.events} eventos del plan gratis`,
-    body: "Con Pro creás los que quieras — o archivá alguno para hacer lugar.",
-  },
-  tags: {
-    title: `Llegaste a las ${FREE_LIMITS.tags} etiquetas del plan gratis`,
-    body: `Con Pro llegás hasta ${MAX_TAGS_PRO}, una por cada color de la paleta.`,
-  },
-  ai: {
-    title: `El plan gratis dicta hasta ${FREE_LIMITS.aiWords} palabras por pedido`,
-    body: "Con Pro le dictás a la IA sin límite de largo.",
-  },
-  aiDaily: {
-    title: `Usaste tus ${FREE_LIMITS.aiPerDay} pedidos a la IA de hoy`,
-    body: `Con Pro tenés ${PRO_AI_DAILY} por día. Si no, vuelven mañana.`,
-  },
-  frozen: {
-    title: "Este elemento está congelado",
-    body: `Tu plan gratis permite ${FREE_LIMITS.events} activos. No se borró nada: con Pro vuelven todos, o elegí cuáles usar desde Ajustes.`,
-  },
+// Claves de traducción de título/cuerpo por motivo, resueltas con `tr()`.
+const LIMIT_KEYS: Record<Exclude<ProReason, null>, { title: string; body: string }> = {
+  events: { title: "pro.limite.eventosTitulo", body: "pro.limite.eventosCuerpo" },
+  tags: { title: "pro.limite.etiquetasTitulo", body: "pro.limite.etiquetasCuerpo" },
+  ai: { title: "pro.limite.iaTitulo", body: "pro.limite.iaCuerpo" },
+  aiDaily: { title: "pro.limite.iaDiariaTitulo", body: "pro.limite.iaDiariaCuerpo" },
+  frozen: { title: "pro.limite.congeladoTitulo", body: "pro.limite.congeladoCuerpo" },
 };
 
 // La hoja que muestra qué incluye el plan y lo activa. Se oculta si ya sos Pro.
@@ -138,9 +126,41 @@ function ProSheetBody({
   pro,
 }: SheetProps & { pro: ProCompra }) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const { disponible, offer, busy, error, comprar, restaurar } = pro;
-  const limit = reason ? LIMIT_COPY[reason] : null;
+  const limitKeys = reason ? LIMIT_KEYS[reason] : null;
+  const limit = limitKeys
+    ? {
+        title: tr(limitKeys.title, {
+          events: FREE_LIMITS.events,
+          tags: FREE_LIMITS.tags,
+          maxTagsPro: MAX_TAGS_PRO,
+          aiWords: FREE_LIMITS.aiWords,
+          aiPerDay: FREE_LIMITS.aiPerDay,
+          proAiDaily: PRO_AI_DAILY,
+        }),
+        body: tr(limitKeys.body, {
+          events: FREE_LIMITS.events,
+          tags: FREE_LIMITS.tags,
+          maxTagsPro: MAX_TAGS_PRO,
+          aiWords: FREE_LIMITS.aiWords,
+          aiPerDay: FREE_LIMITS.aiPerDay,
+          proAiDaily: PRO_AI_DAILY,
+        }),
+      }
+    : null;
+  const freeFeatures = FREE_KEYS.map((key) =>
+    tr(key, {
+      events: FREE_LIMITS.events,
+      tags: FREE_LIMITS.tags,
+      aiPerDay: FREE_LIMITS.aiPerDay,
+      aiWords: FREE_LIMITS.aiWords,
+    }),
+  );
+  const proFeatures = PRO_KEYS.map((key) =>
+    tr(key, { maxTagsPro: MAX_TAGS_PRO, proAiDaily: PRO_AI_DAILY }),
+  );
   // Los legales se leen DENTRO de la hoja: sacar al usuario al navegador en medio
   // de una compra es la forma más rápida de perder la compra.
   const [leyendo, setLeyendo] = useState<DocId | null>(null);
@@ -168,7 +188,7 @@ function ProSheetBody({
         {offer.displayPrice ? (
           <Text style={styles.price}>
             {offer.displayPrice}
-            <Text style={styles.priceUnit}>/mes</Text>
+            <Text style={styles.priceUnit}>{tr("pro.porMes")}</Text>
           </Text>
         ) : null}
       </View>
@@ -188,20 +208,17 @@ function ProSheetBody({
           </View>
         ) : null}
 
-        <Text style={styles.planLabel}>PRO — todo, sin límites</Text>
-        {PRO.map((f) => (
+        <Text style={styles.planLabel}>{tr("pro.planLabelPro")}</Text>
+        {proFeatures.map((f) => (
           <Row key={f} text={f} on styles={styles} t={t} />
         ))}
 
-        <Text style={[styles.planLabel, { marginTop: 16 }]}>GRATIS (tu plan actual)</Text>
-        {FREE.map((f) => (
+        <Text style={[styles.planLabel, { marginTop: 16 }]}>{tr("pro.planLabelGratis")}</Text>
+        {freeFeatures.map((f) => (
           <Row key={f} text={f} styles={styles} t={t} />
         ))}
 
-        <Text style={styles.note}>
-          Tu gecko, las rachas, las medallas y los skins se ganan con hábitos: no se compran.
-          Pro solo levanta los topes de uso.
-        </Text>
+        <Text style={styles.note}>{tr("pro.nota")}</Text>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
@@ -219,7 +236,7 @@ function ProSheetBody({
             <ActivityIndicator color={t.colors.onAccent} />
           ) : (
             <Text style={styles.ctaText}>
-              {disponible ? `Suscribirme por ${offer.displayPrice}/mes` : "Próximamente"}
+              {disponible ? tr("pro.suscribirme", { precio: offer.displayPrice }) : tr("store.proximamenteTitulo")}
             </Text>
           )}
         </Pressable>
@@ -228,23 +245,23 @@ function ProSheetBody({
             de quien compró en otro teléfono o reinstaló la app. */}
         {disponible ? (
           <Pressable onPress={() => void restaurar()} disabled={busy} style={styles.later} hitSlop={6}>
-            <Text style={styles.laterText}>Restaurar compras</Text>
+            <Text style={styles.laterText}>{tr("pro.restaurarCompras")}</Text>
           </Pressable>
         ) : null}
 
         {/* Links legales visibles en la pantalla de compra (los exigen las dos tiendas). */}
         <View style={styles.legalRow}>
           <Text style={styles.legalLink} onPress={() => setLeyendo("terminos")}>
-            Términos
+            {tr("ajustes.legal.terminos")}
           </Text>
           <Text style={styles.legalSep}>·</Text>
           <Text style={styles.legalLink} onPress={() => setLeyendo("privacidad")}>
-            Privacidad
+            {tr("pro.privacidad")}
           </Text>
         </View>
 
         <Pressable onPress={onClose} style={styles.later} hitSlop={6}>
-          <Text style={styles.laterText}>Quizás después</Text>
+          <Text style={styles.laterText}>{tr("pro.quizasDespues")}</Text>
         </Pressable>
       </ScrollView>
     </BottomSheet>

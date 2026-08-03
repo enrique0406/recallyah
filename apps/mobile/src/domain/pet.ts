@@ -5,6 +5,7 @@
 // derivan lo que la UI del PetZone necesita mostrar.
 import type { Completion, GeckoType, Pet } from "@recallyah/schemas";
 import { addDays, toDayKey } from "./dates";
+import i18n from "../i18n/config";
 
 export type Gender = "f" | "m";
 
@@ -40,13 +41,8 @@ export function pickGeckoType(gender?: Gender): GeckoType {
   return r < 2 / 3 ? "mago" : "ninja";
 }
 
-const GECKO_NAMES: Record<GeckoType, string> = {
-  princesa: "Princesa",
-  mago: "Mago",
-  ninja: "Ninja",
-};
 export function geckoName(tipo: GeckoType | null): string {
-  return tipo ? GECKO_NAMES[tipo] : "";
+  return tipo ? i18n.t(`habits.geckoNombres.${tipo}`) : "";
 }
 
 // ---------------------------------------------------------------------------

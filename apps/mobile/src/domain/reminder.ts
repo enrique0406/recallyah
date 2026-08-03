@@ -4,11 +4,13 @@
 
 export type ReminderMode = "none" | "5" | "15" | "30" | "60" | "exact";
 
+// `label` es una CLAVE de traducción (routines.recordatorio.*), resuelta por
+// quien la consume (ver CreateSheet.tsx) — no texto literal.
 export const REMINDER_OFFSETS: { key: ReminderMode; label: string }[] = [
-  { key: "5", label: "5 min antes" },
-  { key: "15", label: "15 min antes" },
-  { key: "30", label: "30 min antes" },
-  { key: "60", label: "1 h antes" },
+  { key: "5", label: "routines.recordatorio.min5" },
+  { key: "15", label: "routines.recordatorio.min15" },
+  { key: "30", label: "routines.recordatorio.min30" },
+  { key: "60", label: "routines.recordatorio.h1" },
 ];
 
 const pad = (n: number) => n.toString().padStart(2, "0");

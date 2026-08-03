@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { Tag } from "@recallyah/schemas";
 import { Plus } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { tagInk } from "../../theme/theme";
 import { TagTexture } from "../../theme/TagTexture";
@@ -24,6 +25,7 @@ export function TagPicker({
   onChange: (names: string[]) => void;
 }) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const { isPro, maxTags } = usePlan();
   const openStyle = useStylePicker();
@@ -102,13 +104,13 @@ export function TagPicker({
         {pending.map((name) => chip(name, undefined, true))}
       </View>
       {available.length > 0 ? (
-        <Text style={styles.chipHint}>Mantené apretada una etiqueta para cambiar su color y estilo.</Text>
+        <Text style={styles.chipHint}>{tr("routines.tagPicker.hintColor")}</Text>
       ) : null}
       {canAdd ? (
         <View style={styles.addRow}>
           <TextInput
             style={styles.input}
-            placeholder="Nuevo #tag"
+            placeholder={tr("routines.tagPicker.placeholder")}
             placeholderTextColor={t.colors.textFaint}
             autoCapitalize="none"
             autoCorrect={false}
@@ -117,18 +119,18 @@ export function TagPicker({
             onSubmitEditing={add}
             returnKeyType="done"
           />
-          <Pressable style={styles.addBtn} onPress={add} accessibilityLabel="Agregar tag">
+          <Pressable style={styles.addBtn} onPress={add} accessibilityLabel={tr("routines.tagPicker.agregar")}>
             <Plus size={18} color={t.colors.onAccent} />
           </Pressable>
         </View>
       ) : isPro ? (
         // Un Pro llenó la paleta: no hay nada que ofrecerle, solo el dato.
-        <Text style={styles.limit}>Llegaste al máximo de {maxTags} etiquetas (una por color).</Text>
+        <Text style={styles.limit}>{tr("routines.tagPicker.maximo", { maxTags })}</Text>
       ) : (
         <Pressable style={styles.limitCta} onPress={() => showPro("tags")} hitSlop={6}>
           <Text style={styles.limit}>
-            Llegaste a las {maxTags} etiquetas del plan gratis.{" "}
-            <Text style={styles.limitLink}>Pasá a Pro</Text>
+            {tr("routines.tagPicker.limiteGratis", { maxTags })}{" "}
+            <Text style={styles.limitLink}>{tr("routines.tagPicker.pasarAPro")}</Text>
           </Text>
         </Pressable>
       )}

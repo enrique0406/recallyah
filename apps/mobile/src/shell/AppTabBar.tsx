@@ -2,6 +2,7 @@ import { useMemo, type ComponentType } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BarChartBig, CalendarRange, Files, Settings, Sprout } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../theme/useTheme";
 import { brandFonts } from "../theme/fonts";
 
@@ -27,13 +28,14 @@ interface TabBarProps {
 
 type IconCmp = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
-// Orden y metadatos por nombre de ruta (archivos de app/(tabs)/).
-const TAB_META: Record<string, { label: string; Icon: IconCmp }> = {
-  index: { label: "Rutinas", Icon: Sprout },
-  habitos: { label: "Hábitos", Icon: BarChartBig },
-  notas: { label: "Notas", Icon: Files },
-  calendario: { label: "Calendario", Icon: CalendarRange },
-  ajustes: { label: "Ajustes", Icon: Settings },
+// Orden y metadatos por nombre de ruta (archivos de app/(tabs)/). El label es
+// la clave de traducción (ver locales/*/tabs.ts → tabs.tabbar.*), no texto.
+const TAB_META: Record<string, { labelKey: string; Icon: IconCmp }> = {
+  index: { labelKey: "tabs.tabbar.rutinas", Icon: Sprout },
+  habitos: { labelKey: "tabs.tabbar.habitos", Icon: BarChartBig },
+  notas: { labelKey: "tabs.tabbar.notas", Icon: Files },
+  calendario: { labelKey: "tabs.tabbar.calendario", Icon: CalendarRange },
+  ajustes: { labelKey: "tabs.tabbar.ajustes", Icon: Settings },
 };
 
 // Alto de la isla (64) + separación del borde (10) + respiro (18). Las pantallas
@@ -42,6 +44,7 @@ export const TAB_BAR_CLEARANCE = 64 + 10 + 18;
 
 export function AppTabBar({ state, navigation }: TabBarProps) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
 
@@ -51,6 +54,7 @@ export function AppTabBar({ state, navigation }: TabBarProps) {
         {state.routes.map((route, index) => {
           const meta = TAB_META[route.name];
           if (!meta) return null;
+          const label = tr(meta.labelKey);
           const focused = state.index === index;
           // accentText = navy en claro, azulado claro en oscuro (buen contraste
           // sobre la isla en ambos esquemas). Inactivo = textFaint.
@@ -70,10 +74,10 @@ export function AppTabBar({ state, navigation }: TabBarProps) {
               onPress={onPress}
               accessibilityRole="button"
               accessibilityState={{ selected: focused }}
-              accessibilityLabel={meta.label}
+              accessibilityLabel={label}
             >
               <meta.Icon size={24} color={color} strokeWidth={focused ? 2.4 : 2} />
-              <Text style={[styles.label, { color }]}>{meta.label}</Text>
+              <Text style={[styles.label, { color }]}>{label}</Text>
             </Pressable>
           );
         })}

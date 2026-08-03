@@ -10,6 +10,7 @@ import Animated, {
   withDelay,
   withTiming,
 } from "react-native-reanimated";
+import { useTranslation } from "react-i18next";
 import { brandFonts } from "../../theme/fonts";
 import { MESSENGER_SPRITE } from "./messengers";
 import type { GeckoMessenger } from "./types";
@@ -80,6 +81,7 @@ export function GeckoToast({
   /** El swipe terminó de sacarla de pantalla: hay que quitarla de la cola. */
   onSwipeOut?: () => void;
 }) {
+  const { t: tr } = useTranslation();
   const { width } = useWindowDimensions();
   // El sprite se escala con el viewport en vez de ir clavado a 52dp.
   const avatarW = Math.round(Math.min(52, width * 0.15));
@@ -188,7 +190,7 @@ export function GeckoToast({
         accessible
         accessibilityRole="button"
         accessibilityLabel={`${title}. ${body}`}
-        accessibilityHint="Tocá para abrir, deslizá para descartar"
+        accessibilityHint={tr("assistant.notificaciones.hintAbrirDescartar")}
         accessibilityActions={[{ name: "activate" }, { name: "dismiss" }]}
         onAccessibilityAction={(e) => {
           if (e.nativeEvent.actionName === "dismiss") onSwipeOut?.();
@@ -225,7 +227,7 @@ export function GeckoToast({
           ) : null}
           <View style={styles.top}>
             <Text style={styles.meta}>RECALLYAH</Text>
-            <Text style={styles.meta}>AHORA</Text>
+            <Text style={styles.meta}>{tr("assistant.notificaciones.ahora").toUpperCase()}</Text>
           </View>
           <Text style={styles.title} numberOfLines={2}>
             {title}

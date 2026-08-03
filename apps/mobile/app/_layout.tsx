@@ -1,6 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { Stack } from "expo-router";
+// Efecto de módulo: inicializa i18next (detecta idioma del SO) ANTES de que
+// se monte cualquier pantalla, así el primer render ya sale en el idioma
+// correcto.
+import "../src/i18n/config";
+import { LanguageProvider } from "../src/i18n/LanguageProvider";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -169,6 +174,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
+      <LanguageProvider>
       <ThemeModeProvider>
         <KeyboardProvider>
           <QueryClientProvider client={queryClient}>
@@ -211,6 +217,7 @@ export default function RootLayout() {
           <AppDialog />
         </KeyboardProvider>
       </ThemeModeProvider>
+      </LanguageProvider>
     </SafeAreaProvider>
     </GestureHandlerRootView>
   );

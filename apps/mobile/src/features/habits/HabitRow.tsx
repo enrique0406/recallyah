@@ -2,6 +2,7 @@ import { memo, useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Lock } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import type { Item, Tag } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
@@ -34,6 +35,7 @@ interface Props {
 // está en el store cae al acento. memo: togglear un item no re-renderiza las demás.
 function HabitRowBase({ item, count, target, streak, tags, index, onLongPress, dragging }: Props) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const router = useRouter();
   const completeCheck = useCompleteCheck();
@@ -52,9 +54,9 @@ function HabitRowBase({ item, count, target, streak, tags, index, onLongPress, d
 
   const confirmArchive = async () => {
     const ok = await dialogConfirm({
-      title: "Pausar hábito",
-      message: "Se archiva y sale de tus listas. Podés reactivarlo luego.",
-      confirmText: "Pausar",
+      title: tr("tabs.habitRow.pausarTitulo"),
+      message: tr("tabs.habitRow.pausarMensaje"),
+      confirmText: tr("tabs.habitRow.pausar"),
     });
     if (ok) archiveItem(item.id);
   };
@@ -75,7 +77,7 @@ function HabitRowBase({ item, count, target, streak, tags, index, onLongPress, d
         onLongPress={onLongPress}
         delayLongPress={220}
         accessibilityRole="button"
-        accessibilityLabel={`Ver detalle de ${name}`}
+        accessibilityLabel={tr("tabs.habitRow.verDetalle", { name })}
       >
         <Text style={[styles.name, { color: ink }, done && styles.nameDone]} numberOfLines={2}>
           {name}
@@ -87,12 +89,10 @@ function HabitRowBase({ item, count, target, streak, tags, index, onLongPress, d
           {item.frozen ? (
             <View style={styles.frozenChip}>
               <Lock size={11} color={t.colors.textFaint} />
-              <Text style={styles.frozenText}>Congelado</Text>
+              <Text style={styles.frozenText}>{tr("tabs.habitRow.congelado")}</Text>
             </View>
           ) : (
-            <Text style={styles.streak}>
-              🔥 {streak} {streak === 1 ? "día" : "días"}
-            </Text>
+            <Text style={styles.streak}>🔥 {tr("tabs.habitRow.dias", { count: streak })}</Text>
           )}
           {itemTags.map((tag) => {
             const hex = colorForTag(tag, tags);

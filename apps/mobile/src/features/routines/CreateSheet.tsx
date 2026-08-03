@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import type { HabitTarget, HabitTargetType, Item, Tag, Weekday } from "@recallyah/schemas";
 import { Bell, Calendar, Clock, Flame, Minus, Plus, X } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { BottomSheet } from "../../shell/BottomSheet";
 import { DayPicker } from "./DayPicker";
@@ -26,11 +27,7 @@ import { brandFonts } from "../../theme/fonts";
 
 type TimeMode = "none" | "morning" | "afternoon" | "exact";
 
-const TARGET_LABELS: Record<HabitTargetType, string> = {
-  daily: "Todos los días",
-  days_per_week: "Días por semana",
-  specific_days: "Días específicos",
-};
+const TARGET_TYPES: HabitTargetType[] = ["daily", "days_per_week", "specific_days"];
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
@@ -54,6 +51,7 @@ export function CreateSheet({
   defaultDate?: string;
 }) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const { createItem, updateItem, setItemTags } = useItemMutations();
   const editing = !!item;
@@ -205,19 +203,23 @@ export function CreateSheet({
   };
 
   const TIME_MODES: [TimeMode, string][] = [
-    ["none", "Sin hora"],
-    ["morning", "Mañana"],
-    ["afternoon", "Tarde"],
-    ["exact", "Exacta"],
+    ["none", tr("routines.crear.horaModo.sinHora")],
+    ["morning", tr("routines.crear.horaModo.manana")],
+    ["afternoon", tr("routines.crear.horaModo.tarde")],
+    ["exact", tr("routines.crear.horaModo.exacta")],
   ];
 
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <View style={styles.head}>
         <Text style={styles.headTitle}>
-          {editing ? "EDITAR RUTINA" : eventMode ? "NUEVO EVENTO" : "NUEVA RUTINA"}
+          {editing
+            ? tr("routines.crear.tituloEditar")
+            : eventMode
+              ? tr("routines.crear.tituloNuevoEvento")
+              : tr("routines.crear.tituloNuevaRutina")}
         </Text>
-        <Pressable style={styles.x} onPress={onClose} accessibilityLabel="Cerrar">
+        <Pressable style={styles.x} onPress={onClose} accessibilityLabel={tr("common.cerrar")}>
           <X size={18} color={t.colors.textSoft} />
         </Pressable>
       </View>
@@ -229,7 +231,7 @@ export function CreateSheet({
       >
         <TextInput
           style={styles.bigInput}
-          placeholder="¿Qué querés hacer?"
+          placeholder={tr("routines.crear.placeholderTexto")}
           placeholderTextColor={t.colors.textFaint}
           value={text}
           onChangeText={setText}
@@ -241,7 +243,7 @@ export function CreateSheet({
         <View style={styles.field}>
           <View style={styles.label}>
             <Clock size={14} color={t.colors.textFaint} />
-            <Text style={styles.labelText}>HORA</Text>
+            <Text style={styles.labelText}>{tr("routines.crear.hora")}</Text>
           </View>
           <View style={styles.chipRow}>
             {TIME_MODES.map(([mode, lbl]) => {
@@ -260,12 +262,12 @@ export function CreateSheet({
           {timeMode === "exact" ? (
             <>
               <View style={styles.timeWheels}>
-                <NumberStrip values={HOURS} value={hour} onChange={setHour} t={t} label="hora" />
+                <NumberStrip values={HOURS} value={hour} onChange={setHour} t={t} label={tr("routines.crear.hora")} />
                 <Text style={styles.colon}>:</Text>
-                <NumberStrip values={MINUTES} value={minute} onChange={setMinute} t={t} label="min" />
+                <NumberStrip values={MINUTES} value={minute} onChange={setMinute} t={t} label={tr("routines.crear.min")} />
               </View>
               <View style={styles.endRow}>
-                <Text style={styles.endLabel}>Hora de fin</Text>
+                <Text style={styles.endLabel}>{tr("routines.crear.horaDeFin")}</Text>
                 <Pressable
                   style={[styles.switch, endEnabled && styles.switchOn]}
                   onPress={() => setEndEnabled((v) => !v)}
@@ -277,13 +279,13 @@ export function CreateSheet({
               </View>
               {endEnabled ? (
                 <View style={styles.timeWheels}>
-                  <NumberStrip values={HOURS} value={endHour} onChange={setEndHour} t={t} label="hora fin" />
+                  <NumberStrip values={HOURS} value={endHour} onChange={setEndHour} t={t} label={tr("routines.crear.horaFin")} />
                   <Text style={styles.colon}>:</Text>
-                  <NumberStrip values={MINUTES} value={endMinute} onChange={setEndMinute} t={t} label="min fin" />
+                  <NumberStrip values={MINUTES} value={endMinute} onChange={setEndMinute} t={t} label={tr("routines.crear.minFin")} />
                 </View>
               ) : null}
               {endEnabled && endTime && !validEnd ? (
-                <Text style={styles.warn}>La hora de fin debe ser posterior al inicio.</Text>
+                <Text style={styles.warn}>{tr("routines.crear.avisoHoraFin")}</Text>
               ) : null}
             </>
           ) : null}
@@ -293,7 +295,7 @@ export function CreateSheet({
         <View style={styles.field}>
           <View style={styles.label}>
             <Bell size={14} color={t.colors.textFaint} />
-            <Text style={styles.labelText}>RECORDATORIO</Text>
+            <Text style={styles.labelText}>{tr("routines.crear.recordatorio")}</Text>
           </View>
           <View style={styles.chipRow}>
             <Pressable
@@ -301,7 +303,7 @@ export function CreateSheet({
               onPress={() => setReminderMode("none")}
             >
               <Text style={[styles.chipText, reminderMode === "none" && styles.chipTextOn]}>
-                Sin aviso
+                {tr("routines.crear.sinAviso")}
               </Text>
             </Pressable>
             {REMINDER_OFFSETS.map((o) => {
@@ -313,7 +315,7 @@ export function CreateSheet({
                   onPress={() => hasTime && setReminderMode(o.key)}
                   disabled={!hasTime}
                 >
-                  <Text style={[styles.chipText, on && styles.chipTextOn]}>{o.label}</Text>
+                  <Text style={[styles.chipText, on && styles.chipTextOn]}>{tr(o.label)}</Text>
                 </Pressable>
               );
             })}
@@ -322,19 +324,19 @@ export function CreateSheet({
               onPress={() => setReminderMode("exact")}
             >
               <Text style={[styles.chipText, reminderMode === "exact" && styles.chipTextOn]}>
-                Hora exacta
+                {tr("routines.crear.horaExacta")}
               </Text>
             </Pressable>
           </View>
           {reminderMode === "exact" ? (
             <View style={styles.timeWheels}>
-              <NumberStrip values={HOURS} value={remHour} onChange={setRemHour} t={t} label="hora aviso" />
+              <NumberStrip values={HOURS} value={remHour} onChange={setRemHour} t={t} label={tr("routines.crear.horaAviso")} />
               <Text style={styles.colon}>:</Text>
-              <NumberStrip values={MINUTES} value={remMinute} onChange={setRemMinute} t={t} label="min aviso" />
+              <NumberStrip values={MINUTES} value={remMinute} onChange={setRemMinute} t={t} label={tr("routines.crear.minAviso")} />
             </View>
           ) : null}
           {!hasTime && reminderMode !== "none" && reminderMode !== "exact" ? (
-            <Text style={styles.warn}>Elegí una hora de inicio para avisar “antes”.</Text>
+            <Text style={styles.warn}>{tr("routines.crear.avisoNecesitaHora")}</Text>
           ) : null}
         </View>
 
@@ -343,7 +345,7 @@ export function CreateSheet({
           <View style={styles.field}>
             <View style={styles.label}>
               <Calendar size={14} color={t.colors.textFaint} />
-              <Text style={styles.labelText}>DÍAS</Text>
+              <Text style={styles.labelText}>{tr("routines.crear.dias")}</Text>
             </View>
             <DayPicker value={days} onChange={setDays} />
           </View>
@@ -352,7 +354,7 @@ export function CreateSheet({
         {/* Tags */}
         <View style={styles.field}>
           <View style={styles.label}>
-            <Text style={styles.labelText}>#TAGS</Text>
+            <Text style={styles.labelText}>{tr("routines.crear.tags")}</Text>
           </View>
           <TagPicker available={tags} selected={selectedTags} onChange={setSelectedTags} />
         </View>
@@ -362,7 +364,7 @@ export function CreateSheet({
           <View style={styles.toggleRow}>
             <View style={styles.label}>
               <Flame size={15} color={t.colors.streak} />
-              <Text style={styles.toggleLabel}>Seguir como hábito</Text>
+              <Text style={styles.toggleLabel}>{tr("routines.crear.seguirComoHabito")}</Text>
             </View>
             <Pressable
               style={[styles.switch, isHabit && styles.switchOn]}
@@ -378,7 +380,7 @@ export function CreateSheet({
         {!eventMode && isHabit ? (
           <View style={styles.field}>
             <View style={styles.chipRow}>
-              {(Object.keys(TARGET_LABELS) as HabitTargetType[]).map((tt) => {
+              {TARGET_TYPES.map((tt) => {
                 const on = targetType === tt;
                 return (
                   <Pressable
@@ -386,14 +388,16 @@ export function CreateSheet({
                     style={[styles.chip, on && styles.chipOn]}
                     onPress={() => setTargetType(tt)}
                   >
-                    <Text style={[styles.chipText, on && styles.chipTextOn]}>{TARGET_LABELS[tt]}</Text>
+                    <Text style={[styles.chipText, on && styles.chipTextOn]}>
+                      {tr(`habits.detalle.objetivoTipo.${tt}`)}
+                    </Text>
                   </Pressable>
                 );
               })}
             </View>
             {targetType === "daily" ? (
               <View style={styles.perDayRow}>
-                <Text style={styles.perDayLabel}>Veces por día</Text>
+                <Text style={styles.perDayLabel}>{tr("habits.detalle.vecesPorDia")}</Text>
                 <View style={styles.stepper}>
                   <Pressable
                     style={styles.stepBtn}
@@ -454,7 +458,7 @@ export function CreateSheet({
           {saving ? (
             <ActivityIndicator color={t.colors.onAccent} />
           ) : (
-            <Text style={styles.saveText}>{editing ? "Guardar cambios" : "Guardar"}</Text>
+            <Text style={styles.saveText}>{editing ? tr("common.guardarCambios") : tr("common.guardar")}</Text>
           )}
         </Pressable>
       </View>

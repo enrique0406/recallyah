@@ -11,6 +11,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Lock, X } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import type { Item } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../src/theme/useTheme";
 import { brandFonts } from "../src/theme/fonts";
@@ -29,6 +30,7 @@ import { useSnapshotItems } from "../src/features/config/useSnapshotItems";
 // Volver a Pro lo descongela todo solo.
 export default function SeleccionarActivos() {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const router = useRouter();
   const qc = useQueryClient();
@@ -48,8 +50,8 @@ export default function SeleccionarActivos() {
     // reconciliar), y ahí un diálogo encolado dos veces se ve dos veces.
     if (!elegidos.has(id) && elegidos.size >= tope) {
       void dialogInfo(
-        "Sin espacio",
-        `El plan gratis permite ${tope} elementos activos. Desmarcá otro para activar este.`,
+        tr("store.seleccionarActivos.sinEspacioTitulo"),
+        tr("store.seleccionarActivos.sinEspacioMensaje", { tope }),
         { tone: "warning" },
       );
       return;
@@ -70,7 +72,7 @@ export default function SeleccionarActivos() {
       await qc.invalidateQueries({ queryKey: SNAPSHOT_KEY });
       router.back();
     } catch {
-      void dialogError("Ups", "No se pudo guardar la selección. Probá de nuevo.");
+      void dialogError(tr("common.ups"), tr("store.seleccionarActivos.errorGuardar"));
     } finally {
       setGuardando(false);
     }
@@ -97,7 +99,7 @@ export default function SeleccionarActivos() {
             {item.text}
           </Text>
           <Text style={styles.rowHint}>
-            {activo ? "Activo" : "Congelado — conserva su historial"}
+            {activo ? tr("store.seleccionarActivos.activo") : tr("store.seleccionarActivos.congelado")}
           </Text>
         </View>
       </Pressable>
@@ -107,22 +109,24 @@ export default function SeleccionarActivos() {
   return (
     <SafeAreaView style={styles.root} edges={["top", "bottom"]}>
       <View style={styles.bar}>
-        <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Cerrar">
+        <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel={tr("common.cerrar")}>
           <X size={22} color={t.colors.textSoft} />
         </Pressable>
-        <Text style={styles.barTitle}>Elegí qué queda activo</Text>
+        <Text style={styles.barTitle}>{tr("store.seleccionarActivos.tituloBarra")}</Text>
         <View style={{ width: 22 }} />
       </View>
 
       <Text style={styles.intro}>
-        Tu plan gratis permite {tope} elementos activos. Elegí cuáles usás ahora: el resto queda
-        congelado, pero <Text style={styles.introStrong}>no se borra nada</Text> — conservan su
-        historial, sus puntos y su racha, y vuelven solos si pasás a Pro.
+        {tr("store.seleccionarActivos.introPre", { tope })}
+        <Text style={styles.introStrong}>{tr("store.seleccionarActivos.introFuerte")}</Text>
+        {tr("store.seleccionarActivos.introPost")}
       </Text>
 
       <Text style={styles.counter}>
-        {elegidos.size} de {tope} elegidos
-        {restantes > 0 ? ` · te quedan ${restantes}` : " · no queda espacio"}
+        {tr("store.seleccionarActivos.contador", { elegidos: elegidos.size, tope })}
+        {restantes > 0
+          ? tr("store.seleccionarActivos.teQuedan", { restantes })
+          : tr("store.seleccionarActivos.noQuedaEspacio")}
       </Text>
 
       <FlatList
@@ -136,7 +140,7 @@ export default function SeleccionarActivos() {
         {guardando ? (
           <ActivityIndicator color={t.colors.onAccent} />
         ) : (
-          <Text style={styles.ctaText}>Guardar selección</Text>
+          <Text style={styles.ctaText}>{tr("store.seleccionarActivos.guardarSeleccion")}</Text>
         )}
       </Pressable>
     </SafeAreaView>

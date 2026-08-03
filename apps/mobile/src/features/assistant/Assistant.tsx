@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Image, Pressable, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { useRoutines } from "../routines/useRoutines";
 import { AssistantSheet } from "./AssistantSheet";
@@ -15,6 +16,7 @@ const ICON = require("../../../assets/chatbot-icon.png");
 // aparece en todas las pantallas. Lee tags/orden del snapshot por su cuenta.
 export function Assistant() {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
@@ -35,7 +37,7 @@ export function Assistant() {
         style={[styles.trigger, { top: insets.top + 12 }]}
         onPress={abrir}
         accessibilityRole="button"
-        accessibilityLabel="Crear por voz o texto"
+        accessibilityLabel={tr("assistant.crearPorVozOTexto")}
       >
         <Image source={ICON} style={styles.icon} resizeMode="cover" />
       </Pressable>

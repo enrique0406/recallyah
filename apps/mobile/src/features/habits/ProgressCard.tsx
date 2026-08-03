@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import type { Completion, Item } from "@recallyah/schemas";
 import { Flame } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { todayProgress, weeklyTrend } from "../../domain/metrics";
 import { currentStreakFrom, type DaysByItem } from "./streak";
@@ -44,6 +45,7 @@ export function ProgressCard({
   daysByItem: DaysByItem;
 }) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   // Gecko relativo al ancho de pantalla, pero contenido: vive en la fila "hero"
   // junto al anillo, así que se mantiene chico para no robarle ancho al número.
@@ -62,23 +64,23 @@ export function ProgressCard({
   const arrowColor = trend === "up" ? t.colors.done : trend === "down" ? t.colors.danger : t.colors.textSoft;
   const trendText =
     trend === "up"
-      ? "Vas mejor que la semana pasada"
+      ? tr("tabs.progreso.tendenciaSube")
       : trend === "down"
-        ? "Bajaste vs la semana pasada"
-        : "Igual que la semana pasada";
+        ? tr("tabs.progreso.tendenciaBaja")
+        : tr("tabs.progreso.tendenciaIgual");
 
   return (
     <View style={styles.card}>
-      <Text style={styles.label}>PROGRESO DE HOY</Text>
+      <Text style={styles.label}>{tr("tabs.progreso.titulo")}</Text>
 
       {/* Hero: anillo + conteo grande + gecko motivacional. */}
       <View style={styles.hero}>
         <ProgressRing ratio={progress.ratio} label={`${Math.round(progress.ratio * 100)}%`} />
         <View style={styles.heroText}>
           <Text style={styles.big}>
-            {progress.done} de {progress.total}
+            {tr("tabs.progreso.deTotal", { done: progress.done, total: progress.total })}
           </Text>
-          <Text style={styles.bigSub}>{progress.total === 1 ? "hábito" : "hábitos"}</Text>
+          <Text style={styles.bigSub}>{tr("tabs.progreso.habito", { count: progress.total })}</Text>
         </View>
         <Image
           source={motivationalGecko(progress.ratio, progress.total)}
@@ -94,7 +96,7 @@ export function ProgressCard({
         <View style={styles.metaRow}>
           <Flame size={16} color={t.colors.streak} />
           <Text style={styles.metaText}>
-            {activeStreaks} {activeStreaks === 1 ? "racha activa" : "rachas activas"}
+            {tr("tabs.progreso.rachasActivas", { count: activeStreaks })}
           </Text>
         </View>
         <View style={styles.metaRow}>

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import type { Item } from "@recallyah/schemas";
 import { Minus, Plus, X } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { BottomSheet } from "../../shell/BottomSheet";
@@ -28,6 +29,7 @@ export function HabitCounterSheet({
   onClose: () => void;
 }) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const setCount = useSetCount();
   const day = todayKey();
@@ -62,7 +64,7 @@ export function HabitCounterSheet({
         <Text style={styles.title} numberOfLines={1}>
           {name}
         </Text>
-        <Pressable style={styles.x} onPress={onClose} accessibilityLabel="Cerrar">
+        <Pressable style={styles.x} onPress={onClose} accessibilityLabel={tr("common.cerrar")}>
           <X size={18} color={t.colors.textSoft} />
         </Pressable>
       </View>
@@ -75,7 +77,7 @@ export function HabitCounterSheet({
             style={[styles.btn, count <= 0 && styles.btnDisabled]}
             onPress={() => bump(-1)}
             disabled={count <= 0}
-            accessibilityLabel="Quitar una vez"
+            accessibilityLabel={tr("habits.contador.quitar")}
           >
             <Minus size={24} color={t.colors.text} />
           </Pressable>
@@ -83,7 +85,7 @@ export function HabitCounterSheet({
             style={[styles.btn, styles.btnAdd, count >= target && styles.btnDisabled]}
             onPress={() => bump(1)}
             disabled={count >= target}
-            accessibilityLabel="Sumar una vez"
+            accessibilityLabel={tr("habits.contador.sumar")}
           >
             <Plus size={24} color={t.colors.onAccent} />
           </Pressable>
@@ -91,8 +93,8 @@ export function HabitCounterSheet({
 
         <Text style={styles.hint}>
           {count >= target
-            ? "¡Completo! 🎉"
-            : `Te ${left === 1 ? "falta" : "faltan"} ${left} ${left === 1 ? "vez" : "veces"}`}
+            ? tr("habits.contador.completo")
+            : tr("habits.contador.faltan", { count: left })}
         </Text>
       </View>
     </BottomSheet>

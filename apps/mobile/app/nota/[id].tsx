@@ -25,6 +25,7 @@ import {
   Trash2,
   Underline,
 } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { brandFonts } from "../../src/theme/fonts";
 import { useNotes } from "../../src/features/notes/useNotes";
@@ -60,6 +61,7 @@ function editorCssFor(bg: string, fg: string, dark: boolean): string {
 
 export default function NoteDetailScreen() {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = makeStyles(t);
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -116,7 +118,7 @@ export default function NoteDetailScreen() {
           </Pressable>
         </View>
         <View style={styles.center}>
-          <Text style={styles.gone}>Esta nota ya no existe.</Text>
+          <Text style={styles.gone}>{tr("tabs.nota.noExiste")}</Text>
         </View>
       </SafeAreaView>
     );
@@ -126,17 +128,17 @@ export default function NoteDetailScreen() {
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <View style={[styles.accent, { backgroundColor: noteColor(note.id) }]} />
       <View style={styles.bar}>
-        <Pressable onPress={() => router.back()} hitSlop={8} style={styles.iconBtn} accessibilityLabel="Volver">
+        <Pressable onPress={() => router.back()} hitSlop={8} style={styles.iconBtn} accessibilityLabel={tr("common.volver")}>
           <ArrowLeft size={22} color={t.colors.text} />
         </Pressable>
         <Text style={styles.date}>{relTime(note.updatedAt)}</Text>
         <View style={styles.barRight}>
           {isFocused && (
-            <Pressable onPress={() => editor.blur()} hitSlop={8} style={styles.doneBtn} accessibilityLabel="Listo">
+            <Pressable onPress={() => editor.blur()} hitSlop={8} style={styles.doneBtn} accessibilityLabel={tr("common.listo")}>
               <Check size={18} color={t.colors.onAccent} />
             </Pressable>
           )}
-          <Pressable onPress={() => togglePin(note.id)} hitSlop={8} style={styles.iconBtn} accessibilityLabel="Fijar">
+          <Pressable onPress={() => togglePin(note.id)} hitSlop={8} style={styles.iconBtn} accessibilityLabel={tr("tabs.nota.fijar")}>
             <Pin
               size={20}
               color={note.pinned ? t.colors.accent : t.colors.textSoft}
@@ -150,7 +152,7 @@ export default function NoteDetailScreen() {
             }}
             hitSlop={8}
             style={styles.iconBtn}
-            accessibilityLabel="Borrar"
+            accessibilityLabel={tr("common.borrar")}
           >
             <Trash2 size={20} color="#ef4444" />
           </Pressable>
@@ -163,7 +165,7 @@ export default function NoteDetailScreen() {
           style={styles.tag}
           value={tag.replace(/^#/, "")}
           onChangeText={onTag}
-          placeholder="etiqueta"
+          placeholder={tr("tabs.nota.etiqueta")}
           placeholderTextColor={t.colors.textSoft}
           autoCapitalize="none"
         />
@@ -194,22 +196,22 @@ export default function NoteDetailScreen() {
             style={styles.toolbar}
             contentContainerStyle={styles.toolbarRow}
           >
-            <Pressable style={styles.toolBtn} onPress={() => editor.toggleHeading(1)} accessibilityLabel="Título">
+            <Pressable style={styles.toolBtn} onPress={() => editor.toggleHeading(1)} accessibilityLabel={tr("tabs.nota.formato.titulo")}>
               <Heading1 size={21} color={editorState.headingLevel === 1 ? t.colors.accent : t.colors.text} />
             </Pressable>
-            <Pressable style={styles.toolBtn} onPress={() => editor.toggleBold()} accessibilityLabel="Negrita">
+            <Pressable style={styles.toolBtn} onPress={() => editor.toggleBold()} accessibilityLabel={tr("tabs.nota.formato.negrita")}>
               <Bold size={20} color={editorState.isBoldActive ? t.colors.accent : t.colors.text} />
             </Pressable>
-            <Pressable style={styles.toolBtn} onPress={() => editor.toggleItalic()} accessibilityLabel="Cursiva">
+            <Pressable style={styles.toolBtn} onPress={() => editor.toggleItalic()} accessibilityLabel={tr("tabs.nota.formato.cursiva")}>
               <Italic size={20} color={editorState.isItalicActive ? t.colors.accent : t.colors.text} />
             </Pressable>
-            <Pressable style={styles.toolBtn} onPress={() => editor.toggleUnderline()} accessibilityLabel="Subrayado">
+            <Pressable style={styles.toolBtn} onPress={() => editor.toggleUnderline()} accessibilityLabel={tr("tabs.nota.formato.subrayado")}>
               <Underline size={20} color={editorState.isUnderlineActive ? t.colors.accent : t.colors.text} />
             </Pressable>
-            <Pressable style={styles.toolBtn} onPress={() => editor.toggleBulletList()} accessibilityLabel="Lista">
+            <Pressable style={styles.toolBtn} onPress={() => editor.toggleBulletList()} accessibilityLabel={tr("tabs.nota.formato.lista")}>
               <List size={20} color={editorState.isBulletListActive ? t.colors.accent : t.colors.text} />
             </Pressable>
-            <Pressable style={styles.toolBtn} onPress={() => editor.toggleHighlight("#facc15")} accessibilityLabel="Resaltado">
+            <Pressable style={styles.toolBtn} onPress={() => editor.toggleHighlight("#facc15")} accessibilityLabel={tr("tabs.nota.formato.resaltado")}>
               <Highlighter size={20} color={t.colors.text} />
             </Pressable>
             <View style={styles.toolSep} />
@@ -218,10 +220,10 @@ export default function NoteDetailScreen() {
                 key={c}
                 style={[styles.colorSwatch, { backgroundColor: c }, editorState.activeColor === c && styles.colorSwatchOn]}
                 onPress={() => editor.setColor(c)}
-                accessibilityLabel={`Color ${c}`}
+                accessibilityLabel={tr("tabs.nota.formato.color", { color: c })}
               />
             ))}
-            <Pressable style={styles.colorReset} onPress={() => editor.unsetColor()} accessibilityLabel="Quitar color">
+            <Pressable style={styles.colorReset} onPress={() => editor.unsetColor()} accessibilityLabel={tr("tabs.nota.formato.quitarColor")}>
               <Text style={styles.colorResetTxt}>A</Text>
             </Pressable>
           </ScrollView>

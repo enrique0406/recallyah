@@ -16,7 +16,7 @@ export const SKINS: readonly Skin[] = [
   {
     kind: "tintable",
     id: "libreta",
-    name: "Libreta",
+    name: "store.skins.libreta",
     rarity: "comun",
     price: { currency: "geckocoins", amount: 120 },
     stops: {
@@ -32,7 +32,7 @@ export const SKINS: readonly Skin[] = [
   {
     kind: "tintable",
     id: "medalla",
-    name: "Medalla",
+    name: "store.skins.medalla",
     rarity: "legendario",
     price: { currency: "geckocoins", amount: 120 },
     stops: {
@@ -46,7 +46,7 @@ export const SKINS: readonly Skin[] = [
   {
     kind: "tintable",
     id: "neon",
-    name: "Neón",
+    name: "store.skins.neon",
     rarity: "epico",
     price: { currency: "geckocoins", amount: 120 },
     stops: {
@@ -61,7 +61,7 @@ export const SKINS: readonly Skin[] = [
   {
     kind: "tintable",
     id: "constelacion",
-    name: "Constelación",
+    name: "store.skins.constelacion",
     rarity: "raro",
     price: { currency: "geckocoins", amount: 120 },
     stops: {
@@ -80,7 +80,7 @@ export const SKINS: readonly Skin[] = [
   {
     kind: "fixed",
     id: "holografico",
-    name: "Holográfico",
+    name: "store.skins.holografico",
     rarity: "mitico",
     price: { currency: "gcoins", amount: 35 },
     palette: {
@@ -98,7 +98,7 @@ export const SKINS: readonly Skin[] = [
   {
     kind: "fixed",
     id: "kintsugi",
-    name: "Kintsugi",
+    name: "store.skins.kintsugi",
     rarity: "unico",
     price: { currency: "gcoins", amount: 0 },
     unlockCondition: "streak_recovered",
@@ -118,7 +118,7 @@ export const SKINS: readonly Skin[] = [
   {
     kind: "fixed",
     id: "vitral",
-    name: "Vitral",
+    name: "store.skins.vitral",
     rarity: "legendario",
     price: { currency: "gcoins", amount: 35 },
     // Blanco y negro LIMPIO: vidrios claros (blancos/grises muy suaves) con el
@@ -141,7 +141,7 @@ export const SKINS: readonly Skin[] = [
   {
     kind: "fixed",
     id: "titanio",
-    name: "Titanio",
+    name: "store.skins.titanio",
     rarity: "epico",
     price: { currency: "gcoins", amount: 35 },
     // Cromo pulido: reflejo vertical (cielo claro → brillo → línea de horizonte

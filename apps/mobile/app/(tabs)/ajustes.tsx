@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 import {
   AlarmClock,
   Archive,
@@ -36,6 +37,8 @@ import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { brand, ACCENTS } from "../../src/theme/theme";
 import { brandFonts } from "../../src/theme/fonts";
 import { useThemeMode, type ThemeMode } from "../../src/theme/ThemeMode";
+import { useLanguage } from "../../src/i18n/LanguageProvider";
+import { SUPPORTED_LANGUAGES, LANGUAGE_LABELS } from "../../src/i18n/config";
 import { dialogConfirm, dialogError, dialogExito } from "../../src/shell/dialog";
 import { useAuth } from "../../src/auth/AuthContext";
 import { api } from "../../src/lib/api";
@@ -55,15 +58,16 @@ import {
   unregisterPushToken,
 } from "../../src/features/notifications/pushToken";
 
-const MODES: { id: ThemeMode; label: string; Icon: typeof Sun }[] = [
-  { id: "light", label: "Claro", Icon: Sun },
-  { id: "dark", label: "Oscuro", Icon: Moon },
-  { id: "system", label: "Sistema", Icon: Smartphone },
+const MODES: { id: ThemeMode; Icon: typeof Sun }[] = [
+  { id: "light", Icon: Sun },
+  { id: "dark", Icon: Moon },
+  { id: "system", Icon: Smartphone },
 ];
 
 
 export default function AjustesScreen() {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -71,6 +75,7 @@ export default function AjustesScreen() {
   const frozenCount = useFrozenCount();
   const { user, signOut, setUser } = useAuth();
   const { mode, setMode, accentId, setAccent } = useThemeMode();
+  const { language, setLanguage, isManual, followDevice } = useLanguage();
 
   const [soundOn, setSoundOn] = useState(!isSoundMuted());
   // Se reconsulta al volver a la app: el permiso se concede en Ajustes del SISTEMA,
@@ -110,11 +115,10 @@ export default function AjustesScreen() {
       // única salida honesta es mandarlo a Ajustes del SO.
       if (!ok) {
         const irASistema = await dialogConfirm({
-          title: "Activá las notificaciones",
-          message:
-            "Recallyah no tiene permiso para avisarte. Activalo en los ajustes del sistema.",
-          confirmText: "Ir a Ajustes",
-          cancelText: "Ahora no",
+          title: tr("ajustes.dialogos.activarNotifTitulo"),
+          message: tr("ajustes.dialogos.activarNotifMensaje"),
+          confirmText: tr("ajustes.dialogos.irAAjustes"),
+          cancelText: tr("ajustes.dialogos.ahoraNo"),
         });
         if (irASistema) void Linking.openSettings();
       }
@@ -135,7 +139,7 @@ export default function AjustesScreen() {
     // Si el servidor no confirmó, el switch NO se mueve: mostrar "apagado" cuando
     // el backend sigue teniendo el consentimiento activo sería mentir sobre lo que
     // se está enviando.
-    if (!ok) void dialogError("Ups", "No se pudo guardar el cambio. Probá de nuevo.");
+    if (!ok) void dialogError(tr("common.ups"), tr("ajustes.dialogos.upsGenerico"));
   };
 
   const startEditName = () => {
@@ -157,7 +161,7 @@ export default function AjustesScreen() {
         setUser(updated);
         setEditingName(false);
       })
-      .catch(() => dialogError("Ups", "No se pudo guardar el nombre. Probá de nuevo."))
+      .catch(() => dialogError(tr("common.ups"), tr("ajustes.dialogos.upsNombre")))
       .finally(() => setSavingName(false));
   };
 
@@ -167,11 +171,11 @@ export default function AjustesScreen() {
     api
       .resendVerification()
       .then(() => setResent(true))
-      .catch(() => dialogError("Ups", "No se pudo reenviar el correo. Probá más tarde."))
+      .catch(() => dialogError(tr("common.ups"), tr("ajustes.dialogos.upsCorreo")))
       .finally(() => setResending(false));
   };
 
-  const displayName = user?.name?.trim() || "Tu cuenta";
+  const displayName = user?.name?.trim() || tr("ajustes.cuentaPorDefecto");
   const initial = (user?.name?.trim() || user?.email || "?").charAt(0).toUpperCase();
 
   const toggleSound = () => {
@@ -182,9 +186,9 @@ export default function AjustesScreen() {
 
   const confirmSignOut = async () => {
     const ok = await dialogConfirm({
-      title: "Cerrar sesión",
-      message: "¿Seguro que querés salir de tu cuenta?",
-      confirmText: "Cerrar sesión",
+      title: tr("ajustes.cuenta.cerrarSesion"),
+      message: tr("ajustes.dialogos.cerrarSesionMensaje"),
+      confirmText: tr("ajustes.cuenta.cerrarSesion"),
     });
     if (ok) void signOut();
   };
@@ -194,8 +198,8 @@ export default function AjustesScreen() {
     setRevoking(true);
     api
       .logoutOtherSessions()
-      .then(() => dialogExito("Listo", "Cerramos las sesiones de otros dispositivos."))
-      .catch(() => dialogError("Ups", "No se pudo cerrar las otras sesiones."))
+      .then(() => dialogExito(tr("common.listo"), tr("ajustes.dialogos.otrasSesionesOk")))
+      .catch(() => dialogError(tr("common.ups"), tr("ajustes.dialogos.otrasSesionesError")))
       .finally(() => setRevoking(false));
   };
 
@@ -209,18 +213,17 @@ export default function AjustesScreen() {
         setUser(null); // dispara el redirect a /login
       })
       .catch(() => {
-        void dialogError("Ups", "No se pudo eliminar la cuenta. Intentá de nuevo.");
+        void dialogError(tr("common.ups"), tr("ajustes.dialogos.eliminarCuentaError"));
         setDeleting(false);
       });
   };
 
   const confirmDelete = async () => {
     const ok = await dialogConfirm({
-      title: "Eliminar cuenta",
-      message:
-        "Esto elimina tu cuenta y TODO su contenido —rutinas, hábitos, notas, tu gecko y tu progreso— de forma permanente. No se puede deshacer.",
+      title: tr("ajustes.cuenta.eliminarCuenta"),
+      message: tr("ajustes.dialogos.eliminarCuentaMensaje"),
       tone: "danger",
-      confirmText: "Sí, eliminar todo",
+      confirmText: tr("ajustes.dialogos.eliminarCuentaConfirmar"),
     });
     if (ok) runDelete();
   };
@@ -228,8 +231,8 @@ export default function AjustesScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <View style={styles.header}>
-        <Text style={styles.title}>Ajustes</Text>
-        <Text style={styles.sub}>Tu cuenta y preferencias.</Text>
+        <Text style={styles.title}>{tr("ajustes.titulo")}</Text>
+        <Text style={styles.sub}>{tr("ajustes.subtitulo")}</Text>
       </View>
 
       <ScrollView
@@ -249,7 +252,7 @@ export default function AjustesScreen() {
                   style={styles.nameInput}
                   value={nameDraft}
                   onChangeText={setNameDraft}
-                  placeholder="Tu nombre"
+                  placeholder={tr("ajustes.nombrePlaceholder")}
                   placeholderTextColor={t.colors.textFaint}
                   autoFocus
                   maxLength={80}
@@ -280,7 +283,7 @@ export default function AjustesScreen() {
                 style={styles.nameRow}
                 hitSlop={4}
                 accessibilityRole="button"
-                accessibilityLabel="Editar nombre"
+                accessibilityLabel={tr("ajustes.editarNombreA11y")}
               >
                 <Text style={styles.profileName} numberOfLines={1}>
                   {displayName}
@@ -300,11 +303,11 @@ export default function AjustesScreen() {
             <View style={styles.verifyLead}>
               <MailWarning size={19} color={brand.doradoDeep} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={styles.verifyTitle}>Verificá tu correo</Text>
+                <Text style={styles.verifyTitle}>{tr("ajustes.verificarCorreo.titulo")}</Text>
                 <Text style={styles.verifyBody}>
                   {resent
-                    ? "Te reenviamos el enlace. Revisá tu bandeja (y el spam)."
-                    : "Te enviamos un enlace para confirmar tu cuenta. Ábrilo desde tu correo."}
+                    ? tr("ajustes.verificarCorreo.reenviado")
+                    : tr("ajustes.verificarCorreo.pendiente")}
                 </Text>
               </View>
             </View>
@@ -322,7 +325,7 @@ export default function AjustesScreen() {
                 {resending ? (
                   <ActivityIndicator color={t.colors.onAccent} />
                 ) : (
-                  <Text style={styles.verifyBtnText}>Reenviar</Text>
+                  <Text style={styles.verifyBtnText}>{tr("ajustes.verificarCorreo.reenviar")}</Text>
                 )}
               </Pressable>
             )}
@@ -330,31 +333,34 @@ export default function AjustesScreen() {
         )}
 
         {/* Plan */}
-        <Text style={styles.section}>PLAN</Text>
+        <Text style={styles.section}>{tr("ajustes.plan.titulo")}</Text>
         {user?.isPro ? (
           <View style={styles.proCard}>
             <View style={styles.proHead}>
               <Sparkles size={18} color={t.colors.accent} />
-              <Text style={styles.proTitle}>Recallyah Pro</Text>
+              <Text style={styles.proTitle}>{tr("ajustes.plan.pro")}</Text>
               <View style={styles.proBadge}>
-                <Text style={styles.proBadgeText}>ACTIVO</Text>
+                <Text style={styles.proBadgeText}>{tr("ajustes.plan.activo")}</Text>
               </View>
             </View>
             <Text style={styles.proText}>
-              Eventos ilimitados, {MAX_TAGS_PRO} etiquetas y {PRO_AI_DAILY} pedidos a la IA por día.
-              ¡Gracias por el apoyo! ✨
+              {tr("ajustes.plan.textoPro", { tags: MAX_TAGS_PRO, ai: PRO_AI_DAILY })}
             </Text>
           </View>
         ) : (
           <View style={styles.proCard}>
             <View style={styles.proHead}>
               <Sparkles size={18} color={t.colors.accent} />
-              <Text style={styles.proTitle}>Mejorá a Pro</Text>
+              <Text style={styles.proTitle}>{tr("ajustes.plan.mejorar")}</Text>
             </View>
             <Text style={styles.proText}>
-              Hoy tenés {FREE_LIMITS.events} eventos, {FREE_LIMITS.tags} etiquetas y{" "}
-              {FREE_LIMITS.aiPerDay} pedidos a la IA por día. Con Pro: sin tope de eventos,{" "}
-              {MAX_TAGS_PRO} etiquetas y {PRO_AI_DAILY} pedidos diarios.
+              {tr("ajustes.plan.textoFree", {
+                events: FREE_LIMITS.events,
+                tags: FREE_LIMITS.tags,
+                ai: FREE_LIMITS.aiPerDay,
+                tagsPro: MAX_TAGS_PRO,
+                aiPro: PRO_AI_DAILY,
+              })}
             </Text>
             {/* Abre la MISMA hoja que el botón flotante (comparación + activar):
                 una sola fuente de verdad para el copy y para el flujo de pago. */}
@@ -363,7 +369,7 @@ export default function AjustesScreen() {
               accessibilityRole="button"
               style={({ pressed }) => [styles.proBtn, pressed && styles.proBtnPressed]}
             >
-              <Text style={styles.proBtnText}>Ver el plan Pro</Text>
+              <Text style={styles.proBtnText}>{tr("ajustes.plan.verPro")}</Text>
             </Pressable>
           </View>
         )}
@@ -371,7 +377,7 @@ export default function AjustesScreen() {
         {/* Eventos archivados: la "papelera" blanda. Archivar libera cupo del
             plan; desde su pantalla se restauran (vuelve a ocupar cupo) o se
             borran. Acá solo la puerta de entrada: la lista puede ser larga. */}
-        <Text style={styles.section}>EVENTOS</Text>
+        <Text style={styles.section}>{tr("ajustes.eventos.titulo")}</Text>
         <Pressable
           style={styles.navRow}
           onPress={() => router.push("/archivados")}
@@ -379,13 +385,11 @@ export default function AjustesScreen() {
         >
           <Archive size={18} color={t.colors.textSoft} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.navTitle}>Eventos archivados</Text>
+            <Text style={styles.navTitle}>{tr("ajustes.eventos.archivados")}</Text>
             <Text style={styles.navSub}>
               {archivedCount === 0
-                ? "No tenés nada archivado"
-                : archivedCount === 1
-                  ? "1 evento guardado"
-                  : `${archivedCount} eventos guardados`}
+                ? tr("ajustes.eventos.ninguno")
+                : tr("ajustes.eventos.guardados", { count: archivedCount })}
             </Text>
           </View>
           {archivedCount > 0 ? (
@@ -397,9 +401,9 @@ export default function AjustesScreen() {
         </Pressable>
 
         {/* Tema */}
-        <Text style={styles.section}>TEMA</Text>
+        <Text style={styles.section}>{tr("ajustes.tema.titulo")}</Text>
         <View style={styles.seg}>
-          {MODES.map(({ id, label, Icon }) => {
+          {MODES.map(({ id, Icon }) => {
             const on = mode === id;
             return (
               <Pressable
@@ -408,14 +412,14 @@ export default function AjustesScreen() {
                 onPress={() => setMode(id)}
               >
                 <Icon size={17} color={on ? t.colors.onAccent : t.colors.textSoft} />
-                <Text style={[styles.segText, on && styles.segTextOn]}>{label}</Text>
+                <Text style={[styles.segText, on && styles.segTextOn]}>{tr(`ajustes.tema.${id}`)}</Text>
               </Pressable>
             );
           })}
         </View>
 
         {/* Color (acento): deriva todo el look sticker de la app. */}
-        <Text style={styles.section}>COLOR</Text>
+        <Text style={styles.section}>{tr("ajustes.color.titulo")}</Text>
         <View style={styles.swatchRow}>
           {ACCENTS.map((a) => {
             const on = accentId === a.id;
@@ -435,13 +439,44 @@ export default function AjustesScreen() {
           })}
         </View>
 
+        {/* Idioma: sigue al del sistema por defecto (ver LanguageProvider);
+            elegir uno acá lo fija a mano y "Usar el idioma del dispositivo"
+            vuelve a seguirlo. */}
+        <Text style={styles.section}>{tr("ajustes.idioma.titulo")}</Text>
+        <View style={styles.swatchRow}>
+          {SUPPORTED_LANGUAGES.map((lang) => {
+            const on = language === lang;
+            return (
+              <Pressable
+                key={lang}
+                onPress={() => setLanguage(lang)}
+                accessibilityRole="button"
+                accessibilityLabel={LANGUAGE_LABELS[lang]}
+                accessibilityState={{ selected: on }}
+                style={[styles.langChip, on && styles.langChipOn]}
+              >
+                <Text style={[styles.langChipText, on && styles.langChipTextOn]}>
+                  {LANGUAGE_LABELS[lang]}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {isManual ? (
+          <Pressable onPress={followDevice} hitSlop={4}>
+            <Text style={styles.langLink}>{tr("ajustes.idioma.usarDelSistema")}</Text>
+          </Pressable>
+        ) : (
+          <Text style={styles.langHint}>{tr("ajustes.idioma.automatico")}</Text>
+        )}
+
         {/* Preferencias */}
-        <Text style={styles.section}>PREFERENCIAS</Text>
+        <Text style={styles.section}>{tr("ajustes.preferencias.titulo")}</Text>
         <View style={styles.card}>
           <View style={styles.actionRow}>
             <View style={styles.rowLead}>
               <Volume2 size={19} color={t.colors.textSoft} />
-              <Text style={styles.rowLabel}>Sonido al palomear</Text>
+              <Text style={styles.rowLabel}>{tr("ajustes.preferencias.sonido")}</Text>
             </View>
             <Pressable
               style={[styles.switch, soundOn && styles.switchOn]}
@@ -459,10 +494,8 @@ export default function AjustesScreen() {
             <View style={styles.rowLead}>
               <Bell size={19} color={t.colors.textSoft} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.rowLabel}>Avisos de Recallyah</Text>
-                <Text style={styles.rowHint}>
-                  Los mensajes del gecko: rachas, hitos y recordatorios de que hoy te falta algo.
-                </Text>
+                <Text style={styles.rowLabel}>{tr("ajustes.preferencias.avisos.titulo")}</Text>
+                <Text style={styles.rowHint}>{tr("ajustes.preferencias.avisos.hint")}</Text>
               </View>
             </View>
             {savingPush ? (
@@ -472,7 +505,7 @@ export default function AjustesScreen() {
                 style={[styles.switch, pushOn && styles.switchOn]}
                 onPress={togglePush}
                 accessibilityRole="switch"
-                accessibilityLabel="Avisos de Recallyah"
+                accessibilityLabel={tr("ajustes.preferencias.avisos.titulo")}
                 accessibilityState={{ checked: pushOn }}
               >
                 <View style={[styles.knob, pushOn && styles.knobOn]} />
@@ -495,10 +528,8 @@ export default function AjustesScreen() {
               <View style={styles.rowLead}>
                 <AlarmClock size={19} color={t.colors.streak} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.rowLabel}>Recordatorios a la hora exacta</Text>
-                  <Text style={styles.rowHint}>
-                    Sin este permiso, pueden llegar tarde. Tocá para activarlo.
-                  </Text>
+                  <Text style={styles.rowLabel}>{tr("ajustes.preferencias.alarmaExacta.titulo")}</Text>
+                  <Text style={styles.rowHint}>{tr("ajustes.preferencias.alarmaExacta.hint")}</Text>
                 </View>
               </View>
               <ChevronRight size={18} color={t.colors.textFaint} />
@@ -510,7 +541,7 @@ export default function AjustesScreen() {
             única vía para rearmar la selección después del downgrade. */}
         {frozenCount > 0 ? (
           <>
-            <Text style={styles.section}>ELEMENTOS CONGELADOS</Text>
+            <Text style={styles.section}>{tr("ajustes.congelados.titulo")}</Text>
             <View style={styles.card}>
               <Pressable
                 style={styles.actionRow}
@@ -520,11 +551,10 @@ export default function AjustesScreen() {
                   <Lock size={19} color={t.colors.streak} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.rowLabel}>
-                      {frozenCount} {frozenCount === 1 ? "elemento congelado" : "elementos congelados"}
+                      {tr("ajustes.congelados.elemento", { count: frozenCount })}
                     </Text>
                     <Text style={styles.rowHint}>
-                      Tu plan gratis permite {FREE_LIMITS.events} activos. No se borró nada: elegí
-                      cuáles usás, o pasá a Pro y vuelven todos.
+                      {tr("ajustes.congelados.hint", { limit: FREE_LIMITS.events })}
                     </Text>
                   </View>
                 </View>
@@ -536,17 +566,14 @@ export default function AjustesScreen() {
 
         {/* Privacidad — el consentimiento de IA es revocable (Apple 5.1.2(i)) y
             este switch es la única vía para apagarlo. */}
-        <Text style={styles.section}>PRIVACIDAD</Text>
+        <Text style={styles.section}>{tr("ajustes.privacidad.titulo")}</Text>
         <View style={styles.card}>
           <View style={styles.actionRow}>
             <View style={styles.rowLead}>
               <Sparkles size={19} color={t.colors.textSoft} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.rowLabel}>Asistente de IA</Text>
-                <Text style={styles.rowHint}>
-                  Permite enviar tu texto y voz a un proveedor externo de IA para crear hábitos
-                  automáticamente.
-                </Text>
+                <Text style={styles.rowLabel}>{tr("ajustes.privacidad.asistente.titulo")}</Text>
+                <Text style={styles.rowHint}>{tr("ajustes.privacidad.asistente.hint")}</Text>
               </View>
             </View>
             {savingConsent ? (
@@ -556,7 +583,7 @@ export default function AjustesScreen() {
                 style={[styles.switch, aiConsent && styles.switchOn]}
                 onPress={toggleAiConsent}
                 accessibilityRole="switch"
-                accessibilityLabel="Asistente de IA"
+                accessibilityLabel={tr("ajustes.privacidad.asistente.titulo")}
                 accessibilityState={{ checked: aiConsent }}
               >
                 <View style={[styles.knob, aiConsent && styles.knobOn]} />
@@ -566,12 +593,12 @@ export default function AjustesScreen() {
         </View>
 
         {/* Cuenta */}
-        <Text style={styles.section}>CUENTA</Text>
+        <Text style={styles.section}>{tr("ajustes.cuenta.titulo")}</Text>
         <View style={styles.card}>
           <Pressable style={styles.actionRow} onPress={() => setPwSheet(true)}>
             <View style={styles.rowLead}>
               <KeyRound size={19} color={t.colors.textSoft} />
-              <Text style={styles.rowLabel}>Cambiar contraseña</Text>
+              <Text style={styles.rowLabel}>{tr("ajustes.cuenta.cambiarContrasena")}</Text>
             </View>
             <ChevronRight size={18} color={t.colors.textFaint} />
           </Pressable>
@@ -579,7 +606,7 @@ export default function AjustesScreen() {
           <Pressable style={styles.actionRow} onPress={confirmSignOut}>
             <View style={styles.rowLead}>
               <LogOut size={19} color={t.colors.textSoft} />
-              <Text style={styles.rowLabel}>Cerrar sesión</Text>
+              <Text style={styles.rowLabel}>{tr("ajustes.cuenta.cerrarSesion")}</Text>
             </View>
             <ChevronRight size={18} color={t.colors.textFaint} />
           </Pressable>
@@ -587,7 +614,7 @@ export default function AjustesScreen() {
           <Pressable style={styles.actionRow} onPress={closeOtherSessions} disabled={revoking}>
             <View style={styles.rowLead}>
               <Smartphone size={19} color={t.colors.textSoft} />
-              <Text style={styles.rowLabel}>Cerrar sesión en otros dispositivos</Text>
+              <Text style={styles.rowLabel}>{tr("ajustes.cuenta.cerrarOtrasSesiones")}</Text>
             </View>
             {revoking ? (
               <ActivityIndicator color={t.colors.textFaint} />
@@ -599,7 +626,9 @@ export default function AjustesScreen() {
           <Pressable style={styles.actionRow} onPress={confirmDelete} disabled={deleting}>
             <View style={styles.rowLead}>
               <Trash2 size={19} color={t.colors.dangerText} />
-              <Text style={[styles.rowLabel, { color: t.colors.dangerText }]}>Eliminar cuenta</Text>
+              <Text style={[styles.rowLabel, { color: t.colors.dangerText }]}>
+                {tr("ajustes.cuenta.eliminarCuenta")}
+              </Text>
             </View>
             {deleting ? (
               <ActivityIndicator color={t.colors.dangerText} />
@@ -610,12 +639,12 @@ export default function AjustesScreen() {
         </View>
 
         {/* Legal */}
-        <Text style={styles.section}>LEGAL</Text>
+        <Text style={styles.section}>{tr("ajustes.legal.titulo")}</Text>
         <View style={styles.card}>
           <Pressable style={styles.actionRow} onPress={() => router.push("/legal/privacidad")}>
             <View style={styles.rowLead}>
               <Shield size={19} color={t.colors.textSoft} />
-              <Text style={styles.rowLabel}>Política de privacidad</Text>
+              <Text style={styles.rowLabel}>{tr("ajustes.legal.privacidad")}</Text>
             </View>
             <ChevronRight size={18} color={t.colors.textFaint} />
           </Pressable>
@@ -623,7 +652,7 @@ export default function AjustesScreen() {
           <Pressable style={styles.actionRow} onPress={() => router.push("/legal/terminos")}>
             <View style={styles.rowLead}>
               <FileText size={19} color={t.colors.textSoft} />
-              <Text style={styles.rowLabel}>Términos y condiciones</Text>
+              <Text style={styles.rowLabel}>{tr("ajustes.legal.terminos")}</Text>
             </View>
             <ChevronRight size={18} color={t.colors.textFaint} />
           </Pressable>
@@ -637,7 +666,7 @@ export default function AjustesScreen() {
         onClose={() => setPwSheet(false)}
         onDone={() => {
           setPwSheet(false);
-          void dialogExito("Listo", "Tu contraseña quedó actualizada.");
+          void dialogExito(tr("common.listo"), tr("ajustes.dialogos.contrasenaActualizada"));
         }}
       />
     </SafeAreaView>
@@ -835,6 +864,33 @@ const makeStyles = (t: Theme) =>
       borderRadius: 16,
       borderWidth: 1,
       borderColor: "rgba(0,0,0,0.12)",
+    },
+
+    // Idioma: chips de texto, mismo espíritu que los swatches de acento.
+    langChip: {
+      backgroundColor: t.colors.surface2,
+      borderRadius: t.radius.pill,
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+    },
+    langChipOn: {
+      backgroundColor: t.colors.accent,
+      borderBottomWidth: 3,
+      borderBottomColor: t.colors.accentDeep,
+    },
+    langChipText: { fontSize: 14, fontFamily: brandFonts.h700, color: t.colors.textSoft },
+    langChipTextOn: { color: t.colors.onAccent },
+    langHint: {
+      fontSize: t.fontSize.small,
+      fontFamily: brandFonts.body,
+      color: t.colors.textFaint,
+      marginTop: 8,
+    },
+    langLink: {
+      fontSize: t.fontSize.small,
+      fontFamily: brandFonts.body600,
+      color: t.colors.accentText,
+      marginTop: 8,
     },
 
     card: {

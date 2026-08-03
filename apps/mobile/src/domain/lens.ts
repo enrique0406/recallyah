@@ -1,4 +1,5 @@
 import type { Item, Weekday } from "@recallyah/schemas";
+import i18n from "../i18n/config";
 
 // Lentes de Rutinas, portadas de frontend/src/domain/lens.ts. El "tipo" de
 // rutina EMERGE de time/days (no es un campo editable).
@@ -17,21 +18,21 @@ export function lensOf(item: Item): Lens {
   return "libre";
 }
 
-export const LENS_LABEL: Record<Lens, string> = {
-  libre: "Libre",
-  horario: "Horario",
-  semanal: "Semanal",
-  agenda: "Agenda semanal",
-};
+export function lensLabel(lens: Lens): string {
+  return i18n.t(`routines.lens.${lens}`);
+}
 
 // Etiqueta viva del sheet de crear: describe cómo se va a guardar.
 export function liveLabel(hasTime: boolean, hasDays: boolean, isHabit: boolean): string {
-  let base: string;
-  if (hasTime && hasDays) base = "Con hora + días → agenda semanal";
-  else if (hasTime) base = "Con hora → rutina con horario";
-  else if (hasDays) base = "Con días → rutina semanal";
-  else base = "Suelto → tarea libre del día";
-  return isHabit ? `${base}, seguida como hábito` : base;
+  const baseKey = hasTime && hasDays
+    ? "routines.liveLabel.horaYDias"
+    : hasTime
+      ? "routines.liveLabel.hora"
+      : hasDays
+        ? "routines.liveLabel.dias"
+        : "routines.liveLabel.suelto";
+  const base = i18n.t(baseKey);
+  return isHabit ? i18n.t("routines.liveLabel.comoHabito", { base }) : base;
 }
 
 // Orden por hora de inicio (sin hora al final, '99:99'); desempata por order.

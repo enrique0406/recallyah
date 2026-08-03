@@ -1,13 +1,14 @@
 import type { Item } from "@recallyah/schemas";
+import i18n from "../i18n/config";
 
 // Franja del día según la hora de inicio. Portado de frontend/src/domain/dayparts.ts.
 export type Daypart = "manana" | "tarde" | "noche" | "sinhora";
 
-export const DAYPARTS: { key: Daypart; label: string }[] = [
-  { key: "manana", label: "Mañana" },
-  { key: "tarde", label: "Tarde" },
-  { key: "noche", label: "Noche" },
-  { key: "sinhora", label: "Sin hora" },
+export const DAYPARTS: { key: Daypart; labelKey: string }[] = [
+  { key: "manana", labelKey: "tabs.dayparts.manana" },
+  { key: "tarde", labelKey: "tabs.dayparts.tarde" },
+  { key: "noche", labelKey: "tabs.dayparts.noche" },
+  { key: "sinhora", labelKey: "tabs.dayparts.sinhora" },
 ];
 
 export function daypartOf(item: Item): Daypart {
@@ -22,7 +23,7 @@ export function daypartOf(item: Item): Daypart {
 // devuelve solo las franjas con items.
 export function groupByDaypart<T extends Item>(items: T[]): { label: string; items: T[] }[] {
   return DAYPARTS.map((d) => ({
-    label: d.label,
+    label: i18n.t(d.labelKey),
     items: items.filter((it) => daypartOf(it) === d.key),
   })).filter((g) => g.items.length > 0);
 }

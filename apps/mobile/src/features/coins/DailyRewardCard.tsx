@@ -10,6 +10,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { flyCoins } from "./coinFlight";
 import { playCoinBurst } from "../../lib/sound";
 import { useRewardedAds } from "../ads";
@@ -56,6 +57,7 @@ const PREVIEW_PENDING = {
 // Gemela de `recallyah/frontend/src/features/coins/DailyRewardCard.tsx`.
 export function DailyRewardCard() {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const qc = useQueryClient();
   const coins = useCoins();
   // En vista previa el contenido es de mentira y los botones NO le pegan al
@@ -186,10 +188,10 @@ export function DailyRewardCard() {
     // Google pide que el usuario elija verlo sabiendo qué gana y pudiendo decir
     // que no; el botón solo no alcanza.
     const quiere = await dialogConfirm({
-      title: `Mirá un anuncio y llevate ${base * 2}`,
-      message: `Los anuncios son lo que mantiene Recallyah en pie: pagan el servidor donde viven tus rutinas y tu progreso, y por eso la app es gratis. Son opcionales — nunca vas a ver uno sin haberlo pedido.\n\nEn vez de ${base} geckcoin te llevás ${base * 2}. Hay que verlo completo: si lo cerrás antes, cobrás tus ${base} normales y listo.`,
-      confirmText: "Ver anuncio",
-      cancelText: "Ahora no",
+      title: tr("store.recompensaDiaria.anuncioTitulo", { doble: base * 2 }),
+      message: tr("store.recompensaDiaria.anuncioMensaje", { base, doble: base * 2 }),
+      confirmText: tr("store.recompensaDiaria.verAnuncio"),
+      cancelText: tr("store.recompensaDiaria.ahoraNo"),
     });
     if (!quiere) return;
 
@@ -197,8 +199,8 @@ export function DailyRewardCard() {
 
     if (r.error === "load-failed" || r.error === "show-failed") {
       void dialogError(
-        "No se pudo mostrar el anuncio",
-        "Probá de nuevo en un rato. Podés cobrar tus monedas sin el ×2 cuando quieras.",
+        tr("store.recompensaDiaria.errorMostrarTitulo"),
+        tr("store.recompensaDiaria.errorMostrarMensaje"),
       );
       return;
     }
@@ -220,8 +222,8 @@ export function DailyRewardCard() {
 
     if (!doble) {
       void dialogError(
-        "El ×2 no se pudo acreditar",
-        `Cobramos tus ${base} geckcoin del día, pero el premio del anuncio no entró. Escribinos si te pasa seguido.`,
+        tr("store.recompensaDiaria.dobleErrorTitulo"),
+        tr("store.recompensaDiaria.dobleErrorMensaje", { base }),
       );
     }
   };
@@ -231,14 +233,14 @@ export function DailyRewardCard() {
   return (
     <Modal visible transparent animationType="fade" onRequestClose={() => setCerrada(true)}>
       <View style={styles.backdrop}>
-        <View style={styles.card} accessibilityLabel="Monedas del día">
+        <View style={styles.card} accessibilityLabel={tr("store.recompensaDiaria.monedasDelDia")}>
           {/* LA FIRMA: la moneda ROMPE el borde superior, igual que en la cápsula
               del HUD se sale por la izquierda. Es el mismo gesto de la marca. */}
           <Animated.View ref={coinRef} style={[styles.coinWrap, flotaStyle]}>
             <Image source={GECKCOIN} style={styles.coin} resizeMode="contain" />
           </Animated.View>
 
-          <Text style={styles.eyebrow}>AYER</Text>
+          <Text style={styles.eyebrow}>{tr("store.recompensaDiaria.ayer")}</Text>
           <View style={styles.amountRow}>
             <Text style={styles.amount}>{pending.cobrable}</Text>
             {/* "geckcoin" como PÍLDORA, con los colores de la cápsula del HUD: es
@@ -253,13 +255,19 @@ export function DailyRewardCard() {
           <View
             style={styles.meter}
             accessibilityRole="progressbar"
-            accessibilityLabel={`${pending.cumplidos} de ${pending.programados} cumplidos`}
+            accessibilityLabel={tr("store.recompensaDiaria.cumplidosA11y", {
+              cumplidos: pending.cumplidos,
+              programados: pending.programados,
+            })}
           >
             <Animated.View style={[styles.meterFill, barraStyle]} />
           </View>
           <Text style={styles.detail}>
-            {pending.cumplidos} de {pending.programados}{" "}
-            {pending.programados === 1 ? "evento" : "eventos"}
+            {tr("store.recompensaDiaria.deEventos", {
+              cumplidos: pending.cumplidos,
+              programados: pending.programados,
+              count: pending.programados,
+            })}
           </Text>
 
           <Pressable
@@ -275,7 +283,7 @@ export function DailyRewardCard() {
             {ocupado ? (
               <ActivityIndicator color={t.colors.onAccent} />
             ) : (
-              <Text style={styles.acceptText}>Cobrar {pending.cobrable}</Text>
+              <Text style={styles.acceptText}>{tr("store.recompensaDiaria.cobrar", { cobrable: pending.cobrable })}</Text>
             )}
           </Pressable>
 
@@ -299,7 +307,7 @@ export function DailyRewardCard() {
               {ads.ocupado || duplicando ? (
                 <ActivityIndicator size="small" color={t.colors.textSoft} />
               ) : (
-                <Text style={styles.x2Text}>Ver anuncio ×2</Text>
+                <Text style={styles.x2Text}>{tr("store.recompensaDiaria.verAnuncioX2")}</Text>
               )}
             </Pressable>
           ) : null}
@@ -311,7 +319,7 @@ export function DailyRewardCard() {
             style={styles.later}
             hitSlop={6}
           >
-            <Text style={styles.laterText}>Ahora no</Text>
+            <Text style={styles.laterText}>{tr("store.recompensaDiaria.ahoraNo")}</Text>
           </Pressable>
         </View>
       </View>

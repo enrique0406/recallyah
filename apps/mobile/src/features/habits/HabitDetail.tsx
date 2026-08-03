@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { dialogConfirm } from "../../shell/dialog";
 import type { Completion, HabitTarget, HabitTargetType, Item, Tag, Weekday } from "@recallyah/schemas";
 import { Minus, Plus } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { SegmentedTabs } from "../../components";
@@ -16,17 +17,10 @@ import { useItemMutations } from "../routines/mutations";
 import { DayPicker } from "../routines/DayPicker";
 import { TagPicker } from "../routines/TagPicker";
 
-const TARGET_LABELS: Record<HabitTargetType, string> = {
-  daily: "Todos los días",
-  days_per_week: "Días por semana",
-  specific_days: "Días específicos",
-};
+const TARGET_TYPES: HabitTargetType[] = ["daily", "days_per_week", "specific_days"];
 
 type Span = "30" | "90";
-const SPAN_OPTIONS = [
-  { key: "30" as Span, label: "30 días" },
-  { key: "90" as Span, label: "90 días" },
-];
+const SPAN_KEYS: Span[] = ["30", "90"];
 
 // Detalle de un hábito (Fase 2b): stats de constancia + heatmap corregible +
 // acciones. Portado de HabitDetailContent del web, enfocado en el progreso
@@ -43,7 +37,12 @@ export function HabitDetail({
   onClose: () => void;
 }) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
+  const spanOptions = useMemo(
+    () => SPAN_KEYS.map((key) => ({ key, label: tr(`habits.detalle.rango.${key}`) })),
+    [tr],
+  );
   const [span, setSpan] = useState<Span>("30");
   const toggleDay = useToggleDay();
   const { updateItem, archiveItem, setItemTags } = useItemMutations();
@@ -69,6 +68,11 @@ export function HabitDetail({
     item.target?.type === "specific_days" ? item.target.days ?? [] : [],
   );
   const [selectedTags, setSelectedTags] = useState<string[]>(item.tags ?? []);
+  // Resincroniza si el item cambia (p.ej. las tags llegan después del primer
+  // render): el useState de arriba solo corre una vez, no alcanza.
+  useEffect(() => {
+    setSelectedTags(item.tags ?? []);
+  }, [item.id, item.tags]);
 
   const applyTarget = (tt: HabitTargetType, pd: number, pw: number, td: Weekday[]) => {
     const target: HabitTarget =
@@ -90,9 +94,9 @@ export function HabitDetail({
 
   const confirmUnfollow = async () => {
     const ok = await dialogConfirm({
-      title: "Dejar de seguir",
-      message: "El ítem sigue en tus rutinas, pero deja de contarse como hábito.",
-      confirmText: "Dejar de seguir",
+      title: tr("habits.detalle.dejarDeSeguir"),
+      message: tr("habits.detalle.dejarDeSeguirMensaje"),
+      confirmText: tr("habits.detalle.dejarDeSeguir"),
     });
     if (!ok) return;
     updateItem(item.id, { isHabit: false });
@@ -101,9 +105,9 @@ export function HabitDetail({
 
   const confirmArchive = async () => {
     const ok = await dialogConfirm({
-      title: "Archivar hábito",
-      message: "Se pausa y sale de tus listas. Podés reactivarlo luego.",
-      confirmText: "Archivar",
+      title: tr("habits.detalle.archivarTitulo"),
+      message: tr("habits.detalle.archivarMensaje"),
+      confirmText: tr("habits.detalle.archivar"),
     });
     if (!ok) return;
     archiveItem(item.id);
@@ -115,32 +119,32 @@ export function HabitDetail({
       <View style={styles.header}>
         <Text style={styles.title}>{name}</Text>
         <Text style={styles.sub}>
-          🔥 Hábito · {TARGET_LABELS[targetType]}
+          🔥 {tr("habits.detalle.habito")} · {tr(`habits.detalle.objetivoTipo.${targetType}`)}
         </Text>
       </View>
 
       <View style={styles.statGrid}>
-        <StatBox value={streak} suffix=" 🔥" label="Racha actual" />
-        <StatBox value={best} label="Mejor racha" />
-        <StatBox value={`${consistency}%`} label="Consistencia 30d" />
+        <StatBox value={streak} suffix=" 🔥" label={tr("habits.detalle.rachaActual")} />
+        <StatBox value={best} label={tr("habits.detalle.mejorRacha")} />
+        <StatBox value={`${consistency}%`} label={tr("habits.detalle.consistencia30d")} />
       </View>
 
       <View style={styles.section}>
         <View style={styles.sectionHead}>
-          <Text style={styles.sectionTitle}>Mapa de calor</Text>
+          <Text style={styles.sectionTitle}>{tr("habits.detalle.mapaCalor")}</Text>
         </View>
-        <SegmentedTabs value={span} options={SPAN_OPTIONS} onChange={setSpan} />
+        <SegmentedTabs value={span} options={spanOptions} onChange={setSpan} />
         <View style={styles.heatWrap}>
           <Heatmap cells={cells} onToggle={(day) => toggleDay(item.id, day)} />
         </View>
-        <Text style={styles.hint}>Tocá una celda para corregir un día.</Text>
+        <Text style={styles.hint}>{tr("habits.detalle.hintCelda")}</Text>
       </View>
 
       {/* Objetivo (Fase 2c) */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Objetivo</Text>
+        <Text style={styles.sectionTitle}>{tr("habits.detalle.objetivo")}</Text>
         <View style={styles.chipRow}>
-          {(Object.keys(TARGET_LABELS) as HabitTargetType[]).map((tt) => {
+          {TARGET_TYPES.map((tt) => {
             const on = targetType === tt;
             return (
               <Pressable
@@ -148,14 +152,16 @@ export function HabitDetail({
                 style={[styles.chip, on && styles.chipOn]}
                 onPress={() => chooseType(tt)}
               >
-                <Text style={[styles.chipText, on && styles.chipTextOn]}>{TARGET_LABELS[tt]}</Text>
+                <Text style={[styles.chipText, on && styles.chipTextOn]}>
+                  {tr(`habits.detalle.objetivoTipo.${tt}`)}
+                </Text>
               </Pressable>
             );
           })}
         </View>
         {targetType === "daily" ? (
           <View style={styles.perDayRow}>
-            <Text style={styles.perDayLabel}>Veces por día</Text>
+            <Text style={styles.perDayLabel}>{tr("habits.detalle.vecesPorDia")}</Text>
             <View style={styles.stepper}>
               <Pressable
                 style={styles.stepBtn}
@@ -217,16 +223,16 @@ export function HabitDetail({
 
       {/* Etiquetas (Fase 2c) */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Etiquetas</Text>
+        <Text style={styles.sectionTitle}>{tr("habits.detalle.etiquetas")}</Text>
         <TagPicker available={tags} selected={selectedTags} onChange={changeTags} />
       </View>
 
       <View style={styles.actions}>
         <Pressable style={styles.action} onPress={confirmUnfollow}>
-          <Text style={styles.actionText}>Dejar de seguir como hábito</Text>
+          <Text style={styles.actionText}>{tr("habits.detalle.dejarDeSeguirComoHabito")}</Text>
         </Pressable>
         <Pressable style={styles.action} onPress={confirmArchive}>
-          <Text style={[styles.actionText, styles.danger]}>Archivar / pausar</Text>
+          <Text style={[styles.actionText, styles.danger]}>{tr("habits.detalle.archivarPausar")}</Text>
         </Pressable>
       </View>
     </View>

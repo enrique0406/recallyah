@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, Dumbbell, RotateCcw, Trash2 } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import type { Item } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
@@ -23,6 +24,7 @@ export function useArchivedCount(): number {
 //   · Borrar    → definitivo, se lleva las completions. Pide confirmación.
 export function ArchivedItems() {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const { data: snap, isLoading } = useQuery({ queryKey: SNAPSHOT_KEY, queryFn: fetchSnapshot });
   const { restoreItem, deleteItem } = useItemMutations();
@@ -46,16 +48,15 @@ export function ArchivedItems() {
   const confirmDelete = async (item: Item) => {
     if (busyId) return;
     const ok = await dialogConfirm({
-      title: `¿Borrar "${item.text}"?`,
-      message:
-        "Se elimina para siempre, con todo su historial de completadas. No se puede deshacer.",
+      title: tr("tabs.archivados.borrarTitulo", { texto: item.text }),
+      message: tr("tabs.archivados.borrarMensaje"),
       tone: "danger",
-      confirmText: "Borrar",
+      confirmText: tr("common.borrar"),
     });
     if (!ok) return;
     setBusyId(item.id);
     deleteItem(item.id)
-      .catch(() => dialogError("Ups", "No se pudo borrar. Probá de nuevo."))
+      .catch(() => dialogError(tr("common.ups"), tr("tabs.archivados.errorBorrar")))
       .finally(() => setBusyId(null));
   };
 
@@ -64,10 +65,7 @@ export function ArchivedItems() {
   if (archived.length === 0) {
     return (
       <View style={styles.empty}>
-        <Text style={styles.emptyText}>
-          No tenés nada archivado. Archivá un evento (deslizándolo en su lista) para sacarlo de en
-          medio sin perder su historial: libera cupo del plan y podés restaurarlo desde acá.
-        </Text>
+        <Text style={styles.emptyText}>{tr("tabs.archivados.vacio")}</Text>
       </View>
     );
   }
@@ -85,7 +83,11 @@ export function ArchivedItems() {
                 {item.text}
               </Text>
               <Text style={styles.meta}>
-                {item.isHabit ? "Hábito" : item.date ? "Evento" : "Rutina"}
+                {item.isHabit
+                  ? tr("tabs.archivados.tipoHabito")
+                  : item.date
+                    ? tr("tabs.archivados.tipoEvento")
+                    : tr("tabs.archivados.tipoRutina")}
                 {item.startTime ? ` · ${item.startTime}` : ""}
               </Text>
             </View>
@@ -98,7 +100,7 @@ export function ArchivedItems() {
                   onPress={() => restore(item)}
                   hitSlop={8}
                   style={styles.action}
-                  accessibilityLabel={`Restaurar ${item.text}`}
+                  accessibilityLabel={tr("tabs.archivados.restaurarA11y", { texto: item.text })}
                 >
                   <RotateCcw size={18} color={t.colors.accentText} />
                 </Pressable>
@@ -106,7 +108,7 @@ export function ArchivedItems() {
                   onPress={() => confirmDelete(item)}
                   hitSlop={8}
                   style={styles.action}
-                  accessibilityLabel={`Borrar ${item.text}`}
+                  accessibilityLabel={tr("tabs.archivados.borrarA11y", { texto: item.text })}
                 >
                   <Trash2 size={18} color={t.colors.dangerText} />
                 </Pressable>

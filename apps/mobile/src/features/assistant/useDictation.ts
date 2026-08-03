@@ -3,19 +3,31 @@ import {
   ExpoSpeechRecognitionModule,
   useSpeechRecognitionEvent,
 } from "expo-speech-recognition";
+import { useTranslation } from "react-i18next";
+import i18n from "../../i18n/config";
 
 // Corte duro del dictado, igual que el web (ChatSheet).
 export const MAX_SECONDS = 12;
 
 // El evento `error` trae códigos de la Web Speech API. Traducimos solo los que
-// el usuario puede accionar; el resto cae al mensaje genérico.
-const ERROR_MESSAGES: Record<string, string> = {
-  "not-allowed": "Necesito permiso del micrófono para dictar.",
-  "service-not-allowed": "Este teléfono no tiene dictado por voz disponible.",
-  "language-not-supported": "El dictado en español no está disponible acá.",
-  "audio-capture": "No pude usar el micrófono.",
-  network: "Sin conexión para transcribir. Probá escribiendo.",
-  "no-speech": "No te escuché. Probá de nuevo.",
+// el usuario puede accionar; el resto cae al mensaje genérico. Las CLAVES son
+// fijas (códigos de la Web Speech API); los VALORES son claves de traducción.
+const ERROR_KEYS: Record<string, string> = {
+  "not-allowed": "assistant.dictado.sinPermiso",
+  "service-not-allowed": "assistant.dictado.noDisponible",
+  "language-not-supported": "assistant.dictado.idiomaNoDisponible",
+  "audio-capture": "assistant.dictado.noPudeUsarMicrofono",
+  network: "assistant.dictado.sinConexion",
+  "no-speech": "assistant.dictado.noEscuche",
+};
+
+// Locale del reconocedor de voz por idioma de la app (ver src/i18n/config.ts).
+const RECOGNITION_LOCALE: Record<string, string> = {
+  es: "es-ES",
+  en: "en-US",
+  "pt-BR": "pt-BR",
+  fr: "fr-FR",
+  de: "de-DE",
 };
 
 /**
@@ -35,6 +47,7 @@ export function useDictation({
   onError?: (message: string) => void;
   maxChars: number;
 }) {
+  const { t: tr } = useTranslation();
   const onTextRef = useRef(onText);
   const onErrorRef = useRef(onError);
   onTextRef.current = onText;
@@ -89,9 +102,8 @@ export function useDictation({
   useSpeechRecognitionEvent("error", (event) => {
     // `aborted` es el corte que pedimos nosotros (cerrar la hoja): no es un fallo.
     if (event.error !== "aborted") {
-      onErrorRef.current?.(
-        ERROR_MESSAGES[event.error] ?? "No pude escuchar. Probá escribiendo.",
-      );
+      const key = ERROR_KEYS[event.error];
+      onErrorRef.current?.(key ? tr(key) : tr("assistant.dictado.errorGenerico"));
     }
     clearTimers();
     setListening(false);
@@ -121,7 +133,7 @@ export function useDictation({
 
     const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
     if (!perm.granted) {
-      onErrorRef.current?.(ERROR_MESSAGES["not-allowed"]);
+      onErrorRef.current?.(tr(ERROR_KEYS["not-allowed"]));
       return;
     }
 
@@ -130,7 +142,7 @@ export function useDictation({
     setListening(true);
 
     ExpoSpeechRecognitionModule.start({
-      lang: "es-ES",
+      lang: RECOGNITION_LOCALE[i18n.language] ?? "es-ES",
       interimResults: true,
       continuous: true,
       maxAlternatives: 1,

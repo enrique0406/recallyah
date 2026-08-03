@@ -10,6 +10,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { Check } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 
@@ -28,6 +29,7 @@ export function CountCheck({
   disabled?: boolean;
 }) {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const reduce = useReducedMotion();
   const scale = useSharedValue(1);
@@ -73,7 +75,7 @@ export function CountCheck({
       disabled={disabled}
       hitSlop={8}
       accessibilityRole="button"
-      accessibilityLabel={`${count} de ${target} veces. Tocá para registrar.`}
+      accessibilityLabel={tr("habits.countCheck.a11y", { count, target })}
       style={styles.wrap}
     >
       <Animated.View style={[styles.box, disabled && styles.disabled, boxStyle]}>

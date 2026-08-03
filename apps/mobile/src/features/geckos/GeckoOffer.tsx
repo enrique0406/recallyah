@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Info } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
 import type { GeckoType } from "@recallyah/schemas";
 import { ApiError } from "@recallyah/api-client";
 import { useTheme, type Theme } from "../../theme/useTheme";
@@ -18,11 +19,12 @@ const GCOIN = require("../../../assets/coins/gcoin.png");
 const STREAK_TO_UNLOCK = 3;
 const ALL_GECKOS: GeckoType[] = ["princesa", "mago", "ninja"];
 
-// Color de cada personaje (tomado de su arte) + una línea de gancho.
-const META: Record<GeckoType, { color: string; color2: string; tagline: string }> = {
-  mago: { color: "#7A2E86", color2: "#A24FB0", tagline: "Un hechicero para acompañar tu racha." },
-  princesa: { color: "#C93A6E", color2: "#9B3FC4", tagline: "La realeza de tu constancia." },
-  ninja: { color: "#3E9B34", color2: "#B0413F", tagline: "Disciplina silenciosa, día tras día." },
+// Color de cada personaje (tomado de su arte) + la CLAVE de traducción de su
+// línea de gancho.
+const META: Record<GeckoType, { color: string; color2: string; taglineKey: string }> = {
+  mago: { color: "#7A2E86", color2: "#A24FB0", taglineKey: "store.geckoOffer.taglineMago" },
+  princesa: { color: "#C93A6E", color2: "#9B3FC4", taglineKey: "store.geckoOffer.taglinePrincesa" },
+  ninja: { color: "#3E9B34", color2: "#B0413F", taglineKey: "store.geckoOffer.taglineNinja" },
 };
 
 // Oferta de PERSONAJES DE RACHA en la tienda. Aparece tras 3 días conectados y
@@ -31,6 +33,7 @@ const META: Record<GeckoType, { color: string; color2: string; tagline: string }
 // retrato recortado, gancho y las dos formas de pago. Espejo de la web.
 export function GeckoOffer() {
   const t = useTheme();
+  const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const pet = usePet();
   const { owned: comprados, prices, comprar, comprando } = useGeckos();
@@ -57,36 +60,33 @@ export function GeckoOffer() {
     if (trabajando) return;
     // Mismo criterio que el resto de la tienda: gastar monedas se confirma antes.
     const ok = await dialogConfirm({
-      title: `¿Desbloquear a ${geckoName(activo)}?`,
-      message: `Te cuesta ${prices[currency]} ${currency}. Las monedas gastadas no se devuelven.`,
-      confirmText: "Comprar",
+      title: tr("store.geckoOffer.desbloquearTitulo", { name: geckoName(activo) }),
+      message: tr("store.geckoOffer.costoMensaje", { amount: prices[currency], currency }),
+      confirmText: tr("store.comprar"),
     });
     if (!ok) return;
     setBusy(true);
     try {
       await comprar(activo, currency);
       void dialogExito(
-        "¡Listo!",
-        `${geckoName(activo)} desbloqueado. Ya lo tenés en tu colección de geckos.`,
+        tr("store.geckoOffer.listoTitulo"),
+        tr("store.geckoOffer.desbloqueadoMensaje", { name: geckoName(activo) }),
       );
     } catch (e) {
-      void dialogError("Ups", e instanceof ApiError ? e.message : "No se pudo completar la compra.");
+      void dialogError(tr("common.ups"), e instanceof ApiError ? e.message : tr("store.geckoOffer.errorCompra"));
     } finally {
       setBusy(false);
     }
   };
 
   const verProgreso = () =>
-    void dialogInfo(
-      "También gratis",
-      "Los personajes también se desbloquean solos al progresar tus geckos (en orden aleatorio). Comprarlos es solo el atajo.",
-    );
+    void dialogInfo(tr("store.geckoOffer.tambienGratisTitulo"), tr("store.geckoOffer.tambienGratisMensaje"));
 
   return (
     <View style={[styles.card, { borderColor: meta.color, shadowColor: meta.color }]}>
       <View style={styles.top}>
-        <Text style={[styles.eyebrow, { color: meta.color2 }]}>PERSONAJES DE RACHA</Text>
-        <Pressable onPress={verProgreso} hitSlop={8} style={styles.infoBtn} accessibilityLabel="Cómo se desbloquean">
+        <Text style={[styles.eyebrow, { color: meta.color2 }]}>{tr("store.geckoOffer.eyebrow")}</Text>
+        <Pressable onPress={verProgreso} hitSlop={8} style={styles.infoBtn} accessibilityLabel={tr("store.geckoOffer.comoSeDesbloquean")}>
           <Info size={16} color="#cfd3d8" />
         </Pressable>
       </View>
@@ -113,13 +113,14 @@ export function GeckoOffer() {
 
         <View style={styles.info}>
           <Text style={styles.name}>{geckoName(activo)}</Text>
-          <Text style={styles.tag}>{meta.tagline}</Text>
+          <Text style={styles.tag}>{tr(meta.taglineKey)}</Text>
 
           <View style={styles.buys}>
             <Pressable
               style={[styles.buy, { backgroundColor: meta.color }, trabajando && styles.buyOff]}
               onPress={() => void buy("geckcoin")}
               disabled={trabajando}
+              accessibilityLabel={tr("store.geckoOffer.comprarPor", { amount: prices.geckcoin, currency: "geckcoin" })}
             >
               {busy ? (
                 <ActivityIndicator color="#fff" />
@@ -127,7 +128,6 @@ export function GeckoOffer() {
                 <>
                   <Image source={GECKCOIN} style={styles.buyCoin} resizeMode="contain" />
                   <Text style={styles.buyN}>{prices.geckcoin}</Text>
-                  <Text style={styles.buyU}>geckcoin</Text>
                 </>
               )}
             </Pressable>
@@ -135,16 +135,16 @@ export function GeckoOffer() {
               style={[styles.buy, { backgroundColor: meta.color }, trabajando && styles.buyOff]}
               onPress={() => void buy("gcoin")}
               disabled={trabajando}
+              accessibilityLabel={tr("store.geckoOffer.comprarPor", { amount: prices.gcoin, currency: "gcoin" })}
             >
               <Image source={GCOIN} style={styles.buyCoin} resizeMode="contain" />
               <Text style={styles.buyN}>{prices.gcoin}</Text>
-              <Text style={styles.buyU}>gcoin</Text>
             </Pressable>
           </View>
 
           <Pressable onPress={verProgreso} style={styles.hint} hitSlop={6}>
             <Info size={12} color="#9aa0a6" />
-            <Text style={styles.hintTxt}>o desbloquealo gratis por progreso</Text>
+            <Text style={styles.hintTxt}>{tr("store.geckoOffer.desbloquearGratis")}</Text>
           </Pressable>
         </View>
       </View>
@@ -214,7 +214,6 @@ const makeStyles = (t: Theme) =>
     buyOff: { opacity: 0.6 },
     buyCoin: { width: 20, height: 20 },
     buyN: { fontFamily: brandFonts.h800, fontSize: 15, color: "#fff" },
-    buyU: { fontFamily: brandFonts.body600, fontSize: 12, color: "rgba(255,255,255,0.85)" },
     hint: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 10 },
     hintTxt: { fontFamily: brandFonts.body600, fontSize: 12, color: "#9aa0a6" },
   });

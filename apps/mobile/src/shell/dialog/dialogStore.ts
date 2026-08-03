@@ -10,6 +10,7 @@
 //
 // El que PINTA es `<AppDialog />`, montado una vez en `app/_layout.tsx`. Sin él
 // las promesas nunca resuelven, así que no lo saques del layout.
+import i18n from "../../i18n/config";
 
 /** Color y símbolo del diálogo. Define el badge de arriba y el botón principal. */
 export type DialogTone =
@@ -132,7 +133,7 @@ export function dialogConfirm(spec: Omit<DialogSpec, "coins">): Promise<boolean>
   return encolar({
     ...spec,
     tone: spec.tone ?? "neutral",
-    cancelText: spec.cancelText ?? "Cancelar",
+    cancelText: spec.cancelText ?? i18n.t("common.cancelar"),
   });
 }
 
