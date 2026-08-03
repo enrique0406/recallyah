@@ -20,6 +20,7 @@ import {
   ChevronRight,
   FileText,
   KeyRound,
+  Languages,
   Lock,
   LogOut,
   MailWarning,
@@ -38,7 +39,8 @@ import { brand, ACCENTS } from "../../src/theme/theme";
 import { brandFonts } from "../../src/theme/fonts";
 import { useThemeMode, type ThemeMode } from "../../src/theme/ThemeMode";
 import { useLanguage } from "../../src/i18n/LanguageProvider";
-import { SUPPORTED_LANGUAGES, LANGUAGE_LABELS } from "../../src/i18n/config";
+import { LANGUAGE_LABELS } from "../../src/i18n/config";
+import { LanguageSheet } from "../../src/features/config/LanguageSheet";
 import { dialogConfirm, dialogError, dialogExito } from "../../src/shell/dialog";
 import { useAuth } from "../../src/auth/AuthContext";
 import { api } from "../../src/lib/api";
@@ -75,7 +77,8 @@ export default function AjustesScreen() {
   const frozenCount = useFrozenCount();
   const { user, signOut, setUser } = useAuth();
   const { mode, setMode, accentId, setAccent } = useThemeMode();
-  const { language, setLanguage, isManual, followDevice } = useLanguage();
+  const { language } = useLanguage();
+  const [langSheet, setLangSheet] = useState(false);
 
   const [soundOn, setSoundOn] = useState(!isSoundMuted());
   // Se reconsulta al volver a la app: el permiso se concede en Ajustes del SISTEMA,
@@ -439,36 +442,23 @@ export default function AjustesScreen() {
           })}
         </View>
 
-        {/* Idioma: sigue al del sistema por defecto (ver LanguageProvider);
-            elegir uno acá lo fija a mano y "Usar el idioma del dispositivo"
-            vuelve a seguirlo. */}
+        {/* Idioma: mismo patrón que "Eventos archivados" (fila que abre una
+            hoja aparte) en vez de los chips sueltos en la lista. Sigue al del
+            sistema por defecto (ver LanguageProvider); la hoja lo fija a mano
+            o vuelve a "usar el del dispositivo". */}
         <Text style={styles.section}>{tr("ajustes.idioma.titulo")}</Text>
-        <View style={styles.swatchRow}>
-          {SUPPORTED_LANGUAGES.map((lang) => {
-            const on = language === lang;
-            return (
-              <Pressable
-                key={lang}
-                onPress={() => setLanguage(lang)}
-                accessibilityRole="button"
-                accessibilityLabel={LANGUAGE_LABELS[lang]}
-                accessibilityState={{ selected: on }}
-                style={[styles.langChip, on && styles.langChipOn]}
-              >
-                <Text style={[styles.langChipText, on && styles.langChipTextOn]}>
-                  {LANGUAGE_LABELS[lang]}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        {isManual ? (
-          <Pressable onPress={followDevice} hitSlop={4}>
-            <Text style={styles.langLink}>{tr("ajustes.idioma.usarDelSistema")}</Text>
-          </Pressable>
-        ) : (
-          <Text style={styles.langHint}>{tr("ajustes.idioma.automatico")}</Text>
-        )}
+        <Pressable
+          style={styles.navRow}
+          onPress={() => setLangSheet(true)}
+          accessibilityRole="button"
+        >
+          <Languages size={18} color={t.colors.textSoft} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.navTitle}>{tr("ajustes.idioma.cambiar")}</Text>
+            <Text style={styles.navSub}>{LANGUAGE_LABELS[language]}</Text>
+          </View>
+          <ChevronRight size={18} color={t.colors.textFaint} />
+        </Pressable>
 
         {/* Preferencias */}
         <Text style={styles.section}>{tr("ajustes.preferencias.titulo")}</Text>
@@ -669,6 +659,7 @@ export default function AjustesScreen() {
           void dialogExito(tr("common.listo"), tr("ajustes.dialogos.contrasenaActualizada"));
         }}
       />
+      <LanguageSheet visible={langSheet} onClose={() => setLangSheet(false)} />
     </SafeAreaView>
   );
 }
@@ -864,33 +855,6 @@ const makeStyles = (t: Theme) =>
       borderRadius: 16,
       borderWidth: 1,
       borderColor: "rgba(0,0,0,0.12)",
-    },
-
-    // Idioma: chips de texto, mismo espíritu que los swatches de acento.
-    langChip: {
-      backgroundColor: t.colors.surface2,
-      borderRadius: t.radius.pill,
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-    },
-    langChipOn: {
-      backgroundColor: t.colors.accent,
-      borderBottomWidth: 3,
-      borderBottomColor: t.colors.accentDeep,
-    },
-    langChipText: { fontSize: 14, fontFamily: brandFonts.h700, color: t.colors.textSoft },
-    langChipTextOn: { color: t.colors.onAccent },
-    langHint: {
-      fontSize: t.fontSize.small,
-      fontFamily: brandFonts.body,
-      color: t.colors.textFaint,
-      marginTop: 8,
-    },
-    langLink: {
-      fontSize: t.fontSize.small,
-      fontFamily: brandFonts.body600,
-      color: t.colors.accentText,
-      marginTop: 8,
     },
 
     card: {

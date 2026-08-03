@@ -11,6 +11,14 @@ export function useToggleCompletion(): (itemId: string) => void {
   const mutation = useMutation({
     mutationFn: (itemId: string) => toggleCompletion(itemId),
     onMutate: async (itemId: string) => {
+      // Si había un refetch de /data EN VUELO (p. ej. el que dispara crear/editar
+      // un tag para traer su color recién asignado), cancelQueries lo descarta:
+      // su respuesta llega igual pero react-query la ignora. El setQueryData de
+      // abajo arma el snapshot desde `curr`, que en ese caso vuelve a ser la
+      // versión ANTERIOR a esa creación — el tag nuevo "desaparece" del cache
+      // hasta la próxima reconciliación. Se recuerda si esto pasó para saltar el
+      // debounce normal de 4s en onSettled y resincronizar ya.
+      const wasFetching = qc.getQueryState(SNAPSHOT_KEY)?.fetchStatus === "fetching";
       await qc.cancelQueries({ queryKey: SNAPSHOT_KEY });
       const previous = qc.getQueryData<DataSnapshot>(SNAPSHOT_KEY);
       const tKey = todayKey();
@@ -27,14 +35,17 @@ export function useToggleCompletion(): (itemId: string) => void {
             ];
         return { ...curr, completions };
       });
-      return { previous };
+      return { previous, wasFetching };
     },
     onError: (_err, _itemId, context) => {
       if (context?.previous) qc.setQueryData(SNAPSHOT_KEY, context.previous);
     },
-    // Reconciliación diferida (no un GET /data por cada palomeo).
-    onSettled: () => {
-      scheduleSnapshotRefresh(qc);
+    // Reconciliación diferida (no un GET /data por cada palomeo) — salvo que se
+    // haya descartado un refetch en vuelo, en cuyo caso conviene resincronizar
+    // de inmediato en vez de esperar el debounce.
+    onSettled: (_data, _err, _itemId, context) => {
+      if (context?.wasFetching) void qc.invalidateQueries({ queryKey: SNAPSHOT_KEY });
+      else scheduleSnapshotRefresh(qc);
     },
   });
   return (itemId: string) => mutation.mutate(itemId);

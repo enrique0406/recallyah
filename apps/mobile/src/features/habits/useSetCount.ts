@@ -17,6 +17,10 @@ export function useSetCount(): (itemId: string, day: string, count: number) => v
     mutationFn: ({ itemId, day, count }: Vars) =>
       setCompletionCount(itemId, day, count),
     onMutate: async ({ itemId, day, count }: Vars) => {
+      // Ver el comentario equivalente en useToggleCompletion: cancelQueries acá
+      // puede descartar un refetch en vuelo que traía un tag recién creado (con
+      // su color). Si eso pasó, se salta el debounce y se resincroniza ya.
+      const wasFetching = qc.getQueryState(SNAPSHOT_KEY)?.fetchStatus === "fetching";
       await qc.cancelQueries({ queryKey: SNAPSHOT_KEY });
       const previous = qc.getQueryData<DataSnapshot>(SNAPSHOT_KEY);
       const next = Math.max(0, Math.round(count));
@@ -34,15 +38,17 @@ export function useSetCount(): (itemId: string, day: string, count: number) => v
           : { id: `optimistic-${itemId}-${day}`, itemId, day, count: next };
         return { ...curr, completions: [...others, c] };
       });
-      return { previous };
+      return { previous, wasFetching };
     },
     onError: (_err, _vars, context) => {
       if (context?.previous) qc.setQueryData(SNAPSHOT_KEY, context.previous);
     },
     // El optimistic ya dejó el cache correcto: reconciliamos con el server recién
-    // cuando el usuario deja de tocar (ver features/data/refresh.ts).
-    onSettled: () => {
-      scheduleSnapshotRefresh(qc);
+    // cuando el usuario deja de tocar (ver features/data/refresh.ts) — salvo que
+    // se haya descartado un refetch en vuelo, que se resincroniza de inmediato.
+    onSettled: (_data, _err, _vars, context) => {
+      if (context?.wasFetching) void qc.invalidateQueries({ queryKey: SNAPSHOT_KEY });
+      else scheduleSnapshotRefresh(qc);
     },
   });
   return (itemId: string, day: string, count: number) =>

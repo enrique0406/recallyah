@@ -31,13 +31,14 @@ export default {
     },
     tema: {
       titulo: "DESIGN",
-      claro: "Hell",
-      oscuro: "Dunkel",
-      sistema: "System",
+      light: "Hell",
+      dark: "Dunkel",
+      system: "System",
     },
     color: { titulo: "FARBE" },
     idioma: {
       titulo: "SPRACHE",
+      cambiar: "Sprache ändern",
       automatico: "Gerätesprache wird verwendet",
       usarDelSistema: "Gerätesprache verwenden",
     },

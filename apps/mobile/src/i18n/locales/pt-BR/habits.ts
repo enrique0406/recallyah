@@ -136,6 +136,7 @@ export default {
       dias: "DIAS",
       tags: "#TAGS",
       seguirComoHabito: "Acompanhar como hábito",
+      errorGuardar: "Não foi possível salvar. Tente de novo.",
     },
     item: {
       pausarTitulo: "Pausar rotina",

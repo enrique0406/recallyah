@@ -10,6 +10,7 @@ import { hexToRgb } from "../habits/tags";
 import { brandFonts } from "../../theme/fonts";
 import { showPro, usePlan } from "../config/pro";
 import { useStylePicker } from "../store/stylePicker";
+import { normalizeTagName } from "../../domain/tags";
 
 // Selector de #tags para el sheet: chips de los tags existentes (tap = adjuntar/
 // quitar) + input para crear uno nuevo (nombre nuevo → se crea al guardar, con
@@ -42,7 +43,7 @@ export function TagPicker({
     onChange(selected.includes(name) ? selected.filter((x) => x !== name) : [...selected, name]);
 
   const add = () => {
-    const name = input.trim().toLowerCase();
+    const name = normalizeTagName(input);
     if (!name || selected.includes(name) || !canAdd) return;
     onChange([...selected, name]);
     setInput("");

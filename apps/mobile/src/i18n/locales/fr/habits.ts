@@ -136,6 +136,7 @@ export default {
       dias: "JOURS",
       tags: "#TAGS",
       seguirComoHabito: "Suivre comme habitude",
+      errorGuardar: "Impossible d'enregistrer. Réessayez.",
     },
     item: {
       pausarTitulo: "Mettre la routine en pause",

@@ -5,6 +5,7 @@ import { api } from "../../lib/api";
 import { SNAPSHOT_KEY } from "../habits/api";
 import { showPro, usePlan } from "../config/pro";
 import { BASE_COLORS } from "../../theme/theme";
+import { normalizeTagName } from "../../domain/tags";
 
 // Payload de creación de un item (el server genera id/createdAt).
 export interface NewItemInput {
@@ -22,6 +23,15 @@ export interface NewItemInput {
   date?: string | null;
 }
 
+// POST /tags en vuelo por nombre normalizado, compartido entre llamadas
+// concurrentes a resolveTagIds (incluso de distintas instancias del hook, ya
+// que este vive a nivel de módulo). Sin esto, crear/editar dos items seguidos
+// con el mismo tag nuevo (antes de que el invalidate() del primero refresque
+// el snapshot cacheado) disparaba dos POST /tags con el mismo nombre: el
+// segundo choca contra el @@unique([userId, name]) del backend (409
+// 'exists'), sin catch, y tira abajo toda la mutación del segundo item.
+const tagCreationInFlight = new Map<string, Promise<string>>();
+
 // Mutaciones de items/tags para Rutinas. Reconcilian invalidando el snapshot
 // (no optimistic salvo el toggle, que ya lo tiene). Espeja el store del web:
 // crear item → resolver/crear tags → adjuntar item_tags (sin carrera, el item ya
@@ -32,44 +42,68 @@ export function useItemMutations() {
   const invalidate = () => qc.invalidateQueries({ queryKey: SNAPSHOT_KEY });
 
   // Resuelve nombres de tag → ids, creando los que falten con el primer color
-  // libre de la paleta. Devuelve los ids a adjuntar.
-  async function resolveTagIds(names: string[]): Promise<string[]> {
+  // libre de la paleta. Devuelve un slot por nombre de entrada (mismo índice),
+  // `undefined` donde no hay id (nombre vacío tras normalizar, o tope del plan
+  // alcanzado) — así el resultado queda SIEMPRE alineado 1:1 con `names`, y un
+  // caller que necesite reconstruir nombre→id (como `createItemsBatch`) no
+  // corre el riesgo de desalinearse cuando algún nombre en el medio se omite.
+  async function resolveTagIds(names: string[]): Promise<(string | undefined)[]> {
     const snap = qc.getQueryData<DataSnapshot>(SNAPSHOT_KEY);
     const existing = snap?.tags ?? [];
     const nameToId = new Map(existing.map((t) => [t.name, t.id]));
     const used = new Set(existing.map((t) => t.color));
     let count = existing.length;
-    const ids: string[] = [];
+    const ids: (string | undefined)[] = [];
     for (const raw of names) {
-      const name = raw.trim().toLowerCase();
-      if (!name) continue;
+      const name = normalizeTagName(raw);
+      if (!name) {
+        ids.push(undefined);
+        continue;
+      }
       let id = nameToId.get(name);
       if (!id) {
+        const pending = tagCreationInFlight.get(name);
+        if (pending) {
+          // Ya hay un POST /tags en curso para este nombre (otra mutación
+          // concurrente): esperar su resultado en vez de duplicar el POST.
+          id = await pending;
+          nameToId.set(name, id);
+          ids.push(id);
+          continue;
+        }
         // Tope del PLAN, no de la paleta: en gratis (5) sobran colores libres,
         // así que sin este corte el POST /tags rebotaría 409 y se caería la
         // creación del item entero. Se omite el tag y se ofrece Pro.
         if (count >= maxTags) {
           showPro("tags");
+          ids.push(undefined);
           continue;
         }
         // SOLO colores base: un tag creado sin elegir color no puede aterrizar en
         // uno de paquete que el usuario no compró (el backend lo rechazaría con
         // 'color-locked'). Los pagos se eligen a mano en el picker de estilo.
         const color = BASE_COLORS.find((c) => !used.has(c.value))?.value;
-        if (!color) continue; // base agotada (no debería: count ya cortó antes)
+        if (!color) {
+          ids.push(undefined); // base agotada (no debería: count ya cortó antes)
+          continue;
+        }
         used.add(color);
         count++;
-        const tag = await api.request<{ id: string }>("/tags", {
-          method: "POST",
-          body: { name, color },
-        });
-        id = tag.id;
+        const creation = api
+          .request<{ id: string }>("/tags", { method: "POST", body: { name, color } })
+          .then((tag) => tag.id)
+          .finally(() => tagCreationInFlight.delete(name));
+        tagCreationInFlight.set(name, creation);
+        id = await creation;
         nameToId.set(name, id);
       }
       ids.push(id);
     }
     return ids;
   }
+
+  const resolveTagIdList = async (names: string[]): Promise<string[]> =>
+    (await resolveTagIds(names)).filter((id): id is string => !!id);
 
   // POST /items + (si trae) PUT de tags YA resueltos a id. Compartido por
   // `createItem` (un item, resuelve sus tags por nombre) y `createItemsBatch`
@@ -86,12 +120,22 @@ export function useItemMutations() {
         throw e;
       });
     if (tagIds.length) {
-      await api.request(`/items/${item.id}/tags`, { method: "PUT", body: { tagIds } });
+      // El item ya existe en el server aunque este PUT falle (blip de red,
+      // timeout). Si no se invalida acá, el item queda "fantasma": creado de
+      // verdad pero invisible en la UI hasta el próximo refetch completo, sin
+      // sus tags. Se invalida SIEMPRE que el POST haya tenido éxito y se
+      // relanza el error para que el caller siga avisando la falla.
+      await api
+        .request(`/items/${item.id}/tags`, { method: "PUT", body: { tagIds } })
+        .catch((e: unknown) => {
+          invalidate();
+          throw e;
+        });
     }
   }
 
   async function createItem(input: NewItemInput, tags: string[]): Promise<void> {
-    const tagIds = tags.length ? await resolveTagIds(tags) : [];
+    const tagIds = tags.length ? await resolveTagIdList(tags) : [];
     await createItemRaw(input, tagIds);
     invalidate();
   }
@@ -115,15 +159,22 @@ export function useItemMutations() {
   ): Promise<void> {
     const allNames = blocks.flatMap((b) => b.tags);
     const resolvedIds = allNames.length ? await resolveTagIds(allNames) : [];
+    // `resolvedIds` está alineado 1:1 por índice con `allNames` (incluye
+    // `undefined` en los nombres omitidos), así que el emparejamiento por
+    // posición es seguro acá — es la única razón por la que no hace falta
+    // `resolveTagIdList` en este caller.
     const idByName = new Map<string, string>();
-    allNames.forEach((raw, i) => idByName.set(raw.trim().toLowerCase(), resolvedIds[i]));
+    allNames.forEach((raw, i) => {
+      const id = resolvedIds[i];
+      if (id) idByName.set(normalizeTagName(raw), id);
+    });
 
     await Promise.all(
       blocks.map(({ input, tags }) =>
         createItemRaw(
           input,
           tags
-            .map((t) => idByName.get(t.trim().toLowerCase()))
+            .map((t) => idByName.get(normalizeTagName(t)))
             .filter((id): id is string => !!id),
         ),
       ),
@@ -165,6 +216,13 @@ export function useItemMutations() {
   // del cache ANTES del invalidate, el refetch llega ya alineado por índice y
   // structuralSharing no toca ninguna referencia de más.
   async function deleteItem(id: string): Promise<void> {
+    // Cancela cualquier GET /data en vuelo ANTES de escribir el borrado
+    // optimista: si no, esa respuesta puede aterrizar DESPUÉS (trae datos de
+    // antes del borrado) y pisar el cache, "resucitando" el item hasta el
+    // próximo invalidate(). Mismo mecanismo que las mutaciones optimistas de
+    // completions (ver useToggleCompletion), en la dirección inversa: acá lo
+    // que hay que proteger es la escritura propia, no una ajena.
+    await qc.cancelQueries({ queryKey: SNAPSHOT_KEY });
     const previous = qc.getQueryData<DataSnapshot>(SNAPSHOT_KEY);
     if (previous) {
       qc.setQueryData<DataSnapshot>(SNAPSHOT_KEY, {
@@ -207,7 +265,7 @@ export function useItemMutations() {
 
   // Reemplaza el set de tags del item (resuelve/crea por nombre, adjunta por id).
   async function setItemTags(id: string, tagNames: string[]): Promise<void> {
-    const tagIds = tagNames.length ? await resolveTagIds(tagNames) : [];
+    const tagIds = tagNames.length ? await resolveTagIdList(tagNames) : [];
     await api.request(`/items/${id}/tags`, { method: "PUT", body: { tagIds } });
     invalidate();
   }
@@ -215,6 +273,9 @@ export function useItemMutations() {
   // Reordena items: order = índice en `orderedIds` (espeja el store del web).
   // Optimista sobre el snapshot para que la lista quede fija durante el drag.
   async function reorderItems(orderedIds: string[]): Promise<void> {
+    // Ver el comentario de deleteItem: cancela un GET /data en vuelo antes de
+    // escribir el reorden optimista para que no lo pise una respuesta vieja.
+    await qc.cancelQueries({ queryKey: SNAPSHOT_KEY });
     const snap = qc.getQueryData<DataSnapshot>(SNAPSHOT_KEY);
     if (snap) {
       const orderMap = new Map(orderedIds.map((id, i) => [id, i] as const));

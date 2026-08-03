@@ -13,6 +13,7 @@ import { Bell, Calendar, Clock, Flame, Minus, Plus, X } from "lucide-react-nativ
 import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { BottomSheet } from "../../shell/BottomSheet";
+import { dialogError } from "../../shell/dialog";
 import { DayPicker } from "./DayPicker";
 import { TagPicker } from "./TagPicker";
 import { liveLabel } from "../../domain/lens";
@@ -199,6 +200,7 @@ export function CreateSheet({
       onClose();
     } catch {
       setSaving(false);
+      dialogError(tr("common.ups"), tr("routines.crear.errorGuardar"));
     }
   };
 

@@ -31,13 +31,14 @@ export default {
     },
     tema: {
       titulo: "THÈME",
-      claro: "Clair",
-      oscuro: "Sombre",
-      sistema: "Système",
+      light: "Clair",
+      dark: "Sombre",
+      system: "Système",
     },
     color: { titulo: "COULEUR" },
     idioma: {
       titulo: "LANGUE",
+      cambiar: "Changer de langue",
       automatico: "Langue de l'appareil utilisée",
       usarDelSistema: "Utiliser la langue de l'appareil",
     },
