@@ -1,17 +1,29 @@
 import {
   ArrayMaxSize,
   IsArray,
+  IsIn,
   IsOptional,
   IsString,
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { SUPPORTED_LANGUAGES } from '../../../application/item-extractor.service';
 
 export class ExtractDto {
   @IsString()
   @MinLength(1)
   @MaxLength(500) // acota tokens de entrada (el front también limita)
   text!: string;
+
+  // Idioma de la app del usuario (no necesariamente el del mensaje: la app
+  // manda su idioma configurado, ver LanguageProvider del móvil). Se usa para
+  // que "text"/"tag" salgan en ese idioma y para localizar los mensajes de
+  // error — sin esto, el extractor tira todo en español sin importar la app.
+  // Opcional por compatibilidad con clientes viejos: sin mandarlo cae a 'es'
+  // (ver DEFAULT_LANGUAGE en item-extractor.service.ts).
+  @IsOptional()
+  @IsIn(SUPPORTED_LANGUAGES)
+  language?: string;
 
   // Los tags se inyectan CRUDOS en el prompt del sistema (ver ItemExtractorService),
   // así que su tamaño es tamaño de factura de OpenAI. Sin techo, con el body limit

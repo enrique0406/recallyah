@@ -31,7 +31,7 @@ export class AiController {
   @UseGuards(AiConsentGuard, AiQuotaGuard)
   @HttpCode(200)
   extract(@Body() dto: ExtractDto) {
-    return this.extractor.extract(dto.text, dto.existingTags ?? []);
+    return this.extractor.extract(dto.text, dto.existingTags ?? [], dto.language);
   }
 
   // POST /api/ai/report { inputText, output?, reason? } → { ok:true }
