@@ -1,5 +1,6 @@
 import type { HabitTarget, Weekday } from "@recallyah/schemas";
 import { api } from "../../lib/api";
+import i18n from "../../i18n/config";
 
 // La IA SOLO extrae hábitos/rutinas a crear (no conversa ni edita). Devuelve
 // items estructurados listos para mapear a NewItemInput. Espeja el cliente del
@@ -32,7 +33,10 @@ export async function extractItems(
   try {
     return await api.request<ExtractResult>("/ai/extract", {
       method: "POST",
-      body: { text: text.slice(0, MAX_INPUT_CHARS), existingTags },
+      // `language`: idioma de la app (i18n.language, ya resuelto por
+      // LanguageProvider) — el backend lo usa para que "text"/"tag"/los
+      // mensajes de error salgan en ese idioma en vez de siempre en español.
+      body: { text: text.slice(0, MAX_INPUT_CHARS), existingTags, language: i18n.language },
     });
   } catch (err) {
     const status = (err as { status?: number })?.status;
@@ -44,10 +48,10 @@ export async function extractItems(
         quotaExceeded: true,
         message:
           (err as { message?: string }).message ||
-          "Llegaste al límite del asistente por hoy. Probá de nuevo mañana.",
+          i18n.t("assistant.extraccion.cuotaAgotada"),
       };
     }
-    return { ok: false, message: "No me pude conectar. Probá de nuevo." };
+    return { ok: false, message: i18n.t("assistant.extraccion.errorRed") };
   }
 }
 

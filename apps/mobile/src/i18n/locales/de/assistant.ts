@@ -1,6 +1,10 @@
 export default {
   assistant: {
     crearPorVozOTexto: "Per Sprache oder Text erstellen",
+    extraccion: {
+      errorRed: "Keine Verbindung möglich. Versuch es noch mal.",
+      cuotaAgotada: "Du hast das heutige Limit des Assistenten erreicht. Versuch es morgen noch mal.",
+    },
     consentimiento: {
       errorGuardar: "Die Antwort konnte nicht gespeichert werden. Verbindung prüfen.",
       titulo: "Vor der Nutzung des Assistenten",

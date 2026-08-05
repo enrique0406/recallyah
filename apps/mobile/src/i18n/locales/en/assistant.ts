@@ -1,6 +1,10 @@
 export default {
   assistant: {
     crearPorVozOTexto: "Create by voice or text",
+    extraccion: {
+      errorRed: "Couldn't connect. Try again.",
+      cuotaAgotada: "You've reached today's assistant limit. Try again tomorrow.",
+    },
     consentimiento: {
       errorGuardar: "Couldn't save the response. Check the connection.",
       titulo: "Before using the assistant",
