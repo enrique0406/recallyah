@@ -28,6 +28,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { brandFonts } from "../../src/theme/fonts";
+import { EDITOR_FONT_CSS } from "../../src/theme/editorFonts";
 import { useNotes } from "../../src/features/notes/useNotes";
 import { useNoteMutations } from "../../src/features/notes/mutations";
 import { noteColor, relTime } from "../../src/domain/notes";
@@ -56,7 +57,7 @@ const MARK_CSS = `
 function editorCssFor(bg: string, fg: string, dark: boolean): string {
   const light = `* { background-color: ${bg} !important; }
     .ProseMirror { color: ${fg}; caret-color: ${fg}; }`;
-  return `${dark ? darkEditorCss : light}${MARK_CSS}`;
+  return `${dark ? darkEditorCss : light}${MARK_CSS}${EDITOR_FONT_CSS}`;
 }
 
 export default function NoteDetailScreen() {
