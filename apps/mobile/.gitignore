@@ -29,6 +29,7 @@ modules/*/android/.gradle/
 *.p12
 *.key
 *.mobileprovision
+credentials.json
 
 # Cuenta de servicio de FCM (trae "private_key": manda push como vos, a todos).
 # Ojo: google-services.json NO va acá — no es secreto (viaja dentro del AAB) y,
