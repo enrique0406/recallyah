@@ -2,7 +2,7 @@
   "name": "mobile",
   "version": "0.0.0",
   "private": true,
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "scripts": {
     "dev": "expo start",
     "start": "expo start",
@@ -26,6 +26,7 @@
     "expo-asset": "~56.0.21",
     "expo-audio": "~56.0.12",
     "expo-constants": "~56.0.20",
+    "expo-dev-client": "~56.0.24",
     "expo-file-system": "~56.0.8",
     "expo-haptics": "~56.0.3",
     "expo-iap": "^4.4.1",
@@ -45,6 +46,7 @@
     "react-freeze": "^1.0.4",
     "react-i18next": "^17.0.11",
     "react-native": "0.85.3",
+    "react-native-android-widget": "^0.21.0",
     "react-native-draggable-flatlist": "^4.0.3",
     "react-native-gesture-handler": "~2.31.2",
     "react-native-google-mobile-ads": "^16.3.4",
@@ -59,6 +61,7 @@
     "zustand": "^5.0.14"
   },
   "devDependencies": {
+    "@expo/config-plugins": "~56.0.12",
     "@types/react": "~19.2.0",
     "babel-preset-expo": "56.0.17",
     "typescript": "^6.0.3"

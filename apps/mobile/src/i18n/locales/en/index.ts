@@ -6,6 +6,7 @@ import habits from "./habits";
 import store from "./store";
 import assistant from "./assistant";
 import dialog from "./dialog";
+import widgets from "./widgets";
 
 export default {
   ...common,
@@ -16,4 +17,5 @@ export default {
   ...store,
   ...assistant,
   ...dialog,
+  ...widgets,
 };

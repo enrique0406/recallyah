@@ -7,7 +7,8 @@ import i18n, {
   type SupportedLanguage,
 } from "./config";
 
-const KEY = "recallyah.language";
+export const LANGUAGE_STORAGE_KEY = "recallyah.language";
+const KEY = LANGUAGE_STORAGE_KEY;
 const isLanguage = (v: unknown): v is SupportedLanguage =>
   typeof v === "string" && (SUPPORTED_LANGUAGES as readonly string[]).includes(v);
 

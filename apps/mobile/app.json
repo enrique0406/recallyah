@@ -116,6 +116,7 @@
       ]
     },
     "plugins": [
+      "./plugins/withOpeniapStoreKitFix",
       "expo-router",
       [
         "expo-splash-screen",
@@ -147,6 +148,62 @@
         {
           "androidAppId": "ca-app-pub-8879912967464787~1680954736",
           "iosAppId": "ca-app-pub-3940256099942544~1458002511"
+        }
+      ],
+      "expo-asset",
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.com.recallyah.app.widget",
+          "widgets": [
+            {
+              "name": "RecallyahStatus",
+              "displayName": "Recallyah",
+              "description": "Tu racha de un vistazo",
+              "contentMarginsDisabled": true,
+              "supportedFamilies": [
+                "systemSmall"
+              ]
+            },
+            {
+              "name": "RecallyahEvents",
+              "displayName": "Próximo evento",
+              "description": "Tu próximo evento de hoy",
+              "contentMarginsDisabled": true,
+              "supportedFamilies": [
+                "systemMedium"
+              ]
+            }
+          ]
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "RecallyahStatus",
+              "label": "Recallyah",
+              "description": "Tu racha de un vistazo",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "none",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "RecallyahEvents",
+              "label": "Próximo evento",
+              "description": "Tu próximo evento de hoy",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "none",
+              "updatePeriodMillis": 1800000
+            }
+          ]
         }
       ]
     ],

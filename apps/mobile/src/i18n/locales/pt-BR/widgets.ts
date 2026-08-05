@@ -1,0 +1,20 @@
+export default {
+  widgets: {
+    ajustes: {
+      titulo: "WIDGETS",
+      fila: "Adicionar o widget à Tela de Início",
+      hint: "Ver a sequência sem abrir o app",
+    },
+    tutorial: {
+      pasoContador: "Passo {{n}} de {{total}}",
+      paso1Titulo: "Manter pressionada a Tela de Início",
+      paso1Cuerpo: "Em qualquer área vazia, até os ícones começarem a balançar.",
+      paso2Titulo: "Tocar no botão + no topo",
+      paso2Cuerpo: "Ele aparece no canto superior esquerdo da tela.",
+      paso3Titulo: "Buscar por “Recallyah”",
+      paso3Cuerpo: "Digitar o nome na busca de widgets.",
+      paso4Titulo: "Adicionar o widget",
+      paso4Cuerpo: "Escolher e tocar em “Adicionar Widget”: a sequência vai aparecer na Tela de Início.",
+    },
+  },
+};

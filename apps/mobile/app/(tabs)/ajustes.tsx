@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Linking,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -21,6 +22,7 @@ import {
   FileText,
   KeyRound,
   Languages,
+  LayoutGrid,
   Lock,
   LogOut,
   MailWarning,
@@ -52,6 +54,7 @@ import { useArchivedCount } from "../../src/features/config/ArchivedItems";
 import { useFrozenCount } from "../../src/features/config/useSnapshotItems";
 import { FREE_LIMITS, MAX_TAGS_PRO, PRO_AI_DAILY, showPro } from "../../src/features/config/pro";
 import { useExactAlarm } from "../../src/features/reminders/useExactAlarm";
+import { showWidgetTutorial } from "../../src/features/widgets/tutorialStore";
 import { openExactAlarmSettings } from "../../modules/exact-alarm";
 import { useAiConsent } from "../../src/features/assistant/consent";
 import {
@@ -459,6 +462,28 @@ export default function AjustesScreen() {
           </View>
           <ChevronRight size={18} color={t.colors.textFaint} />
         </Pressable>
+
+        {/* Widgets: solo iOS, la única plataforma con el widget implementado.
+            Mostrarle esto a Android sería explicarle cómo agregar algo que no
+            existe en su teléfono. Misma fila reabre el tutorial que se muestra
+            solo, la primera vez, al quinto día distinto de uso. */}
+        {Platform.OS === "ios" && (
+          <>
+            <Text style={styles.section}>{tr("widgets.ajustes.titulo")}</Text>
+            <Pressable
+              style={styles.navRow}
+              onPress={() => showWidgetTutorial()}
+              accessibilityRole="button"
+            >
+              <LayoutGrid size={18} color={t.colors.textSoft} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.navTitle}>{tr("widgets.ajustes.fila")}</Text>
+                <Text style={styles.navSub}>{tr("widgets.ajustes.hint")}</Text>
+              </View>
+              <ChevronRight size={18} color={t.colors.textFaint} />
+            </Pressable>
+          </>
+        )}
 
         {/* Preferencias */}
         <Text style={styles.section}>{tr("ajustes.preferencias.titulo")}</Text>

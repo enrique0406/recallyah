@@ -19,6 +19,9 @@ import { GeckoLayer } from "../src/features/notifications/GeckoLayer";
 import { RemindersSync } from "../src/features/reminders/RemindersSync";
 import { PushTokenSync } from "../src/features/notifications/PushTokenSync";
 import { AppDaySync } from "../src/features/habits/AppDaySync";
+import { WidgetSync } from "../src/widgets/WidgetSync";
+import { WidgetTutorialTrigger } from "../src/features/widgets/WidgetTutorialTrigger";
+import { WidgetTutorialModal } from "../src/features/widgets/WidgetTutorialModal";
 import { ProUpgrade } from "../src/features/config/ProUpgrade";
 import { queryClient } from "../src/lib/query";
 import { fetchSnapshot, SNAPSHOT_KEY } from "../src/features/habits/api";
@@ -197,6 +200,11 @@ export default function RootLayout() {
                         su Modal quedaba atrás de la pantalla apilada y no se veía hasta
                         volver a (tabs). Acá arriba, por delante de todo el Stack. */}
                     {fontsReady ? <ProUpgrade /> : null}
+                    {/* Tutorial "cómo agregar el widget" (solo iOS): la hoja que lo
+                        pinta. Se abre desde el trigger automático de acá abajo o
+                        desde la fila de Ajustes — mismo store, un solo lugar donde
+                        vive el <Modal/>. */}
+                    {fontsReady ? <WidgetTutorialModal /> : null}
                     {/* Toasts del gecko: por encima de las pantallas, bajo el splash. */}
                     {fontsReady ? <GeckoLayer /> : null}
                     {/* Recordatorios de evento del SO (notificaciones locales). */}
@@ -205,6 +213,10 @@ export default function RootLayout() {
                     {fontsReady ? <PushTokenSync /> : null}
                     {/* Día de uso: de acá sale la racha de conexión del gecko. */}
                     {fontsReady ? <AppDaySync /> : null}
+                    {/* Al quinto día distinto de uso, abre el tutorial del widget UNA vez. */}
+                    {fontsReady ? <WidgetTutorialTrigger /> : null}
+                    {/* Widget de racha 2×2 (iOS): empuja tema+copy a la extensión nativa. */}
+                    {fontsReady ? <WidgetSync /> : null}
                   </BootGate>
                 </SkeletonWindowProvider>
               </CounterSheetProvider>
