@@ -1,0 +1,69 @@
+.lang-switcher {
+  position: relative;
+}
+
+.lang-switcher-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.625rem;
+  font-family: 'Schibsted Grotesk', sans-serif;
+  font-weight: 600;
+  font-size: 0.85rem;
+  transition: background 0.15s;
+}
+
+.lang-switcher--dark .lang-switcher-btn {
+  color: rgba(255, 241, 220, 0.92);
+}
+.lang-switcher--dark .lang-switcher-btn:hover {
+  background: rgba(255, 241, 220, 0.14);
+}
+
+.lang-switcher--light .lang-switcher-btn {
+  color: var(--ink-soft, #55424c);
+}
+.lang-switcher--light .lang-switcher-btn:hover {
+  background: var(--border, rgba(42, 18, 32, 0.08));
+}
+
+.lang-switcher-code {
+  letter-spacing: 0.02em;
+}
+
+.lang-switcher-menu {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  min-width: 9.5rem;
+  background: var(--surface, #fffbf3);
+  color: var(--ink, #2a1220);
+  border: 0.0625rem solid var(--border, rgba(42, 18, 32, 0.1));
+  border-radius: 0.75rem;
+  box-shadow: 0 0.75rem 2rem rgba(42, 18, 32, 0.18);
+  padding: 0.35rem;
+  z-index: 40;
+  list-style: none;
+  margin: 0;
+}
+
+.lang-switcher-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.5rem;
+  font-family: 'Schibsted Grotesk', sans-serif;
+  font-size: 0.9rem;
+  color: var(--ink, #2a1220);
+}
+
+.lang-switcher-item:hover {
+  background: var(--border, rgba(42, 18, 32, 0.08));
+}
+
+.lang-switcher-item.is-active {
+  font-weight: 700;
+  color: var(--accent-text, #22334a);
+}

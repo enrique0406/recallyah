@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
-import { PRIVACIDAD, TERMINOS, type Bloque, type Documento } from './content';
+import { useLanguage } from '@/i18n/LanguageContext';
+import { getLegalDocs, type Bloque } from './content';
 
 // Renderer DOM de los textos legales del web. La data vive en ./content.ts, que es un
 // espejo VERBATIM de packages/core/src/legal.ts (@recallyah/core) — la misma fuente que
@@ -8,12 +9,7 @@ import { PRIVACIDAD, TERMINOS, type Bloque, type Documento } from './content';
 // edita legal.ts en core y se copia acá tal cual (un `diff` de los dos archivos debe
 // dar vacío). Para cambiar el texto se toca la data, nunca este renderer.
 
-export type DocId = 'privacidad' | 'terminos';
-
-const DOCS: Record<DocId, Documento> = {
-  privacidad: PRIVACIDAD,
-  terminos: TERMINOS,
-};
+export type DocId = 'privacidad' | 'terminos' | 'reembolsos';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -46,7 +42,8 @@ function RichText({ texto }: { texto: string }) {
  * y audio a OpenAI. Para cambiar el texto, se toca la data, no esto.
  */
 export default function LegalDoc({ doc }: { doc: DocId }) {
-  const { bloques } = DOCS[doc];
+  const { lang } = useLanguage();
+  const { bloques } = getLegalDocs(lang)[doc];
   const salida: ReactNode[] = [];
 
   // Los `li` vienen sueltos en la data (plana, para que RN la recorra igual). En HTML

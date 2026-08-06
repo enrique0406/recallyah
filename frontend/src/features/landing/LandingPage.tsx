@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import GeckoPlayer from '@/features/habits/components/GeckoPlayer';
 import { geckoFrames } from '@/data/petFrames';
@@ -6,6 +6,9 @@ import { usePetFrames } from '@/features/habits/hooks/usePetFrames';
 import type { GeckoType } from '@/domain/types';
 import IntroVideo, { shouldShowIntro } from './IntroVideo';
 import CursorGlow from './CursorGlow';
+import { useLanguage } from '@/i18n/LanguageContext';
+import LanguageSwitcher from '@/i18n/LanguageSwitcher';
+import { getLandingCopy } from './i18n';
 // Ilustraciones (extraídas del diseño de marca). Geckos + mockups.
 import heroGecko from '@/assets/landing/waitlist/hero-gecko-medalla.png';
 import phoneHabitos from '@/assets/landing/waitlist/phone-habitos.webp';
@@ -16,12 +19,11 @@ import closerPeek from '@/assets/landing/waitlist/closer-peek.png';
 import closerSticker from '@/assets/landing/waitlist/closer-sticker.png';
 import './landing.css';
 
-// Los 4 pilares del producto (coinciden con la barra de la app real).
-const PILLARS = [
+// Los 4 pilares del producto (coinciden con la barra de la app real). Solo lo
+// NO textual: título y copy salen de i18n (ver ./i18n) según el idioma activo.
+const PILLARS_META = [
   {
-    key: 'rutinas',
-    title: 'Rutinas',
-    copy: 'Armá tu día por franjas —mañana, tarde, noche— y seguí lo que de verdad importa.',
+    key: 'rutinas' as const,
     color: 'var(--coral)',
     icon: (
       <>
@@ -31,16 +33,12 @@ const PILLARS = [
     ),
   },
   {
-    key: 'habitos',
-    title: 'Hábitos',
-    copy: 'Marcá, sumá rachas y mirá tu progreso real. Sin culpa, con constancia.',
+    key: 'habitos' as const,
     color: 'var(--azul)',
     icon: <path d="M20 6 9 17l-5-5" />,
   },
   {
-    key: 'notas',
-    title: 'Notas',
-    copy: 'Anotá ideas al vuelo con un editor limpio y etiquetas para encontrarlas después.',
+    key: 'notas' as const,
     color: 'var(--dorado)',
     icon: (
       <>
@@ -50,9 +48,7 @@ const PILLARS = [
     ),
   },
   {
-    key: 'calendario',
-    title: 'Calendario',
-    copy: 'Rutinas, hábitos y eventos en una sola vista. Nada se te escapa.',
+    key: 'calendario' as const,
     color: 'var(--coral-deep)',
     icon: (
       <>
@@ -63,68 +59,33 @@ const PILLARS = [
       </>
     ),
   },
-] as const;
+];
 
 // Por qué funciona (beneficios). Sin personajes: iconos simples.
-const BENEFITS = [
+const BENEFITS_META = [
   {
-    key: 'friccion',
-    title: 'Menos fricción',
-    copy: 'Todo a un toque. Marcás el día y seguís con tu vida. Nada que configurar.',
+    key: 'friccion' as const,
     icon: <path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z" />,
   },
   {
-    key: 'constancia',
-    title: 'Constancia, no perfección',
-    copy: 'Las rachas premian volver, no ser perfecto. Un mal día no borra tu progreso.',
+    key: 'constancia' as const,
     icon: (
       <path d="M12 3c1 3-1 4-1 6a3 3 0 0 0 6 0c0-1 0-2-.5-3 2 2 3.5 4.5 3.5 7a7 7 0 1 1-14 0c0-4 3-6 6-10Z" />
     ),
   },
   {
-    key: 'compania',
-    title: 'No lo hacés solo',
-    copy: 'Tu progreso toma forma y te acompaña. Cumplir se vuelve un motivo más para volver.',
+    key: 'compania' as const,
     icon: (
       <path d="M12 21s-7-4.35-9.5-8.5C1 9 2.5 5.5 6 5.5c2 0 3 1.2 4 2.5 1-1.3 2-2.5 4-2.5 3.5 0 5 3.5 3.5 7C19 16.65 12 21 12 21Z" />
     ),
   },
-] as const;
-
-// Preguntas frecuentes (acordeón). Respuestas alineadas al sistema real de
-// puntos/fases (PHASE_BOUNDS = 0/800/1600/2700).
-const FAQ = [
-  {
-    q: '¿Recallyah es gratis?',
-    a: 'Sí. Empezás gratis con rutinas, hábitos, notas y calendario. Más adelante habrá un plan Pro con extras, pero lo esencial no cuesta nada.',
-  },
-  {
-    q: '¿Cómo crece la mascota?',
-    a: 'Cada rutina o hábito que cumplís suma puntos. A los 800 tu gecko pasa a fase 2, a los 1600 a fase 3, y a los 2700 lo completás. No es por días sueltos: crece con lo que cumplís.',
-  },
-  {
-    q: '¿Qué pasa si rompo la racha?',
-    a: 'No perdés tu progreso: los puntos quedan. La racha (días seguidos) se reinicia, pero la retomás cuando quieras. Está para motivarte, no para castigarte.',
-  },
-  {
-    q: '¿En qué dispositivos funciona?',
-    a: 'En iOS, Android y web, siempre sincronizado. Empezás en el teléfono y seguís en la compu sin perder nada.',
-  },
-  {
-    q: '¿Puedo elegir mi gecko?',
-    a: 'Hay tres personajes —Mago, Ninja y Princesa— que vas descubriendo a medida que avanzás. Cada uno evoluciona por sus tres fases.',
-  },
-  {
-    q: '¿Mis datos están seguros?',
-    a: 'Sí. Tus datos viajan cifrados y nunca los vendemos. Para que la app funcione trabajamos con proveedores que procesan datos por nosotros —como el asistente de IA, las notificaciones y el correo—, y los listamos todos en nuestra Política de Privacidad. El asistente de IA solo se activa si vos lo aceptás, y podés desactivarlo cuando querás.',
-  },
 ];
 
-const STEPS = [
-  { n: '01', img: step1, alt: 'Gecko azul anotando en una libreta', title: 'Anotá tu rutina', copy: 'Cargá hábitos, rutinas y notas en segundos.' },
-  { n: '02', img: step2, alt: 'Gecko morado sacando músculos', title: 'Cumplila', copy: 'Marcá el día. Cada racha cuenta.' },
-  { n: '03', img: step3, alt: 'Gecko verde celebrando entre estrellas', title: 'Ganá tu recompensa', copy: 'Sube de fase, gana medallas y te acompaña.' },
-] as const;
+const STEPS_META = [
+  { n: '1' as const, img: step1 },
+  { n: '2' as const, img: step2 },
+  { n: '3' as const, img: step3 },
+];
 
 // Manchas orgánicas de fondo (el cuerpo del propio gecko).
 function Spots() {
@@ -170,6 +131,8 @@ function EvoGecko({ tipo, fase, alt }: { tipo: GeckoType; fase: number; alt: str
 export default function LandingPage() {
   const rootRef = useRef<HTMLDivElement>(null);
   const [showIntro, setShowIntro] = useState(shouldShowIntro);
+  const { lang } = useLanguage();
+  const t = useMemo(() => getLandingCopy(lang), [lang]);
   // Sección 3: un solo gecko (ninja) que va pasando de fase 1 → 2 → 3.
   const [phase, setPhase] = useState(1);
   // Acordeón de FAQ (primera abierta) + sección activa para el nav.
@@ -257,6 +220,9 @@ export default function LandingPage() {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const pillars = PILLARS_META.map((p) => ({ ...p, ...t.pillars.items[p.key] }));
+  const benefits = BENEFITS_META.map((b) => ({ ...b, ...t.why.items[b.key] }));
+  const steps = STEPS_META.map((s) => ({ ...s, ...t.steps.items[s.n] }));
 
   return (
     <div className="lpw" ref={rootRef}>
@@ -278,23 +244,24 @@ export default function LandingPage() {
             <img className="lpw-logo-img" src="/logo.png" alt="" width={28} height={28} />
             <span className="lpw-logo-word">recall<span>yah</span></span>
           </a>
-          <nav className="lpw-header-nav" aria-label="Secciones">
+          <nav className="lpw-header-nav" aria-label={t.nav.ariaSecciones}>
             <a href="#mascota" className={activeSec === 'mascota' ? 'is-active' : ''} onClick={scrollTo('mascota')}>
-              La recompensa
+              {t.nav.recompensa}
             </a>
             <a href="#funciona" className={activeSec === 'funciona' ? 'is-active' : ''} onClick={scrollTo('funciona')}>
-              Cómo funciona
+              {t.nav.comoFunciona}
             </a>
             <a href="#porque" className={activeSec === 'porque' ? 'is-active' : ''} onClick={scrollTo('porque')}>
-              Por qué funciona
+              {t.nav.porQueFunciona}
             </a>
             <a href="#faq" className={activeSec === 'faq' ? 'is-active' : ''} onClick={scrollTo('faq')}>
-              Preguntas
+              {t.nav.preguntas}
             </a>
           </nav>
           <div className="lpw-header-cta">
-            <Link className="lpw-btn-login" to="/auth">Iniciar sesión</Link>
-            <Link className="lpw-btn-gold lpw-btn-sm" to="/auth?mode=signup">Crear cuenta</Link>
+            <LanguageSwitcher variant="dark" />
+            <Link className="lpw-btn-login" to="/auth">{t.nav.iniciarSesion}</Link>
+            <Link className="lpw-btn-gold lpw-btn-sm" to="/auth?mode=signup">{t.nav.crearCuenta}</Link>
           </div>
         </div>
       </header>
@@ -302,48 +269,40 @@ export default function LandingPage() {
       {/* ===== Sección 1: hero, frase centrada, SIN mascota ===== */}
       <main className="lpw-hero-center" id="top">
         <div className="lpw-hero-center-inner lpw-reveal">
-          <span className="lpw-eyebrow">Rutinas · Hábitos · Notas · Calendario</span>
+          <span className="lpw-eyebrow">{t.hero.eyebrow}</span>
           <h1>
-            Cumplí lo que te importa,<br />
-            <span className="lpw-egg-word">un día a la vez</span>.
+            {t.hero.titleLine1}<br />
+            <span className="lpw-egg-word">{t.hero.titleLine2}</span>
           </h1>
-          <p className="lpw-sub lpw-sub--center">
-            Recallyah junta tu día entero en un solo lugar —y le suma una recompensa que te va a
-            dar ganas de volver mañana.
-          </p>
+          <p className="lpw-sub lpw-sub--center">{t.hero.sub}</p>
           <div className="lpw-hero-cta lpw-hero-cta--center">
-            <Link className="lpw-btn-gold" to="/auth?mode=signup">Crear cuenta gratis</Link>
+            <Link className="lpw-btn-gold" to="/auth?mode=signup">{t.hero.ctaPrimary}</Link>
             <a className="lpw-btn-ghost" href="#funciona" onClick={scrollTo('funciona')}>
-              Cómo funciona
+              {t.hero.ctaSecondary}
             </a>
           </div>
-          <p className="lpw-hero-micro">Gratis para empezar · iOS, Android y web</p>
-          <a className="lpw-scroll-hint" href="#mascota" onClick={scrollTo('mascota')} aria-label="Ver más">
+          <p className="lpw-hero-micro">{t.hero.micro}</p>
+          <a className="lpw-scroll-hint" href="#mascota" onClick={scrollTo('mascota')} aria-label={t.hero.verMasAria}>
             <span aria-hidden="true">↓</span>
           </a>
         </div>
       </main>
 
       {/* ===== Sección 2: el reveal de la mascota ===== */}
-      <section className="lpw-reveal-sec" id="mascota" aria-label="La recompensa">
+      <section className="lpw-reveal-sec" id="mascota" aria-label={t.mascota.ariaLabel}>
         <div className="lpw-reveal-inner">
           <div className="lpw-reveal-copy lpw-reveal">
-            <span className="lpw-eyebrow lpw-eyebrow--ink">La recompensa</span>
-            <h2>
-              Sorpresa: te llevás una <span className="lpw-mark-gold">mascota</span>.
-            </h2>
-            <p>
-              Cada vez que cumplís, un gecko crece con vos. Nace de un huevo, evoluciona y gana
-              medallas. Es tu constancia, hecha personaje.
-            </p>
-            <Link className="lpw-btn-gold" to="/auth?mode=signup">Quiero la mía</Link>
+            <span className="lpw-eyebrow lpw-eyebrow--ink">{t.mascota.eyebrow}</span>
+            <h2><HighlightGold texto={t.mascota.title} /></h2>
+            <p>{t.mascota.body}</p>
+            <Link className="lpw-btn-gold" to="/auth?mode=signup">{t.mascota.cta}</Link>
           </div>
           <div className="lpw-reveal-stage lpw-reveal">
-            <div className="lpw-reveal-bubble">Cada hábito cumplido me hace crecer. ¡1600 puntos y llegué a fase 3!</div>
+            <div className="lpw-reveal-bubble">{t.mascota.bubble}</div>
             <img
               className="lpw-reveal-gecko"
               src={heroGecko}
-              alt="El gecko de Recallyah, sonriente y con una medalla de oro al cuello"
+              alt={t.mascota.geckoAlt}
               decoding="async"
             />
           </div>
@@ -351,42 +310,40 @@ export default function LandingPage() {
       </section>
 
       {/* ===== Sección 3: la racha (destacada, gecko animado) ===== */}
-      <section className="lpw-racha" aria-label="Tu racha hace crecer al gecko">
+      <section className="lpw-racha" aria-label={t.racha.ariaLabel}>
         <div className="lpw-racha-inner">
           <div className="lpw-racha-copy lpw-reveal">
-            <span className="lpw-eyebrow lpw-eyebrow--dark">Tu racha</span>
-            <h2>No rompas la cadena.</h2>
+            <span className="lpw-eyebrow lpw-eyebrow--dark">{t.racha.eyebrow}</span>
+            <h2>{t.racha.title}</h2>
             <p>
-              Cada hábito o rutina que cumplís suma <strong>puntos</strong>: a los 800 tu gecko
-              pasa a fase 2, a los 1600 a fase 3, y a 2700 lo completás. La racha te mantiene el
-              ritmo.
+              <RichBody texto={t.racha.body} />
             </p>
             <div className="lpw-racha-stats">
               <div className="lpw-racha-stat">
                 <span className="lpw-racha-ico"><FlameIcon /></span>
                 <span className="lpw-racha-num">12</span>
-                <span className="lpw-racha-lbl">días de racha</span>
+                <span className="lpw-racha-lbl">{t.racha.diasDeRacha}</span>
               </div>
               <div className="lpw-racha-stat">
                 <span className="lpw-racha-ico lpw-racha-ico--gold"><StarIcon /></span>
                 <span className="lpw-racha-num">3</span>
-                <span className="lpw-racha-lbl">fases de evolución</span>
+                <span className="lpw-racha-lbl">{t.racha.fasesDeEvolucion}</span>
               </div>
             </div>
-            <Link className="lpw-btn-gold" to="/auth?mode=signup">Empezar mi racha</Link>
+            <Link className="lpw-btn-gold" to="/auth?mode=signup">{t.racha.cta}</Link>
           </div>
           <div className="lpw-racha-stage lpw-reveal">
             <div className="lpw-racha-glow" aria-hidden="true" />
             <div className="lpw-evo-single">
               <div className="lpw-racha-badge">
                 <span className="lpw-racha-badge-ico"><FlameIcon /></span>
-                <b>12</b> días
+                <b>12</b> {t.racha.diasBadge}
               </div>
-              <EvoGecko tipo="ninja" fase={phase} alt={`Tu gecko en fase ${phase}`} />
+              <EvoGecko tipo="ninja" fase={phase} alt={t.racha.geckoAlt(phase)} />
             </div>
             <div className="lpw-evo-phase">
-              <span className="lpw-evo-phase-label">Fase {phase}</span>
-              <div className="lpw-evo-dots" role="tablist" aria-label="Fase del gecko">
+              <span className="lpw-evo-phase-label">{t.racha.fase(phase)}</span>
+              <div className="lpw-evo-dots" role="tablist" aria-label={t.racha.faseTabsAria}>
                 {[1, 2, 3].map((n) => (
                   <button
                     key={n}
@@ -395,7 +352,7 @@ export default function LandingPage() {
                     aria-selected={phase === n}
                     className={`lpw-racha-dot ${phase === n ? 'is-on' : ''}`}
                     onClick={() => setPhase(n)}
-                    aria-label={`Fase ${n}`}
+                    aria-label={t.racha.faseAria(n)}
                   />
                 ))}
               </div>
@@ -405,14 +362,12 @@ export default function LandingPage() {
       </section>
 
       {/* ===== Pilares: qué es Recallyah ===== */}
-      <section className="lpw-pillars-wrap" aria-label="Qué es Recallyah">
+      <section className="lpw-pillars-wrap" aria-label={t.pillars.ariaLabel}>
         <div className="lpw-section-inner">
-          <h2 className="lpw-reveal-title">Todo lo tuyo, en un solo lugar.</h2>
-          <p className="lpw-section-sub lpw-reveal">
-            Sin diez apps abiertas. Recallyah es tu día completo, con la menor fricción posible.
-          </p>
+          <h2 className="lpw-reveal-title">{t.pillars.title}</h2>
+          <p className="lpw-section-sub lpw-reveal">{t.pillars.sub}</p>
           <div className="lpw-pillars">
-            {PILLARS.map((p, i) => (
+            {pillars.map((p, i) => (
               <article
                 className="lpw-pillar lpw-reveal"
                 key={p.key}
@@ -432,14 +387,12 @@ export default function LandingPage() {
       </section>
 
       {/* ===== Por qué funciona (beneficios, sin personajes) ===== */}
-      <section className="lpw-why" id="porque" aria-label="Por qué funciona">
+      <section className="lpw-why" id="porque" aria-label={t.why.ariaLabel}>
         <div className="lpw-section-inner">
-          <h2 className="lpw-reveal-title">Hecho para que no falles.</h2>
-          <p className="lpw-section-sub lpw-reveal">
-            No es fuerza de voluntad. Es un sistema que hace más fácil volver cada día.
-          </p>
+          <h2 className="lpw-reveal-title">{t.why.title}</h2>
+          <p className="lpw-section-sub lpw-reveal">{t.why.sub}</p>
           <div className="lpw-why-grid">
-            {BENEFITS.map((b, i) => (
+            {benefits.map((b, i) => (
               <article
                 className="lpw-why-card lpw-reveal"
                 key={b.key}
@@ -459,17 +412,17 @@ export default function LandingPage() {
       </section>
 
       {/* ===== Así funciona (secuencia real) ===== */}
-      <section className="lpw-steps" id="funciona" aria-label="Cómo funciona Recallyah">
+      <section className="lpw-steps" id="funciona" aria-label={t.steps.ariaLabel}>
         <div className="lpw-steps-inner">
-          <h2 className="lpw-reveal-title">Así funciona</h2>
+          <h2 className="lpw-reveal-title">{t.steps.title}</h2>
           <div className="lpw-steps-grid">
-            {STEPS.map((s, i) => (
+            {steps.map((s, i) => (
               <div
                 className="lpw-step lpw-reveal"
                 key={s.n}
                 style={{ '--reveal-delay': `${i * 0.1}s` } as React.CSSProperties}
               >
-                <span className="lpw-step-n">{s.n}</span>
+                <span className="lpw-step-n">{`0${s.n}`}</span>
                 <img src={s.img} alt={s.alt} loading="lazy" decoding="async" className="lpw-idle" />
                 <h3>{s.title}</h3>
                 <p className="lpw-step-copy">{s.copy}</p>
@@ -480,23 +433,20 @@ export default function LandingPage() {
       </section>
 
       {/* ===== En tu teléfono ===== */}
-      <section className="lpw-mobile" aria-label="Recallyah en tu teléfono">
+      <section className="lpw-mobile" aria-label={t.mobile.ariaLabel}>
         <div className="lpw-mobile-inner">
           <div className="lpw-mobile-copy lpw-reveal">
             <h2>
-              Todo vive <span>en tu teléfono</span>.
+              {t.mobile.titlePre}<span>{t.mobile.titleHighlight}</span>.
             </h2>
-            <p className="lpw-mobile-micro">iOS, Android y web · siempre sincronizado</p>
-            <p className="lpw-mobile-body">
-              Abrí la app, marcá el día y seguí con tu vida. Tu progreso te espera en cualquier
-              dispositivo.
-            </p>
+            <p className="lpw-mobile-micro">{t.mobile.micro}</p>
+            <p className="lpw-mobile-body">{t.mobile.body}</p>
           </div>
           <div className="lpw-reveal" style={{ '--reveal-delay': '0.12s' } as React.CSSProperties}>
             <div className="lpw-phone-card">
               <img
                 src={phoneHabitos}
-                alt="Recallyah en un iPhone: pantalla de hábitos con racha de 4 días y progreso del día"
+                alt={t.mobile.phoneAlt}
                 loading="lazy"
                 decoding="async"
               />
@@ -506,11 +456,11 @@ export default function LandingPage() {
       </section>
 
       {/* ===== Preguntas frecuentes (acordeón) ===== */}
-      <section className="lpw-faq" id="faq" aria-label="Preguntas frecuentes">
+      <section className="lpw-faq" id="faq" aria-label={t.faq.ariaLabel}>
         <div className="lpw-faq-inner">
-          <h2 className="lpw-reveal-title">Preguntas frecuentes</h2>
+          <h2 className="lpw-reveal-title">{t.faq.title}</h2>
           <div className="lpw-faq-list lpw-reveal">
-            {FAQ.map((f, i) => {
+            {t.faq.items.map((f, i) => {
               const open = faqOpen === i;
               return (
                 <div className={`lpw-faq-item ${open ? 'is-open' : ''}`} key={i}>
@@ -536,44 +486,71 @@ export default function LandingPage() {
       </section>
 
       {/* ===== CTA final ===== */}
-      <section className="lpw-closer" aria-label="Empezá con Recallyah">
+      <section className="lpw-closer" aria-label={t.closer.ariaLabel}>
         <img className="lpw-sticker lpw-idle" src={closerSticker} alt="" aria-hidden="true" loading="lazy" decoding="async" />
-        <h2 className="lpw-reveal-title">¿Qué hábito vas a empezar?</h2>
+        <h2 className="lpw-reveal-title">{t.closer.title}</h2>
         <Link
           className="lpw-btn-gold lpw-reveal"
           style={{ '--reveal-delay': '0.1s' } as React.CSSProperties}
           to="/auth?mode=signup"
         >
-          Crear cuenta gratis
+          {t.closer.cta}
         </Link>
         <p className="lpw-closer-micro lpw-reveal" style={{ '--reveal-delay': '0.18s' } as React.CSSProperties}>
-          Gratis al empezar · Cero spam ·{' '}
+          {t.closer.microPre}
           <Link className="lpw-inline-link" to="/waitlist">
-            ¿preferís esperar? sumate a la lista
+            {t.closer.microLink}
           </Link>
         </p>
         <img
           className="lpw-peek"
           src={closerPeek}
-          alt="Gecko amarillo asomándose, soñando con pesas, deporte y comida saludable"
+          alt={t.closer.peekAlt}
           loading="lazy"
           decoding="async"
         />
       </section>
 
       <footer className="lpw-footer">
-        <nav className="lpw-footer-links" aria-label="Enlaces">
-          <Link to="/auth">Iniciar sesión</Link>
-          <Link to="/auth?mode=signup">Crear cuenta</Link>
-          <Link to="/waitlist">Lista de espera</Link>
-          <Link to="/legal/terminos">Términos</Link>
-          <Link to="/legal/privacidad">Privacidad</Link>
-          <Link to="/legal/reembolsos">Reembolsos</Link>
-          <Link to="/soporte">Soporte</Link>
-          <Link to="/borrar-cuenta">Borrar cuenta</Link>
+        <nav className="lpw-footer-links" aria-label={t.footer.ariaEnlaces}>
+          <Link to="/auth">{t.footer.iniciarSesion}</Link>
+          <Link to="/auth?mode=signup">{t.footer.crearCuenta}</Link>
+          <Link to="/waitlist">{t.footer.listaDeEspera}</Link>
+          <Link to="/legal/terminos">{t.footer.terminos}</Link>
+          <Link to="/legal/privacidad">{t.footer.privacidad}</Link>
+          <Link to="/legal/reembolsos">{t.footer.reembolsos}</Link>
+          <Link to="/soporte">{t.footer.soporte}</Link>
+          <Link to="/borrar-cuenta">{t.footer.borrarCuenta}</Link>
         </nav>
-        <p>© 2026 Recallyah. Todos los derechos reservados.</p>
+        <p>{t.footer.copyright}</p>
       </footer>
     </div>
+  );
+}
+
+// Negrita/resalte inline **así** para textos traducidos que lo necesitan (el h2 de
+// la mascota resalta una palabra en dorado; el body de la racha resalta "puntos").
+// Mismo formato **texto** que usan los documentos legales del proyecto.
+function HighlightGold({ texto }: { texto: string }) {
+  const partes = texto.split('**');
+  return (
+    <>
+      {partes.map((p, i) =>
+        i % 2 === 1 ? (
+          <span key={i} className="lpw-mark-gold">{p}</span>
+        ) : (
+          <Fragment key={i}>{p}</Fragment>
+        ),
+      )}
+    </>
+  );
+}
+
+function RichBody({ texto }: { texto: string }) {
+  const partes = texto.split('**');
+  return (
+    <>
+      {partes.map((p, i) => (i % 2 === 1 ? <strong key={i}>{p}</strong> : <Fragment key={i}>{p}</Fragment>))}
+    </>
   );
 }

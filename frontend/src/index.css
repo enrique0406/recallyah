@@ -2912,6 +2912,9 @@ body.sheet-open .tabbar {
   gap: 4px;
   padding: 6px 8px;
 }
+.nrme-bar .lang-switcher {
+  margin-left: auto;
+}
 .nrme-iconbtn {
   width: 40px;
   height: 40px;

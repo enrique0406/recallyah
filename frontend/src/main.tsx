@@ -21,6 +21,7 @@ import { fetchSession, UNAUTHORIZED_EVENT, type AuthUser } from '@/data/auth';
 import ErrorBoundary from '@/shared/ui/ErrorBoundary';
 import SplashScreen from '@/shared/ui/SplashScreen';
 import AppSkeleton from '@/shared/ui/AppSkeleton';
+import { LanguageProvider } from '@/i18n/LanguageContext';
 
 function OfflineScreen({ onRetry }: { onRetry: () => void }) {
   return (
@@ -277,7 +278,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
       <BrowserRouter>
-        <Root />
+        <LanguageProvider>
+          <Root />
+        </LanguageProvider>
       </BrowserRouter>
     </ErrorBoundary>
   </StrictMode>,
