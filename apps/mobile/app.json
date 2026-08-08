@@ -118,6 +118,7 @@
     "plugins": [
       "./plugins/withOpeniapStoreKitFix",
       "./plugins/withWidgetFont",
+      "./plugins/withUserScriptSandboxingFix",
       "expo-router",
       [
         "expo-splash-screen",

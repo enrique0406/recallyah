@@ -13,30 +13,29 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
 
-import { SPRITE_ASPECT_RATIOS } from "../src/widgets/spriteAssets";
-import { getWidgetThemeOrDefault } from "../src/widgets/themes";
-
-// Constantes de WIDGETS.md sección 2 (idénticas al backup real).
-const COPY_ZONE_H = 60;
-const COPY_PADDING_X = 15;
-const COPY_FONT_SIZE = 13;
-const CHAR_MAX_WIDTH = 193;
-const WIDGET_REF = 158;
-
+// Campos YA RESUELTOS por WidgetSync.tsx (JS normal, con getWidgetTheme y
+// SPRITE_ASPECT_RATIOS en scope) en vez de un `themeId` crudo: la función
+// "widget" se extrae como fuente y se reevalúa en la extensión con el scope
+// limitado a props/environment — cualquier const de módulo o import usado
+// adentro tira ReferenceError ahí (causa real del bug del negro, ver
+// PROGRESS.md). Por eso los valores de layout de abajo (60/15/13/193/158) van
+// inlineados como literales en vez de const de módulo.
 export type RecallyahStatusProps = {
-  themeId: string;
+  bgTop: string;
+  bgBottom: string;
+  textColor: string;
   copy: string;
+  haloColor?: string;
+  haloR?: number;
   spriteUri?: string;
+  spriteRatio?: number;
 };
 
 function RecallyahStatusWidgetComponent(props: RecallyahStatusProps, _environment: WidgetEnvironment) {
   "widget";
 
-  const theme = getWidgetThemeOrDefault(props.themeId);
-  const copy = props.copy || theme.copy;
-  const textColor = theme.textTone === "light" ? "#FFFFFF" : "#241E30";
-  const haloDiameter = theme.halo ? (theme.halo.r * 2 * WIDGET_REF) / 200 : 0;
-  const spriteRatio = SPRITE_ASPECT_RATIOS[theme.sprite] ?? 1;
+  const haloDiameter = props.haloR ? (props.haloR * 2 * 158) / 200 : 0;
+  const spriteRatio = props.spriteRatio ?? 1;
 
   return (
     <ZStack
@@ -51,7 +50,7 @@ function RecallyahStatusWidgetComponent(props: RecallyahStatusProps, _environmen
         modifiers={[
           foregroundStyle({
             type: "linearGradient",
-            colors: [theme.bgTop, theme.bgBottom],
+            colors: [props.bgTop, props.bgBottom],
             startPoint: { x: 0.5, y: 0 },
             endPoint: { x: 0.5, y: 1 },
           }),
@@ -68,26 +67,26 @@ function RecallyahStatusWidgetComponent(props: RecallyahStatusProps, _environmen
             // .frame(width:height:) e ignora maxWidth por completo
             // (ViewModifierRegistry.swift:68-82 en @expo/ui). Con min=max
             // entra al overload flexible y maxWidth: Infinity sí se aplica.
-            frame({ minHeight: COPY_ZONE_H, maxHeight: COPY_ZONE_H, maxWidth: Infinity, alignment: "leading" }),
-            padding({ horizontal: COPY_PADDING_X }),
+            frame({ minHeight: 60, maxHeight: 60, maxWidth: Infinity, alignment: "leading" }),
+            padding({ horizontal: 15 }),
           ]}
         >
           <Text
             modifiers={[
-              font({ weight: "bold", size: COPY_FONT_SIZE }),
-              foregroundStyle(textColor),
+              font({ weight: "bold", size: 13 }),
+              foregroundStyle(props.textColor),
               lineLimit(2),
             ]}
           >
-            {copy}
+            {props.copy}
           </Text>
         </VStack>
 
         <ZStack alignment="bottom" modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity })]}>
-          {theme.halo && (
+          {props.haloColor && haloDiameter > 0 && (
             <Circle
               modifiers={[
-                foregroundStyle(theme.halo.color),
+                foregroundStyle(props.haloColor),
                 frame({ width: haloDiameter, height: haloDiameter }),
               ]}
             />
@@ -102,7 +101,7 @@ function RecallyahStatusWidgetComponent(props: RecallyahStatusProps, _environmen
             // que soporta ambos.
             <VStack
               modifiers={[
-                frame({ width: CHAR_MAX_WIDTH }),
+                frame({ width: 193 }),
                 aspectRatio({ ratio: spriteRatio, contentMode: "fit" }),
               ]}
             >
