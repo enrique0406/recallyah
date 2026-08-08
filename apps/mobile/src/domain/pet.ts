@@ -4,7 +4,7 @@
 // fuente de verdad del estado del pet (llega en el snapshot); estos helpers
 // derivan lo que la UI del PetZone necesita mostrar.
 import type { Completion, GeckoType, Pet } from "@recallyah/schemas";
-import { addDays, toDayKey } from "./dates";
+import { addDays, dayKeyToDate, toDayKey } from "./dates";
 import i18n from "../i18n/config";
 
 export type Gender = "f" | "m";
@@ -80,6 +80,26 @@ export function connectionStreak(appDays: string[]): number {
     cursor = addDays(cursor, -1);
   }
   return streak;
+}
+
+// Mejor racha de conexión HISTÓRICA (el run consecutivo más largo de
+// appDays), a diferencia de connectionStreak que es la racha ACTUAL (la que
+// termina hoy/ayer). Usado por el widget "Racha" 4×2 para mostrar "mejor
+// racha: N" junto a la actual.
+export function bestConnectionStreak(appDays: string[]): number {
+  const sorted = [...new Set(appDays)].sort();
+  if (sorted.length === 0) return 0;
+
+  let best = 1;
+  let run = 1;
+  for (let i = 1; i < sorted.length; i++) {
+    const prevMs = dayKeyToDate(sorted[i - 1]).getTime();
+    const curMs = dayKeyToDate(sorted[i]).getTime();
+    const diffDays = Math.round((curMs - prevMs) / 86_400_000);
+    run = diffDays === 1 ? run + 1 : 1;
+    if (run > best) best = run;
+  }
+  return best;
 }
 
 // ---------------------------------------------------------------------------

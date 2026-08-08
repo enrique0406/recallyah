@@ -38,13 +38,6 @@ export const THEME_COPY: Record<string, Record<SupportedLanguage, string>> = {
     de: "Tag geschafft!",
     "pt-BR": "Dia completo!",
   },
-  axo_senal: {
-    es: "Te falta 1 hábito",
-    en: "1 habit left",
-    fr: "1 habitude restante",
-    de: "Noch 1 Gewohnheit",
-    "pt-BR": "Falta 1 hábito",
-  },
   axo_descanso: {
     es: "Hoy toca descansar",
     en: "Rest day today",
@@ -231,14 +224,73 @@ export const EVENTS_COPY = {
     de: "Heute keine Termine",
     "pt-BR": "Nenhum evento hoje",
   },
-  listoPorHoy: {
-    es: "¡Listo por hoy!",
-    en: "All done for today!",
-    fr: "Terminé pour aujourd'hui !",
-    de: "Für heute geschafft!",
-    "pt-BR": "Tudo pronto por hoje!",
-  },
 } satisfies Record<string, Record<SupportedLanguage, string>>;
+
+// "Hoy" del encabezado del widget "Eventos de hoy" (resolveTodayEventsWidget.ts):
+// "Hoy · jueves 6". El nombre del día sale de Intl.DateTimeFormat (nativo, sin
+// tabla propia); esta sola palabra sí necesita tabla porque no tiene
+// equivalente en Intl.
+export const TODAY_LABEL: Record<SupportedLanguage, string> = {
+  es: "Hoy",
+  en: "Today",
+  fr: "Aujourd'hui",
+  de: "Heute",
+  "pt-BR": "Hoje",
+};
+
+// "¡Nuevo récord!" del widget "Racha" (resolveStreakWidget.ts / isRecord):
+// cuando la racha actual iguala o supera la mejor histórica, reemplaza al
+// "Mejor racha: N · te faltan M" normal.
+export const STREAK_RECORD_LABEL: Record<SupportedLanguage, string> = {
+  es: "¡Nuevo récord!",
+  en: "New record!",
+  fr: "Nouveau record !",
+  de: "Neuer Rekord!",
+  "pt-BR": "Novo recorde!",
+};
+
+// "Mejor racha: {best} · te faltan {n}" del widget "Racha", cuando NO es
+// récord — pluralización propia, mismo motivo que pendingCopy de arriba.
+const STREAK_REMAINING: Record<SupportedLanguage, (best: number, remaining: number) => string> = {
+  es: (b, n) => `Mejor racha: ${b} · te falta${n === 1 ? "" : "n"} ${n}`,
+  en: (b, n) => `Best streak: ${b} · ${n} to go`,
+  fr: (b, n) => `Meilleure série : ${b} · ${n} restant${n === 1 ? "" : "s"}`,
+  de: (b, n) => `Beste Serie: ${b} · noch ${n}`,
+  "pt-BR": (b, n) => `Melhor sequência: ${b} · falta${n === 1 ? "" : "m"} ${n}`,
+};
+
+export function streakRemainingCopy(best: number, remaining: number, language: SupportedLanguage): string {
+  return (STREAK_REMAINING[language] ?? STREAK_REMAINING.es)(best, remaining);
+}
+
+// "eventos hoy" del panel lateral del widget "Calendario del mes".
+export const EVENTS_TODAY_LABEL: Record<SupportedLanguage, string> = {
+  es: "eventos hoy",
+  en: "events today",
+  fr: "événements aujourd'hui",
+  de: "Termine heute",
+  "pt-BR": "eventos hoje",
+};
+
+// Unidad "días" del número grande del widget "Racha" ("12 días").
+export const DAYS_UNIT_LABEL: Record<SupportedLanguage, string> = {
+  es: "días",
+  en: "days",
+  fr: "jours",
+  de: "Tage",
+  "pt-BR": "dias",
+};
+
+// Estado vacío del widget "Mapa del hábito" (resolveHabitMapWidget.ts) cuando
+// el usuario todavía no creó ningún hábito — mismo criterio que gko_sindatos
+// en themes.ts, copy propia porque este widget no usa el catálogo de temas.
+export const HABIT_MAP_EMPTY_LABEL: Record<SupportedLanguage, string> = {
+  es: "Todavía sin hábitos",
+  en: "No habits yet",
+  fr: "Pas encore d'habitude",
+  de: "Noch keine Gewohnheiten",
+  "pt-BR": "Ainda sem hábitos",
+};
 
 // Fallback de "sin sesión / sin red" en resolveAndroidWidgetContent /
 // resolveAndroidEventsContent (androidWidgetContent.ts) — invita a abrir la

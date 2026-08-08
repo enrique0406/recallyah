@@ -4,11 +4,26 @@ import type { WidgetTaskHandlerProps } from "react-native-android-widget";
 // RecallyahStatusWidget.tsx en vez de esta, con una forma de props totalmente
 // distinta.
 import { RecallyahStatusWidget } from "../../widgets/RecallyahStatusWidget.android";
-import { RecallyahEventsWidget } from "../../widgets/RecallyahEventsWidget.android";
-import { resolveAndroidWidgetContent, resolveAndroidEventsContent } from "./androidWidgetContent";
+import { RecallyahHabitMapWidget } from "../../widgets/RecallyahHabitMapWidget.android";
+import { RecallyahStreakWidget } from "../../widgets/RecallyahStreakWidget.android";
+import { RecallyahCalendarWidget } from "../../widgets/RecallyahCalendarWidget.android";
+import { RecallyahTodayEventsWidget } from "../../widgets/RecallyahTodayEventsWidget.android";
+import {
+  resolveAndroidWidgetContent,
+  resolveAndroidHabitMapContent,
+  resolveAndroidStreakContent,
+  resolveAndroidCalendarContent,
+  resolveAndroidTodayEventsContent,
+} from "./androidWidgetContent";
+import { habitMapDeepLink } from "./deepLink";
+import { WIDGET_FALLBACK_COLOR } from "./itemColor";
+import { HABIT_MAP_SPAN } from "./resolveHabitMapWidget";
 
 const STATUS_WIDGET_NAME = "RecallyahStatus";
-const EVENTS_WIDGET_NAME = "RecallyahEvents";
+const HABIT_MAP_WIDGET_NAME = "RecallyahHabitMap";
+const STREAK_WIDGET_NAME = "RecallyahStreak";
+const CALENDAR_WIDGET_NAME = "RecallyahCalendar";
+const TODAY_EVENTS_WIDGET_NAME = "RecallyahTodayEvents";
 
 /**
  * Handler nativo del widget de Android — corre en un proceso HEADLESS (sin
@@ -21,13 +36,13 @@ const EVENTS_WIDGET_NAME = "RecallyahEvents";
  *
  * A diferencia de iOS (`updateTimeline` programa entradas futuras porque el
  * widget no puede volver a llamar a JS por su cuenta), acá cada tick
- * simplemente vuelve a resolver el estado contra `new Date()` — así que ni
- * siquiera hace falta la entrada extra de "las 22:00" que sí necesita
- * WidgetSync.tsx (iOS): el próximo tick periódico ya va a ver la hora real.
+ * simplemente vuelve a resolver el estado contra `new Date()` — así que
+ * ninguno de los 5 widgets necesita la entrada extra de "próximo corte" que
+ * sí usa WidgetSync.tsx (iOS) para el de racha (22:00) y el de eventos (por
+ * evento): el próximo tick periódico ya va a ver la hora real.
  */
 export async function androidWidgetTaskHandler(props: WidgetTaskHandlerProps): Promise<void> {
   const { widgetName } = props.widgetInfo;
-  if (widgetName !== STATUS_WIDGET_NAME && widgetName !== EVENTS_WIDGET_NAME) return;
 
   switch (props.widgetAction) {
     case "WIDGET_ADDED":
@@ -43,14 +58,73 @@ export async function androidWidgetTaskHandler(props: WidgetTaskHandlerProps): P
             height={props.widgetInfo.height}
           />,
         );
-      } else {
-        const { copy, timeLabel, doneCount, total } = await resolveAndroidEventsContent(new Date());
+      } else if (widgetName === HABIT_MAP_WIDGET_NAME) {
+        const resolved = await resolveAndroidHabitMapContent(new Date());
         props.renderWidget(
-          <RecallyahEventsWidget
-            copy={copy}
-            timeLabel={timeLabel}
-            doneCount={doneCount}
-            total={total}
+          resolved.empty ? (
+            <RecallyahHabitMapWidget
+              empty
+              emptyLabel={resolved.emptyLabel}
+              itemName=""
+              color={WIDGET_FALLBACK_COLOR}
+              doneCount={0}
+              total={HABIT_MAP_SPAN}
+              levels={[]}
+              deepLink="recallyah:///"
+              width={props.widgetInfo.width}
+              height={props.widgetInfo.height}
+            />
+          ) : (
+            <RecallyahHabitMapWidget
+              empty={false}
+              emptyLabel=""
+              itemName={resolved.itemName}
+              color={resolved.color}
+              doneCount={resolved.doneCount}
+              total={resolved.total}
+              levels={[...resolved.levels]}
+              deepLink={habitMapDeepLink(resolved.itemId)}
+              width={props.widgetInfo.width}
+              height={props.widgetInfo.height}
+            />
+          ),
+        );
+      } else if (widgetName === STREAK_WIDGET_NAME) {
+        const resolved = await resolveAndroidStreakContent(new Date());
+        props.renderWidget(
+          <RecallyahStreakWidget
+            current={resolved.current}
+            daysUnit={resolved.daysUnit}
+            statusLabel={resolved.statusLabel}
+            weekDots={[...resolved.weekDots]}
+            weekStartLabel={resolved.weekStartLabel}
+            weekEndLabel={resolved.weekEndLabel}
+            width={props.widgetInfo.width}
+            height={props.widgetInfo.height}
+          />,
+        );
+      } else if (widgetName === CALENDAR_WIDGET_NAME) {
+        const resolved = await resolveAndroidCalendarContent(new Date());
+        props.renderWidget(
+          <RecallyahCalendarWidget
+            monthLabel={resolved.monthLabel}
+            weekdayInitials={[...resolved.weekdayInitials]}
+            cells={[...resolved.cells]}
+            eventsToday={resolved.eventsToday}
+            eventsTodayLabel={resolved.eventsTodayLabel}
+            width={props.widgetInfo.width}
+            height={props.widgetInfo.height}
+          />,
+        );
+      } else if (widgetName === TODAY_EVENTS_WIDGET_NAME) {
+        const resolved = await resolveAndroidTodayEventsContent(new Date());
+        props.renderWidget(
+          <RecallyahTodayEventsWidget
+            dateLabel={resolved.dateLabel}
+            emptyCopy={resolved.emptyCopy}
+            doneCount={resolved.doneCount}
+            total={resolved.total}
+            rows={[...resolved.rows]}
             width={props.widgetInfo.width}
             height={props.widgetInfo.height}
           />,
@@ -60,14 +134,13 @@ export async function androidWidgetTaskHandler(props: WidgetTaskHandlerProps): P
     }
 
     // El toque en sí ya lo resuelve OPEN_URI nativamente (ver deepLink.ts +
-    // clickAction en RecallyahStatusWidget.android.tsx / RecallyahEventsWidget.
-    // android.tsx) sin pasar por acá.
+    // clickAction en cada *.android.tsx) sin pasar por acá.
     case "WIDGET_CLICK":
       break;
 
-    // Nada que limpiar: el contador de estados negativos (widget de racha)
-    // vive por dispositivo, no por instancia de widget; el de eventos no
-    // tiene ningún estado persistido.
+    // Nada que limpiar: el contador de estados negativos (widget de racha DE
+    // SKINS, RecallyahStatus) vive por dispositivo, no por instancia de
+    // widget; ninguno de los 4 widgets nuevos tiene estado persistido propio.
     case "WIDGET_DELETED":
       break;
 

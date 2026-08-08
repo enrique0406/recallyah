@@ -3,13 +3,16 @@ import { fetchSnapshot } from "../features/habits/api";
 import { todayProgress } from "../domain/metrics";
 import { connectionStreak } from "../domain/pet";
 import { resolveWidgetTheme, type ResolvedWidget, type WidgetState } from "./resolveWidgetTheme";
-import { eventsToday, resolveEventsWidget, type ResolvedEventsWidget } from "./resolveEventsWidget";
 import {
   applyNegativeThrottle,
   readNegativeStateCounter,
   writeNegativeStateCounter,
 } from "./negativeStateThrottle";
-import { FALLBACK_OPEN_APP, resolveWidgetLanguage } from "./copy";
+import { FALLBACK_OPEN_APP, HABIT_MAP_EMPTY_LABEL, resolveWidgetLanguage } from "./copy";
+import { resolveHabitMapWidget, type ResolvedHabitMapWidget } from "./resolveHabitMapWidget";
+import { resolveStreakWidget, type ResolvedStreakWidget } from "./resolveStreakWidget";
+import { resolveCalendarWidget, type ResolvedCalendarWidget } from "./resolveCalendarWidget";
+import { eventsToday, resolveTodayEventsWidget, type ResolvedTodayEventsWidget } from "./resolveTodayEventsWidget";
 
 function habitsTotalOf(items: Item[]): number {
   return items.filter((it) => it.isHabit && !it.archived).length;
@@ -63,25 +66,78 @@ export async function resolveAndroidWidgetContent(
   return throttled.resolved;
 }
 
+export type AndroidHabitMapContent =
+  | { empty: true; emptyLabel: string }
+  | (ResolvedHabitMapWidget & { empty: false });
+
 /**
- * Resuelve el contenido del widget "próximo evento" para Android — mismo
+ * Resuelve el contenido del widget "Mapa del hábito" para Android — mismo
  * contrato que `resolveAndroidWidgetContent` (snapshot opcional, fetch propio
- * si falta, para el proceso headless del task handler). Sin throttle: a
- * diferencia del widget de racha, acá no hay estados negativos que limitar.
+ * si falta). Sin sesión/red: mismo mensaje neutro de FALLBACK_OPEN_APP que el
+ * resto; con sesión pero sin hábitos: HABIT_MAP_EMPTY_LABEL.
  */
-export async function resolveAndroidEventsContent(
+export async function resolveAndroidHabitMapContent(
   now: Date,
   snapshot?: DataSnapshot,
-): Promise<ResolvedEventsWidget> {
+): Promise<AndroidHabitMapContent> {
   const language = await resolveWidgetLanguage();
   let snap = snapshot;
   if (!snap) {
     try {
       snap = await fetchSnapshot();
     } catch {
-      return { copy: FALLBACK_OPEN_APP[language], timeLabel: "", doneCount: 0, total: 0 };
+      return { empty: true, emptyLabel: FALLBACK_OPEN_APP[language] };
     }
   }
+  const resolved = resolveHabitMapWidget(snap.items, snap.completions, snap.tags);
+  if (resolved.empty) {
+    return { empty: true, emptyLabel: HABIT_MAP_EMPTY_LABEL[language] ?? HABIT_MAP_EMPTY_LABEL.es };
+  }
+  return resolved;
+}
 
-  return resolveEventsWidget({ events: eventsToday(snap.items, now), now }, language);
+/**
+ * Resuelve el contenido del widget "Racha" para Android. Sin sesión/red: cae
+ * a `appDays: []` (racha 0, sin throttle — acá no hay estados negativos que
+ * limitar, a diferencia del widget de skins).
+ */
+export async function resolveAndroidStreakContent(
+  now: Date,
+  snapshot?: DataSnapshot,
+): Promise<ResolvedStreakWidget> {
+  const language = await resolveWidgetLanguage();
+  const snap = snapshot ?? (await fetchSnapshot().catch(() => undefined));
+  return resolveStreakWidget(snap?.appDays ?? [], now, language);
+}
+
+/** Resuelve el contenido del widget "Calendario del mes" para Android. */
+export async function resolveAndroidCalendarContent(
+  now: Date,
+  snapshot?: DataSnapshot,
+): Promise<ResolvedCalendarWidget> {
+  const language = await resolveWidgetLanguage();
+  const snap = snapshot ?? (await fetchSnapshot().catch(() => undefined));
+  return resolveCalendarWidget(snap?.items ?? [], now, language);
+}
+
+/**
+ * Resuelve el contenido del widget "Eventos de hoy" para Android — reemplaza
+ * a `resolveAndroidEventsContent` (el widget viejo "próximo evento"). Sin
+ * sesión/red: `emptyCopy` cae al mensaje neutro de FALLBACK_OPEN_APP en vez
+ * de "Sin eventos hoy" (son dos causas distintas de lista vacía).
+ */
+export async function resolveAndroidTodayEventsContent(
+  now: Date,
+  snapshot?: DataSnapshot,
+): Promise<ResolvedTodayEventsWidget> {
+  const language = await resolveWidgetLanguage();
+  let snap = snapshot;
+  if (!snap) {
+    try {
+      snap = await fetchSnapshot();
+    } catch {
+      return { dateLabel: "", emptyCopy: FALLBACK_OPEN_APP[language], doneCount: 0, total: 0, rows: [] };
+    }
+  }
+  return resolveTodayEventsWidget(eventsToday(snap.items, now), snap.tags, now, language);
 }

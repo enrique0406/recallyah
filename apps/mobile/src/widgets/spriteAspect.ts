@@ -41,6 +41,11 @@ export const SPRITE_ASPECT: Readonly<Record<string, number>> = {
   leg_cristal: 1.036,
   rana_ok: 1.1058,
   rana_asoma: 4.3846,
+
+  axo_lector: 1.4943,
+  gko_anotador: 1.0227,
+  gko_campeon: 0.9375,
+  axo_aprobado: 1.1364,
 };
 
 /** Proporción del sprite, o 1 (cuadrado) si por algún motivo faltara en la tabla. */

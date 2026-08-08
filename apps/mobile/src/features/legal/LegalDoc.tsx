@@ -6,14 +6,18 @@ import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 // El texto vive en @recallyah/core (packages/core/src/legal.ts), compartido con el web:
 // una sola fuente, dos renderers. Acá sólo se pinta.
-import { PRIVACIDAD, TERMINOS, type Bloque, type Documento } from "@recallyah/core";
+import { getLegalDocs, type Bloque, type Lang } from "@recallyah/core";
 
-export type DocId = "privacidad" | "terminos";
+export type DocId = "privacidad" | "terminos" | "reembolsos";
 
-const DOCS: Record<DocId, Documento> = {
-  privacidad: PRIVACIDAD,
-  terminos: TERMINOS,
-};
+// El idioma de la app usa "pt-BR" (i18next); el texto legal compartido con la web
+// usa "pt" (sin variante regional, no hay otra traducción de portugués). Los demás
+// códigos coinciden.
+function toLegalLang(appLang: string): Lang {
+  if (appLang === "pt-BR") return "pt";
+  if (appLang === "es" || appLang === "en" || appLang === "fr" || appLang === "de") return appLang;
+  return "es";
+}
 
 // Negrita inline: **así**. Un parser de dos líneas evita meter una librería de
 // markdown entera para el único formato que usa el texto legal.
@@ -48,10 +52,10 @@ export function LegalDoc({
   embedded?: boolean;
 }) {
   const t = useTheme();
-  const { t: tr } = useTranslation();
+  const { t: tr, i18n } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const { height } = useWindowDimensions();
-  const { titulo, bloques } = DOCS[doc];
+  const { titulo, bloques } = getLegalDocs(toLegalLang(i18n.language))[doc];
 
   // Embebido en una hoja, el alto NO puede salir de `flex: 1`: la hoja crece con su
   // contenido, así que no hay un alto del padre del que sacar la fracción y el

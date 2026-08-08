@@ -97,7 +97,7 @@ El más ajustado es `marmol` (4.85:1). Si se cambia un fondo, revalidar antes de
 
 ---
 
-## 5. Catálogo (26 temas)
+## 5. Catálogo (25 temas)
 
 `id` es la clave estable. No renombrar: se persiste en preferencias del usuario.
 
@@ -107,7 +107,6 @@ El más ajustado es `marmol` (4.85:1). Si se cambia un fondo, revalidar antes de
 |---|---|---|---|---|---|---|
 | `axo_fuerza` | `#8E2247` | `#5A1130` | `axo_flex` | light | racha activa | ¡Racha de 7 días! |
 | `axo_celebracion` | `#FFE0D2` | `#FFB79E` | `axo_porrista` | dark | día completo | ¡Completaste el día! |
-| `axo_senal` | `#E8A93B` | `#C97D18` | `axo_senala` | dark | recordatorio | Te falta 1 hábito |
 | `axo_descanso` | `#FFCE8F` | `#F79A5C` | `axo_hamaca` | dark | día de pausa | Hoy toca descansar |
 | `axo_estudio` | `#4A2244` | `#2A122A` | `axo_estudio` | light | sesión enfocada | Sesión de estudio |
 | `axo_creacion` | `#FFD3CC` | `#FFA9A0` | `axo_pintor` | dark | hábito creativo | Tu hábito creativo |
@@ -122,7 +121,7 @@ El más ajustado es `marmol` (4.85:1). Si se cambia un fondo, revalidar antes de
 | `gko_sorpresa` | `#9FD2FF` | `#5FA8F0` | `gko_sorpresa` | dark | notificación | ¡Alguien te retó! |
 | `gko_alerta` | `#232C7A` | `#0F1440` | `gko_enojado` | light | racha en riesgo | Tu racha corre riesgo |
 | `gko_reflexion` | `#F5EEDC` | `#E3D6B8` | `gko_pensativo` | dark | resumen semanal | Repasá tu semana |
-| `gko_vacio` | `#BDC0DE` | `#8E92BC` | `gko_triste` | dark | día sin registro | No registraste nada |
+| `gko_vacio` | `#BDC0DE` | `#8E92BC` | `gko_triste` | dark | pendientes hoy | No registraste nada |
 | `gko_sindatos` | `#DED2F5` | `#B39FEA` | `gko_confundido` | dark | onboarding | Todavía sin hábitos |
 | `gko_noche` | `#2A3170` | `#0D1030` | `gko_dormido` | light | jornada cerrada | Día cerrado |
 
@@ -165,7 +164,7 @@ Prioridad sugerida (de mayor a menor):
 2. `streakAtRisk` (quedan < 3 h del día y hay pendientes) → `gko_alerta`
 3. `dayComplete` → skin legendaria equipada, si hay; si no, `axo_celebracion`
 4. `restDay` → `axo_descanso`
-5. `pendingHabits > 0` → `axo_senal` con conteo real
+5. `pendingHabits > 0` → `gko_vacio` con conteo real
 6. `habitsTotal === 0` → `gko_sindatos`
 7. después de las 22:00 con el día cerrado → `gko_noche`
 8. fallback → `rana_asoma`
@@ -258,7 +257,7 @@ usar `@android:dimen/system_app_widget_background_radius` y dejar que el sistema
 App Group (iOS) / SharedPreferences (Android) con una sola clave:
 
 ```json
-{ "themeId": "axo_senal", "copy": "Te falta 1 hábito", "updatedAt": 1730000000 }
+{ "themeId": "gko_vacio", "copy": "Te falta 1 hábito", "updatedAt": 1730000000 }
 ```
 
 Un solo objeto, no una clave por campo: evita estados intermedios donde el copy ya

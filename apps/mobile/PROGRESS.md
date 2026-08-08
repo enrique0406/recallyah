@@ -210,11 +210,24 @@ real+lectura dinámica del tema. Si etapa 4 anda, seguir con `DEBUG_STAGE = 6`
 falla vale la pena volver a probar las etapas intermedias que saltee, para
 aislar cuál pieza específica de ese grupo es la culpable.
 
-**Pendiente**: David prueba en el device y reporta en cuál etapa (y en cuál
-de los dos momentos: galería recién agregado vs. después de abrir la app)
-vuelve a verse negro. Una vez identificada, sacar el andamiaje de
-`DEBUG_STAGE`/Stage1-6 y dejar un único componente real limpio (sin los
-textos "ETAPA N").
+**RESOLUCIÓN (2026-08-05)**: Etapa 6 confirmada en negro; Etapa 4/5 (sin
+Image) OK. Causa raíz encontrada por lectura de fuente, no por más builds:
+`ViewModifierRegistry.applyImageModifier` en `@expo/ui@56.0.24` (la versión
+que realmente linkea `apps/mobile` — confirmado con el symlink de
+`node_modules`, no la 56.0.21 que aparece primero en el store pnpm) solo
+implementa el case `"resizable"`; cualquier otro modifier puesto directo
+sobre `<Image>` — `frame`, `aspectRatio`, etc. — cae en el `default: return
+image` y se descarta en silencio (`ViewModifierRegistry.swift:1509-1527`).
+Confirmado también contra `@expo/ui@57.0.9` (última estable en npm): mismo
+switch, mismo único case — no es cuestión de actualizar el paquete.
+Etapa 6b (mismo Image pero con `frame`/`aspectRatio` movidos a un `VStack`
+envolvente en vez de puestos en la Image — `VStackView` sí pasa por el
+camino genérico de modifiers que sí soporta ambos) **confirmada OK en
+device**. Patrón propagado a `RecallyahEventsWidget.tsx` y a la versión
+final (no debug) de `RecallyahStatusWidget.tsx`; andamiaje de
+`DEBUG_STAGE`/Stage1-6b eliminado. Aspect ratio real por sprite (para no
+estirar los que no son cuadrados, p.ej. `rana_asoma` 228×52) en
+`src/widgets/spriteAssets.ts` → `SPRITE_ASPECT_RATIOS`.
 
 ## Widget 4×2 "Próximo evento" (2026-08-04, ronda de widgets funcionales)
 

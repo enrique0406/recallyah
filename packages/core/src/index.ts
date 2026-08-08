@@ -1,6 +1,6 @@
 import type { Item } from "@recallyah/schemas";
 
-export { CONTACTO, PRIVACIDAD, TERMINOS, type Bloque, type Documento } from "./legal";
+export * from "./legal";
 
 /**
  * Lógica de dominio (streaks + evolución del gecko) — esqueleto.

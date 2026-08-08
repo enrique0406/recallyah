@@ -9,6 +9,14 @@
 //
 // La app es solo-español por ahora; cuando exista otro locale se añade un
 // segundo mapa y se elige por locale.
+//
+// Sobre los números en el copy: {streak} fuera de `milestone` (racha por
+// hábito) y {total}/{pending}/{done} en `morning`/`streak_saver`/`day_end`
+// (hábitos que tocan HOY, un subconjunto filtrado) se sacaron del texto a
+// propósito — son valores que casi nunca coinciden con la racha o el total
+// de hábitos que el usuario ve en Home/widgets, y mostrar una cifra que no
+// cuadra rompe más confianza de la que aporta un mensaje genérico. `milestone`
+// sí muestra número porque usa connectionStreak, la misma racha del Home.
 
 export interface CopyEntry {
   title: string;
@@ -21,16 +29,16 @@ export type CharacterCatalog = Record<string, Record<string, Record<string, Copy
 export const ES_CATALOG: CharacterCatalog = {
   default: {
     morning: {
-      v1: { title: 'Ya calenté 🦎', body: 'Hoy tenemos {total} {total:hábito|hábitos}. Yo hago las sentadillas mentales, tú haces el resto.' },
-      v2: { title: 'Buenos días, equipo', body: '{total} {total:misión|misiones} hoy. Empecemos por la fácil: abrir la app.' },
-      v3: { title: 'Día nuevo, racha viva', body: 'Llevamos {streak} {streak:día|días}. Hoy no es el día de romperla.' },
+      v1: { title: 'Ya calenté 🦎', body: 'Hoy toca avanzar. Yo hago las sentadillas mentales, tú haces el resto.' },
+      v2: { title: 'Buenos días, equipo', body: 'Misión del día. Empecemos por la fácil: abrir la app.' },
+      v3: { title: 'Día nuevo, racha viva', body: 'Llevamos una buena racha. Hoy no es el día de romperla.' },
       v4: { title: 'Tengo energía de sobra', body: '¿Por cuál empezamos hoy? Yo voto por {habit}.' },
-      v5: { title: 'Plan del día listo', body: '{total} {total:hábito|hábitos} {total:nos separa|nos separan} de un día perfecto. Paso a paso.' },
+      v5: { title: 'Plan del día listo', body: 'Nos separa un buen ratito de un día perfecto. Paso a paso.' },
     },
     streak_saver: {
-      v1: { title: 'Nuestra racha de {streak} {streak:día|días} 👀', body: 'Nos falta {habit}. Cinco minutos y la salvamos.' },
-      v2: { title: 'Falta poquito', body: '{done}/{total} hoy. Uno más y cerramos el día con medalla.' },
-      v3: { title: 'No te lo digo por presión...', body: '...pero {streak} {streak:día|días} {streak:es mucho|son muchos} para {streak:perderlo|perderlos} por {habit}.' },
+      v1: { title: 'Nuestra racha está en juego 👀', body: 'Nos falta {habit}. Cinco minutos y la salvamos.' },
+      v2: { title: 'Falta poquito', body: 'Ya casi cerramos el día. Uno más y ganamos la medalla.' },
+      v3: { title: 'No te lo digo por presión...', body: '...pero sería una pena perder la racha por {habit}.' },
       v4: { title: 'Aún estamos a tiempo', body: 'El día no termina hasta que tú digas. Falta {habit}.' },
       v5: { title: 'Modo rescate activado 🚨', body: 'Yo guardo la racha hasta medianoche. Tú trae {habit}.' },
     },
@@ -72,9 +80,9 @@ export const ES_CATALOG: CharacterCatalog = {
       v3: { title: 'Yo llevo la cuenta', body: '{remaining:Queda|Quedan} {remaining} {remaining:vez|veces} de {habit}. No me hagas contar solo.' },
     },
     day_end: {
-      v1: { title: 'Se nos va el día', body: 'Quedan {hours} {hours:hora|horas} y {pending:falta|faltan} {pending} {pending:hábito|hábitos}. Todavía se puede.' },
-      v2: { title: 'Última llamada 🌙', body: '{done} de {total} hoy. {pending:Falta|Faltan} {pending}. Cinco minutos y cerramos.' },
-      v3: { title: 'Antes de dormir', body: 'Te {pending:queda|quedan} {pending} {pending:hábito|hábitos} y {hours} {hours:hora|horas} de día. Yo espero despierto.' },
+      v1: { title: 'Se nos va el día', body: 'Quedan {hours} {hours:hora|horas}. Todavía se puede cerrar bien el día.' },
+      v2: { title: 'Última llamada 🌙', body: 'Todavía queda algo por cerrar hoy. Cinco minutos y terminamos bien.' },
+      v3: { title: 'Antes de dormir', body: 'Te queda algo pendiente y {hours} {hours:hora|horas} de día. Yo espero despierto.' },
     },
   },
   blue: {
@@ -82,13 +90,13 @@ export const ES_CATALOG: CharacterCatalog = {
       v1: { title: 'Registro parcial 📊', body: 'Van {done}/{target} en {habit}. {remaining:Falta|Faltan} {remaining}. Lo anoto igual.' },
     },
     day_end: {
-      v1: { title: 'Informe nocturno', body: 'Quedan {hours} {hours:hora|horas} y {pending} sin completar. Los números todavía dan.' },
+      v1: { title: 'Informe nocturno', body: 'Quedan {hours} {hours:hora|horas}. Los números todavía dan.' },
     },
     morning: {
-      v1: { title: 'Informe de las 0800', body: 'Según mis registros, hoy {total:toca|tocan} {total} {total:hábito|hábitos}. Ya afilé el lápiz.' },
+      v1: { title: 'Informe de las 0800', body: 'Según mis registros, hoy toca avanzar. Ya afilé el lápiz.' },
     },
     streak_saver: {
-      v1: { title: 'Dato curioso 📊', body: 'Llevamos {streak} {streak:día|días} sin fallar. Sería una pena arruinar la estadística por {habit}.' },
+      v1: { title: 'Dato curioso 📊', body: 'Llevamos una buena racha sin fallar. Sería una pena arruinar la estadística por {habit}.' },
       v3: { title: 'Consultando mis notas...', body: 'Los datos dicen que a esta hora ya solemos haber hecho {habit}. Los datos están preocupados.' },
     },
     milestone: {
@@ -110,14 +118,14 @@ export const ES_CATALOG: CharacterCatalog = {
       v1: { title: '{remaining} {remaining:repetición|repeticiones} más', body: '{habit}: {done}/{target}. La última serie es la que cuenta.' },
     },
     day_end: {
-      v1: { title: 'NO AFLOJES', body: 'Quedan {hours} {hours:hora|horas} y {pending} {pending:pendiente|pendientes}. Vamos.' },
+      v1: { title: 'NO AFLOJES', body: 'Quedan {hours} {hours:hora|horas}. Vamos.' },
     },
     morning: {
-      v1: { title: 'ARRIBA, EQUIPO', body: '{total} {total:hábito|hábitos} hoy. Yo ya hice mi calentamiento. Dos veces.' },
+      v1: { title: 'ARRIBA, EQUIPO', body: 'Hoy toca dar todo. Yo ya hice mi calentamiento. Dos veces.' },
     },
     streak_saver: {
       v1: { title: 'UNA MÁS 🔥', body: 'Falta {habit}. Siempre hay una más en el tanque. Siempre.' },
-      v3: { title: '¿{streak} {streak:día|días} y nos rendimos HOY?', body: 'No en mi guardia. {habit}. Cinco minutos. Vamos.' },
+      v3: { title: '¿Y nos rendimos HOY?', body: 'No en mi guardia. {habit}. Cinco minutos. Vamos.' },
     },
     milestone: {
       d7: { title: '7 DÍAS 💪', body: 'Una semana de puro músculo mental. Estoy orgulloso. NO se lo digas a nadie.' },
@@ -138,13 +146,13 @@ export const ES_CATALOG: CharacterCatalog = {
       v1: { title: '¡{done} DE {target}! ✨', body: '¡Solo {remaining} más de {habit}! ¡Cuento en voz alta para animarte!' },
     },
     day_end: {
-      v1: { title: '¡AÚN HAY DÍA! 🌙', body: '¡{pending} {pending:hábito|hábitos} y {hours} {hours:hora|horas}! ¡SÍ SE PUEDE!' },
+      v1: { title: '¡AÚN HAY DÍA! 🌙', body: '¡Quedan {hours} {hours:hora|horas}! ¡SÍ SE PUEDE!' },
     },
     morning: {
-      v1: { title: '¡¡BUENOS DÍAS!! ✨', body: '¡{total} {total:hábito|hábitos} hoy! ¡Va a ser el MEJOR día! Bueno, empatado con ayer. ¡Y con mañana!' },
+      v1: { title: '¡¡BUENOS DÍAS!! ✨', body: '¡Hoy va a ser el MEJOR día! Bueno, empatado con ayer. ¡Y con mañana!' },
     },
     streak_saver: {
-      v1: { title: '¡La racha! ¡LA RACHA! ⭐', body: '¡{streak} {streak:día|días}! ¡Solo falta {habit}! ¡Ya casi puedo ver el confeti!' },
+      v1: { title: '¡La racha! ¡LA RACHA! ⭐', body: '¡Solo falta {habit}! ¡Ya casi puedo ver el confeti!' },
       v3: { title: 'Pssst... ✨', body: 'Tengo las estrellas listas para celebrar. Solo necesito que hagas {habit}. ¡Las estrellas esperan!' },
     },
     milestone: {
@@ -166,14 +174,14 @@ export const ES_CATALOG: CharacterCatalog = {
       v1: { title: 'Marcador: {done}-{target}', body: 'Faltan {remaining} de {habit}. Los campeones no dejan el partido a medias.' },
     },
     day_end: {
-      v1: { title: 'Último cuarto 🏅', body: 'Quedan {hours} {hours:hora|horas} y {pending} {pending:hábito|hábitos}. Se gana al final.' },
+      v1: { title: 'Último cuarto 🏅', body: 'Quedan {hours} {hours:hora|horas}. Se gana al final.' },
     },
     morning: {
-      v1: { title: 'Día de competencia', body: '{total} {total:hábito|hábitos} en el calendario. El rival de hoy: el tú de ayer. Está fuerte, pero nosotros más.' },
+      v1: { title: 'Día de competencia', body: 'Calendario listo para hoy. El rival de hoy: el tú de ayer. Está fuerte, pero nosotros más.' },
     },
     streak_saver: {
-      v1: { title: 'El podio nos espera 🏅', body: '{streak} {streak:día|días} de racha y falta {habit}. Los campeones cierran el día, no lo dejan en empate.' },
-      v3: { title: 'Dato de campeonato', body: 'Nadie recuerda al que abandonó a {streak} {streak:día|días}. Todos recuerdan al que siguió.' },
+      v1: { title: 'El podio nos espera 🏅', body: 'Nuestra racha está en juego y falta {habit}. Los campeones cierran el día, no lo dejan en empate.' },
+      v3: { title: 'Dato de campeonato', body: 'Nadie recuerda al que abandonó la racha. Todos recuerdan al que siguió.' },
     },
     milestone: {
       d7: { title: 'Primera medalla de la semana 🏅', body: '7 de 7. La pongo junto a la mía. Va a necesitar compañía.' },
@@ -194,14 +202,14 @@ export const ES_CATALOG: CharacterCatalog = {
       v1: { title: 'Sin prisa', body: 'Van {done} de {target} en {habit}. {remaining:Queda|Quedan} {remaining}. Una a la vez.' },
     },
     day_end: {
-      v1: { title: 'Aún queda noche', body: 'Hay {hours} {hours:hora|horas} por delante y {pending:falta|faltan} {pending}. Tranquilo.' },
+      v1: { title: 'Aún queda noche', body: 'Hay {hours} {hours:hora|horas} por delante. Tranquilo.' },
     },
     morning: {
-      v1: { title: 'Buen día', body: 'Hoy hay {total} {total:hábito|hábitos}. Sin prisa. Uno a la vez.' },
+      v1: { title: 'Buen día', body: 'Hoy hay cosas por hacer. Sin prisa. Uno a la vez.' },
     },
     streak_saver: {
       v1: { title: 'Aún hay luz', body: 'Falta {habit}. El día todavía alcanza.' },
-      v3: { title: 'Sin presión', body: '{streak} {streak:día|días} {streak:llegó solo|llegaron solos}, paso a paso. Hoy es solo un paso más.' },
+      v3: { title: 'Sin presión', body: 'La racha llegó paso a paso. Hoy es solo un paso más.' },
     },
     milestone: {
       d7: { title: 'Siete días 🍃', body: 'Una semana. Llegó tranquila, como llegan las cosas buenas.' },

@@ -41,6 +41,16 @@ export function addDays(d: Date, n: number): Date {
   return r;
 }
 
+// Medianoche del día SIGUIENTE a `d` — punto de corte para que un widget
+// programado (updateTimeline de iOS) sepa cuándo "hoy" pasa a ser otro día sin
+// que la app esté abierta. `setHours(24, ...)` normaliza solo al día
+// siguiente 00:00, no hace falta sumar un día antes.
+export function nextMidnight(d: Date): Date {
+  const r = new Date(d);
+  r.setHours(24, 0, 0, 0);
+  return r;
+}
+
 export function weekdayOf(d: Date): Weekday {
   return d.getDay() as Weekday;
 }

@@ -140,8 +140,8 @@ export default {
     progreso: {
       titulo: "PROGRÈS DU JOUR",
       deTotal: "{{done}} sur {{total}}",
-      habito_one: "habitude",
-      habito_other: "habitudes",
+      habito_one: "habitude du jour",
+      habito_other: "habitudes du jour",
       rachasActivas_one: "{{count}} série active",
       rachasActivas_other: "{{count}} séries actives",
       tendenciaSube: "Mieux que la semaine dernière",

@@ -117,6 +117,7 @@
     },
     "plugins": [
       "./plugins/withOpeniapStoreKitFix",
+      "./plugins/withWidgetFont",
       "expo-router",
       [
         "expo-splash-screen",
@@ -166,9 +167,36 @@
               ]
             },
             {
-              "name": "RecallyahEvents",
-              "displayName": "Próximo evento",
-              "description": "Tu próximo evento de hoy",
+              "name": "RecallyahHabitMap",
+              "displayName": "Mapa del hábito",
+              "description": "Constancia de un hábito, últimos 30 días",
+              "contentMarginsDisabled": true,
+              "supportedFamilies": [
+                "systemMedium"
+              ]
+            },
+            {
+              "name": "RecallyahCalendar",
+              "displayName": "Calendario del mes",
+              "description": "Tu mes con los eventos de hoy",
+              "contentMarginsDisabled": true,
+              "supportedFamilies": [
+                "systemMedium"
+              ]
+            },
+            {
+              "name": "RecallyahStreak",
+              "displayName": "Racha",
+              "description": "Tu racha de conexión de un vistazo",
+              "contentMarginsDisabled": true,
+              "supportedFamilies": [
+                "systemMedium"
+              ]
+            },
+            {
+              "name": "RecallyahTodayEvents",
+              "displayName": "Eventos de hoy",
+              "description": "Los eventos de hoy y cuáles ya pasaron",
               "contentMarginsDisabled": true,
               "supportedFamilies": [
                 "systemMedium"
@@ -193,9 +221,42 @@
               "updatePeriodMillis": 1800000
             },
             {
-              "name": "RecallyahEvents",
-              "label": "Próximo evento",
-              "description": "Tu próximo evento de hoy",
+              "name": "RecallyahHabitMap",
+              "label": "Mapa del hábito",
+              "description": "Constancia de un hábito, últimos 30 días",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "none",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "RecallyahCalendar",
+              "label": "Calendario del mes",
+              "description": "Tu mes con los eventos de hoy",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "none",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "RecallyahStreak",
+              "label": "Racha",
+              "description": "Tu racha de conexión de un vistazo",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "none",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "RecallyahTodayEvents",
+              "label": "Eventos de hoy",
+              "description": "Los eventos de hoy y cuáles ya pasaron",
               "minWidth": "250dp",
               "minHeight": "110dp",
               "targetCellWidth": 4,

@@ -21,7 +21,6 @@ export const WIDGET_THEMES: readonly WidgetTheme[] = [
   // Ajolote (rojo)
   { id: "axo_fuerza", bgTop: "#8E2247", bgBottom: "#5A1130", halo: { r: 78, color: "rgba(255,255,255,.13)" }, sprite: "axo_flex", textTone: "light", copy: "¡Racha de 7 días!" },
   { id: "axo_celebracion", bgTop: "#FFE0D2", bgBottom: "#FFB79E", halo: { r: 76, color: "rgba(255,255,255,.55)" }, sprite: "axo_porrista", textTone: "dark", copy: "¡Completaste el día!" },
-  { id: "axo_senal", bgTop: "#E8A93B", bgBottom: "#C97D18", halo: { r: 78, color: "rgba(255,255,255,.18)" }, sprite: "axo_senala", textTone: "dark", copy: "Te falta 1 hábito" },
   { id: "axo_descanso", bgTop: "#FFCE8F", bgBottom: "#F79A5C", sprite: "axo_hamaca", textTone: "dark", copy: "Hoy toca descansar" },
   { id: "axo_estudio", bgTop: "#4A2244", bgBottom: "#2A122A", halo: { r: 80, color: "rgba(255,255,255,.13)" }, sprite: "axo_estudio", textTone: "light", copy: "Sesión de estudio" },
   { id: "axo_creacion", bgTop: "#FFD3CC", bgBottom: "#FFA9A0", halo: { r: 74, color: "rgba(255,255,255,.55)" }, sprite: "axo_pintor", textTone: "dark", copy: "Tu hábito creativo" },

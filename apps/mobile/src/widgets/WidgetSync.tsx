@@ -21,8 +21,17 @@ import {
 import { getWidgetTheme } from "./themes";
 import { SPRITE_ASSETS } from "./spriteAssets";
 import { RecallyahStatusWidget } from "../../widgets/RecallyahStatusWidget";
-import { eventsToday, resolveEventsWidget, type ResolvedEventsWidget } from "./resolveEventsWidget";
-import { RecallyahEventsWidget } from "../../widgets/RecallyahEventsWidget";
+import { HABIT_MAP_EMPTY_LABEL } from "./copy";
+import { WIDGET_FALLBACK_COLOR } from "./itemColor";
+import { habitMapDeepLink } from "./deepLink";
+import { resolveHabitMapWidget, HABIT_MAP_SPAN, type ResolvedHabitMapWidget } from "./resolveHabitMapWidget";
+import { RecallyahHabitMapWidget, type RecallyahHabitMapProps } from "../../widgets/RecallyahHabitMapWidget";
+import { resolveStreakWidget } from "./resolveStreakWidget";
+import { RecallyahStreakWidget } from "../../widgets/RecallyahStreakWidget";
+import { resolveCalendarWidget } from "./resolveCalendarWidget";
+import { RecallyahCalendarWidget } from "../../widgets/RecallyahCalendarWidget";
+import { eventsToday, resolveTodayEventsWidget, type ResolvedTodayEventsWidget } from "./resolveTodayEventsWidget";
+import { RecallyahTodayEventsWidget } from "../../widgets/RecallyahTodayEventsWidget";
 
 const DAY_CLOSE_HOUR = 22;
 
@@ -119,41 +128,134 @@ function atTimeToday(base: Date, hhmm: string): Date {
   return at;
 }
 
-/**
- * Widget 4×2 "próximo evento" (WIDGETS.md sección 11, concepto #2). A
- * diferencia del de racha, acá el timeline no tiene un único corte fijo
- * (22:00): se programa UNA entrada por cada evento restante de hoy, en el
- * instante en que termina (o empieza, si no tiene hora de fin) — ese es
- * justo el momento en que `resolveEventsWidget` pasa a mostrar el próximo,
- * así el widget rota solo sin que la app esté abierta.
- */
-async function pushEventsToWidget(
+function habitMapProps(
+  resolved: ResolvedHabitMapWidget,
+  emptyLabel: string,
+  spriteUri: string | undefined,
+): RecallyahHabitMapProps {
+  if (resolved.empty) {
+    return {
+      empty: true,
+      emptyLabel,
+      itemName: "",
+      color: WIDGET_FALLBACK_COLOR,
+      doneCount: 0,
+      total: HABIT_MAP_SPAN,
+      levels: [],
+      spriteUri,
+      deepLink: "recallyah:///",
+    };
+  }
+  return {
+    empty: false,
+    emptyLabel,
+    itemName: resolved.itemName,
+    color: resolved.color,
+    doneCount: resolved.doneCount,
+    total: resolved.total,
+    levels: [...resolved.levels],
+    spriteUri,
+    deepLink: habitMapDeepLink(resolved.itemId),
+  };
+}
+
+// Widget 4×2 "Mapa del hábito": sin corte programado más allá de `now` — a
+// diferencia del de racha (22:00) o el viejo de eventos (por evento), este no
+// tiene una transición de estado puntual que valga la pena anticipar; el
+// próximo cambio de snapshot o foreground ya lo refresca.
+async function pushHabitMapToWidget(
   snapshot: DataSnapshot,
   now: Date,
   spriteUris: Map<string, string>,
   language: SupportedLanguage,
 ): Promise<void> {
+  const resolved = resolveHabitMapWidget(snapshot.items, snapshot.completions, snapshot.tags);
+  const emptyLabel = HABIT_MAP_EMPTY_LABEL[language] ?? HABIT_MAP_EMPTY_LABEL.es;
+  RecallyahHabitMapWidget.updateTimeline([
+    { date: now, props: habitMapProps(resolved, emptyLabel, spriteUris.get("axo_lector")) },
+  ]);
+}
+
+async function pushStreakToWidget(
+  snapshot: DataSnapshot,
+  now: Date,
+  spriteUris: Map<string, string>,
+  language: SupportedLanguage,
+): Promise<void> {
+  const resolved = resolveStreakWidget(snapshot.appDays, now, language);
+  RecallyahStreakWidget.updateTimeline([
+    {
+      date: now,
+      props: {
+        current: resolved.current,
+        daysUnit: resolved.daysUnit,
+        statusLabel: resolved.statusLabel,
+        weekDots: [...resolved.weekDots],
+        weekStartLabel: resolved.weekStartLabel,
+        weekEndLabel: resolved.weekEndLabel,
+        spriteUri: spriteUris.get("gko_campeon"),
+      },
+    },
+  ]);
+}
+
+async function pushCalendarToWidget(
+  snapshot: DataSnapshot,
+  now: Date,
+  spriteUris: Map<string, string>,
+  language: SupportedLanguage,
+): Promise<void> {
+  const resolved = resolveCalendarWidget(snapshot.items, now, language);
+  RecallyahCalendarWidget.updateTimeline([
+    {
+      date: now,
+      props: {
+        monthLabel: resolved.monthLabel,
+        weekdayInitials: [...resolved.weekdayInitials],
+        cells: [...resolved.cells],
+        eventsToday: resolved.eventsToday,
+        eventsTodayLabel: resolved.eventsTodayLabel,
+        spriteUri: spriteUris.get("gko_anotador"),
+      },
+    },
+  ]);
+}
+
+/**
+ * Widget 4×2 "Eventos de hoy" (reemplaza al viejo RecallyahEvents "próximo
+ * evento" — mismo patrón de scheduling, pero listando TODAS las filas
+ * visibles en vez de solo la próxima). El timeline no tiene un único corte
+ * fijo: se programa UNA entrada por cada evento restante de hoy, en el
+ * instante en que termina (o empieza, si no tiene hora de fin) — ahí es
+ * cuando `resolveTodayEventsWidget` recalcula qué filas mostrar, así el
+ * widget rota solo sin que la app esté abierta.
+ */
+async function pushTodayEventsToWidget(
+  snapshot: DataSnapshot,
+  now: Date,
+  language: SupportedLanguage,
+): Promise<void> {
   const events = eventsToday(snapshot.items, now);
-  const nowResolved = resolveEventsWidget({ events, now }, language);
-  const entries: { date: Date; resolved: ResolvedEventsWidget }[] = [{ date: now, resolved: nowResolved }];
+  const resolveAt = (at: Date) => resolveTodayEventsWidget(events, snapshot.tags, at, language);
+  const entries: { date: Date; resolved: ResolvedTodayEventsWidget }[] = [{ date: now, resolved: resolveAt(now) }];
 
   for (const ev of events) {
     const boundary = ev.endTime ?? ev.startTime;
     if (!boundary) continue;
     const at = atTimeToday(now, boundary);
     if (at.getTime() <= now.getTime()) continue; // ya pasó, no hace falta programar
-    entries.push({ date: at, resolved: resolveEventsWidget({ events, now: at }, language) });
+    entries.push({ date: at, resolved: resolveAt(at) });
   }
 
-  RecallyahEventsWidget.updateTimeline(
+  RecallyahTodayEventsWidget.updateTimeline(
     entries.map((e) => ({
       date: e.date,
       props: {
-        copy: e.resolved.copy,
-        timeLabel: e.resolved.timeLabel,
+        dateLabel: e.resolved.dateLabel,
+        emptyCopy: e.resolved.emptyCopy,
         doneCount: e.resolved.doneCount,
         total: e.resolved.total,
-        spriteUri: spriteUris.get("gko_atento"),
+        rows: [...e.resolved.rows],
       },
     })),
   );
@@ -180,8 +282,14 @@ export function WidgetSync() {
       // nativo): el próximo cambio de snapshot o foreground lo reintenta.
     });
     ensureSpritesInSharedStorage()
-      .then((spriteUris) => pushEventsToWidget(data, new Date(), spriteUris, language))
+      .then((spriteUris) => {
+        const now = new Date();
+        pushHabitMapToWidget(data, now, spriteUris, language).catch(() => {});
+        pushStreakToWidget(data, now, spriteUris, language).catch(() => {});
+        pushCalendarToWidget(data, now, spriteUris, language).catch(() => {});
+      })
       .catch(() => {});
+    pushTodayEventsToWidget(data, new Date(), language).catch(() => {});
     lastPushedAt.current = Date.now();
   }, [authed, data, language]);
 
@@ -194,8 +302,14 @@ export function WidgetSync() {
       if (Date.now() - lastPushedAt.current < 60_000) return;
       pushToWidget(data, new Date(), language).catch(() => {});
       ensureSpritesInSharedStorage()
-        .then((spriteUris) => pushEventsToWidget(data, new Date(), spriteUris, language))
+        .then((spriteUris) => {
+          const now = new Date();
+          pushHabitMapToWidget(data, now, spriteUris, language).catch(() => {});
+          pushStreakToWidget(data, now, spriteUris, language).catch(() => {});
+          pushCalendarToWidget(data, now, spriteUris, language).catch(() => {});
+        })
         .catch(() => {});
+      pushTodayEventsToWidget(data, new Date(), language).catch(() => {});
       lastPushedAt.current = Date.now();
     });
     return () => sub.remove();

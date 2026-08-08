@@ -32,12 +32,11 @@ export type ResolvedWidget = { themeId: string; copy: string };
 // ANTES que 3/4/6 (pero sigue detrás de 1/2/5, que si corresponden ganan
 // igual): pasadas las 22:00 sin nada pendiente, el widget dice "día cerrado"
 // en vez de repetir "completaste el día" / "descanso" / "sin hábitos" a esa
-// hora. El catálogo (themes.ts) tiene 26 temas; los que no aparecen acá
+// hora. El catálogo (themes.ts) tiene 25 temas; los que no aparecen acá
 // (axo_fuerza, axo_estudio, axo_creacion, gko_atento, gko_trofeo,
-// gko_sorpresa, gko_reflexion, gko_vacio, rana_ok) quedan reservados para
-// disparadores que todavía no existen en la app (logros, retos, sesión de
-// estudio, resumen semanal…) — no se inventan condiciones nuevas para
-// activarlos acá.
+// gko_sorpresa, gko_reflexion, rana_ok) quedan reservados para disparadores
+// que todavía no existen en la app (logros, retos, sesión de estudio, resumen
+// semanal…) — no se inventan condiciones nuevas para activarlos acá.
 // `language`: idioma en el que se resuelve el copy (ver copy.ts — tablas
 // planas, sin depender de i18next para poder llamarse desde el proceso
 // headless de Android también).
@@ -57,9 +56,12 @@ export function resolveWidgetTheme(s: WidgetState, language: SupportedLanguage):
   }
 
   // 5 (adelantada). Pendientes, con el conteo real — incluso pasadas las
-  // 22:00 la prioridad es avisar lo que falta, no decir "día cerrado".
+  // 22:00 la prioridad es avisar lo que falta, no decir "día cerrado". Usa
+  // gko_vacio (antes reservado, sin disparador propio) desde que se sacó
+  // axo_senal del catálogo (themes.ts) — no es una alerta agresiva como
+  // gko_alerta (esa es para racha en riesgo), es solo un recordatorio neutral.
   if (pending > 0) {
-    return { themeId: "axo_senal", copy: pendingCopyFor(pending, language) };
+    return { themeId: "gko_vacio", copy: pendingCopyFor(pending, language) };
   }
 
   // 7. Nada pendiente y ya pasaron las 22:00: día cerrado, sin importar si
