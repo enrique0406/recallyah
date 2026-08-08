@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   Post,
   Res,
@@ -33,10 +34,11 @@ export class AuthController {
   async register(
     @Body() dto: RegisterDto,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<PublicUser> {
+    @Headers('x-auth-mode') authMode?: string,
+  ): Promise<PublicUser & { token?: string }> {
     const { user, token } = await this.auth.register(dto.email, dto.password, dto.name);
     this.setSessionCookie(res, token);
-    return user;
+    return this.withTokenForNative(user, token, authMode);
   }
 
   @Post('login')
@@ -44,10 +46,11 @@ export class AuthController {
   async login(
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<PublicUser> {
+    @Headers('x-auth-mode') authMode?: string,
+  ): Promise<PublicUser & { token?: string }> {
     const { user, token } = await this.auth.login(dto.email, dto.password);
     this.setSessionCookie(res, token);
-    return user;
+    return this.withTokenForNative(user, token, authMode);
   }
 
   @Post('google')
@@ -55,10 +58,11 @@ export class AuthController {
   async google(
     @Body() dto: GoogleDto,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<PublicUser> {
+    @Headers('x-auth-mode') authMode?: string,
+  ): Promise<PublicUser & { token?: string }> {
     const { user, token } = await this.auth.loginWithGoogle(dto.idToken);
     this.setSessionCookie(res, token);
-    return user;
+    return this.withTokenForNative(user, token, authMode);
   }
 
   @Post('logout')
@@ -72,6 +76,17 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: AuthUser): Promise<PublicUser | null> {
     return this.auth.me(user.userId);
+  }
+
+  // Clientes nativos (mobile) no reciben la cookie httpOnly de forma
+  // utilizable, así que piden el JWT en el body con `X-Auth-Mode: token`
+  // (ver packages/schemas/src/auth.ts). El resto (web) sigue solo con cookie.
+  private withTokenForNative(
+    user: PublicUser,
+    token: string,
+    authMode?: string,
+  ): PublicUser & { token?: string } {
+    return authMode === 'token' ? { ...user, token } : user;
   }
 
   private setSessionCookie(res: Response, token: string): void {
