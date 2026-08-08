@@ -10,6 +10,7 @@ import { spriteAspect } from "../src/widgets/spriteAspect";
 import { SPRITE_ASSETS } from "../src/widgets/spriteAssets";
 import { HABIT_MAP_SPAN } from "../src/widgets/resolveHabitMapWidget";
 import { PAPER_BG, PAPER_FLAME, PAPER_HEAT, PAPER_INK, PAPER_MUTED } from "../src/widgets/paperTheme";
+import { brandFonts } from "../src/theme/fonts";
 
 // Metro resuelve este archivo (.android.tsx) en vez de RecallyahHabitMapWidget.tsx
 // (SwiftUI) automáticamente en Android — mismo patrón que los demás pares de
@@ -17,6 +18,15 @@ import { PAPER_BG, PAPER_FLAME, PAPER_HEAT, PAPER_INK, PAPER_MUTED } from "../sr
 // en dp) — nada en px fijos: el ancho real de un "4×2" varía bastante por
 // launcher/densidad (acá resultó bastante más ancho que los ~250dp de
 // referencia de app.json), un valor fijo queda chico o desalineado.
+//
+// `scale` (no `width` directo) para todo lo que consume espacio VERTICAL
+// (fuentes, gaps, alto de grilla, sprite): si el widget real sale
+// proporcionalmente más ancho que alto que el marco de referencia del mockup
+// (364×170, ver paperTheme.ts), dimensionar todo contra `width` sobrepasa el
+// alto real disponible y el contenido se recorta contra el `overflow:
+// "hidden"` del contenedor. Con el aspect ratio real igual o más angosto que
+// el de referencia, `scale === width` y no cambia nada.
+const REF_ASPECT = 364 / 170;
 const CORNER_RADIUS_FRAC = 0.235;
 const PADDING_FRAC = 0.04;
 const COLS = 10;
@@ -55,14 +65,15 @@ export function RecallyahHabitMapWidget({
   width,
   height,
 }: RecallyahHabitMapWidgetProps): React.JSX.Element {
+  const scale = Math.min(width, height * REF_ASPECT);
   const cornerRadius = Math.round(Math.min(width, height) * CORNER_RADIUS_FRAC);
-  const padding = Math.round(width * PADDING_FRAC);
-  const gap = Math.max(2, Math.round(width * GAP_FRAC));
-  const gridWidth = Math.round(width * GRID_WIDTH_FRAC);
+  const padding = Math.round(scale * PADDING_FRAC);
+  const gap = Math.max(2, Math.round(scale * GAP_FRAC));
+  const gridWidth = Math.round(scale * GRID_WIDTH_FRAC);
   const cellSize = Math.round((gridWidth - (COLS - 1) * gap) / COLS);
-  const spriteW = Math.round(width * SPRITE_WIDTH_FRAC);
+  const spriteW = Math.round(scale * SPRITE_WIDTH_FRAC);
   const spriteH = Math.round(spriteW / spriteAspect("axo_lector"));
-  const dotSize = Math.max(6, Math.round(width * DOT_FRAC));
+  const dotSize = Math.max(6, Math.round(scale * DOT_FRAC));
 
   return (
     <FlexWidget
@@ -83,12 +94,16 @@ export function RecallyahHabitMapWidget({
           text={emptyLabel}
           maxLines={2}
           truncate="END"
-          style={{ fontSize: Math.round(width * EMPTY_FONT_FRAC), fontWeight: "bold", color: PAPER_INK as ColorProp }}
+          style={{
+            fontSize: Math.round(scale * EMPTY_FONT_FRAC),
+            fontFamily: brandFonts.h700,
+            color: PAPER_INK as ColorProp,
+          }}
         />
       ) : (
         <FlexWidget style={{ width: "match_parent", height: "match_parent", flexDirection: "column" }}>
           <FlexWidget
-            style={{ width: "match_parent", flexDirection: "row", alignItems: "center", marginBottom: Math.round(width * 0.028) }}
+            style={{ width: "match_parent", flexDirection: "row", alignItems: "center", marginBottom: Math.round(scale * 0.028) }}
           >
             <FlexWidget style={{ width: 0, flex: 1, flexDirection: "row", alignItems: "center" }}>
               <FlexWidget
@@ -97,20 +112,28 @@ export function RecallyahHabitMapWidget({
                   height: dotSize,
                   borderRadius: dotSize / 2,
                   backgroundColor: color as ColorProp,
-                  marginRight: Math.round(width * 0.016),
+                  marginRight: Math.round(scale * 0.016),
                 }}
               />
               <TextWidget
                 text={itemName}
                 maxLines={1}
                 truncate="END"
-                style={{ fontSize: Math.round(width * TITLE_FONT_FRAC), fontWeight: "bold", color: PAPER_INK as ColorProp }}
+                style={{
+                  fontSize: Math.round(scale * TITLE_FONT_FRAC),
+                  fontFamily: brandFonts.h700,
+                  color: PAPER_INK as ColorProp,
+                }}
               />
             </FlexWidget>
             <TextWidget
               text={`${doneCount} / ${total}`}
               maxLines={1}
-              style={{ fontSize: Math.round(width * COUNT_FONT_FRAC), fontWeight: "bold", color: PAPER_MUTED as ColorProp }}
+              style={{
+                fontSize: Math.round(scale * COUNT_FONT_FRAC),
+                fontFamily: brandFonts.h700,
+                color: PAPER_MUTED as ColorProp,
+              }}
             />
           </FlexWidget>
 
@@ -141,18 +164,18 @@ export function RecallyahHabitMapWidget({
                 </FlexWidget>
               ))}
 
-              <FlexWidget style={{ width: gridWidth, flexDirection: "row", marginTop: Math.round(width * 0.016) }}>
+              <FlexWidget style={{ width: gridWidth, flexDirection: "row", marginTop: Math.round(scale * 0.016) }}>
                 <FlexWidget style={{ width: 0, flex: 1 }}>
                   <TextWidget
                     text="hace 30 días"
                     maxLines={1}
-                    style={{ fontSize: Math.round(width * FOOTER_FONT_FRAC), color: PAPER_MUTED as ColorProp }}
+                    style={{ fontSize: Math.round(scale * FOOTER_FONT_FRAC), color: PAPER_MUTED as ColorProp }}
                   />
                 </FlexWidget>
                 <TextWidget
                   text="hoy"
                   maxLines={1}
-                  style={{ fontSize: Math.round(width * FOOTER_FONT_FRAC), color: PAPER_MUTED as ColorProp }}
+                  style={{ fontSize: Math.round(scale * FOOTER_FONT_FRAC), color: PAPER_MUTED as ColorProp }}
                 />
               </FlexWidget>
             </FlexWidget>

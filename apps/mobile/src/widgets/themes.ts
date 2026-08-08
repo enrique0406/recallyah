@@ -34,7 +34,6 @@ export const WIDGET_THEMES: readonly WidgetTheme[] = [
   { id: "gko_reflexion", bgTop: "#F5EEDC", bgBottom: "#E3D6B8", halo: { r: 76, color: "rgba(255,255,255,.6)" }, sprite: "gko_pensativo", textTone: "dark", copy: "Repasá tu semana" },
   { id: "gko_vacio", bgTop: "#BDC0DE", bgBottom: "#8E92BC", halo: { r: 74, color: "rgba(255,255,255,.32)" }, sprite: "gko_triste", textTone: "dark", copy: "No registraste nada" },
   { id: "gko_sindatos", bgTop: "#DED2F5", bgBottom: "#B39FEA", halo: { r: 74, color: "rgba(255,255,255,.55)" }, sprite: "gko_confundido", textTone: "dark", copy: "Todavía sin hábitos" },
-  { id: "gko_noche", bgTop: "#2A3170", bgBottom: "#0D1030", halo: { r: 78, color: "rgba(255,255,255,.13)" }, sprite: "gko_dormido", textTone: "light", copy: "Día cerrado" },
 
   // Legendarios (skins desbloqueables)
   { id: "leg_lava", bgTop: "#5A1E0A", bgBottom: "#1C0806", halo: { r: 80, color: "rgba(255,120,40,.16)" }, sprite: "leg_lava", textTone: "light", copy: "¡Racha ardiendo!" },

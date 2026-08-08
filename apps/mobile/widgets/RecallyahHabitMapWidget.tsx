@@ -13,20 +13,6 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
 
-import { SPRITE_ASPECT_RATIOS } from "../src/widgets/spriteAssets";
-import { PAPER_BG, PAPER_FLAME, PAPER_HEAT, PAPER_INK, PAPER_MUTED } from "../src/widgets/paperTheme";
-import { HABIT_MAP_SPAN } from "../src/widgets/resolveHabitMapWidget";
-
-const CELL = 20; // pt — mismo criterio de tamaños fijos que RecallyahEventsWidget.tsx
-// (systemMedium no tiene un pt fijo entre devices como systemSmall, pero está
-// lo bastante acotado como para no necesitar cálculo relativo — ver ese
-// archivo para el precedente).
-const GAP = 4;
-const COLS = 10;
-const ROWS = HABIT_MAP_SPAN / COLS; // 3
-const GRID_WIDTH = COLS * CELL + (COLS - 1) * GAP;
-const SPRITE_MAX_WIDTH = 66;
-
 export type RecallyahHabitMapProps = {
   empty: boolean;
   emptyLabel: string; // ya resuelto en el idioma del usuario (solo aplica si empty)
@@ -34,7 +20,7 @@ export type RecallyahHabitMapProps = {
   color: string;
   doneCount: number;
   total: number;
-  levels: number[]; // longitud HABIT_MAP_SPAN, 0..3
+  levels: number[]; // longitud HABIT_MAP_SPAN (30), 0..3
   spriteUri?: string;
   deepLink: string;
 };
@@ -42,24 +28,56 @@ export type RecallyahHabitMapProps = {
 function RecallyahHabitMapWidgetComponent(props: RecallyahHabitMapProps, _environment: WidgetEnvironment) {
   "widget";
 
+  // Inlineados a propósito (ver nota en RecallyahStatusWidget.tsx): const de
+  // módulo/import fuera del DSL de @expo/ui dentro de "widget" tira
+  // ReferenceError en la extensión. PAPER_*/paperTheme.ts, ratio de
+  // SPRITE_ASPECT_RATIOS.axo_lector/spriteAssets.ts, HABIT_MAP_SPAN=30
+  // (resolveHabitMapWidget.ts).
+  const PAPER_BG = "#FBF1DE";
+  const PAPER_INK = "#2B2723";
+  const PAPER_MUTED = "#A79E90";
+  const PAPER_FLAME = "#F5A524";
+  const PAPER_HEAT: readonly [string, string, string, string] = ["#EDE7DA", "#C9E6C0", "#8ED08A", "#4FB05C"];
+  const CELL = 20; // pt — mismo criterio de tamaños fijos que los demás widgets 4×2
+  const GAP = 4;
+  const COLS = 10;
+  const ROWS = 3; // HABIT_MAP_SPAN (30) / COLS
+  const GRID_WIDTH = COLS * CELL + (COLS - 1) * GAP;
+  const SPRITE_MAX_WIDTH = 66;
+  const SPRITE_RATIO = 263 / 176; // axo_lector
+
+  // Defaults seguros para el placeholder()/getSnapshot() de WidgetKit: ANTES
+  // del primer updateTimeline `props` llega vacío ({}) — `empty` indefinido
+  // cae a `true` (la rama que menos datos necesita) y el resto queda con
+  // fallback neutro, en vez de tronar en `levels[index]`/etc con props sin
+  // valores (ver nota grande en RecallyahStatusWidget.tsx).
+  const empty = props.empty ?? true;
+  const emptyLabel = props.emptyLabel ?? "";
+  const itemName = props.itemName ?? "";
+  const color = props.color ?? "#F5A524";
+  const doneCount = props.doneCount ?? 0;
+  const total = props.total ?? 0;
+  const levels = props.levels ?? [];
+  const deepLink = props.deepLink ?? "recallyah:///";
+
   return (
     <ZStack
       alignment="center"
       modifiers={[
         containerBackground(PAPER_BG, "widget"),
         clipShape("containerRelativeShape"),
-        widgetURL(props.deepLink),
+        widgetURL(deepLink),
       ]}
     >
       <Rectangle modifiers={[foregroundStyle(PAPER_BG), frame({ maxWidth: Infinity, maxHeight: Infinity })]} />
 
-      {props.empty ? (
+      {empty ? (
         <VStack
           alignment="leading"
           modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "leading" }), padding({ all: 16 })]}
         >
           <Text modifiers={[font({ weight: "semibold", size: 15 }), foregroundStyle(PAPER_INK)]}>
-            {props.emptyLabel}
+            {emptyLabel}
           </Text>
         </VStack>
       ) : (
@@ -70,13 +88,13 @@ function RecallyahHabitMapWidgetComponent(props: RecallyahHabitMapProps, _enviro
         >
           <HStack modifiers={[frame({ maxWidth: Infinity })]}>
             <HStack spacing={7} modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}>
-              <Circle modifiers={[foregroundStyle(props.color), frame({ width: 9, height: 9 })]} />
+              <Circle modifiers={[foregroundStyle(color), frame({ width: 9, height: 9 })]} />
               <Text modifiers={[font({ weight: "semibold", size: 15 }), foregroundStyle(PAPER_INK), lineLimit(1)]}>
-                {props.itemName}
+                {itemName}
               </Text>
             </HStack>
             <Text modifiers={[font({ weight: "medium", size: 11 }), foregroundStyle(PAPER_MUTED)]}>
-              {`${props.doneCount} / ${props.total}`}
+              {`${doneCount} / ${total}`}
             </Text>
           </HStack>
 
@@ -87,8 +105,8 @@ function RecallyahHabitMapWidgetComponent(props: RecallyahHabitMapProps, _enviro
                   <HStack key={row} spacing={GAP}>
                     {Array.from({ length: COLS }).map((_, col) => {
                       const index = row * COLS + col;
-                      const isToday = index === HABIT_MAP_SPAN - 1;
-                      const level = props.levels[index] ?? 0;
+                      const isToday = index === COLS * ROWS - 1;
+                      const level = levels[index] ?? 0;
                       return (
                         <Rectangle
                           key={col}
@@ -122,7 +140,7 @@ function RecallyahHabitMapWidgetComponent(props: RecallyahHabitMapProps, _enviro
               <VStack
                 modifiers={[
                   frame({ width: SPRITE_MAX_WIDTH }),
-                  aspectRatio({ ratio: SPRITE_ASPECT_RATIOS.axo_lector, contentMode: "fit" }),
+                  aspectRatio({ ratio: SPRITE_RATIO, contentMode: "fit" }),
                 ]}
               >
                 <Image uiImage={props.spriteUri} modifiers={[resizable()]} />

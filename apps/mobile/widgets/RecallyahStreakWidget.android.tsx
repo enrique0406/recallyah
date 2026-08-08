@@ -4,6 +4,7 @@ import { STREAK_WIDGET_DEEP_LINK } from "../src/widgets/deepLink";
 import { spriteAspect } from "../src/widgets/spriteAspect";
 import { SPRITE_ASSETS } from "../src/widgets/spriteAssets";
 import { PAPER_BG, PAPER_FLAME, PAPER_INK, PAPER_LINE, PAPER_MUTED } from "../src/widgets/paperTheme";
+import { brandFonts } from "../src/theme/fonts";
 
 // Todo relativo al tamaño REAL de esta instancia (`width`/`height`, en dp) —
 // nada en px fijos. El tamaño real de un widget "4×2" varía bastante por
@@ -26,6 +27,13 @@ import { PAPER_BG, PAPER_FLAME, PAPER_INK, PAPER_LINE, PAPER_MUTED } from "../sr
 // inset — `padding` se aplica directo a la vista del propio contenedor
 // (`view.setPadding()`), no es un LayoutParam del hijo, así que tampoco lo
 // toca este bug.
+//
+// `scale` (no `width` directo) para todo lo que consume espacio VERTICAL:
+// si el widget real sale proporcionalmente más ancho que alto que el marco
+// de referencia del mockup (364×170, ver paperTheme.ts), dimensionar contra
+// `width` sobrepasa el alto real disponible. Con el aspect ratio real igual
+// o más angosto que el de referencia, `scale === width` y no cambia nada.
+const REF_ASPECT = 364 / 170;
 const CORNER_RADIUS_FRAC = 0.235;
 const PADDING_FRAC = 0.04;
 const FLAME_FRAC = 0.1;
@@ -58,11 +66,12 @@ export function RecallyahStreakWidget({
   width,
   height,
 }: RecallyahStreakWidgetProps): React.JSX.Element {
+  const scale = Math.min(width, height * REF_ASPECT);
   const cornerRadius = Math.round(Math.min(width, height) * CORNER_RADIUS_FRAC);
-  const padding = Math.round(width * PADDING_FRAC);
-  const spriteW = Math.round(width * SPRITE_WIDTH_FRAC);
+  const padding = Math.round(scale * PADDING_FRAC);
+  const spriteW = Math.round(scale * SPRITE_WIDTH_FRAC);
   const spriteH = Math.round(spriteW / spriteAspect("gko_campeon"));
-  const dotSize = Math.max(6, Math.round(width * DOT_FRAC));
+  const dotSize = Math.max(6, Math.round(scale * DOT_FRAC));
 
   return (
     <OverlapWidget
@@ -80,25 +89,25 @@ export function RecallyahStreakWidget({
       <FlexWidget style={{ width: "match_parent", height: "match_parent", flexDirection: "column", padding }}>
         <FlexWidget style={{ width: "match_parent", flex: 1, flexDirection: "column", justifyContent: "flex-end" }}>
           <FlexWidget style={{ flexDirection: "row", alignItems: "center" }}>
-            <TextWidget text="🔥" style={{ fontSize: Math.round(width * FLAME_FRAC) }} />
+            <TextWidget text="🔥" style={{ fontSize: Math.round(scale * FLAME_FRAC) }} />
             <TextWidget
               text={String(current)}
               maxLines={1}
               style={{
-                fontSize: Math.round(width * COUNT_FONT_FRAC),
-                fontWeight: "bold",
+                fontSize: Math.round(scale * COUNT_FONT_FRAC),
+                fontFamily: brandFonts.h700,
                 color: PAPER_INK as ColorProp,
-                marginLeft: Math.round(width * 0.02),
+                marginLeft: Math.round(scale * 0.02),
               }}
             />
             <TextWidget
               text={` ${daysUnit}`}
               maxLines={1}
               style={{
-                fontSize: Math.round(width * DAYS_UNIT_FONT_FRAC),
-                fontWeight: "bold",
+                fontSize: Math.round(scale * DAYS_UNIT_FONT_FRAC),
+                fontFamily: brandFonts.h700,
                 color: PAPER_MUTED as ColorProp,
-                marginLeft: Math.round(width * 0.012),
+                marginLeft: Math.round(scale * 0.012),
               }}
             />
           </FlexWidget>
@@ -107,19 +116,19 @@ export function RecallyahStreakWidget({
             maxLines={1}
             truncate="END"
             style={{
-              fontSize: Math.round(width * STATUS_FONT_FRAC),
-              fontWeight: "bold",
+              fontSize: Math.round(scale * STATUS_FONT_FRAC),
+              fontFamily: brandFonts.h700,
               color: PAPER_MUTED as ColorProp,
-              marginTop: Math.round(width * 0.012),
+              marginTop: Math.round(scale * 0.012),
             }}
           />
         </FlexWidget>
 
-        <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "center", marginTop: Math.round(width * 0.028) }}>
+        <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "center", marginTop: Math.round(scale * 0.028) }}>
           <TextWidget
             text={weekStartLabel}
             maxLines={1}
-            style={{ fontSize: Math.round(width * WEEK_LABEL_FONT_FRAC), color: PAPER_MUTED as ColorProp, marginRight: Math.round(width * 0.02) }}
+            style={{ fontSize: Math.round(scale * WEEK_LABEL_FONT_FRAC), color: PAPER_MUTED as ColorProp, marginRight: Math.round(scale * 0.02) }}
           />
           <FlexWidget style={{ width: 0, flex: 1, flexDirection: "row", justifyContent: "space-evenly" }}>
             {weekDots.map((on, i) => (
@@ -137,7 +146,7 @@ export function RecallyahStreakWidget({
           <TextWidget
             text={weekEndLabel}
             maxLines={1}
-            style={{ fontSize: Math.round(width * WEEK_LABEL_FONT_FRAC), color: PAPER_MUTED as ColorProp, marginLeft: Math.round(width * 0.02) }}
+            style={{ fontSize: Math.round(scale * WEEK_LABEL_FONT_FRAC), color: PAPER_MUTED as ColorProp, marginLeft: Math.round(scale * 0.02) }}
           />
         </FlexWidget>
       </FlexWidget>

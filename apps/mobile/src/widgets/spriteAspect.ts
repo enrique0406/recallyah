@@ -29,7 +29,6 @@ export const SPRITE_ASPECT: Readonly<Record<string, number>> = {
   gko_pensativo: 1.0222,
   gko_triste: 0.9258,
   gko_confundido: 1.0088,
-  gko_dormido: 0.9478,
   leg_lava: 1.0222,
   leg_galaxia: 1.0132,
   leg_cyber: 1.0044,

@@ -115,13 +115,6 @@ export const THEME_COPY: Record<string, Record<SupportedLanguage, string>> = {
     de: "Noch keine Gewohnheiten",
     "pt-BR": "Ainda sem hábitos",
   },
-  gko_noche: {
-    es: "Día cerrado",
-    en: "Day closed",
-    fr: "Journée close",
-    de: "Tag beendet",
-    "pt-BR": "Dia encerrado",
-  },
   leg_lava: {
     es: "¡Racha ardiendo!",
     en: "Streak on fire!",

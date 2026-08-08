@@ -12,13 +12,6 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
 
-import { SPRITE_ASPECT_RATIOS } from "../src/widgets/spriteAssets";
-import { STREAK_WIDGET_DEEP_LINK } from "../src/widgets/deepLink";
-import { PAPER_BG, PAPER_FLAME, PAPER_INK, PAPER_LINE, PAPER_MUTED } from "../src/widgets/paperTheme";
-
-const SPRITE_MAX_WIDTH = 66;
-const DOT_SIZE = 12;
-
 export type RecallyahStreakProps = {
   current: number;
   daysUnit: string;
@@ -32,13 +25,38 @@ export type RecallyahStreakProps = {
 function RecallyahStreakWidgetComponent(props: RecallyahStreakProps, _environment: WidgetEnvironment) {
   "widget";
 
+  // Inlineados a propósito (ver nota en RecallyahStatusWidget.tsx): const de
+  // módulo/import fuera del DSL de @expo/ui dentro de "widget" tira
+  // ReferenceError en la extensión. PAPER_*/paperTheme.ts,
+  // STREAK_WIDGET_DEEP_LINK/deepLink.ts, ratio de
+  // SPRITE_ASPECT_RATIOS.gko_campeon/spriteAssets.ts.
+  const PAPER_BG = "#FBF1DE";
+  const PAPER_INK = "#2B2723";
+  const PAPER_MUTED = "#A79E90";
+  const PAPER_LINE = "#EFE2CB";
+  const PAPER_FLAME = "#F5A524";
+  const SPRITE_MAX_WIDTH = 66;
+  const DOT_SIZE = 12;
+  const SPRITE_RATIO = 165 / 176; // gko_campeon
+
+  // Defaults seguros para el placeholder()/getSnapshot() de WidgetKit: ANTES
+  // del primer updateTimeline `props` llega vacío ({}) — sin esto,
+  // `weekDots.map` truena con props sin valores (ver nota grande en
+  // RecallyahStatusWidget.tsx).
+  const current = props.current ?? 0;
+  const daysUnit = props.daysUnit ?? "";
+  const statusLabel = props.statusLabel ?? "";
+  const weekDots = props.weekDots ?? [];
+  const weekStartLabel = props.weekStartLabel ?? "";
+  const weekEndLabel = props.weekEndLabel ?? "";
+
   return (
     <ZStack
       alignment="center"
       modifiers={[
         containerBackground(PAPER_BG, "widget"),
         clipShape("containerRelativeShape"),
-        widgetURL(STREAK_WIDGET_DEEP_LINK),
+        widgetURL("recallyah:///"),
       ]}
     >
       <Rectangle modifiers={[foregroundStyle(PAPER_BG), frame({ maxWidth: Infinity, maxHeight: Infinity })]} />
@@ -54,15 +72,15 @@ function RecallyahStreakWidgetComponent(props: RecallyahStreakProps, _environmen
               <Image systemName="flame.fill" color={PAPER_FLAME} size={38} />
               <HStack spacing={6} alignment="bottom">
                 <Text modifiers={[font({ weight: "heavy", size: 40 }), foregroundStyle(PAPER_INK)]}>
-                  {String(props.current)}
+                  {String(current)}
                 </Text>
                 <Text modifiers={[font({ weight: "semibold", size: 13 }), foregroundStyle(PAPER_MUTED)]}>
-                  {props.daysUnit}
+                  {daysUnit}
                 </Text>
               </HStack>
             </HStack>
             <Text modifiers={[font({ weight: "medium", size: 11 }), foregroundStyle(PAPER_MUTED)]}>
-              {props.statusLabel}
+              {statusLabel}
             </Text>
           </VStack>
 
@@ -70,7 +88,7 @@ function RecallyahStreakWidgetComponent(props: RecallyahStreakProps, _environmen
             <VStack
               modifiers={[
                 frame({ width: SPRITE_MAX_WIDTH }),
-                aspectRatio({ ratio: SPRITE_ASPECT_RATIOS.gko_campeon, contentMode: "fit" }),
+                aspectRatio({ ratio: SPRITE_RATIO, contentMode: "fit" }),
               ]}
             >
               <Image uiImage={props.spriteUri} modifiers={[resizable()]} />
@@ -79,16 +97,16 @@ function RecallyahStreakWidgetComponent(props: RecallyahStreakProps, _environmen
         </HStack>
 
         <HStack spacing={8} alignment="center" modifiers={[frame({ maxWidth: Infinity })]}>
-          <Text modifiers={[font({ size: 10 }), foregroundStyle(PAPER_MUTED)]}>{props.weekStartLabel}</Text>
+          <Text modifiers={[font({ size: 10 }), foregroundStyle(PAPER_MUTED)]}>{weekStartLabel}</Text>
           <HStack spacing={6} modifiers={[frame({ maxWidth: Infinity, alignment: "center" })]}>
-            {props.weekDots.map((on, i) => (
+            {weekDots.map((on, i) => (
               <Circle
                 key={i}
                 modifiers={[foregroundStyle(on ? PAPER_FLAME : PAPER_LINE), frame({ width: DOT_SIZE, height: DOT_SIZE })]}
               />
             ))}
           </HStack>
-          <Text modifiers={[font({ size: 10 }), foregroundStyle(PAPER_MUTED)]}>{props.weekEndLabel}</Text>
+          <Text modifiers={[font({ size: 10 }), foregroundStyle(PAPER_MUTED)]}>{weekEndLabel}</Text>
         </HStack>
       </VStack>
     </ZStack>

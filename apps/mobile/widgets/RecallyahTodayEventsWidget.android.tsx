@@ -12,9 +12,18 @@ import {
   PAPER_LINE,
   PAPER_MUTED,
 } from "../src/widgets/paperTheme";
+import { brandFonts } from "../src/theme/fonts";
 
 // Todo relativo al tamaño REAL de esta instancia (`width`/`height`, en dp) —
 // nada en px fijos, mismo criterio que los demás widgets 4×2 nuevos.
+//
+// `scale` (no `width` directo) para todo lo que consume espacio VERTICAL:
+// con hasta 3 filas de evento (MAX_ROWS en resolveTodayEventsWidget.ts) más
+// cabecera, este es el más sensible al alto real de los 4 — si el widget
+// real sale proporcionalmente más ancho que alto que el marco de referencia
+// del mockup (364×170, ver paperTheme.ts), dimensionar contra `width`
+// desborda el alto disponible y las filas se recortan.
+const REF_ASPECT = 364 / 170;
 const CORNER_RADIUS_FRAC = 0.235;
 const PADDING_FRAC = 0.038;
 const ROW_HEIGHT_FRAC = 0.1;
@@ -37,10 +46,10 @@ export interface RecallyahTodayEventsWidgetProps {
   height: number;
 }
 
-function EventRow({ row, width }: { row: TodayEventRow; width: number }) {
-  const rowHeight = Math.round(width * ROW_HEIGHT_FRAC);
-  const checkSize = Math.round(width * CHECK_FRAC);
-  const tagDot = Math.max(4, Math.round(width * TAG_DOT_FRAC));
+function EventRow({ row, scale }: { row: TodayEventRow; scale: number }) {
+  const rowHeight = Math.round(scale * ROW_HEIGHT_FRAC);
+  const checkSize = Math.round(scale * CHECK_FRAC);
+  const tagDot = Math.max(4, Math.round(scale * TAG_DOT_FRAC));
 
   return (
     <FlexWidget
@@ -51,8 +60,8 @@ function EventRow({ row, width }: { row: TodayEventRow; width: number }) {
         backgroundColor: PAPER_CARD as ColorProp,
         flexDirection: "row",
         alignItems: "center",
-        paddingHorizontal: Math.round(width * 0.028),
-        marginBottom: Math.round(width * ROW_GAP_FRAC),
+        paddingHorizontal: Math.round(scale * 0.028),
+        marginBottom: Math.round(scale * ROW_GAP_FRAC),
       }}
     >
       <FlexWidget
@@ -63,11 +72,11 @@ function EventRow({ row, width }: { row: TodayEventRow; width: number }) {
           backgroundColor: (row.done ? PAPER_FLAME : PAPER_LINE) as ColorProp,
           alignItems: "center",
           justifyContent: "center",
-          marginRight: Math.round(width * 0.024),
+          marginRight: Math.round(scale * 0.024),
         }}
       >
         {row.done ? (
-          <TextWidget text="✓" maxLines={1} style={{ fontSize: Math.round(checkSize * 0.55), fontWeight: "bold", color: PAPER_FLAME_INK as ColorProp }} />
+          <TextWidget text="✓" maxLines={1} style={{ fontSize: Math.round(checkSize * 0.55), color: PAPER_FLAME_INK as ColorProp }} />
         ) : null}
       </FlexWidget>
 
@@ -80,15 +89,17 @@ function EventRow({ row, width }: { row: TodayEventRow; width: number }) {
           maxLines={1}
           truncate="END"
           style={{
-            fontSize: Math.round(width * NAME_FONT_FRAC),
-            fontWeight: row.done ? "normal" : "bold",
+            fontSize: Math.round(scale * NAME_FONT_FRAC),
+            ...(row.done
+              ? { fontWeight: "normal" as const }
+              : { fontFamily: brandFonts.h700 }),
             color: (row.done ? PAPER_MUTED : PAPER_INK) as ColorProp,
           }}
         />
         <TextWidget
           text={row.timeLabel}
           maxLines={1}
-          style={{ fontSize: Math.round(width * TIME_FONT_FRAC), color: PAPER_MUTED as ColorProp }}
+          style={{ fontSize: Math.round(scale * TIME_FONT_FRAC), color: PAPER_MUTED as ColorProp }}
         />
       </FlexWidget>
 
@@ -106,8 +117,9 @@ export function RecallyahTodayEventsWidget({
   width,
   height,
 }: RecallyahTodayEventsWidgetProps): React.JSX.Element {
+  const scale = Math.min(width, height * REF_ASPECT);
   const cornerRadius = Math.round(Math.min(width, height) * CORNER_RADIUS_FRAC);
-  const padding = Math.round(width * PADDING_FRAC);
+  const padding = Math.round(scale * PADDING_FRAC);
 
   return (
     <FlexWidget
@@ -130,39 +142,39 @@ export function RecallyahTodayEventsWidget({
           text={emptyCopy}
           maxLines={2}
           truncate="END"
-          style={{ fontSize: Math.round(width * EMPTY_FONT_FRAC), fontWeight: "bold", color: PAPER_INK as ColorProp }}
+          style={{ fontSize: Math.round(scale * EMPTY_FONT_FRAC), fontFamily: brandFonts.h700, color: PAPER_INK as ColorProp }}
         />
       ) : (
         <>
           <FlexWidget
-            style={{ width: "match_parent", flexDirection: "row", alignItems: "center", marginBottom: Math.round(width * 0.022) }}
+            style={{ width: "match_parent", flexDirection: "row", alignItems: "center", marginBottom: Math.round(scale * 0.022) }}
           >
             <FlexWidget style={{ width: 0, flex: 1 }}>
               <TextWidget
                 text={dateLabel}
                 maxLines={1}
                 truncate="END"
-                style={{ fontSize: Math.round(width * DATE_FONT_FRAC), fontWeight: "bold", color: PAPER_INK as ColorProp }}
+                style={{ fontSize: Math.round(scale * DATE_FONT_FRAC), fontFamily: brandFonts.h700, color: PAPER_INK as ColorProp }}
               />
             </FlexWidget>
             <TextWidget
               text={`${doneCount} de ${total}`}
               maxLines={1}
               style={{
-                fontSize: Math.round(width * PILL_FONT_FRAC),
-                fontWeight: "bold",
+                fontSize: Math.round(scale * PILL_FONT_FRAC),
+                fontFamily: brandFonts.h700,
                 color: PAPER_FLAME_INK as ColorProp,
                 backgroundColor: PAPER_CHIP as ColorProp,
                 borderRadius: 999,
-                paddingHorizontal: Math.round(width * 0.028),
-                paddingVertical: Math.round(width * 0.011),
+                paddingHorizontal: Math.round(scale * 0.028),
+                paddingVertical: Math.round(scale * 0.011),
               }}
             />
           </FlexWidget>
 
           <FlexWidget style={{ width: "match_parent", flexDirection: "column" }}>
             {rows.map((row) => (
-              <EventRow key={row.id} row={row} width={width} />
+              <EventRow key={row.id} row={row} scale={scale} />
             ))}
           </FlexWidget>
         </>

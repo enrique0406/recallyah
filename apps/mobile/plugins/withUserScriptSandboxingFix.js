@@ -21,18 +21,28 @@ const { withXcodeProject } = require("@expo/config-plugins");
 // `ios/` está en .gitignore (se regenera con `expo prebuild`), así que un
 // edit manual de project.pbxproj no viaja entre máquinas ni sobrevive a un
 // prebuild limpio — de ahí este plugin: fuerza ENABLE_USER_SCRIPT_SANDBOXING
-// = NO en TODAS las XCBuildConfiguration (proyecto y cada target) después de
-// cada prebuild.
+// = NO después de cada prebuild.
+//
+// Acotado SOLO al target de la extensión (`ExpoWidgetsTarget`, nombre fijo
+// que pone expo-widgets — ver plugin/build/ios/withIosWidgets.js del
+// paquete), no a todo el proyecto: el problema real es el script de
+// CocoaPods de ESE target ("[CP] Copy Pods Resources"); el target de la app
+// y el resto de los Pods no lo necesitan, y dejar el sandboxing prendido
+// donde sí funciona es lo más parecido al default recomendado por Apple para
+// Xcode 15+. `updateBuildProperty(..., targetName)` es la API del propio
+// paquete `xcode` para esto (ver lib/pbxProject.js) — resuelve las
+// XCBuildConfiguration (Debug/Release) de ese target puntual vía su
+// `buildConfigurationList`, en vez de barrer pbxXCBuildConfigurationSection()
+// entera a mano.
 module.exports = function withUserScriptSandboxingFix(config) {
   return withXcodeProject(config, (config) => {
     const xcodeProject = config.modResults;
-    const configurations = xcodeProject.pbxXCBuildConfigurationSection();
-    for (const key in configurations) {
-      const entry = configurations[key];
-      if (entry && entry.buildSettings) {
-        entry.buildSettings.ENABLE_USER_SCRIPT_SANDBOXING = "NO";
-      }
-    }
+    xcodeProject.updateBuildProperty(
+      "ENABLE_USER_SCRIPT_SANDBOXING",
+      "NO",
+      undefined,
+      "ExpoWidgetsTarget",
+    );
     return config;
   });
 };

@@ -32,7 +32,7 @@ export type ResolvedWidget = { themeId: string; copy: string };
 // ANTES que 3/4/6 (pero sigue detrás de 1/2/5, que si corresponden ganan
 // igual): pasadas las 22:00 sin nada pendiente, el widget dice "día cerrado"
 // en vez de repetir "completaste el día" / "descanso" / "sin hábitos" a esa
-// hora. El catálogo (themes.ts) tiene 25 temas; los que no aparecen acá
+// hora. El catálogo (themes.ts) tiene 24 temas; los que no aparecen acá
 // (axo_fuerza, axo_estudio, axo_creacion, gko_atento, gko_trofeo,
 // gko_sorpresa, gko_reflexion, rana_ok) quedan reservados para disparadores
 // que todavía no existen en la app (logros, retos, sesión de estudio, resumen
@@ -66,8 +66,11 @@ export function resolveWidgetTheme(s: WidgetState, language: SupportedLanguage):
 
   // 7. Nada pendiente y ya pasaron las 22:00: día cerrado, sin importar si
   // fue por completarlo, por ser descanso o por no tener hábitos todavía.
+  // Cae al tema por defecto (rana_asoma) — el tema dedicado gko_noche se
+  // sacó del catálogo (sprite gko_dormido con un watermark de Gemini
+  // colado en el arte, no se puede shippear).
   if (dayClosedHour) {
-    return themeCopy("gko_noche", language);
+    return themeCopy("rana_asoma", language);
   }
 
   // 3. Día completo. (La skin legendaria equipada es del sistema de tienda,
