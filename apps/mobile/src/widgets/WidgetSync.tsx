@@ -97,15 +97,29 @@ async function pushToWidget(snapshot: DataSnapshot, now: Date, language: Support
   // updateSnapshot() internamente hace updateTimeline([{now, props}]), así
   // que llamarlo DESPUÉS borraría la entrada de las 22:00 — por eso todo pasa
   // por un único updateTimeline con las 1-2 entradas juntas.
+  //
+  // Se resuelve el tema COMPLETO acá (JS normal, con getWidgetTheme en scope)
+  // y se mandan los campos ya resueltos (bgTop/bgBottom/textColor/halo) como
+  // props planas — la función "widget" de RecallyahStatusWidget se reevalúa
+  // en la extensión con scope limitado a props/environment, así que no puede
+  // llamar getWidgetTheme/getWidgetThemeOrDefault ella misma (ver nota
+  // grande al principio de widgets/RecallyahStatusWidget.tsx).
   RecallyahStatusWidget.updateTimeline(
-    entries.map((e) => ({
-      date: e.date,
-      props: {
-        themeId: e.resolved.themeId,
-        copy: e.resolved.copy,
-        spriteUri: spriteUris.get(getWidgetTheme(e.resolved.themeId).sprite),
-      },
-    })),
+    entries.map((e) => {
+      const theme = getWidgetTheme(e.resolved.themeId);
+      return {
+        date: e.date,
+        props: {
+          bgTop: theme.bgTop,
+          bgBottom: theme.bgBottom,
+          textColor: theme.textTone === "light" ? "#FFFFFF" : "#241E30",
+          copy: e.resolved.copy,
+          haloColor: theme.halo?.color,
+          haloR: theme.halo?.r,
+          spriteUri: spriteUris.get(theme.sprite),
+        },
+      };
+    }),
   );
 }
 

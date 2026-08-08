@@ -13,8 +13,6 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
 
-import { getWidgetThemeOrDefault } from "../src/widgets/themes";
-
 // ============================================================================
 // DEPURACIÓN POR ETAPAS del bug del widget en negro (ver PROGRESS.md).
 //
@@ -102,9 +100,21 @@ const COPY_PADDING_X = 15;
 const COPY_FONT_SIZE = 13;
 const CHAR_MAX_WIDTH = 193;
 
+// Campos YA RESUELTOS por WidgetSync.tsx (getWidgetTheme corre ahí, en JS
+// normal) en vez de un `themeId` crudo: Stage4/5/6 llamaban
+// getWidgetThemeOrDefault(props.themeId) DENTRO de la función "widget", que
+// se reevalúa en la extensión con scope limitado a props/environment — eso
+// tira ReferenceError ahí (posible causa real del bug del negro, no solo el
+// frame() de la nota de más arriba). Fallback (props vacío, galería antes
+// del primer updateTimeline) = tema por defecto rana_asoma, inlineado como
+// literal en cada Stage — no se puede llamar getWidgetTheme tampoco para eso.
 export type RecallyahStatusProps = {
-  themeId: string;
+  bgTop: string;
+  bgBottom: string;
+  textColor: string;
   copy: string;
+  haloColor?: string;
+  haloR?: number;
   spriteUri?: string;
 };
 
@@ -247,13 +257,16 @@ function Stage3b(_props: RecallyahStatusProps, _environment: WidgetEnvironment) 
         <VStack
           alignment="leading"
           modifiers={[
-            frame({ minHeight: COPY_ZONE_H, maxHeight: COPY_ZONE_H, maxWidth: Infinity, alignment: "leading" }),
-            padding({ horizontal: COPY_PADDING_X }),
+            // Inlineados a propósito: la función `layout` de expo-widgets se
+            // reevalúa en la extensión con scope limitado a props/environment
+            // — un `const` de módulo (COPY_ZONE_H etc.) tira ReferenceError ahí.
+            frame({ minHeight: 60, maxHeight: 60, maxWidth: Infinity, alignment: "leading" }),
+            padding({ horizontal: 15 }),
           ]}
         >
           <Text
             modifiers={[
-              font({ weight: "bold", size: COPY_FONT_SIZE }),
+              font({ weight: "bold", size: 13 }),
               foregroundStyle("#FFFFFF"),
               lineLimit(2),
             ]}
@@ -316,9 +329,13 @@ function Stage3c(_props: RecallyahStatusProps, _environment: WidgetEnvironment) 
 function Stage4(props: RecallyahStatusProps, _environment: WidgetEnvironment) {
   "widget";
 
-  const theme = getWidgetThemeOrDefault(props.themeId);
-  const copy = props.copy || theme.copy;
-  const textColor = theme.textTone === "light" ? "#FFFFFF" : "#241E30";
+  // Fallback = tema por defecto (rana_asoma, WIDGETS.md sección 5) para el
+  // caso de props vacío (galería / antes del primer updateTimeline).
+  // Inlineado: no se puede llamar getWidgetThemeOrDefault acá.
+  const bgTop = props.bgTop ?? "#2E5A6E";
+  const bgBottom = props.bgBottom ?? "#132C3A";
+  const textColor = props.textColor ?? "#FFFFFF";
+  const copy = props.copy || "¿Qué toca hoy?";
 
   return (
     <ZStack
@@ -333,7 +350,7 @@ function Stage4(props: RecallyahStatusProps, _environment: WidgetEnvironment) {
         modifiers={[
           foregroundStyle({
             type: "linearGradient",
-            colors: [theme.bgTop, theme.bgBottom],
+            colors: [bgTop, bgBottom],
             startPoint: { x: 0.5, y: 0 },
             endPoint: { x: 0.5, y: 1 },
           }),
@@ -345,13 +362,15 @@ function Stage4(props: RecallyahStatusProps, _environment: WidgetEnvironment) {
         <VStack
           alignment="leading"
           modifiers={[
-            frame({ minHeight: COPY_ZONE_H, maxHeight: COPY_ZONE_H, maxWidth: Infinity, alignment: "leading" }),
-            padding({ horizontal: COPY_PADDING_X }),
+            // Inlineados a propósito (ver nota en Stage3b): const de módulo
+            // dentro de "widget" tira ReferenceError en la extensión.
+            frame({ minHeight: 60, maxHeight: 60, maxWidth: Infinity, alignment: "leading" }),
+            padding({ horizontal: 15 }),
           ]}
         >
           <Text
             modifiers={[
-              font({ weight: "bold", size: COPY_FONT_SIZE }),
+              font({ weight: "bold", size: 13 }),
               foregroundStyle(textColor),
               lineLimit(2),
             ]}
@@ -376,10 +395,13 @@ const WIDGET_REF = 158;
 function Stage5(props: RecallyahStatusProps, _environment: WidgetEnvironment) {
   "widget";
 
-  const theme = getWidgetThemeOrDefault(props.themeId);
-  const copy = props.copy || theme.copy;
-  const textColor = theme.textTone === "light" ? "#FFFFFF" : "#241E30";
-  const haloDiameter = theme.halo ? (theme.halo.r * 2 * WIDGET_REF) / 200 : 0;
+  const bgTop = props.bgTop ?? "#2E5A6E";
+  const bgBottom = props.bgBottom ?? "#132C3A";
+  const textColor = props.textColor ?? "#FFFFFF";
+  const copy = props.copy || "¿Qué toca hoy?";
+  // Inlineado a propósito (ver nota en Stage3b): const de módulo dentro de
+  // "widget" tira ReferenceError en la extensión. WIDGET_REF = 158.
+  const haloDiameter = props.haloR ? (props.haloR * 2 * 158) / 200 : 0;
 
   return (
     <ZStack
@@ -394,7 +416,7 @@ function Stage5(props: RecallyahStatusProps, _environment: WidgetEnvironment) {
         modifiers={[
           foregroundStyle({
             type: "linearGradient",
-            colors: [theme.bgTop, theme.bgBottom],
+            colors: [bgTop, bgBottom],
             startPoint: { x: 0.5, y: 0 },
             endPoint: { x: 0.5, y: 1 },
           }),
@@ -406,13 +428,13 @@ function Stage5(props: RecallyahStatusProps, _environment: WidgetEnvironment) {
         <VStack
           alignment="leading"
           modifiers={[
-            frame({ minHeight: COPY_ZONE_H, maxHeight: COPY_ZONE_H, maxWidth: Infinity, alignment: "leading" }),
-            padding({ horizontal: COPY_PADDING_X }),
+            frame({ minHeight: 60, maxHeight: 60, maxWidth: Infinity, alignment: "leading" }),
+            padding({ horizontal: 15 }),
           ]}
         >
           <Text
             modifiers={[
-              font({ weight: "bold", size: COPY_FONT_SIZE }),
+              font({ weight: "bold", size: 13 }),
               foregroundStyle(textColor),
               lineLimit(2),
             ]}
@@ -422,10 +444,10 @@ function Stage5(props: RecallyahStatusProps, _environment: WidgetEnvironment) {
         </VStack>
 
         <ZStack alignment="bottom" modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity })]}>
-          {theme.halo && (
+          {props.haloColor && haloDiameter > 0 && (
             <Circle
               modifiers={[
-                foregroundStyle(theme.halo.color),
+                foregroundStyle(props.haloColor),
                 frame({ width: haloDiameter, height: haloDiameter }),
               ]}
             />
@@ -446,10 +468,13 @@ function Stage5(props: RecallyahStatusProps, _environment: WidgetEnvironment) {
 function Stage6(props: RecallyahStatusProps, _environment: WidgetEnvironment) {
   "widget";
 
-  const theme = getWidgetThemeOrDefault(props.themeId);
-  const copy = props.copy || theme.copy;
-  const textColor = theme.textTone === "light" ? "#FFFFFF" : "#241E30";
-  const haloDiameter = theme.halo ? (theme.halo.r * 2 * WIDGET_REF) / 200 : 0;
+  const bgTop = props.bgTop ?? "#2E5A6E";
+  const bgBottom = props.bgBottom ?? "#132C3A";
+  const textColor = props.textColor ?? "#FFFFFF";
+  const copy = props.copy || "¿Qué toca hoy?";
+  // Inlineados a propósito (ver nota en Stage3b): const de módulo dentro de
+  // "widget" tira ReferenceError en la extensión. WIDGET_REF = 158, CHAR_MAX_WIDTH = 193.
+  const haloDiameter = props.haloR ? (props.haloR * 2 * 158) / 200 : 0;
 
   return (
     <ZStack
@@ -464,7 +489,7 @@ function Stage6(props: RecallyahStatusProps, _environment: WidgetEnvironment) {
         modifiers={[
           foregroundStyle({
             type: "linearGradient",
-            colors: [theme.bgTop, theme.bgBottom],
+            colors: [bgTop, bgBottom],
             startPoint: { x: 0.5, y: 0 },
             endPoint: { x: 0.5, y: 1 },
           }),
@@ -476,13 +501,13 @@ function Stage6(props: RecallyahStatusProps, _environment: WidgetEnvironment) {
         <VStack
           alignment="leading"
           modifiers={[
-            frame({ minHeight: COPY_ZONE_H, maxHeight: COPY_ZONE_H, maxWidth: Infinity, alignment: "leading" }),
-            padding({ horizontal: COPY_PADDING_X }),
+            frame({ minHeight: 60, maxHeight: 60, maxWidth: Infinity, alignment: "leading" }),
+            padding({ horizontal: 15 }),
           ]}
         >
           <Text
             modifiers={[
-              font({ weight: "bold", size: COPY_FONT_SIZE }),
+              font({ weight: "bold", size: 13 }),
               foregroundStyle(textColor),
               lineLimit(2),
             ]}
@@ -492,10 +517,10 @@ function Stage6(props: RecallyahStatusProps, _environment: WidgetEnvironment) {
         </VStack>
 
         <ZStack alignment="bottom" modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity })]}>
-          {theme.halo && (
+          {props.haloColor && haloDiameter > 0 && (
             <Circle
               modifiers={[
-                foregroundStyle(theme.halo.color),
+                foregroundStyle(props.haloColor),
                 frame({ width: haloDiameter, height: haloDiameter }),
               ]}
             />
@@ -506,7 +531,7 @@ function Stage6(props: RecallyahStatusProps, _environment: WidgetEnvironment) {
               modifiers={[
                 resizable(),
                 aspectRatio({ contentMode: "fit" }),
-                frame({ width: CHAR_MAX_WIDTH }),
+                frame({ width: 193 }),
               ]}
             />
           )}
