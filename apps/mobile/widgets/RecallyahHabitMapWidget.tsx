@@ -76,7 +76,7 @@ function RecallyahHabitMapWidgetComponent(props: RecallyahHabitMapProps, _enviro
           alignment="leading"
           modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "leading" }), padding({ all: 16 })]}
         >
-          <Text modifiers={[font({ weight: "semibold", size: 15 }), foregroundStyle(PAPER_INK)]}>
+          <Text modifiers={[font({ family: "BricolageGrotesque-Bold", size: 15 }), foregroundStyle(PAPER_INK)]}>
             {emptyLabel}
           </Text>
         </VStack>
@@ -89,11 +89,11 @@ function RecallyahHabitMapWidgetComponent(props: RecallyahHabitMapProps, _enviro
           <HStack modifiers={[frame({ maxWidth: Infinity })]}>
             <HStack spacing={7} modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}>
               <Circle modifiers={[foregroundStyle(color), frame({ width: 9, height: 9 })]} />
-              <Text modifiers={[font({ weight: "semibold", size: 15 }), foregroundStyle(PAPER_INK), lineLimit(1)]}>
+              <Text modifiers={[font({ family: "BricolageGrotesque-Bold", size: 15 }), foregroundStyle(PAPER_INK), lineLimit(1)]}>
                 {itemName}
               </Text>
             </HStack>
-            <Text modifiers={[font({ weight: "medium", size: 11 }), foregroundStyle(PAPER_MUTED)]}>
+            <Text modifiers={[font({ family: "BricolageGrotesque-Bold", size: 11 }), foregroundStyle(PAPER_MUTED)]}>
               {`${doneCount} / ${total}`}
             </Text>
           </HStack>
@@ -139,8 +139,8 @@ function RecallyahHabitMapWidgetComponent(props: RecallyahHabitMapProps, _enviro
             {props.spriteUri && (
               <VStack
                 modifiers={[
-                  frame({ width: SPRITE_MAX_WIDTH }),
                   aspectRatio({ ratio: SPRITE_RATIO, contentMode: "fit" }),
+                  frame({ width: SPRITE_MAX_WIDTH }),
                 ]}
               >
                 <Image uiImage={props.spriteUri} modifiers={[resizable()]} />

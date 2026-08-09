@@ -73,7 +73,12 @@ function RecallyahStatusWidgetComponent(props: RecallyahStatusProps, _environmen
         >
           <Text
             modifiers={[
-              font({ weight: "bold", size: 13 }),
+              // El nombre de familia es el PostScript name REAL embebido en
+              // el .ttf (tabla `name`, nameID 6) — "BricolageGrotesque-Bold",
+              // NO "BricolageGrotesque_700Bold" (esa es la convención de
+              // archivo/@expo-google-fonts, no lo que necesita Font.custom
+              // acá). Empaquetado a la extensión por plugins/withWidgetFont.js.
+              font({ family: "BricolageGrotesque-Bold", size: 13 }),
               foregroundStyle(props.textColor),
               lineLimit(2),
             ]}
@@ -101,8 +106,8 @@ function RecallyahStatusWidgetComponent(props: RecallyahStatusProps, _environmen
             // que soporta ambos.
             <VStack
               modifiers={[
-                frame({ width: 193 }),
                 aspectRatio({ ratio: spriteRatio, contentMode: "fit" }),
+                frame({ width: 193 }),
               ]}
             >
               <Image uiImage={props.spriteUri} modifiers={[resizable()]} />

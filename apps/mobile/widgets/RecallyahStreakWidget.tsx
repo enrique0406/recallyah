@@ -71,15 +71,15 @@ function RecallyahStreakWidgetComponent(props: RecallyahStreakProps, _environmen
             <HStack spacing={12} alignment="center">
               <Image systemName="flame.fill" color={PAPER_FLAME} size={38} />
               <HStack spacing={6} alignment="bottom">
-                <Text modifiers={[font({ weight: "heavy", size: 40 }), foregroundStyle(PAPER_INK)]}>
+                <Text modifiers={[font({ family: "BricolageGrotesque-Bold", size: 40 }), foregroundStyle(PAPER_INK)]}>
                   {String(current)}
                 </Text>
-                <Text modifiers={[font({ weight: "semibold", size: 13 }), foregroundStyle(PAPER_MUTED)]}>
+                <Text modifiers={[font({ family: "BricolageGrotesque-Bold", size: 13 }), foregroundStyle(PAPER_MUTED)]}>
                   {daysUnit}
                 </Text>
               </HStack>
             </HStack>
-            <Text modifiers={[font({ weight: "medium", size: 11 }), foregroundStyle(PAPER_MUTED)]}>
+            <Text modifiers={[font({ family: "BricolageGrotesque-Bold", size: 11 }), foregroundStyle(PAPER_MUTED)]}>
               {statusLabel}
             </Text>
           </VStack>
@@ -87,8 +87,8 @@ function RecallyahStreakWidgetComponent(props: RecallyahStreakProps, _environmen
           {props.spriteUri && (
             <VStack
               modifiers={[
-                frame({ width: SPRITE_MAX_WIDTH }),
                 aspectRatio({ ratio: SPRITE_RATIO, contentMode: "fit" }),
+                frame({ width: SPRITE_MAX_WIDTH }),
               ]}
             >
               <Image uiImage={props.spriteUri} modifiers={[resizable()]} />

@@ -63,7 +63,7 @@ function RecallyahCalendarWidgetComponent(props: RecallyahCalendarProps, _enviro
       return (
         <ZStack alignment="center" modifiers={[frame({ width: TODAY_DOT, height: TODAY_DOT })]}>
           <Circle modifiers={[foregroundStyle(PAPER_FLAME), frame({ width: TODAY_DOT, height: TODAY_DOT })]} />
-          <Text modifiers={[font({ weight: "bold", size: 11 }), foregroundStyle(PAPER_FLAME_INK)]}>
+          <Text modifiers={[font({ family: "BricolageGrotesque-Bold", size: 11 }), foregroundStyle(PAPER_FLAME_INK)]}>
             {String(cell.n)}
           </Text>
         </ZStack>
@@ -98,7 +98,7 @@ function RecallyahCalendarWidgetComponent(props: RecallyahCalendarProps, _enviro
         modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "leading" }), padding({ all: 14 })]}
       >
         <VStack alignment="leading" spacing={6} modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}>
-          <Text modifiers={[font({ weight: "semibold", size: 13 }), foregroundStyle(PAPER_INK), lineLimit(1)]}>
+          <Text modifiers={[font({ family: "BricolageGrotesque-Bold", size: 13 }), foregroundStyle(PAPER_INK), lineLimit(1)]}>
             {monthLabel}
           </Text>
 
@@ -106,7 +106,7 @@ function RecallyahCalendarWidgetComponent(props: RecallyahCalendarProps, _enviro
             {weekdayInitials.map((d, i) => (
               <Text
                 key={i}
-                modifiers={[frame({ width: COL_WIDTH }), font({ weight: "medium", size: 10 }), foregroundStyle(PAPER_MUTED)]}
+                modifiers={[frame({ width: COL_WIDTH }), font({ family: "BricolageGrotesque-Bold", size: 10 }), foregroundStyle(PAPER_MUTED)]}
               >
                 {d}
               </Text>
@@ -127,7 +127,7 @@ function RecallyahCalendarWidgetComponent(props: RecallyahCalendarProps, _enviro
         </VStack>
 
         <VStack alignment="leading" spacing={2} modifiers={[frame({ width: SIDE_WIDTH, alignment: "leading" })]}>
-          <Text modifiers={[font({ weight: "heavy", size: 24 }), foregroundStyle(PAPER_INK)]}>
+          <Text modifiers={[font({ family: "BricolageGrotesque-Bold", size: 24 }), foregroundStyle(PAPER_INK)]}>
             {String(eventsToday)}
           </Text>
           <Text modifiers={[font({ weight: "medium", size: 10 }), foregroundStyle(PAPER_MUTED)]}>
@@ -138,8 +138,8 @@ function RecallyahCalendarWidgetComponent(props: RecallyahCalendarProps, _enviro
             <VStack
               modifiers={[
                 padding({ top: 6 }),
-                frame({ width: SPRITE_MAX_WIDTH }),
                 aspectRatio({ ratio: SPRITE_RATIO, contentMode: "fit" }),
+                frame({ width: SPRITE_MAX_WIDTH }),
               ]}
             >
               <Image uiImage={props.spriteUri} modifiers={[resizable()]} />

@@ -82,7 +82,12 @@ function RecallyahTodayEventsWidgetComponent(
           <VStack alignment="leading" spacing={1} modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}>
             <Text
               modifiers={[
-                font({ weight: row.done ? "regular" : "medium", size: 13 }),
+                // Bold de marca solo cuando NO está hecho (mismo criterio
+                // que el Android de este widget): "hecho" se ve más liviano
+                // a propósito, y solo hay empaquetado el peso 700 Bold.
+                row.done
+                  ? font({ weight: "regular", size: 13 })
+                  : font({ family: "BricolageGrotesque-Bold", size: 13 }),
                 foregroundStyle(row.done ? PAPER_MUTED : PAPER_INK),
                 lineLimit(1),
                 ...(row.done ? [strikethrough({ isActive: true, pattern: "solid" })] : []),
@@ -115,7 +120,7 @@ function RecallyahTodayEventsWidgetComponent(
           alignment="leading"
           modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "leading" }), padding({ all: 16 })]}
         >
-          <Text modifiers={[font({ weight: "semibold", size: 15 }), foregroundStyle(PAPER_INK)]}>{emptyCopy}</Text>
+          <Text modifiers={[font({ family: "BricolageGrotesque-Bold", size: 15 }), foregroundStyle(PAPER_INK)]}>{emptyCopy}</Text>
         </VStack>
       ) : (
         <VStack
@@ -127,7 +132,7 @@ function RecallyahTodayEventsWidgetComponent(
             <Text
               modifiers={[
                 frame({ maxWidth: Infinity, alignment: "leading" }),
-                font({ weight: "semibold", size: 13 }),
+                font({ family: "BricolageGrotesque-Bold", size: 13 }),
                 foregroundStyle(PAPER_INK),
               ]}
             >
@@ -135,7 +140,7 @@ function RecallyahTodayEventsWidgetComponent(
             </Text>
             <Text
               modifiers={[
-                font({ weight: "bold", size: 11 }),
+                font({ family: "BricolageGrotesque-Bold", size: 11 }),
                 foregroundStyle(PAPER_FLAME_INK),
                 padding({ horizontal: 10, vertical: 4 }),
                 background(PAPER_CHIP, shapes.capsule()),
