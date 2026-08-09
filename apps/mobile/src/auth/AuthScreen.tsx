@@ -25,7 +25,9 @@ import i18n from "../i18n/config";
 type Mode = "login" | "register";
 
 // Espejo del manejo de errores de la web: mensaje del backend (ApiError) o de
-// validación local (ZodError por forma); cualquier otra cosa, genérico de red.
+// validación local (ZodError por forma); cualquier otra cosa (fetch que revienta
+// sin red, TypeError nativo, etc.) es "sin conexión" — nunca se muestra el texto
+// crudo del error (viene en inglés y sin traducir en RN/iOS).
 // Plano (no-hook): se llama desde dentro de un catch, por eso usa i18n.t directo.
 function errorMessage(err: unknown): string {
   if (err instanceof ApiError) return err.message;
@@ -33,7 +35,6 @@ function errorMessage(err: unknown): string {
     const issues = (err as { issues?: { message?: string }[] }).issues;
     return issues?.[0]?.message ?? i18n.t("auth.errores.datosInvalidos");
   }
-  if (err instanceof Error && err.message) return err.message;
   return i18n.t("auth.errores.sinConexion");
 }
 

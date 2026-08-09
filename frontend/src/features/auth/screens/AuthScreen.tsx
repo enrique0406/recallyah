@@ -11,8 +11,10 @@ import './auth.css';
 
 type Mode = 'login' | 'signup';
 
+// Mensaje del backend (ApiError) o "sin conexión" para cualquier otra cosa
+// (fetch que revienta sin red, etc.) — nunca el texto crudo del error nativo.
 function errorMessage(err: unknown): string {
-  if (err instanceof ApiError || err instanceof Error) return err.message;
+  if (err instanceof ApiError) return err.message;
   return 'No se pudo conectar. Probá de nuevo.';
 }
 

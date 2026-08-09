@@ -32,14 +32,14 @@ export class JwtAuthGuard implements CanActivate {
   canActivate(ctx: ExecutionContext): boolean {
     const req = ctx.switchToHttp().getRequest<AuthRequest>();
     const token = this.extractToken(req);
-    if (!token) throw new UnauthorizedException('Falta la sesión');
+    if (!token) throw new UnauthorizedException('La sesión expiró. Iniciá sesión de nuevo.');
 
     try {
       const payload = this.jwt.verify<JwtPayload>(token);
       req.user = { userId: payload.sub, email: payload.email };
       return true;
     } catch {
-      throw new UnauthorizedException('Sesión inválida o expirada');
+      throw new UnauthorizedException('La sesión expiró. Iniciá sesión de nuevo.');
     }
   }
 

@@ -105,15 +105,16 @@ export function createApiClient(config: ApiClientConfig) {
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     });
 
+    const text = await res.text();
+    const data: unknown = text ? JSON.parse(text) : null;
+
     if (res.status === 401) {
       // El Bearer murió: lo descartamos para no reintentar con un token inválido.
       await setToken(null);
       if (!opts.silent401) config.onUnauthorized?.();
-      throw new ApiError(401, "No autorizado");
+      throw new ApiError(401, messageOf(data));
     }
 
-    const text = await res.text();
-    const data: unknown = text ? JSON.parse(text) : null;
     if (!res.ok) throw new ApiError(res.status, messageOf(data));
 
     return (opts.schema ? opts.schema.parse(data) : data) as T;

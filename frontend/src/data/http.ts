@@ -57,13 +57,14 @@ export async function apiFetch<T>(path: string, options: Options = {}): Promise<
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
   });
 
-  if (res.status === 401) {
-    if (!options.silent401) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
-    throw new ApiError(401, 'No autorizado');
-  }
-
   const text = await res.text();
   const data: unknown = text ? JSON.parse(text) : null;
+
+  if (res.status === 401) {
+    if (!options.silent401) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+    throw new ApiError(401, messageOf(data));
+  }
+
   if (!res.ok) throw new ApiError(res.status, messageOf(data));
   return data as T;
 }
