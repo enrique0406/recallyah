@@ -1,3 +1,9 @@
+> **2026-08-09 — Widgets DESACTIVADOS.** Este documento es la spec/historia
+> original (nombres viejos "Recalia", solo el widget 2×2 de racha). El
+> estado actual, completo y al día — los otros 4 widgets 4×2 que se
+> construyeron después, por qué está todo apagado ahora y cómo reactivarlo —
+> vive en `apps/mobile/WIDGETS-HANDOFF.md`. Empezar por ahí, no por acá.
+
 # Recalia · Widgets 2×2 — spec de implementación
 
 Documento fuente para implementar los widgets de pantalla de inicio de Recalia.

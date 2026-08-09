@@ -15,9 +15,6 @@ import {
   resolveAndroidCalendarContent,
   resolveAndroidTodayEventsContent,
 } from "./androidWidgetContent";
-import { habitMapDeepLink } from "./deepLink";
-import { WIDGET_FALLBACK_COLOR } from "./itemColor";
-import { HABIT_MAP_SPAN } from "./resolveHabitMapWidget";
 
 const STATUS_WIDGET_NAME = "RecallyahStatus";
 const HABIT_MAP_WIDGET_NAME = "RecallyahHabitMap";
@@ -59,75 +56,28 @@ export async function androidWidgetTaskHandler(props: WidgetTaskHandlerProps): P
           />,
         );
       } else if (widgetName === HABIT_MAP_WIDGET_NAME) {
+        // resolveAndroidHabitMapContent ya trae la paleta real de la app y el
+        // deepLink mezclados adentro (ver androidWidgetContent.ts).
         const resolved = await resolveAndroidHabitMapContent(new Date());
         props.renderWidget(
-          resolved.empty ? (
-            <RecallyahHabitMapWidget
-              empty
-              emptyLabel={resolved.emptyLabel}
-              itemName=""
-              color={WIDGET_FALLBACK_COLOR}
-              doneCount={0}
-              total={HABIT_MAP_SPAN}
-              levels={[]}
-              deepLink="recallyah:///"
-              width={props.widgetInfo.width}
-              height={props.widgetInfo.height}
-            />
-          ) : (
-            <RecallyahHabitMapWidget
-              empty={false}
-              emptyLabel=""
-              itemName={resolved.itemName}
-              color={resolved.color}
-              doneCount={resolved.doneCount}
-              total={resolved.total}
-              levels={[...resolved.levels]}
-              deepLink={habitMapDeepLink(resolved.itemId)}
-              width={props.widgetInfo.width}
-              height={props.widgetInfo.height}
-            />
-          ),
+          <RecallyahHabitMapWidget {...resolved} width={props.widgetInfo.width} height={props.widgetInfo.height} />,
         );
       } else if (widgetName === STREAK_WIDGET_NAME) {
+        // resolveAndroidStreakContent ya trae la paleta real de la app y el
+        // deepLink mezclados adentro (ver androidWidgetContent.ts).
         const resolved = await resolveAndroidStreakContent(new Date());
         props.renderWidget(
-          <RecallyahStreakWidget
-            current={resolved.current}
-            daysUnit={resolved.daysUnit}
-            statusLabel={resolved.statusLabel}
-            weekDots={[...resolved.weekDots]}
-            weekStartLabel={resolved.weekStartLabel}
-            weekEndLabel={resolved.weekEndLabel}
-            width={props.widgetInfo.width}
-            height={props.widgetInfo.height}
-          />,
+          <RecallyahStreakWidget {...resolved} width={props.widgetInfo.width} height={props.widgetInfo.height} />,
         );
       } else if (widgetName === CALENDAR_WIDGET_NAME) {
         const resolved = await resolveAndroidCalendarContent(new Date());
         props.renderWidget(
-          <RecallyahCalendarWidget
-            monthLabel={resolved.monthLabel}
-            weekdayInitials={[...resolved.weekdayInitials]}
-            cells={[...resolved.cells]}
-            eventsToday={resolved.eventsToday}
-            eventsTodayLabel={resolved.eventsTodayLabel}
-            width={props.widgetInfo.width}
-            height={props.widgetInfo.height}
-          />,
+          <RecallyahCalendarWidget {...resolved} width={props.widgetInfo.width} height={props.widgetInfo.height} />,
         );
       } else if (widgetName === TODAY_EVENTS_WIDGET_NAME) {
         const resolved = await resolveAndroidTodayEventsContent(new Date());
         props.renderWidget(
-          <RecallyahTodayEventsWidget
-            dateLabel={resolved.dateLabel}
-            emptyCopy={resolved.emptyCopy}
-            doneCount={resolved.doneCount}
-            total={resolved.total}
-            rows={[...resolved.rows]}
-            width={props.widgetInfo.width}
-            height={props.widgetInfo.height}
-          />,
+          <RecallyahTodayEventsWidget {...resolved} width={props.widgetInfo.width} height={props.widgetInfo.height} />,
         );
       }
       break;

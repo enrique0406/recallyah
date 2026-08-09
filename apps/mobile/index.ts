@@ -10,5 +10,13 @@
 import "expo-router/entry";
 import { registerWidgetTaskHandler } from "react-native-android-widget";
 import { androidWidgetTaskHandler } from "./src/widgets/androidWidgetTaskHandler";
+import { WIDGETS_ENABLED } from "./src/widgets/enabled";
 
-registerWidgetTaskHandler(androidWidgetTaskHandler);
+// Widgets desactivados (ver src/widgets/enabled.ts + WIDGETS-HANDOFF.md) —
+// sin registrar el task handler. El plugin de react-native-android-widget
+// también está sacado de app.json, así que no hay ningún AppWidgetProvider
+// que dispare este handler de todos modos; el guard es solo para no dejar
+// código activo corriendo de un feature apagado.
+if (WIDGETS_ENABLED) {
+  registerWidgetTaskHandler(androidWidgetTaskHandler);
+}

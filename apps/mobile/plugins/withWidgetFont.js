@@ -116,10 +116,27 @@ function withIosWidgetFontFile(config) {
 // Agrega el .ttf ya copiado como recurso del target de la extensión (member
 // del "Copy Bundle Resources" de ExpoWidgetsTarget, no de la app) — sin
 // esto, aunque el archivo esté en el directorio y el Info.plist lo declare,
-// no viaja dentro del .ipa de la extensión. Usa las utilidades de
-// @expo/config-plugins (IOSConfig.Target/XcodeUtils) en vez de manipular
-// pbxProject a mano, mismo criterio "mejores prácticas" que
-// withUserScriptSandboxingFix.js con updateBuildProperty.
+// no viaja dentro del .ipa de la extensión.
+//
+// NO usa IOSConfig.XcodeUtils.addResourceFileToGroup (lo usaba antes): ese
+// helper asume que el target YA TIENE una fase "Copy Bundle Resources" con
+// comentario "Resources" y busca DENTRO de esa fase por nombre — pero
+// ExpoWidgetsTarget no trae ninguna de fábrica (los widgets no empaquetan
+// assets vía Xcode; los sprites viajan en runtime por el App Group, ver
+// ensureSpritesInSharedStorage en WidgetSync.tsx). Cuando el paquete `xcode`
+// no encuentra esa fase en el target buscado, cae en SILENCIO a la PRIMERA
+// fase "Resources" de TODO el proyecto (pbxProject.js: buildPhase() ignora
+// el filtro por target si no matchea nada) — terminó agregando el .ttf al
+// target 'Recallyah' (la app), no a la extensión, y con el path duplicado
+// (ExpoWidgetsTarget/ExpoWidgetsTarget/…, por el nesting del grupo). Bug
+// real, confirmado leyendo el log crudo de un build fallido:
+//   error: The file "BricolageGrotesque_700Bold.ttf" couldn't be opened
+//   because there is no such file. (in target 'Recallyah' from project
+//   'Recallyah')
+//
+// `addBuildPhase` (API de más bajo nivel del propio paquete `xcode`, no de
+// @expo/config-plugins) CREA la fase "Resources" para este target puntual
+// si no existe — no depende de que ya esté ahí.
 function withIosWidgetFontResource(config) {
   return withXcodeProject(config, (config) => {
     const project = config.modResults;
@@ -134,14 +151,7 @@ function withIosWidgetFontResource(config) {
 
     const filepath = `${IOS_TARGET_NAME}/${FONT_FILENAME}`;
     if (!project.hasFile(filepath)) {
-      IOSConfig.XcodeUtils.addResourceFileToGroup({
-        filepath,
-        groupName: IOS_TARGET_NAME,
-        project,
-        isBuildFile: true,
-        targetUuid,
-        verbose: false,
-      });
+      project.addBuildPhase([filepath], "PBXResourcesBuildPhase", "Resources", targetUuid);
     }
 
     return config;

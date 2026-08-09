@@ -7,6 +7,15 @@ export default {
       titulo: "WIDGETS",
       fila: "Agregar el widget a la pantalla de inicio",
       hint: "Mostrar la racha sin abrir la app",
+      mapaHabito: {
+        fila: "Qué hábito mostrar",
+        hint: "Elegí cuál aparece en el widget Mapa del hábito",
+        sheetTitulo: "Qué hábito mostrar",
+        sheetHint: "Se aplica al widget en iOS y Android",
+        automatico: "Automático",
+        automaticoHint: "El más activo de los últimos 30 días",
+        sinHabitos: "Todavía no tenés hábitos activos",
+      },
     },
     tutorial: {
       pasoContador: "Paso {{n}} de {{total}}",

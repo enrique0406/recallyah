@@ -22,6 +22,7 @@ import { AppDaySync } from "../src/features/habits/AppDaySync";
 import { WidgetSync } from "../src/widgets/WidgetSync";
 import { WidgetTutorialTrigger } from "../src/features/widgets/WidgetTutorialTrigger";
 import { WidgetTutorialModal } from "../src/features/widgets/WidgetTutorialModal";
+import { WIDGETS_ENABLED } from "../src/widgets/enabled";
 import { ProUpgrade } from "../src/features/config/ProUpgrade";
 import { queryClient } from "../src/lib/query";
 import { fetchSnapshot, SNAPSHOT_KEY } from "../src/features/habits/api";
@@ -203,8 +204,10 @@ export default function RootLayout() {
                     {/* Tutorial "cómo agregar el widget" (solo iOS): la hoja que lo
                         pinta. Se abre desde el trigger automático de acá abajo o
                         desde la fila de Ajustes — mismo store, un solo lugar donde
-                        vive el <Modal/>. */}
-                    {fontsReady ? <WidgetTutorialModal /> : null}
+                        vive el <Modal/>. Widgets desactivados (ver
+                        src/widgets/enabled.ts) — nada llama a showWidgetTutorial()
+                        mientras tanto, pero se deja gateado igual por las dudas. */}
+                    {fontsReady && WIDGETS_ENABLED ? <WidgetTutorialModal /> : null}
                     {/* Toasts del gecko: por encima de las pantallas, bajo el splash. */}
                     {fontsReady ? <GeckoLayer /> : null}
                     {/* Recordatorios de evento del SO (notificaciones locales). */}
@@ -213,10 +216,12 @@ export default function RootLayout() {
                     {fontsReady ? <PushTokenSync /> : null}
                     {/* Día de uso: de acá sale la racha de conexión del gecko. */}
                     {fontsReady ? <AppDaySync /> : null}
-                    {/* Al quinto día distinto de uso, abre el tutorial del widget UNA vez. */}
-                    {fontsReady ? <WidgetTutorialTrigger /> : null}
-                    {/* Widget de racha 2×2 (iOS): empuja tema+copy a la extensión nativa. */}
-                    {fontsReady ? <WidgetSync /> : null}
+                    {/* Al quinto día distinto de uso, abre el tutorial del widget UNA vez.
+                        Widgets desactivados (ver src/widgets/enabled.ts) — no montado. */}
+                    {fontsReady && WIDGETS_ENABLED ? <WidgetTutorialTrigger /> : null}
+                    {/* Widget de racha 2×2 (iOS): empuja tema+copy a la extensión nativa.
+                        Widgets desactivados (ver src/widgets/enabled.ts) — no montado. */}
+                    {fontsReady && WIDGETS_ENABLED ? <WidgetSync /> : null}
                   </BootGate>
                 </SkeletonWindowProvider>
               </CounterSheetProvider>

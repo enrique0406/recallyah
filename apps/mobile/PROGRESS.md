@@ -265,3 +265,12 @@ EAS y probar en dispositivo.
 **Siguiente concepto** (de a uno por vez, según lo acordado): cuadro de
 hábitos o contador rápido — ambos necesitan App Intents (iOS 17+) para
 togglear/sumar, a diferencia de este.
+
+## 2026-08-09 — Widgets DESACTIVADOS
+
+Después de construir los 4 widgets 4×2 (Mapa del hábito, Calendario, Racha,
+Eventos de hoy) con fidelidad al diseño real de la app y subir un build a
+TestFlight que compiló sin errores, seguían sin andar bien en el device — se
+desactivaron los 5 widgets (iOS y Android) hasta poder retomarlos con más
+tiempo. Estado completo, inventario de archivos, bugs encontrados/arreglados
+y cómo reactivarlos: **`apps/mobile/WIDGETS-HANDOFF.md`**.

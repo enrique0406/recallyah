@@ -32,9 +32,10 @@ export const SPRITE_ASSETS: Readonly<Record<string, number>> = {
   rana_ok: require("../../assets/widget/sprites/rana_ok.png"),
   rana_asoma: require("../../assets/widget/sprites/rana_asoma.png"),
 
-  // Widgets 4×2 nuevos (uno por widget, no son skins intercambiables).
+  // Widgets 4×2 nuevos (uno por widget, no son skins intercambiables). El
+  // Calendario perdió el suyo (gko_anotador) al alinearse con el Calendario
+  // real de la app, que no tiene personaje — ver RecallyahCalendarWidget.tsx.
   axo_lector: require("../../assets/widget/sprites/axo_lector.png"),
-  gko_anotador: require("../../assets/widget/sprites/gko_anotador.png"),
   gko_campeon: require("../../assets/widget/sprites/gko_campeon.png"),
   axo_aprobado: require("../../assets/widget/sprites/axo_aprobado.png"),
 };
@@ -72,7 +73,6 @@ export const SPRITE_ASPECT_RATIOS: Readonly<Record<string, number>> = {
   rana_asoma: 228 / 52,
 
   axo_lector: 263 / 176,
-  gko_anotador: 180 / 176,
   gko_campeon: 165 / 176,
   axo_aprobado: 200 / 176,
 };

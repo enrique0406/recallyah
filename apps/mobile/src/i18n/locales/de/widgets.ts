@@ -4,6 +4,15 @@ export default {
       titulo: "WIDGETS",
       fila: "Widget zum Homescreen hinzufügen",
       hint: "Die Serie sehen, ohne die App zu öffnen",
+      mapaHabito: {
+        fila: "Welche Gewohnheit anzeigen",
+        hint: "Wählen, welche im Widget „Gewohnheits-Karte“ erscheint",
+        sheetTitulo: "Welche Gewohnheit anzeigen",
+        sheetHint: "Gilt für das Widget auf iOS und Android",
+        automatico: "Automatisch",
+        automaticoHint: "Die aktivste der letzten 30 Tage",
+        sinHabitos: "Du hast noch keine aktiven Gewohnheiten",
+      },
     },
     tutorial: {
       pasoContador: "Schritt {{n}} von {{total}}",

@@ -4,6 +4,15 @@ export default {
       titulo: "WIDGETS",
       fila: "Adicionar o widget à Tela de Início",
       hint: "Ver a sequência sem abrir o app",
+      mapaHabito: {
+        fila: "Qual hábito mostrar",
+        hint: "Escolha qual aparece no widget Mapa do hábito",
+        sheetTitulo: "Qual hábito mostrar",
+        sheetHint: "Aplica-se ao widget no iOS e no Android",
+        automatico: "Automático",
+        automaticoHint: "O mais ativo dos últimos 30 dias",
+        sinHabitos: "Você ainda não tem hábitos ativos",
+      },
     },
     tutorial: {
       pasoContador: "Passo {{n}} de {{total}}",

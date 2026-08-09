@@ -1,9 +1,7 @@
 import type React from "react";
 import { FlexWidget, ImageWidget, OverlapWidget, TextWidget, type ColorProp } from "react-native-android-widget";
-import { STREAK_WIDGET_DEEP_LINK } from "../src/widgets/deepLink";
 import { spriteAspect } from "../src/widgets/spriteAspect";
 import { SPRITE_ASSETS } from "../src/widgets/spriteAssets";
-import { PAPER_BG, PAPER_FLAME, PAPER_INK, PAPER_LINE, PAPER_MUTED } from "../src/widgets/paperTheme";
 import { brandFonts } from "../src/theme/fonts";
 
 // Todo relativo al tamaño REAL de esta instancia (`width`/`height`, en dp) —
@@ -30,9 +28,9 @@ import { brandFonts } from "../src/theme/fonts";
 //
 // `scale` (no `width` directo) para todo lo que consume espacio VERTICAL:
 // si el widget real sale proporcionalmente más ancho que alto que el marco
-// de referencia del mockup (364×170, ver paperTheme.ts), dimensionar contra
-// `width` sobrepasa el alto real disponible. Con el aspect ratio real igual
-// o más angosto que el de referencia, `scale === width` y no cambia nada.
+// de referencia (364×170), dimensionar contra `width` sobrepasa el alto real
+// disponible. Con el aspect ratio real igual o más angosto que el de
+// referencia, `scale === width` y no cambia nada.
 const REF_ASPECT = 364 / 170;
 const CORNER_RADIUS_FRAC = 0.235;
 const PADDING_FRAC = 0.04;
@@ -49,9 +47,17 @@ export interface RecallyahStreakWidgetProps {
   current: number;
   daysUnit: string;
   statusLabel: string;
-  weekDots: boolean[]; // longitud 7, lunes..domingo
+  weekDots: readonly boolean[]; // longitud 7, lunes..domingo
   weekStartLabel: string;
   weekEndLabel: string;
+  deepLink: string;
+  surface: string;
+  border: string;
+  cardLip: string;
+  text: string;
+  textFaint: string;
+  streak: string;
+  streakText: string;
   width: number;
   height: number;
 }
@@ -63,6 +69,14 @@ export function RecallyahStreakWidget({
   weekDots,
   weekStartLabel,
   weekEndLabel,
+  deepLink,
+  surface,
+  border,
+  cardLip,
+  text,
+  textFaint,
+  streak,
+  streakText,
   width,
   height,
 }: RecallyahStreakWidgetProps): React.JSX.Element {
@@ -76,14 +90,18 @@ export function RecallyahStreakWidget({
   return (
     <OverlapWidget
       clickAction="OPEN_URI"
-      clickActionData={{ uri: STREAK_WIDGET_DEEP_LINK }}
+      clickActionData={{ uri: deepLink }}
       accessibilityLabel={`${current} ${daysUnit}. ${statusLabel}`}
       style={{
         width: "match_parent",
         height: "match_parent",
         borderRadius: cornerRadius,
         overflow: "hidden",
-        backgroundColor: PAPER_BG as ColorProp,
+        backgroundColor: surface as ColorProp,
+        borderWidth: 1,
+        borderColor: border as ColorProp,
+        borderBottomWidth: 3,
+        borderBottomColor: cardLip as ColorProp,
       }}
     >
       <FlexWidget style={{ width: "match_parent", height: "match_parent", flexDirection: "column", padding }}>
@@ -96,7 +114,7 @@ export function RecallyahStreakWidget({
               style={{
                 fontSize: Math.round(scale * COUNT_FONT_FRAC),
                 fontFamily: brandFonts.h700,
-                color: PAPER_INK as ColorProp,
+                color: text as ColorProp,
                 marginLeft: Math.round(scale * 0.02),
               }}
             />
@@ -106,7 +124,7 @@ export function RecallyahStreakWidget({
               style={{
                 fontSize: Math.round(scale * DAYS_UNIT_FONT_FRAC),
                 fontFamily: brandFonts.h700,
-                color: PAPER_MUTED as ColorProp,
+                color: textFaint as ColorProp,
                 marginLeft: Math.round(scale * 0.012),
               }}
             />
@@ -118,7 +136,7 @@ export function RecallyahStreakWidget({
             style={{
               fontSize: Math.round(scale * STATUS_FONT_FRAC),
               fontFamily: brandFonts.h700,
-              color: PAPER_MUTED as ColorProp,
+              color: streakText as ColorProp,
               marginTop: Math.round(scale * 0.012),
             }}
           />
@@ -128,7 +146,7 @@ export function RecallyahStreakWidget({
           <TextWidget
             text={weekStartLabel}
             maxLines={1}
-            style={{ fontSize: Math.round(scale * WEEK_LABEL_FONT_FRAC), color: PAPER_MUTED as ColorProp, marginRight: Math.round(scale * 0.02) }}
+            style={{ fontSize: Math.round(scale * WEEK_LABEL_FONT_FRAC), color: textFaint as ColorProp, marginRight: Math.round(scale * 0.02) }}
           />
           <FlexWidget style={{ width: 0, flex: 1, flexDirection: "row", justifyContent: "space-evenly" }}>
             {weekDots.map((on, i) => (
@@ -138,7 +156,7 @@ export function RecallyahStreakWidget({
                   width: dotSize,
                   height: dotSize,
                   borderRadius: dotSize / 2,
-                  backgroundColor: (on ? PAPER_FLAME : PAPER_LINE) as ColorProp,
+                  backgroundColor: (on ? streak : border) as ColorProp,
                 }}
               />
             ))}
@@ -146,7 +164,7 @@ export function RecallyahStreakWidget({
           <TextWidget
             text={weekEndLabel}
             maxLines={1}
-            style={{ fontSize: Math.round(scale * WEEK_LABEL_FONT_FRAC), color: PAPER_MUTED as ColorProp, marginLeft: Math.round(scale * 0.02) }}
+            style={{ fontSize: Math.round(scale * WEEK_LABEL_FONT_FRAC), color: textFaint as ColorProp, marginLeft: Math.round(scale * 0.02) }}
           />
         </FlexWidget>
       </FlexWidget>

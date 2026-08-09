@@ -4,6 +4,15 @@ export default {
       titulo: "WIDGETS",
       fila: "Add the widget to the Home Screen",
       hint: "See the streak without opening the app",
+      mapaHabito: {
+        fila: "Which habit to show",
+        hint: "Choose which one appears in the Habit Map widget",
+        sheetTitulo: "Which habit to show",
+        sheetHint: "Applies to the widget on iOS and Android",
+        automatico: "Automatic",
+        automaticoHint: "The most active one in the last 30 days",
+        sinHabitos: "You don't have any active habits yet",
+      },
     },
     tutorial: {
       pasoContador: "Step {{n}} of {{total}}",

@@ -1,67 +1,82 @@
 import type React from "react";
-import {
-  FlexWidget,
-  ImageWidget,
-  OverlapWidget,
-  TextWidget,
-  type ColorProp,
-} from "react-native-android-widget";
-import { spriteAspect } from "../src/widgets/spriteAspect";
-import { SPRITE_ASSETS } from "../src/widgets/spriteAssets";
+import { FlexWidget, TextWidget, type ColorProp } from "react-native-android-widget";
 import { HABIT_MAP_SPAN } from "../src/widgets/resolveHabitMapWidget";
-import { PAPER_BG, PAPER_FLAME, PAPER_HEAT, PAPER_INK, PAPER_MUTED } from "../src/widgets/paperTheme";
 import { brandFonts } from "../src/theme/fonts";
 
 // Metro resuelve este archivo (.android.tsx) en vez de RecallyahHabitMapWidget.tsx
 // (SwiftUI) automáticamente en Android — mismo patrón que los demás pares de
 // widgets. Todo relativo al tamaño REAL de esta instancia (`width`/`height`,
 // en dp) — nada en px fijos: el ancho real de un "4×2" varía bastante por
-// launcher/densidad (acá resultó bastante más ancho que los ~250dp de
-// referencia de app.json), un valor fijo queda chico o desalineado.
+// launcher/densidad, un valor fijo queda chico o desalineado.
 //
 // `scale` (no `width` directo) para todo lo que consume espacio VERTICAL
-// (fuentes, gaps, alto de grilla, sprite): si el widget real sale
-// proporcionalmente más ancho que alto que el marco de referencia del mockup
-// (364×170, ver paperTheme.ts), dimensionar todo contra `width` sobrepasa el
-// alto real disponible y el contenido se recorta contra el `overflow:
-// "hidden"` del contenedor. Con el aspect ratio real igual o más angosto que
-// el de referencia, `scale === width` y no cambia nada.
+// (fuentes, gaps, alto de grilla): si el widget real sale proporcionalmente
+// más ancho que alto que el marco de referencia (364×170), dimensionar todo
+// contra `width` sobrepasa el alto real disponible y el contenido se recorta
+// contra el `overflow: "hidden"` del contenedor. Con el aspect ratio real
+// igual o más angosto que el de referencia, `scale === width` y no cambia nada.
 const REF_ASPECT = 364 / 170;
 const CORNER_RADIUS_FRAC = 0.235;
 const PADDING_FRAC = 0.04;
 const COLS = 10;
 const ROWS = HABIT_MAP_SPAN / COLS; // 3
-const GRID_WIDTH_FRAC = 0.62;
 const GAP_FRAC = 0.011;
-const SPRITE_WIDTH_FRAC = 0.15;
 const TITLE_FONT_FRAC = 0.04;
-const COUNT_FONT_FRAC = 0.032;
-const FOOTER_FONT_FRAC = 0.028;
 const DOT_FRAC = 0.024;
 const EMPTY_FONT_FRAC = 0.045;
 
+// react-native-android-widget no soporta `opacity` como estilo (no es un
+// RemoteViews estándar) — para atenuar las celdas fuera del target (mismo
+// criterio que Heatmap.tsx: `opacity: 0.4`), se mezcla el color de la celda
+// hacia el fondo de la tarjeta. Mismo efecto visual, sin depender de opacity.
+function mixHex(hex: string, bgHex: string, weight: number): string {
+  const clean = (s: string) => s.replace("#", "");
+  const h1 = clean(hex);
+  const h2 = clean(bgHex);
+  const chan = (s: string, i: number) => parseInt(s.slice(i, i + 2), 16);
+  const mix = (a: number, b: number) => Math.round(a * weight + b * (1 - weight));
+  const c = (n: number) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, "0");
+  return `#${c(mix(chan(h1, 0), chan(h2, 0)))}${c(mix(chan(h1, 2), chan(h2, 2)))}${c(mix(chan(h1, 4), chan(h2, 4)))}`;
+}
+
 export interface RecallyahHabitMapWidgetProps {
   empty: boolean;
-  emptyLabel: string;
-  itemName: string;
-  color: string;
-  doneCount: number;
-  total: number;
-  levels: number[]; // longitud HABIT_MAP_SPAN, 0..3
+  emptyLabel?: string;
+  itemName?: string;
+  tagColor?: string;
+  tagInk?: string;
+  levels?: readonly number[]; // longitud HABIT_MAP_SPAN, 0..3
+  targets?: readonly boolean[]; // paralelo a levels: si ese día estaba dentro del target del hábito
   deepLink: string;
+  surface: string;
+  border: string;
+  cardLip: string;
+  text: string;
+  heat0: string;
+  heat1: string;
+  heat2: string;
+  heat3: string;
   width: number;
   height: number;
 }
 
 export function RecallyahHabitMapWidget({
   empty,
-  emptyLabel,
-  itemName,
-  color,
-  doneCount,
-  total,
-  levels,
+  emptyLabel = "",
+  itemName = "",
+  tagColor,
+  tagInk,
+  levels = [],
+  targets = [],
   deepLink,
+  surface,
+  border,
+  cardLip,
+  text,
+  heat0,
+  heat1,
+  heat2,
+  heat3,
   width,
   height,
 }: RecallyahHabitMapWidgetProps): React.JSX.Element {
@@ -69,11 +84,21 @@ export function RecallyahHabitMapWidget({
   const cornerRadius = Math.round(Math.min(width, height) * CORNER_RADIUS_FRAC);
   const padding = Math.round(scale * PADDING_FRAC);
   const gap = Math.max(2, Math.round(scale * GAP_FRAC));
-  const gridWidth = Math.round(scale * GRID_WIDTH_FRAC);
-  const cellSize = Math.round((gridWidth - (COLS - 1) * gap) / COLS);
-  const spriteW = Math.round(scale * SPRITE_WIDTH_FRAC);
-  const spriteH = Math.round(spriteW / spriteAspect("axo_lector"));
   const dotSize = Math.max(6, Math.round(scale * DOT_FRAC));
+  // La grilla ocupa el ancho disponible completo (menos el padding, ya
+  // aplicado por el contenedor) — 10 columnas parejas con gap entre ellas.
+  const gridWidth = width - 2 * padding;
+  const cellSize = Math.round((gridWidth - (COLS - 1) * gap) / COLS);
+
+  // Mismo criterio que HabitRow: con tag, TODA la tarjeta se tiñe de su color
+  // y el texto pasa a su tinta legible; sin tag, se queda en la superficie/
+  // texto neutros del tema — nunca un naranja fijo. El borde de 1dp
+  // (borderColor) se vuelve transparente con tag (igual que HabitRow); el
+  // "labio" inferior de 3dp (cardLip) queda SIEMPRE, con o sin tag.
+  const tinted = !!tagColor;
+  const cardBg = tinted ? tagColor : surface;
+  const nameColor = tinted ? (tagInk ?? text) : text;
+  const heat = [heat0, heat1, heat2, heat3];
 
   return (
     <FlexWidget
@@ -85,7 +110,11 @@ export function RecallyahHabitMapWidget({
         height: "match_parent",
         borderRadius: cornerRadius,
         overflow: "hidden",
-        backgroundColor: PAPER_BG as ColorProp,
+        backgroundColor: cardBg as ColorProp,
+        borderWidth: 1,
+        borderColor: (tinted ? "transparent" : border) as ColorProp,
+        borderBottomWidth: 3,
+        borderBottomColor: cardLip as ColorProp,
         padding,
       }}
     >
@@ -97,97 +126,64 @@ export function RecallyahHabitMapWidget({
           style={{
             fontSize: Math.round(scale * EMPTY_FONT_FRAC),
             fontFamily: brandFonts.h700,
-            color: PAPER_INK as ColorProp,
+            color: text as ColorProp,
           }}
         />
       ) : (
         <FlexWidget style={{ width: "match_parent", height: "match_parent", flexDirection: "column" }}>
           <FlexWidget
-            style={{ width: "match_parent", flexDirection: "row", alignItems: "center", marginBottom: Math.round(scale * 0.028) }}
+            style={{ flexDirection: "row", alignItems: "center", marginBottom: Math.round(scale * 0.028) }}
           >
-            <FlexWidget style={{ width: 0, flex: 1, flexDirection: "row", alignItems: "center" }}>
+            {tinted ? (
               <FlexWidget
                 style={{
                   width: dotSize,
                   height: dotSize,
                   borderRadius: dotSize / 2,
-                  backgroundColor: color as ColorProp,
+                  backgroundColor: tagColor as ColorProp,
                   marginRight: Math.round(scale * 0.016),
                 }}
               />
-              <TextWidget
-                text={itemName}
-                maxLines={1}
-                truncate="END"
-                style={{
-                  fontSize: Math.round(scale * TITLE_FONT_FRAC),
-                  fontFamily: brandFonts.h700,
-                  color: PAPER_INK as ColorProp,
-                }}
-              />
-            </FlexWidget>
+            ) : null}
             <TextWidget
-              text={`${doneCount} / ${total}`}
+              text={itemName}
               maxLines={1}
+              truncate="END"
               style={{
-                fontSize: Math.round(scale * COUNT_FONT_FRAC),
+                fontSize: Math.round(scale * TITLE_FONT_FRAC),
                 fontFamily: brandFonts.h700,
-                color: PAPER_MUTED as ColorProp,
+                color: nameColor as ColorProp,
               }}
             />
           </FlexWidget>
 
-          <FlexWidget style={{ width: "match_parent", flex: 1, flexDirection: "row", alignItems: "flex-end" }}>
-            <FlexWidget style={{ width: 0, flex: 1, flexDirection: "column" }}>
-              {Array.from({ length: ROWS }).map((_, row) => (
-                <FlexWidget
-                  key={row}
-                  style={{ flexDirection: "row", marginBottom: row === ROWS - 1 ? 0 : gap }}
-                >
-                  {Array.from({ length: COLS }).map((_, col) => {
-                    const index = row * COLS + col;
-                    const isToday = index === HABIT_MAP_SPAN - 1;
-                    const level = levels[index] ?? 0;
-                    return (
-                      <FlexWidget
-                        key={col}
-                        style={{
-                          width: cellSize,
-                          height: cellSize,
-                          borderRadius: Math.round(cellSize * 0.28),
-                          backgroundColor: (isToday ? PAPER_FLAME : PAPER_HEAT[level] ?? PAPER_HEAT[0]) as ColorProp,
-                          marginRight: col === COLS - 1 ? 0 : gap,
-                        }}
-                      />
-                    );
-                  })}
-                </FlexWidget>
-              ))}
-
-              <FlexWidget style={{ width: gridWidth, flexDirection: "row", marginTop: Math.round(scale * 0.016) }}>
-                <FlexWidget style={{ width: 0, flex: 1 }}>
-                  <TextWidget
-                    text="hace 30 días"
-                    maxLines={1}
-                    style={{ fontSize: Math.round(scale * FOOTER_FONT_FRAC), color: PAPER_MUTED as ColorProp }}
-                  />
-                </FlexWidget>
-                <TextWidget
-                  text="hoy"
-                  maxLines={1}
-                  style={{ fontSize: Math.round(scale * FOOTER_FONT_FRAC), color: PAPER_MUTED as ColorProp }}
-                />
+          <FlexWidget style={{ width: "match_parent", flex: 1, flexDirection: "column", justifyContent: "flex-end" }}>
+            {Array.from({ length: ROWS }).map((_, row) => (
+              <FlexWidget
+                key={row}
+                style={{ flexDirection: "row", marginBottom: row === ROWS - 1 ? 0 : gap }}
+              >
+                {Array.from({ length: COLS }).map((_, col) => {
+                  const index = row * COLS + col;
+                  const level = levels[index] ?? 0;
+                  const isTarget = targets[index] ?? true;
+                  const raw = heat[level] ?? heat0;
+                  const cellColor = isTarget ? raw : mixHex(raw, cardBg, 0.4);
+                  return (
+                    <FlexWidget
+                      key={col}
+                      style={{
+                        width: cellSize,
+                        height: cellSize,
+                        borderRadius: Math.round(cellSize * 0.2),
+                        backgroundColor: cellColor as ColorProp,
+                        marginRight: col === COLS - 1 ? 0 : gap,
+                      }}
+                    />
+                  );
+                })}
               </FlexWidget>
-            </FlexWidget>
-
-            <OverlapWidget style={{ width: spriteW, height: spriteH }}>
-              <ImageWidget
-                image={SPRITE_ASSETS.axo_lector}
-                imageWidth={spriteW}
-                imageHeight={spriteH}
-                resizeMode="contain"
-              />
-            </OverlapWidget>
+            ))}
           </FlexWidget>
         </FlexWidget>
       )}

@@ -42,7 +42,6 @@ export const SPRITE_ASPECT: Readonly<Record<string, number>> = {
   rana_asoma: 4.3846,
 
   axo_lector: 1.4943,
-  gko_anotador: 1.0227,
   gko_campeon: 0.9375,
   axo_aprobado: 1.1364,
 };

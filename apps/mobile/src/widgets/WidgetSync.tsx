@@ -21,16 +21,26 @@ import {
 import { getWidgetTheme } from "./themes";
 import { SPRITE_ASSETS, SPRITE_ASPECT_RATIOS } from "./spriteAssets";
 import { RecallyahStatusWidget } from "../../widgets/RecallyahStatusWidget";
-import { HABIT_MAP_EMPTY_LABEL } from "./copy";
-import { WIDGET_FALLBACK_COLOR } from "./itemColor";
-import { habitMapDeepLink } from "./deepLink";
-import { resolveHabitMapWidget, HABIT_MAP_SPAN, type ResolvedHabitMapWidget } from "./resolveHabitMapWidget";
+import { HABIT_MAP_EMPTY_LABEL, resolveWidgetLanguage } from "./copy";
+import {
+  CALENDAR_WIDGET_DEEP_LINK,
+  habitMapDeepLink,
+  STREAK_WIDGET_DEEP_LINK,
+  TODAY_EVENTS_WIDGET_DEEP_LINK,
+} from "./deepLink";
+import {
+  resolveHabitMapWidget,
+  getSelectedHabitMapItemId,
+  setSelectedHabitMapItemId,
+  type ResolvedHabitMapWidget,
+} from "./resolveHabitMapWidget";
+import { resolveWidgetPalette, type WidgetPalette } from "./resolveWidgetPalette";
 import { RecallyahHabitMapWidget, type RecallyahHabitMapProps } from "../../widgets/RecallyahHabitMapWidget";
 import { resolveStreakWidget } from "./resolveStreakWidget";
 import { RecallyahStreakWidget } from "../../widgets/RecallyahStreakWidget";
 import { resolveCalendarWidget } from "./resolveCalendarWidget";
 import { RecallyahCalendarWidget } from "../../widgets/RecallyahCalendarWidget";
-import { eventsToday, resolveTodayEventsWidget, type ResolvedTodayEventsWidget } from "./resolveTodayEventsWidget";
+import { eventsToday, resolveTodayEventsWidget } from "./resolveTodayEventsWidget";
 import { RecallyahTodayEventsWidget } from "../../widgets/RecallyahTodayEventsWidget";
 
 const DAY_CLOSE_HOUR = 22;
@@ -133,43 +143,41 @@ async function pushToWidget(snapshot: DataSnapshot, now: Date, language: Support
   );
 }
 
-// "HH:mm" -> Date de HOY a esa hora (mismo `now` que se le pasó, solo con la
-// hora reemplazada). Boundary de un evento (endTime ?? startTime) usado como
-// punto de corte de la próxima entrada del timeline.
-function atTimeToday(base: Date, hhmm: string): Date {
-  const [h, m] = hhmm.split(":").map(Number);
-  const at = new Date(base);
-  at.setHours(h, m, 0, 0);
-  return at;
-}
-
 function habitMapProps(
   resolved: ResolvedHabitMapWidget,
   emptyLabel: string,
-  spriteUri: string | undefined,
+  palette: WidgetPalette,
 ): RecallyahHabitMapProps {
+  const paletteProps = {
+    surface: palette.surface,
+    border: palette.border,
+    cardLip: palette.cardLip,
+    text: palette.text,
+    heat0: palette.heat0,
+    heat1: palette.heat1,
+    heat2: palette.heat2,
+    heat3: palette.heat3,
+  };
   if (resolved.empty) {
     return {
+      ...paletteProps,
       empty: true,
       emptyLabel,
       itemName: "",
-      color: WIDGET_FALLBACK_COLOR,
-      doneCount: 0,
-      total: HABIT_MAP_SPAN,
       levels: [],
-      spriteUri,
+      targets: [],
       deepLink: "recallyah:///",
     };
   }
   return {
+    ...paletteProps,
     empty: false,
     emptyLabel,
     itemName: resolved.itemName,
-    color: resolved.color,
-    doneCount: resolved.doneCount,
-    total: resolved.total,
+    tagColor: resolved.tagColor,
+    tagInk: resolved.tagInk,
     levels: [...resolved.levels],
-    spriteUri,
+    targets: [...resolved.targets],
     deepLink: habitMapDeepLink(resolved.itemId),
   };
 }
@@ -177,18 +185,42 @@ function habitMapProps(
 // Widget 4×2 "Mapa del hábito": sin corte programado más allá de `now` — a
 // diferencia del de racha (22:00) o el viejo de eventos (por evento), este no
 // tiene una transición de estado puntual que valga la pena anticipar; el
-// próximo cambio de snapshot o foreground ya lo refresca.
+// próximo cambio de snapshot o foreground ya lo refresca. El hábito elegido
+// a mano en Ajustes (getSelectedHabitMapItemId) y la paleta real de la app
+// (resolveWidgetPalette) se resuelven ACÁ, en JS normal — nunca dentro de la
+// función "widget" (ver nota grande en RecallyahStatusWidget.tsx).
 async function pushHabitMapToWidget(
   snapshot: DataSnapshot,
   now: Date,
-  spriteUris: Map<string, string>,
   language: SupportedLanguage,
 ): Promise<void> {
-  const resolved = resolveHabitMapWidget(snapshot.items, snapshot.completions, snapshot.tags);
+  const [selectedItemId, palette] = await Promise.all([
+    getSelectedHabitMapItemId(),
+    resolveWidgetPalette(),
+  ]);
+  const resolved = resolveHabitMapWidget(snapshot.items, snapshot.completions, snapshot.tags, selectedItemId);
+  // El hábito elegido a mano se borró o se archivó desde la última vez: la
+  // selección guardada ya no resuelve a ese id (resolveHabitMapWidget cayó al
+  // autoelegido) — se limpia sola para volver a "Automático", en vez de
+  // quedar apuntando para siempre a un hábito que ya no existe.
+  if (selectedItemId && (resolved.empty || resolved.itemId !== selectedItemId)) {
+    void setSelectedHabitMapItemId(null);
+  }
   const emptyLabel = HABIT_MAP_EMPTY_LABEL[language] ?? HABIT_MAP_EMPTY_LABEL.es;
   RecallyahHabitMapWidget.updateTimeline([
-    { date: now, props: habitMapProps(resolved, emptyLabel, spriteUris.get("axo_lector")) },
+    { date: now, props: habitMapProps(resolved, emptyLabel, palette) },
   ]);
+}
+
+/**
+ * Refresco puntual del widget "Mapa del hábito", para llamar desde afuera del
+ * componente <WidgetSync/> (p.ej. la pantalla de Ajustes, justo después de
+ * guardar una nueva selección de hábito) — sin esto, el cambio recién se
+ * vería en el próximo cambio de snapshot o vuelta de segundo plano.
+ */
+export async function refreshHabitMapWidget(): Promise<void> {
+  const [snapshot, language] = await Promise.all([fetchSnapshot(), resolveWidgetLanguage()]);
+  await pushHabitMapToWidget(snapshot, new Date(), language);
 }
 
 async function pushStreakToWidget(
@@ -196,6 +228,7 @@ async function pushStreakToWidget(
   now: Date,
   spriteUris: Map<string, string>,
   language: SupportedLanguage,
+  palette: WidgetPalette,
 ): Promise<void> {
   const resolved = resolveStreakWidget(snapshot.appDays, now, language);
   RecallyahStreakWidget.updateTimeline([
@@ -209,16 +242,27 @@ async function pushStreakToWidget(
         weekStartLabel: resolved.weekStartLabel,
         weekEndLabel: resolved.weekEndLabel,
         spriteUri: spriteUris.get("gko_campeon"),
+        deepLink: STREAK_WIDGET_DEEP_LINK,
+        surface: palette.surface,
+        border: palette.border,
+        cardLip: palette.cardLip,
+        text: palette.text,
+        textFaint: palette.textFaint,
+        streak: palette.streak,
+        streakText: palette.streakText,
       },
     },
   ]);
 }
 
+// Sin sprite: el Calendario real de la app (app/(tabs)/calendario.tsx) no
+// tiene personaje — mismo criterio de fidelidad que el resto de este widget
+// (ver RecallyahCalendarWidget.tsx).
 async function pushCalendarToWidget(
   snapshot: DataSnapshot,
   now: Date,
-  spriteUris: Map<string, string>,
   language: SupportedLanguage,
+  palette: WidgetPalette,
 ): Promise<void> {
   const resolved = resolveCalendarWidget(snapshot.items, now, language);
   RecallyahCalendarWidget.updateTimeline([
@@ -230,50 +274,59 @@ async function pushCalendarToWidget(
         cells: [...resolved.cells],
         eventsToday: resolved.eventsToday,
         eventsTodayLabel: resolved.eventsTodayLabel,
-        spriteUri: spriteUris.get("gko_anotador"),
+        deepLink: CALENDAR_WIDGET_DEEP_LINK,
+        surface: palette.surface,
+        border: palette.border,
+        cardLip: palette.cardLip,
+        text: palette.text,
+        textFaint: palette.textFaint,
+        accent: palette.accent,
       },
     },
   ]);
 }
 
 /**
- * Widget 4×2 "Eventos de hoy" (reemplaza al viejo RecallyahEvents "próximo
- * evento" — mismo patrón de scheduling, pero listando TODAS las filas
- * visibles en vez de solo la próxima). El timeline no tiene un único corte
- * fijo: se programa UNA entrada por cada evento restante de hoy, en el
- * instante en que termina (o empieza, si no tiene hora de fin) — ahí es
- * cuando `resolveTodayEventsWidget` recalcula qué filas mostrar, así el
- * widget rota solo sin que la app esté abierta.
+ * Widget 4×2 "Eventos de hoy": rutinas/hábitos de hoy (proyectados por día de
+ * semana) + eventos de fecha fija, MISMO criterio que la agenda "Hoy" de
+ * app/(tabs)/calendario.tsx — ver eventsToday() en resolveTodayEventsWidget.ts.
+ * "Hecho" sale de las completions reales (igual que ItemCard), no de la hora:
+ * sin corte programado por evento como antes (ese scheduling servía para
+ * recalcular `hasPassed` a la hora exacta, que ya no existe) — el próximo
+ * cambio de snapshot o vuelta de segundo plano ya lo refresca, mismo patrón
+ * que el resto de los widgets 4×2.
  */
 async function pushTodayEventsToWidget(
   snapshot: DataSnapshot,
   now: Date,
   language: SupportedLanguage,
+  palette: WidgetPalette,
 ): Promise<void> {
   const events = eventsToday(snapshot.items, now);
-  const resolveAt = (at: Date) => resolveTodayEventsWidget(events, snapshot.tags, at, language);
-  const entries: { date: Date; resolved: ResolvedTodayEventsWidget }[] = [{ date: now, resolved: resolveAt(now) }];
-
-  for (const ev of events) {
-    const boundary = ev.endTime ?? ev.startTime;
-    if (!boundary) continue;
-    const at = atTimeToday(now, boundary);
-    if (at.getTime() <= now.getTime()) continue; // ya pasó, no hace falta programar
-    entries.push({ date: at, resolved: resolveAt(at) });
-  }
-
-  RecallyahTodayEventsWidget.updateTimeline(
-    entries.map((e) => ({
-      date: e.date,
+  const resolved = resolveTodayEventsWidget(events, snapshot.completions, snapshot.tags, now, language);
+  RecallyahTodayEventsWidget.updateTimeline([
+    {
+      date: now,
       props: {
-        dateLabel: e.resolved.dateLabel,
-        emptyCopy: e.resolved.emptyCopy,
-        doneCount: e.resolved.doneCount,
-        total: e.resolved.total,
-        rows: [...e.resolved.rows],
+        dateLabel: resolved.dateLabel,
+        emptyCopy: resolved.emptyCopy,
+        doneCount: resolved.doneCount,
+        total: resolved.total,
+        rows: [...resolved.rows],
+        deepLink: TODAY_EVENTS_WIDGET_DEEP_LINK,
+        surface: palette.surface,
+        surface2: palette.surface2,
+        border: palette.border,
+        cardLip: palette.cardLip,
+        text: palette.text,
+        textFaint: palette.textFaint,
+        accent: palette.accent,
+        accentSoft: palette.accentSoft,
+        accentText: palette.accentText,
+        onAccent: palette.onAccent,
       },
-    })),
-  );
+    },
+  ]);
 }
 
 /**
@@ -296,15 +349,15 @@ export function WidgetSync() {
       // Sin red / sin App Group todavía (dev client viejo sin el módulo
       // nativo): el próximo cambio de snapshot o foreground lo reintenta.
     });
-    ensureSpritesInSharedStorage()
-      .then((spriteUris) => {
+    pushHabitMapToWidget(data, new Date(), language).catch(() => {});
+    Promise.all([ensureSpritesInSharedStorage(), resolveWidgetPalette()])
+      .then(([spriteUris, palette]) => {
         const now = new Date();
-        pushHabitMapToWidget(data, now, spriteUris, language).catch(() => {});
-        pushStreakToWidget(data, now, spriteUris, language).catch(() => {});
-        pushCalendarToWidget(data, now, spriteUris, language).catch(() => {});
+        pushStreakToWidget(data, now, spriteUris, language, palette).catch(() => {});
+        pushCalendarToWidget(data, now, language, palette).catch(() => {});
+        pushTodayEventsToWidget(data, now, language, palette).catch(() => {});
       })
       .catch(() => {});
-    pushTodayEventsToWidget(data, new Date(), language).catch(() => {});
     lastPushedAt.current = Date.now();
   }, [authed, data, language]);
 
@@ -316,15 +369,15 @@ export function WidgetSync() {
       // volver de un permiso del sistema): igual se reintenta si falló antes.
       if (Date.now() - lastPushedAt.current < 60_000) return;
       pushToWidget(data, new Date(), language).catch(() => {});
-      ensureSpritesInSharedStorage()
-        .then((spriteUris) => {
+      pushHabitMapToWidget(data, new Date(), language).catch(() => {});
+      Promise.all([ensureSpritesInSharedStorage(), resolveWidgetPalette()])
+        .then(([spriteUris, palette]) => {
           const now = new Date();
-          pushHabitMapToWidget(data, now, spriteUris, language).catch(() => {});
-          pushStreakToWidget(data, now, spriteUris, language).catch(() => {});
-          pushCalendarToWidget(data, now, spriteUris, language).catch(() => {});
+          pushStreakToWidget(data, now, spriteUris, language, palette).catch(() => {});
+          pushCalendarToWidget(data, now, language, palette).catch(() => {});
+          pushTodayEventsToWidget(data, now, language, palette).catch(() => {});
         })
         .catch(() => {});
-      pushTodayEventsToWidget(data, new Date(), language).catch(() => {});
       lastPushedAt.current = Date.now();
     });
     return () => sub.remove();

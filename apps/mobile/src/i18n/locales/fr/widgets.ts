@@ -4,6 +4,15 @@ export default {
       titulo: "WIDGETS",
       fila: "Ajouter le widget à l’écran d’accueil",
       hint: "Voir la série sans ouvrir l’application",
+      mapaHabito: {
+        fila: "Quelle habitude afficher",
+        hint: "Choisissez celle qui apparaît dans le widget Carte de l’habitude",
+        sheetTitulo: "Quelle habitude afficher",
+        sheetHint: "S’applique au widget sur iOS et Android",
+        automatico: "Automatique",
+        automaticoHint: "La plus active des 30 derniers jours",
+        sinHabitos: "Vous n’avez pas encore d’habitude active",
+      },
     },
     tutorial: {
       pasoContador: "Étape {{n}} sur {{total}}",

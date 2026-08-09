@@ -55,6 +55,8 @@ import { useFrozenCount } from "../../src/features/config/useSnapshotItems";
 import { FREE_LIMITS, MAX_TAGS_PRO, PRO_AI_DAILY, showPro } from "../../src/features/config/pro";
 import { useExactAlarm } from "../../src/features/reminders/useExactAlarm";
 import { showWidgetTutorial } from "../../src/features/widgets/tutorialStore";
+import { HabitWidgetPickerSheet } from "../../src/features/widgets/HabitWidgetPickerSheet";
+import { WIDGETS_ENABLED } from "../../src/widgets/enabled";
 import { openExactAlarmSettings } from "../../modules/exact-alarm";
 import { useAiConsent } from "../../src/features/assistant/consent";
 import {
@@ -82,6 +84,7 @@ export default function AjustesScreen() {
   const { mode, setMode, accentId, setAccent } = useThemeMode();
   const { language } = useLanguage();
   const [langSheet, setLangSheet] = useState(false);
+  const [habitWidgetSheet, setHabitWidgetSheet] = useState(false);
 
   const [soundOn, setSoundOn] = useState(!isSoundMuted());
   // Se reconsulta al volver a la app: el permiso se concede en Ajustes del SISTEMA,
@@ -463,25 +466,45 @@ export default function AjustesScreen() {
           <ChevronRight size={18} color={t.colors.textFaint} />
         </Pressable>
 
-        {/* Widgets: solo iOS, la única plataforma con el widget implementado.
-            Mostrarle esto a Android sería explicarle cómo agregar algo que no
-            existe en su teléfono. Misma fila reabre el tutorial que se muestra
-            solo, la primera vez, al quinto día distinto de uso. */}
-        {Platform.OS === "ios" && (
+        {/* Widgets: DESACTIVADOS desde 2026-08-09 (ver
+            src/widgets/enabled.ts + WIDGETS-HANDOFF.md) — toda esta sección
+            queda oculta para no ofrecer una fila que no lleva a nada
+            funcional. El tutorial de "cómo agregarlo" es solo iOS (única
+            plataforma donde se armó ese flujo); la elección de qué hábito
+            mostrar en el widget "Mapa del hábito" aplica a los dos sistemas
+            por igual — misma selección, sin comportamiento distinto por
+            plataforma (ver HabitWidgetPickerSheet). */}
+        {WIDGETS_ENABLED && (
           <>
             <Text style={styles.section}>{tr("widgets.ajustes.titulo")}</Text>
-            <Pressable
-              style={styles.navRow}
-              onPress={() => showWidgetTutorial()}
-              accessibilityRole="button"
-            >
-              <LayoutGrid size={18} color={t.colors.textSoft} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.navTitle}>{tr("widgets.ajustes.fila")}</Text>
-                <Text style={styles.navSub}>{tr("widgets.ajustes.hint")}</Text>
-              </View>
-              <ChevronRight size={18} color={t.colors.textFaint} />
-            </Pressable>
+            <View style={{ gap: t.spacing.sm }}>
+              {Platform.OS === "ios" && (
+                <Pressable
+                  style={styles.navRow}
+                  onPress={() => showWidgetTutorial()}
+                  accessibilityRole="button"
+                >
+                  <LayoutGrid size={18} color={t.colors.textSoft} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.navTitle}>{tr("widgets.ajustes.fila")}</Text>
+                    <Text style={styles.navSub}>{tr("widgets.ajustes.hint")}</Text>
+                  </View>
+                  <ChevronRight size={18} color={t.colors.textFaint} />
+                </Pressable>
+              )}
+              <Pressable
+                style={styles.navRow}
+                onPress={() => setHabitWidgetSheet(true)}
+                accessibilityRole="button"
+              >
+                <LayoutGrid size={18} color={t.colors.textSoft} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.navTitle}>{tr("widgets.ajustes.mapaHabito.fila")}</Text>
+                  <Text style={styles.navSub}>{tr("widgets.ajustes.mapaHabito.hint")}</Text>
+                </View>
+                <ChevronRight size={18} color={t.colors.textFaint} />
+              </Pressable>
+            </View>
           </>
         )}
 
@@ -685,6 +708,7 @@ export default function AjustesScreen() {
         }}
       />
       <LanguageSheet visible={langSheet} onClose={() => setLangSheet(false)} />
+      <HabitWidgetPickerSheet visible={habitWidgetSheet} onClose={() => setHabitWidgetSheet(false)} />
     </SafeAreaView>
   );
 }

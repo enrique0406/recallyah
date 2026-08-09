@@ -9,7 +9,19 @@ import {
   writeNegativeStateCounter,
 } from "./negativeStateThrottle";
 import { FALLBACK_OPEN_APP, HABIT_MAP_EMPTY_LABEL, resolveWidgetLanguage } from "./copy";
-import { resolveHabitMapWidget, type ResolvedHabitMapWidget } from "./resolveHabitMapWidget";
+import {
+  CALENDAR_WIDGET_DEEP_LINK,
+  habitMapDeepLink,
+  STREAK_WIDGET_DEEP_LINK,
+  TODAY_EVENTS_WIDGET_DEEP_LINK,
+} from "./deepLink";
+import {
+  resolveHabitMapWidget,
+  getSelectedHabitMapItemId,
+  setSelectedHabitMapItemId,
+  type ResolvedHabitMapWidget,
+} from "./resolveHabitMapWidget";
+import { resolveWidgetPalette, type WidgetPalette } from "./resolveWidgetPalette";
 import { resolveStreakWidget, type ResolvedStreakWidget } from "./resolveStreakWidget";
 import { resolveCalendarWidget, type ResolvedCalendarWidget } from "./resolveCalendarWidget";
 import { eventsToday, resolveTodayEventsWidget, type ResolvedTodayEventsWidget } from "./resolveTodayEventsWidget";
@@ -66,35 +78,64 @@ export async function resolveAndroidWidgetContent(
   return throttled.resolved;
 }
 
+type HabitMapNonEmpty = Extract<ResolvedHabitMapWidget, { empty: false }>;
+
+// Ya trae la paleta real de la app (resolveWidgetPalette) y el deepLink
+// mezclados adentro: el consumidor (WidgetSync.android.tsx /
+// androidWidgetTaskHandler.android.tsx) solo hace `<RecallyahHabitMapWidget
+// {...resolved} width={...} height={...} />`, sin ramificar empty/no-empty a
+// mano en cada lugar que lo llama.
 export type AndroidHabitMapContent =
-  | { empty: true; emptyLabel: string }
-  | (ResolvedHabitMapWidget & { empty: false });
+  | ({ empty: true; emptyLabel: string; deepLink: string } & WidgetPalette)
+  | (HabitMapNonEmpty & { deepLink: string } & WidgetPalette);
 
 /**
  * Resuelve el contenido del widget "Mapa del hábito" para Android — mismo
  * contrato que `resolveAndroidWidgetContent` (snapshot opcional, fetch propio
  * si falta). Sin sesión/red: mismo mensaje neutro de FALLBACK_OPEN_APP que el
- * resto; con sesión pero sin hábitos: HABIT_MAP_EMPTY_LABEL.
+ * resto; con sesión pero sin hábitos: HABIT_MAP_EMPTY_LABEL. El hábito
+ * elegido a mano en Ajustes (getSelectedHabitMapItemId) y la paleta real de
+ * la app se resuelven acá, no en el componente.
  */
 export async function resolveAndroidHabitMapContent(
   now: Date,
   snapshot?: DataSnapshot,
 ): Promise<AndroidHabitMapContent> {
   const language = await resolveWidgetLanguage();
+  const [selectedItemId, palette] = await Promise.all([
+    getSelectedHabitMapItemId(),
+    resolveWidgetPalette(),
+  ]);
   let snap = snapshot;
   if (!snap) {
     try {
       snap = await fetchSnapshot();
     } catch {
-      return { empty: true, emptyLabel: FALLBACK_OPEN_APP[language] };
+      return { empty: true, emptyLabel: FALLBACK_OPEN_APP[language], deepLink: "recallyah:///", ...palette };
     }
   }
-  const resolved = resolveHabitMapWidget(snap.items, snap.completions, snap.tags);
-  if (resolved.empty) {
-    return { empty: true, emptyLabel: HABIT_MAP_EMPTY_LABEL[language] ?? HABIT_MAP_EMPTY_LABEL.es };
+  const resolved = resolveHabitMapWidget(snap.items, snap.completions, snap.tags, selectedItemId);
+  // El hábito elegido a mano se borró o se archivó desde la última vez: la
+  // selección guardada ya no resuelve a ese id (resolveHabitMapWidget cayó al
+  // autoelegido) — se limpia sola para volver a "Automático", en vez de
+  // quedar apuntando para siempre a un hábito que ya no existe.
+  if (selectedItemId && (resolved.empty || resolved.itemId !== selectedItemId)) {
+    void setSelectedHabitMapItemId(null);
   }
-  return resolved;
+  if (resolved.empty) {
+    return {
+      empty: true,
+      emptyLabel: HABIT_MAP_EMPTY_LABEL[language] ?? HABIT_MAP_EMPTY_LABEL.es,
+      deepLink: "recallyah:///",
+      ...palette,
+    };
+  }
+  return { ...resolved, deepLink: habitMapDeepLink(resolved.itemId), ...palette };
 }
+
+export type AndroidStreakContent = ResolvedStreakWidget & { deepLink: string } & WidgetPalette;
+export type AndroidCalendarContent = ResolvedCalendarWidget & { deepLink: string } & WidgetPalette;
+export type AndroidTodayEventsContent = ResolvedTodayEventsWidget & { deepLink: string } & WidgetPalette;
 
 /**
  * Resuelve el contenido del widget "Racha" para Android. Sin sesión/red: cae
@@ -104,20 +145,26 @@ export async function resolveAndroidHabitMapContent(
 export async function resolveAndroidStreakContent(
   now: Date,
   snapshot?: DataSnapshot,
-): Promise<ResolvedStreakWidget> {
-  const language = await resolveWidgetLanguage();
+): Promise<AndroidStreakContent> {
+  const [language, palette] = await Promise.all([resolveWidgetLanguage(), resolveWidgetPalette()]);
   const snap = snapshot ?? (await fetchSnapshot().catch(() => undefined));
-  return resolveStreakWidget(snap?.appDays ?? [], now, language);
+  const resolved = resolveStreakWidget(snap?.appDays ?? [], now, language);
+  return { ...resolved, deepLink: STREAK_WIDGET_DEEP_LINK, ...palette };
 }
 
-/** Resuelve el contenido del widget "Calendario del mes" para Android. */
+/**
+ * Resuelve el contenido del widget "Calendario del mes" para Android. Sin
+ * sprite/personaje: el Calendario real de la app no lo tiene (mismo criterio
+ * de fidelidad que RecallyahCalendarWidget.tsx).
+ */
 export async function resolveAndroidCalendarContent(
   now: Date,
   snapshot?: DataSnapshot,
-): Promise<ResolvedCalendarWidget> {
-  const language = await resolveWidgetLanguage();
+): Promise<AndroidCalendarContent> {
+  const [language, palette] = await Promise.all([resolveWidgetLanguage(), resolveWidgetPalette()]);
   const snap = snapshot ?? (await fetchSnapshot().catch(() => undefined));
-  return resolveCalendarWidget(snap?.items ?? [], now, language);
+  const resolved = resolveCalendarWidget(snap?.items ?? [], now, language);
+  return { ...resolved, deepLink: CALENDAR_WIDGET_DEEP_LINK, ...palette };
 }
 
 /**
@@ -129,15 +176,24 @@ export async function resolveAndroidCalendarContent(
 export async function resolveAndroidTodayEventsContent(
   now: Date,
   snapshot?: DataSnapshot,
-): Promise<ResolvedTodayEventsWidget> {
-  const language = await resolveWidgetLanguage();
+): Promise<AndroidTodayEventsContent> {
+  const [language, palette] = await Promise.all([resolveWidgetLanguage(), resolveWidgetPalette()]);
   let snap = snapshot;
   if (!snap) {
     try {
       snap = await fetchSnapshot();
     } catch {
-      return { dateLabel: "", emptyCopy: FALLBACK_OPEN_APP[language], doneCount: 0, total: 0, rows: [] };
+      return {
+        dateLabel: "",
+        emptyCopy: FALLBACK_OPEN_APP[language],
+        doneCount: 0,
+        total: 0,
+        rows: [],
+        deepLink: TODAY_EVENTS_WIDGET_DEEP_LINK,
+        ...palette,
+      };
     }
   }
-  return resolveTodayEventsWidget(eventsToday(snap.items, now), snap.tags, now, language);
+  const resolved = resolveTodayEventsWidget(eventsToday(snap.items, now), snap.completions, snap.tags, now, language);
+  return { ...resolved, deepLink: TODAY_EVENTS_WIDGET_DEEP_LINK, ...palette };
 }

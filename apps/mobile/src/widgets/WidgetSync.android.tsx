@@ -13,9 +13,6 @@ import {
   resolveAndroidCalendarContent,
   resolveAndroidTodayEventsContent,
 } from "./androidWidgetContent";
-import { habitMapDeepLink } from "./deepLink";
-import { WIDGET_FALLBACK_COLOR } from "./itemColor";
-import { HABIT_MAP_SPAN } from "./resolveHabitMapWidget";
 // Import CON el sufijo ".android": ver la misma nota en
 // androidWidgetTaskHandler.android.tsx — `tsc` no hace resolución por
 // plataforma como Metro, así que sin el sufijo puede tomar la versión SwiftUI.
@@ -55,56 +52,35 @@ async function pushHabitMapToWidget(snapshot: DataSnapshot): Promise<void> {
   await requestWidgetUpdate({
     widgetName: HABIT_MAP_WIDGET_NAME,
     renderWidget: async (widgetInfo) => {
+      // resolveAndroidHabitMapContent ya trae la paleta real de la app y el
+      // deepLink mezclados adentro (ver androidWidgetContent.ts) — nada que
+      // ramificar empty/no-empty acá.
       const resolved = await resolveAndroidHabitMapContent(new Date(), snapshot);
-      return resolved.empty ? (
-        <RecallyahHabitMapWidget
-          empty
-          emptyLabel={resolved.emptyLabel}
-          itemName=""
-          color={WIDGET_FALLBACK_COLOR}
-          doneCount={0}
-          total={HABIT_MAP_SPAN}
-          levels={[]}
-          deepLink="recallyah:///"
-          width={widgetInfo.width}
-          height={widgetInfo.height}
-        />
-      ) : (
-        <RecallyahHabitMapWidget
-          empty={false}
-          emptyLabel=""
-          itemName={resolved.itemName}
-          color={resolved.color}
-          doneCount={resolved.doneCount}
-          total={resolved.total}
-          levels={[...resolved.levels]}
-          deepLink={habitMapDeepLink(resolved.itemId)}
-          width={widgetInfo.width}
-          height={widgetInfo.height}
-        />
-      );
+      return <RecallyahHabitMapWidget {...resolved} width={widgetInfo.width} height={widgetInfo.height} />;
     },
     widgetNotFound: () => {},
   });
+}
+
+/**
+ * Refresco puntual del widget "Mapa del hábito", para llamar desde afuera de
+ * <WidgetSync/> (p.ej. la pantalla de Ajustes, justo después de guardar una
+ * nueva selección de hábito) — sin esto, el cambio recién se vería en el
+ * próximo cambio de snapshot o vuelta de segundo plano.
+ */
+export async function refreshHabitMapWidget(): Promise<void> {
+  const snapshot = await fetchSnapshot();
+  await pushHabitMapToWidget(snapshot);
 }
 
 async function pushStreakToWidget(snapshot: DataSnapshot): Promise<void> {
   await requestWidgetUpdate({
     widgetName: STREAK_WIDGET_NAME,
     renderWidget: async (widgetInfo) => {
+      // resolveAndroidStreakContent ya trae la paleta real de la app y el
+      // deepLink mezclados adentro (ver androidWidgetContent.ts).
       const resolved = await resolveAndroidStreakContent(new Date(), snapshot);
-      return (
-        <RecallyahStreakWidget
-          current={resolved.current}
-          daysUnit={resolved.daysUnit}
-          statusLabel={resolved.statusLabel}
-          weekDots={[...resolved.weekDots]}
-          weekStartLabel={resolved.weekStartLabel}
-          weekEndLabel={resolved.weekEndLabel}
-          width={widgetInfo.width}
-          height={widgetInfo.height}
-        />
-      );
+      return <RecallyahStreakWidget {...resolved} width={widgetInfo.width} height={widgetInfo.height} />;
     },
     widgetNotFound: () => {},
   });
@@ -115,17 +91,7 @@ async function pushCalendarToWidget(snapshot: DataSnapshot): Promise<void> {
     widgetName: CALENDAR_WIDGET_NAME,
     renderWidget: async (widgetInfo) => {
       const resolved = await resolveAndroidCalendarContent(new Date(), snapshot);
-      return (
-        <RecallyahCalendarWidget
-          monthLabel={resolved.monthLabel}
-          weekdayInitials={[...resolved.weekdayInitials]}
-          cells={[...resolved.cells]}
-          eventsToday={resolved.eventsToday}
-          eventsTodayLabel={resolved.eventsTodayLabel}
-          width={widgetInfo.width}
-          height={widgetInfo.height}
-        />
-      );
+      return <RecallyahCalendarWidget {...resolved} width={widgetInfo.width} height={widgetInfo.height} />;
     },
     widgetNotFound: () => {},
   });
@@ -136,17 +102,7 @@ async function pushTodayEventsToWidget(snapshot: DataSnapshot): Promise<void> {
     widgetName: TODAY_EVENTS_WIDGET_NAME,
     renderWidget: async (widgetInfo) => {
       const resolved = await resolveAndroidTodayEventsContent(new Date(), snapshot);
-      return (
-        <RecallyahTodayEventsWidget
-          dateLabel={resolved.dateLabel}
-          emptyCopy={resolved.emptyCopy}
-          doneCount={resolved.doneCount}
-          total={resolved.total}
-          rows={[...resolved.rows]}
-          width={widgetInfo.width}
-          height={widgetInfo.height}
-        />
-      );
+      return <RecallyahTodayEventsWidget {...resolved} width={widgetInfo.width} height={widgetInfo.height} />;
     },
     widgetNotFound: () => {},
   });
