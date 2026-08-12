@@ -39,6 +39,7 @@ import {
 import { bootMark } from "../src/lib/boottrace";
 import { warmUpSound } from "../src/lib/sound";
 import { initAds } from "../src/features/ads";
+import { initRevenueCat, RevenueCatSync } from "../src/features/revenuecat";
 import { AppDialog } from "../src/shell/dialog";
 
 // Puerta de arranque (portada del BootGate del web): muestra el BootSplash
@@ -171,6 +172,11 @@ export default function RootLayout() {
     // botón. Idempotente y a prueba de binarios sin el módulo nativo, así que no
     // puede trabar el arranque.
     void initAds();
+    // RevenueCat: configura el SDK una sola vez, anónimo (el appUserID real lo
+    // asocia <RevenueCatSync/> apenas la sesión resuelve). Sin paywall ni
+    // compras visibles todavía — solo deja el SDK listo. Idempotente y a
+    // prueba de binarios sin el módulo nativo o sin API key.
+    void initRevenueCat();
   }, []);
 
   useEffect(() => {
@@ -188,6 +194,10 @@ export default function RootLayout() {
               {/* Snapshot en cuanto la sesión está confirmada. NO va gateado por
                   `fontsReady`: la red tiene que correr en paralelo con las fuentes. */}
               <SnapshotPrefetch />
+              {/* Sincroniza el appUserID de RevenueCat con la sesión (login/logout/
+                  cambio de usuario). Tampoco va gateado por `fontsReady`: es plomería,
+                  no UI. */}
+              <RevenueCatSync />
               <StylePickerProvider>
               <CounterSheetProvider>
                 {/* La ventana del armazón de carga: envuelve al BootGate (que la
