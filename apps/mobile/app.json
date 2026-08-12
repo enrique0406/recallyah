@@ -119,6 +119,7 @@
       "./plugins/withOpeniapStoreKitFix",
       "./plugins/withWidgetFont",
       "./plugins/withUserScriptSandboxingFix",
+      "./plugins/withAndroidWorkManagerFix",
       "expo-router",
       [
         "expo-splash-screen",
