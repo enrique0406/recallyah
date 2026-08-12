@@ -33,6 +33,8 @@ export default {
       errorCargaSub: "Check your connection and try again.",
       sinHabitos: "No habits tracked yet.",
       sinHabitosSub: "Create a routine and turn on “Track as habit”.",
+      sinHabitosHoy: "No habits scheduled for today.",
+      sinHabitosHoySub: "Habits with specific days only show up on those days.",
     },
     notas: {
       buscar: "Search notes",

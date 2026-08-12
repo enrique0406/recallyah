@@ -7,6 +7,7 @@ import store from "./store";
 import assistant from "./assistant";
 import dialog from "./dialog";
 import widgets from "./widgets";
+import weeklySummary from "./weeklySummary";
 
 export default {
   ...common,
@@ -18,4 +19,5 @@ export default {
   ...assistant,
   ...dialog,
   ...widgets,
+  ...weeklySummary,
 };

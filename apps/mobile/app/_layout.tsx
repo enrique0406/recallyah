@@ -22,6 +22,8 @@ import { AppDaySync } from "../src/features/habits/AppDaySync";
 import { WidgetSync } from "../src/widgets/WidgetSync";
 import { WidgetTutorialTrigger } from "../src/features/widgets/WidgetTutorialTrigger";
 import { WidgetTutorialModal } from "../src/features/widgets/WidgetTutorialModal";
+import { WeeklySummaryTrigger } from "../src/features/weeklySummary/WeeklySummaryTrigger";
+import { WeeklySummaryModal } from "../src/features/weeklySummary/WeeklySummaryModal";
 import { WIDGETS_ENABLED } from "../src/widgets/enabled";
 import { ProUpgrade } from "../src/features/config/ProUpgrade";
 import { queryClient } from "../src/lib/query";
@@ -216,6 +218,11 @@ export default function RootLayout() {
                     {fontsReady ? <PushTokenSync /> : null}
                     {/* Día de uso: de acá sale la racha de conexión del gecko. */}
                     {fontsReady ? <AppDaySync /> : null}
+                    {/* Resumen semanal: aparece solo, una vez, al abrir la app un lunes
+                        (ver WeeklySummaryTrigger). El modal vive acá para que el trigger
+                        y una futura entrada manual (Ajustes) puedan compartirlo. */}
+                    {fontsReady ? <WeeklySummaryTrigger /> : null}
+                    {fontsReady ? <WeeklySummaryModal /> : null}
                     {/* Al quinto día distinto de uso, abre el tutorial del widget UNA vez.
                         Widgets desactivados (ver src/widgets/enabled.ts) — no montado. */}
                     {fontsReady && WIDGETS_ENABLED ? <WidgetTutorialTrigger /> : null}

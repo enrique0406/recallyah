@@ -33,6 +33,8 @@ export default {
       errorCargaSub: "Verbindung prüfen und erneut versuchen.",
       sinHabitos: "Noch keine Gewohnheit im Tracking.",
       sinHabitosSub: "Eine Routine erstellen und „Als Gewohnheit verfolgen“ aktivieren.",
+      sinHabitosHoy: "Heute ist keine Gewohnheit geplant.",
+      sinHabitosHoySub: "Gewohnheiten mit bestimmten Tagen erscheinen nur an diesen Tagen.",
     },
     notas: {
       buscar: "Notizen suchen",

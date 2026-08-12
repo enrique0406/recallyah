@@ -33,6 +33,8 @@ export default {
       errorCargaSub: "Verifique sua conexão e tente de novo.",
       sinHabitos: "Nenhum hábito acompanhado ainda.",
       sinHabitosSub: "Crie uma rotina e ative “Acompanhar como hábito”.",
+      sinHabitosHoy: "Nenhum hábito programado para hoje.",
+      sinHabitosHoySub: "Hábitos com dias específicos só aparecem nesses dias.",
     },
     notas: {
       buscar: "Buscar notas",

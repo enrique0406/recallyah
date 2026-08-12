@@ -33,6 +33,8 @@ export default {
       errorCargaSub: "Vérifiez la connexion et réessayez.",
       sinHabitos: "Aucune habitude suivie pour le moment.",
       sinHabitosSub: "Créez une routine et activez « Suivre comme habitude ».",
+      sinHabitosHoy: "Aucune habitude prévue aujourd'hui.",
+      sinHabitosHoySub: "Les habitudes à jours spécifiques n'apparaissent que ces jours-là.",
     },
     notas: {
       buscar: "Rechercher des notes",

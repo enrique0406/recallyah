@@ -6,12 +6,12 @@ import { isScheduledOn, timesPerDayOf } from "./lens";
 
 const MAX_LOOKBACK_DAYS = 400; // tope de seguridad para escaneos de rachas
 
-function defaultTarget(item: Item): HabitTarget {
+export function defaultTarget(item: Item): HabitTarget {
   return item.target ?? { type: "daily" };
 }
 
 // ¿Este día cuenta como "día que el target exigía"?
-function isTargetDay(target: HabitTarget, weekday: Weekday): boolean {
+export function isTargetDay(target: HabitTarget, weekday: Weekday): boolean {
   switch (target.type) {
     case "specific_days":
       return (target.days ?? []).includes(weekday);
