@@ -14,8 +14,8 @@ import { PetZone } from "../../src/features/habits/PetZone";
 import { ProgressCard } from "../../src/features/habits/ProgressCard";
 import { currentStreakFrom } from "../../src/features/habits/streak";
 import { countOf } from "../../src/domain/metrics";
-import { timesPerDayOf } from "../../src/domain/lens";
-import { todayKey } from "../../src/domain/dates";
+import { isScheduledOn, timesPerDayOf } from "../../src/domain/lens";
+import { todayKey, weekdayOf } from "../../src/domain/dates";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
 import { HabitsSkeleton } from "../../src/features/boot/Skeletons";
 import { useSkeletonGate } from "../../src/features/boot/useSkeletonGate";
@@ -33,10 +33,20 @@ export default function HabitosScreen() {
   const showSkeleton = useSkeletonGate(isLoading);
   const router = useRouter();
   const day = todayKey();
+  const weekday = weekdayOf(new Date());
   // Hábito cuyo menú de opciones está abierto (mantener apretada la fila).
   const [itemMenu, setItemMenu] = useState<Item | null>(null);
 
   const bottomPad = TAB_BAR_CLEARANCE + insets.bottom;
+
+  // Solo los programados para HOY (mismo criterio que Rutinas): un hábito con
+  // días específicos no debe verse ni poder completarse fuera de esos días. La
+  // card de progreso sigue recibiendo `habits` completo (rachas activas, etc.
+  // no son "de hoy").
+  const todayHabits = useMemo(
+    () => habits.filter((it) => isScheduledOn(it, weekday)),
+    [habits, weekday],
+  );
 
   // renderItem ESTABLE (antes se recreaba en cada render y anulaba el memo de
   // HabitRow). Depende solo de refs que cambian con el snapshot.
@@ -88,7 +98,7 @@ export default function HabitosScreen() {
         </View>
       ) : (
         <FlatList
-          data={habits}
+          data={todayHabits}
           keyExtractor={(item) => item.id}
           style={styles.flex}
           contentContainerStyle={[styles.list, { paddingBottom: bottomPad }]}
@@ -103,8 +113,17 @@ export default function HabitosScreen() {
           ListEmptyComponent={
             <View style={styles.empty}>
               <Text style={styles.emptyMark}>🦎</Text>
-              <Text style={styles.stateLead}>{tr("tabs.habitos.sinHabitos")}</Text>
-              <Text style={styles.stateSub}>{tr("tabs.habitos.sinHabitosSub")}</Text>
+              {habits.length > 0 ? (
+                <>
+                  <Text style={styles.stateLead}>{tr("tabs.habitos.sinHabitosHoy")}</Text>
+                  <Text style={styles.stateSub}>{tr("tabs.habitos.sinHabitosHoySub")}</Text>
+                </>
+              ) : (
+                <>
+                  <Text style={styles.stateLead}>{tr("tabs.habitos.sinHabitos")}</Text>
+                  <Text style={styles.stateSub}>{tr("tabs.habitos.sinHabitosSub")}</Text>
+                </>
+              )}
             </View>
           }
           renderItem={renderItem}
