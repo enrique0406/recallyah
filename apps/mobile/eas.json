@@ -33,9 +33,7 @@
       "android": { "buildType": "app-bundle" },
       "ios": { "image": "latest" },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.recallyah.com/api",
-        "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "test_IrkfuQHRUNdfpvSXPXajAHNhSJH",
-        "EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_PRO": "pro"
+        "EXPO_PUBLIC_API_URL": "https://api.recallyah.com/api"
       }
     }
   },
