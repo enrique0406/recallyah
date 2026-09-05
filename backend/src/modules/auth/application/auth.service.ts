@@ -40,6 +40,7 @@ export interface PublicUser {
   emailVerified: boolean;
   isPro: boolean;
   aiConsent: boolean;
+  locale: string;
 }
 
 export interface AuthResult {
@@ -301,14 +302,22 @@ export class AuthService {
   // que un consentimiento viejo no quede colgado como si siguiera vigente.
   async updateProfile(
     userId: string,
-    patch: { name?: string; aiConsent?: boolean },
+    patch: { name?: string; aiConsent?: boolean; locale?: string },
   ): Promise<PublicUser> {
-    const data: { name?: string | null; aiConsent?: boolean; aiConsentAt?: Date | null } = {};
+    const data: {
+      name?: string | null;
+      aiConsent?: boolean;
+      aiConsentAt?: Date | null;
+      locale?: string;
+    } = {};
     if (patch.name !== undefined) data.name = patch.name.trim() || null;
     if (patch.aiConsent !== undefined) {
       data.aiConsent = patch.aiConsent;
       data.aiConsentAt = patch.aiConsent ? new Date() : null;
     }
+    // Ya validado contra SUPPORTED_LOCALES por el DTO (@IsIn) — acá solo se guarda.
+    // Determina el idioma del push del gecko (ver notifications/domain/push-copy.ts).
+    if (patch.locale !== undefined) data.locale = patch.locale;
     const user = await this.prisma.user.update({ where: { id: userId }, data });
     return this.toPublic(user);
   }
@@ -371,6 +380,7 @@ export class AuthService {
       emailVerified: user.emailVerified,
       isPro: user.isPro,
       aiConsent: user.aiConsent,
+      locale: user.locale,
     };
   }
 

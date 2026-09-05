@@ -4,6 +4,7 @@ import { ListCompletionsUseCase } from '../../completions/application/use-cases/
 import { GetPetUseCase } from '../../pet/application/use-cases/pet.use-cases';
 import { ListAppDaysUseCase } from '../../app-days/application/use-cases/app-day.use-cases';
 import { currentStreak, type CompletionLike } from '../../metrics/domain/metrics';
+import { connectionStreak } from '../../../core/domain/connection-streak';
 import type { ItemEntity } from '../../items/domain/item.entity';
 import type { Weekday } from '../../../core/domain/types';
 import {
@@ -16,6 +17,7 @@ import {
   GECKO_SEQUENCE,
   GECKO_SPAN,
   MILESTONES,
+  normalizeLocale,
   type UserHabitContext,
 } from '../domain/notification.types';
 import { localNow } from '../domain/tz';
@@ -150,15 +152,23 @@ export class ContextBuilderService {
     // Días sin abrir la app.
     const daysAbsent = computeDaysAbsent(appDays, now.day);
 
+    // Los milestones ("¡3 días!") celebran la racha de CONEXIÓN
+    // (connectionStreak, días seguidos con la app abierta), no `streak`
+    // (el máximo entre rachas por hábito, más abajo). Es la misma racha que
+    // el usuario ve en Home y en los widgets — usar la otra hacía que el
+    // gecko celebrara un número que no coincidía con lo que el usuario tenía
+    // en pantalla.
+    const connStreak = connectionStreak(appDays);
+
     // Hito alcanzado: aproximación v1 — si la racha actual es exactamente un
     // hito, se trata como recién alcanzado.
     // TODO(histórico-rachas): detectar "ayer" con precisión requiere guardar la
     // racha por día (o recomputar la racha al cierre de ayer) para no recelebrar
     // si el usuario mantiene la racha en el mismo valor varios días.
     const milestoneReachedYesterday = MILESTONES.includes(
-      streak as (typeof MILESTONES)[number],
+      connStreak as (typeof MILESTONES)[number],
     )
-      ? streak
+      ? connStreak
       : null;
 
     // Colección de geckos: se desbloquean por PUNTOS (GECKO_SPAN cada uno),
@@ -187,7 +197,7 @@ export class ContextBuilderService {
 
     const ctx: UserHabitContext = {
       userId,
-      locale: meta.locale === 'en' ? 'en' : 'es',
+      locale: normalizeLocale(meta.locale),
       timezone: meta.timezone,
       streak,
       doneToday,

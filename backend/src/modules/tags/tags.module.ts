@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ItemsModule } from '../items/items.module';
+import { PetModule } from '../pet/pet.module';
 import { StoreModule } from '../store/store.module';
 import { TagsController } from './infrastructure/http/tags.controller';
 import { PrismaTagRepository } from './infrastructure/persistence/prisma-tag.repository';
@@ -21,7 +22,11 @@ const repoProvider = { provide: TAG_REPOSITORY, useClass: PrismaTagRepository };
   // StoreModule exporta STORE_REPOSITORY: crear o recolorear una etiqueta tiene
   // que verificar que ese color sea del usuario, porque el color lo manda el
   // cliente y si no cualquiera se queda uno de paquete gratis.
-  imports: [ItemsModule, StoreModule],
+  //
+  // PetModule aporta RecalcPetPointsUseCase: borrar un tag con withItems=true
+  // borra items (ver DeleteTagUseCase), y eso también recalcula puntos por las
+  // mismas razones que DeleteItemUseCase.
+  imports: [ItemsModule, PetModule, StoreModule],
   controllers: [TagsController],
   providers: [
     repoProvider,

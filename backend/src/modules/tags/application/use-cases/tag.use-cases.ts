@@ -10,6 +10,7 @@ import {
   ITEM_REPOSITORY,
   type ItemRepository,
 } from '../../../items/domain/item.repository.port';
+import { RecalcPetPointsUseCase } from '../../../pet/application/use-cases/pet.use-cases';
 import { TAG_REPOSITORY, type TagRepository } from '../../domain/tag.repository.port';
 import { STORE_REPOSITORY, type StoreRepository } from '../../../store/domain/store.repository.port';
 import { canUseColor, canUseSkin } from '../../../../core/domain/tag-catalog';
@@ -158,18 +159,24 @@ export class DeleteTagUseCase {
   constructor(
     @Inject(TAG_REPOSITORY) private readonly repo: TagRepository,
     @Inject(ITEM_REPOSITORY) private readonly items: ItemRepository,
+    private readonly recalcPoints: RecalcPetPointsUseCase,
   ) {}
 
   // Borra el tag. Por defecto (withItems=false) el ON DELETE CASCADE solo limpia
   // item_tags: el tag se despega de sus eventos y LOS EVENTOS SIGUEN VIVOS.
   //
-  // Con withItems=true se borran TAMBIÉN los eventos que lo tenían — definitivo,
-  // se van con sus completions. La confirmación ("#gym está en N eventos") la
+  // Con withItems=true se borran (tombstone, ver DeleteItemUseCase/schema) TAMBIÉN
+  // los eventos que lo tenían. La confirmación ("#gym está en N eventos") la
   // maneja el cliente; acá solo se ejecuta lo que pidió.
   async execute(userId: string, id: string, withItems = false): Promise<void> {
     if (withItems) {
       const itemIds = await this.items.findIdsByTag(userId, id);
       for (const itemId of itemIds) await this.items.delete(userId, itemId);
+      // Antes faltaba: dejaba `PetState.puntos` sin recalcular tras borrar items
+      // por esta vía (a diferencia de DeleteItemUseCase, que sí lo hace). Con el
+      // tombstone esto ya no debería cambiar el total, pero se llama igual por
+      // las mismas razones (auto-reparable, barato).
+      await this.recalcPoints.execute(userId);
     }
     return this.repo.delete(userId, id);
   }

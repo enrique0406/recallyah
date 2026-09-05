@@ -98,12 +98,14 @@ export class RestoreItemUseCase {
   }
 }
 
-// Borrado DEFINITIVO: se lleva completions e item_tags (CASCADE). Sin vuelta.
+// Borrado DEFINITIVO desde la UI (sin vuelta: no hay `restore` para esto), pero
+// es un TOMBSTONE (`deletedAt`), no un DELETE físico — ver el repo y el comentario
+// en schema.prisma. Las completions del item sobreviven, así que los puntos que
+// ya había ganado NO se recalculan hacia abajo.
 //
-// Y como se lleva las completions, se lleva los puntos que esas completions daban:
-// hay que recalcular. Sin esto el contador queda alto para siempre (el borrado es el
-// único camino por el que desaparecen completions sin pasar por el módulo de
-// completions).
+// Se llama a `recalcPoints` de todas formas: es idempotente y barato (una query
+// agrupada), y deja el contador auto-reparado si alguna vez hubo drift por otra
+// vía. No debería cambiar nada en el caso normal.
 @Injectable()
 export class DeleteItemUseCase {
   constructor(

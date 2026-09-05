@@ -79,8 +79,8 @@ export class NotificationsService {
     // usuario no tiene suscripciones/tokens de ese tipo.
     if (deliverPush) {
       await Promise.all([
-        this.push.sendToUser(userId, notif, ctx.characterId, eventId),
-        this.expoPush.sendToUser(userId, notif, ctx.characterId, eventId),
+        this.push.sendToUser(userId, notif, ctx.characterId, ctx.locale, eventId),
+        this.expoPush.sendToUser(userId, notif, ctx.characterId, ctx.locale, eventId),
       ]);
     }
     return eventId;
@@ -169,10 +169,12 @@ export class NotificationsService {
   // cuántas suscripciones tiene (para feedback).
   async sendTestPush(userId: string): Promise<number> {
     const subs = await this.repo.getSubscriptions(userId);
+    const meta = await this.repo.getUserMeta(userId);
     await this.push.sendToUser(
       userId,
       { category: 'milestone', i18nKey: 'notifications.milestone.d7', params: {} },
       'default',
+      meta?.locale ?? 'es',
     );
     return subs.length;
   }

@@ -21,9 +21,21 @@ export type CharacterId = 'blue' | 'purple' | 'green' | 'pink' | 'yellow' | 'def
 
 export const CHARACTER_IDS: CharacterId[] = ['blue', 'purple', 'green', 'pink', 'yellow'];
 
+// Idiomas que tienen catálogo de copys propio (ver push-copy.ts). Cualquier otro
+// valor de `User.locale` cae a español al resolver el copy. Mismos 5 códigos que
+// ya usa el móvil (i18n/config.ts) y el extractor de IA (item-extractor.service).
+export type SupportedLocale = 'es' | 'en' | 'fr' | 'de' | 'pt-BR';
+export const SUPPORTED_LOCALES: SupportedLocale[] = ['es', 'en', 'fr', 'de', 'pt-BR'];
+
+export function normalizeLocale(locale: string | null | undefined): SupportedLocale {
+  return (SUPPORTED_LOCALES as string[]).includes(locale ?? '')
+    ? (locale as SupportedLocale)
+    : 'es';
+}
+
 export interface UserHabitContext {
   userId: string;
-  locale: 'es' | 'en';
+  locale: SupportedLocale;
   timezone: string; // ej. 'America/Costa_Rica'
   streak: number; // días de racha activa (la mejor entre hábitos)
   doneToday: number;

@@ -32,6 +32,7 @@ export class ExpoPushService {
     userId: string,
     notif: GeckoNotification,
     characterId: CharacterId,
+    locale: string | null | undefined,
     eventId?: string,
   ): Promise<void> {
     const tokens = await this.repo.getPushTokens(userId);
@@ -45,7 +46,7 @@ export class ExpoPushService {
     }
     if (valid.length === 0) return;
 
-    const copy = resolvePushCopy(notif.category, notif.i18nKey, notif.params, characterId);
+    const copy = resolvePushCopy(notif.category, notif.i18nKey, notif.params, characterId, locale);
     const messages: ExpoPushMessage[] = valid.map((to) => ({
       to,
       title: copy.title,

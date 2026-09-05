@@ -22,33 +22,39 @@ export class PrismaItemRepository implements ItemRepository {
     return toDomain(row);
   }
 
-  // Borrado definitivo. Las completions y las filas item_tags caen solas
-  // (ON DELETE CASCADE en el schema): el historial del item se va con él.
+  // Tombstone, NO un DELETE físico: sin esto, el ON DELETE CASCADE del schema se
+  // lleva completions e item_tags, y con ellas el progreso ya ganado (puntos,
+  // heatmap, rachas) — ver el comentario de `deletedAt` en schema.prisma. El item
+  // queda invisible para siempre (findAllByUser/findById/ensureOwned ya no lo ven),
+  // pero su historial sigue en la base intacto.
   async delete(userId: string, id: string): Promise<void> {
     await this.ensureOwned(userId, id);
-    await this.prisma.item.delete({ where: { id } });
+    await this.prisma.item.update({
+      where: { id },
+      data: { deletedAt: new Date(), archived: true },
+    });
   }
 
   async findIdsByTag(userId: string, tagId: string): Promise<string[]> {
     const rows = await this.prisma.itemTag.findMany({
-      where: { tagId, item: { userId } },
+      where: { tagId, item: { userId, deletedAt: null } },
       select: { itemId: true },
     });
     return rows.map((r) => r.itemId);
   }
 
   async findById(userId: string, id: string): Promise<ItemEntity | null> {
-    const row = await this.prisma.item.findFirst({ where: { id, userId } });
+    const row = await this.prisma.item.findFirst({ where: { id, userId, deletedAt: null } });
     return row ? toDomain(row) : null;
   }
 
   countActiveByUser(userId: string): Promise<number> {
-    return this.prisma.item.count({ where: { userId, archived: false } });
+    return this.prisma.item.count({ where: { userId, archived: false, deletedAt: null } });
   }
 
   async findAllByUser(userId: string): Promise<ItemEntity[]> {
     const rows = await this.prisma.item.findMany({
-      where: { userId },
+      where: { userId, deletedAt: null },
       orderBy: { order: 'asc' },
       // Trae los nombres de tag adjuntos (item_tags → tag) para el snapshot.
       include: { itemTags: { include: { tag: { select: { name: true } } } } },
@@ -93,7 +99,10 @@ export class PrismaItemRepository implements ItemRepository {
   }
 
   private async ensureOwned(userId: string, id: string): Promise<void> {
-    const found = await this.prisma.item.findFirst({ where: { id, userId }, select: { id: true } });
+    const found = await this.prisma.item.findFirst({
+      where: { id, userId, deletedAt: null },
+      select: { id: true },
+    });
     if (!found) throw new NotFoundException('Item no encontrado');
   }
 }

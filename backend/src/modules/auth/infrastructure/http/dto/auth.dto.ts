@@ -1,11 +1,19 @@
 import {
   IsBoolean,
   IsEmail,
+  IsIn,
   IsOptional,
   IsString,
   MaxLength,
   MinLength,
 } from 'class-validator';
+
+// Mismos 5 códigos que el móvil (i18n/config.ts), el extractor de IA
+// (item-extractor.service.ts) y el catálogo de push (notifications/push-copy.ts).
+// Se duplica acá (en vez de importar de `notifications`) a propósito: es el mismo
+// criterio que ya usa el módulo de IA, y evita que `auth` (bien de abajo en las
+// dependencias) tenga que conocer el módulo de notificaciones solo por una lista.
+export const SUPPORTED_LOCALES = ['es', 'en', 'fr', 'de', 'pt-BR'] as const;
 
 export class RegisterDto {
   @IsEmail({}, { message: 'Correo inválido.' })
@@ -75,6 +83,14 @@ export class UpdateProfileDto {
   @IsOptional()
   @IsBoolean()
   aiConsent?: boolean;
+
+  // Idioma de la app (móvil manda esto cuando el usuario lo cambia en Ajustes, o
+  // al detectar el del sistema). Determina el idioma del PUSH del gecko — ver
+  // notifications/domain/push-copy.ts. Cualquier valor fuera de esta lista lo
+  // rechaza el validador (400), así `User.locale` nunca queda con basura.
+  @IsOptional()
+  @IsIn(SUPPORTED_LOCALES)
+  locale?: string;
 }
 
 export class ChangePasswordDto {

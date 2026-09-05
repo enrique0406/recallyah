@@ -41,13 +41,14 @@ export class PushDeliveryService {
     userId: string,
     notif: GeckoNotification,
     characterId: CharacterId,
+    locale: string | null | undefined,
     eventId?: string,
   ): Promise<void> {
     if (!this.enabled) return;
     const subs = await this.repo.getSubscriptions(userId);
     if (subs.length === 0) return;
 
-    const copy = resolvePushCopy(notif.category, notif.i18nKey, notif.params, characterId);
+    const copy = resolvePushCopy(notif.category, notif.i18nKey, notif.params, characterId, locale);
     const payload = JSON.stringify({
       title: copy.title,
       body: copy.body,
