@@ -104,6 +104,11 @@ export default {
     proximamenteTitulo: "Em breve",
     proximamenteMensaje: "{{que}} está quase pronto — estamos terminando de conectar.",
     laRecargaDeGcoin: "A recarga de gcoin",
+    gcoinIap: {
+      hechaTitulo: "Compra registrada",
+      hechaMensaje:
+        "O pagamento foi aprovado. Seus gcoin são creditados assim que o servidor terminar de sincronizar a compra.",
+    },
     recargarGcoin: "Recarregar gcoin",
     cambiarGcoinPorGeckcoin: "Trocar gcoin por geckcoin",
     seccionColores: "Cores de etiqueta",

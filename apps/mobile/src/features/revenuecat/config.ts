@@ -17,6 +17,11 @@ export const REVENUECAT_API_KEY: string | null =
 export const PRO_ENTITLEMENT_ID: string | null =
   process.env.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_PRO || null;
 
+// Offering del que salen TODOS los paquetes de compra (Pro + packs de gcoin).
+// "default" es el nombre del Offering en el dashboard de RevenueCat. Si no
+// existiera, `getDefaultOfferingSafe()` cae al `current` configurado.
+export const OFFERING_ID = "default";
+
 // Product IDs de Apple, ya dados de alta en RevenueCat (App Store Connect).
 // Se usan tal cual los pasó el usuario — NO se inventan acá.
 // Android queda pendiente: todavía no hay Product IDs de Play Store confirmados.

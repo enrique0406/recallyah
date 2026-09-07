@@ -10,7 +10,8 @@
       "ios": { "simulator": false },
       "android": { "buildType": "apk" },
       "env": {
-        "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "test_IrkfuQHRUNdfpvSXPXajAHNhSJH",
+        "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "appl_FRSQSsrlnyjZmyAvcsjVeTcrOpN",
+        "EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY": "goog_KGpJTHnFIfRPoHhtdThYwiHDBfZ",
         "EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_PRO": "pro"
       }
     },
@@ -22,7 +23,8 @@
       "ios": { "simulator": false },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.recallyah.com/api",
-        "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "test_IrkfuQHRUNdfpvSXPXajAHNhSJH",
+        "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "appl_FRSQSsrlnyjZmyAvcsjVeTcrOpN",
+        "EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY": "goog_KGpJTHnFIfRPoHhtdThYwiHDBfZ",
         "EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_PRO": "pro"
       }
     },
@@ -33,7 +35,10 @@
       "android": { "buildType": "app-bundle" },
       "ios": { "image": "latest" },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.recallyah.com/api"
+        "EXPO_PUBLIC_API_URL": "https://api.recallyah.com/api",
+        "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "appl_FRSQSsrlnyjZmyAvcsjVeTcrOpN",
+        "EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY": "goog_KGpJTHnFIfRPoHhtdThYwiHDBfZ",
+        "EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_PRO": "pro"
       }
     }
   },

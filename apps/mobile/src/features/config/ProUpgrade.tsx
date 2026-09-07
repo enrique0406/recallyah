@@ -14,9 +14,8 @@ import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { BottomSheet } from "../../shell/BottomSheet";
 import { useAuth } from "../../auth/AuthContext";
-import { api } from "../../lib/api";
 import { LegalDoc, type DocId } from "../legal/LegalDoc";
-import { IAP_DISPONIBLE, SIN_COMPRAS, usePro, type ProCompra } from "./purchases";
+import { usePro, type ProCompra } from "./purchases";
 import {
   FREE_LIMITS,
   MAX_TAGS_PRO,
@@ -100,22 +99,12 @@ interface SheetProps {
   onActivated: (u: AuthUser) => void;
 }
 
-// El hook de compras SOLO se monta si el módulo nativo existe en este binario.
-// `usePro` conecta con la tienda apenas se monta, y en un dev client sin `expo-iap`
-// eso reventaba con "Cannot find native module 'ExpoIap'" (visto en el device).
-//
-// Dos componentes en vez de un `if` adentro del hook: llamar hooks condicionalmente
-// es lo que rompe React. Acá cada variante llama SIEMPRE los mismos hooks.
+// `usePro` (RevenueCat) está diseñado para no romper: sin API key, sin módulo
+// nativo o con cualquier error del SDK se degrada a "no disponible" (la hoja
+// muestra Pro sin precio ni botón). Por eso ya no hace falta el split
+// con/sin-tienda que existía por el crash de `expo-iap`.
 function ProSheet(props: SheetProps) {
-  return IAP_DISPONIBLE ? <ProSheetConTienda {...props} /> : <ProSheetSinTienda {...props} />;
-}
-
-function ProSheetConTienda(props: SheetProps) {
   return <ProSheetBody {...props} pro={usePro()} />;
-}
-
-function ProSheetSinTienda(props: SheetProps) {
-  return <ProSheetBody {...props} pro={SIN_COMPRAS} />;
 }
 
 function ProSheetBody({

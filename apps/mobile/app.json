@@ -116,7 +116,6 @@
       ]
     },
     "plugins": [
-      "./plugins/withOpeniapStoreKitFix",
       "./plugins/withWidgetFont",
       "./plugins/withUserScriptSandboxingFix",
       "./plugins/withAndroidWorkManagerFix",
@@ -145,7 +144,6 @@
           "speechRecognitionPermission": "Recallyah transcribe lo que dictás para crear tus hábitos y rutinas."
         }
       ],
-      "expo-iap",
       [
         "react-native-google-mobile-ads",
         {

@@ -1,5 +1,6 @@
 import type { CustomerInfo, PurchasesPackage, PurchasesOffering } from "react-native-purchases";
-import { PRO_ENTITLEMENT_ID, REVENUECAT_API_KEY } from "./config";
+import type { AuthUser } from "@recallyah/schemas";
+import { OFFERING_ID, PRO_ENTITLEMENT_ID, REVENUECAT_API_KEY } from "./config";
 import { getPurchasesSdk, rcLog } from "./sdk";
 
 // Capa central de RevenueCat. Solo plomería técnica: acá NO hay UI, ni
@@ -103,17 +104,83 @@ export function isProEntitlementActive(info: CustomerInfo | null): boolean {
   return Boolean(info.entitlements.active[PRO_ENTITLEMENT_ID]);
 }
 
-/** El `Offering` actual configurado en RevenueCat, o `null` si no hay o falló. */
-export async function getCurrentOfferingSafe(): Promise<PurchasesOffering | null> {
+/**
+ * Refleja el entitlement `pro` de RevenueCat en `user.isPro`. SOLO lo ENCIENDE:
+ * apagar el Pro es cosa del backend (una cuenta con Pro regalado —`proSource:
+ * 'grant'`— no tiene entitlement y no debe perderlo por esto). Devuelve `true`
+ * si cambió algo. Es la ÚNICA vía por la que una compra de RevenueCat se refleja
+ * en la app mientras el backend no consuma el estado de RevenueCat.
+ */
+export function reconcileProFromEntitlement(
+  info: CustomerInfo | null,
+  user: AuthUser | null,
+  setUser: (u: AuthUser) => void,
+): boolean {
+  if (user && !user.isPro && isProEntitlementActive(info)) {
+    setUser({ ...user, isPro: true });
+    return true;
+  }
+  return false;
+}
+
+/**
+ * El `Offering` "default" de RevenueCat (de ahí salen el paquete de Pro y los
+ * packs de gcoin), o el `current` si ese nombre no existe, o `null` si no hay
+ * ninguno / falló.
+ */
+export async function getDefaultOfferingSafe(): Promise<PurchasesOffering | null> {
   if (!(await initRevenueCat())) return null;
   const Purchases = getPurchasesSdk();
   if (!Purchases) return null;
   try {
     const offerings = await Purchases.getOfferings();
-    return offerings.current;
+    return offerings.all[OFFERING_ID] ?? offerings.current ?? null;
   } catch (e) {
     rcLog("falló getOfferings()", e);
     return null;
+  }
+}
+
+/**
+ * Busca en un Offering el `Package` cuyo producto de tienda es `productId`.
+ * En Android, el base plan de una suscripción viaja como `<subId>:<basePlan>`
+ * (ej. `com.recallyah.pro:monthly`), así que también matchea por prefijo.
+ */
+export function findPackageByProductId(
+  offering: PurchasesOffering,
+  productId: string,
+): PurchasesPackage | null {
+  return (
+    offering.availablePackages.find(
+      (p) =>
+        p.product.identifier === productId ||
+        p.product.identifier.startsWith(`${productId}:`),
+    ) ?? null
+  );
+}
+
+/**
+ * Escucha cambios de `CustomerInfo` (renovación, compra hecha en otro
+ * dispositivo, family sharing). Devuelve una función para desuscribirse.
+ * Degrada a no-op si no hay módulo nativo.
+ */
+export function addCustomerInfoListener(
+  listener: (info: CustomerInfo) => void,
+): () => void {
+  const Purchases = getPurchasesSdk();
+  if (!Purchases) return () => {};
+  try {
+    Purchases.addCustomerInfoUpdateListener(listener);
+    return () => {
+      try {
+        Purchases.removeCustomerInfoUpdateListener(listener);
+      } catch {
+        /* no-op: el SDK ya no está */
+      }
+    };
+  } catch (e) {
+    rcLog("no se pudo registrar el listener de CustomerInfo", e);
+    return () => {};
   }
 }
 
@@ -126,12 +193,14 @@ export interface PurchaseOutcome {
 }
 
 /**
- * Compra un `PurchasesPackage`. PREPARADA pero SIN NINGÚN llamador todavía: no
- * hay paywall ni botón de compra en esta versión (ver `ProUpgrade.tsx`, que
- * sigue usando `expo-iap` — no se tocó). Queda lista para cuando se active la
- * monetización.
+ * Compra un `PurchasesPackage` (Pro o packs de gcoin). RevenueCat valida el
+ * recibo contra la tienda; el `customerInfo` que devuelve es la fuente de verdad
+ * (para Pro se lee el entitlement `pro`, ver `reconcileProFromEntitlement`).
  */
 export async function purchasePackage(pkg: PurchasesPackage): Promise<PurchaseOutcome> {
+  if (!(await initRevenueCat())) {
+    return { ok: false, cancelled: false, customerInfo: null, error: "RevenueCat no disponible" };
+  }
   const Purchases = getPurchasesSdk();
   if (!Purchases) {
     return { ok: false, cancelled: false, customerInfo: null, error: "RevenueCat no disponible" };
@@ -150,8 +219,10 @@ export async function purchasePackage(pkg: PurchasesPackage): Promise<PurchaseOu
   }
 }
 
-/** "Restaurar compras" (obligatorio para Apple 3.1.1). PREPARADA, sin UI todavía. */
+/** "Restaurar compras" (obligatorio para Apple 3.1.1). Devuelve el `CustomerInfo`
+ *  ya sincronizado con la tienda, o `null` si RevenueCat no está disponible. */
 export async function restorePurchases(): Promise<CustomerInfo | null> {
+  if (!(await initRevenueCat())) return null;
   const Purchases = getPurchasesSdk();
   if (!Purchases) return null;
   try {

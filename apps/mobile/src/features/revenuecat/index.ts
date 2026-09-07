@@ -1,15 +1,18 @@
-// Integración técnica de RevenueCat. Sin paywall, sin botones de compra, sin
-// beneficios Pro activos en esta versión — ver `RevenueCatService.ts`.
+// Integración de compras de RevenueCat: init + sync del appUserID + Offering
+// `default` (Pro y packs de gcoin) — ver `RevenueCatService.ts`.
 export {
   initRevenueCat,
   identifyRevenueCatUser,
   logOutRevenueCatUser,
   getCustomerInfoSafe,
   isProEntitlementActive,
-  getCurrentOfferingSafe,
+  reconcileProFromEntitlement,
+  getDefaultOfferingSafe,
+  findPackageByProductId,
+  addCustomerInfoListener,
   purchasePackage,
   restorePurchases,
   type PurchaseOutcome,
 } from "./RevenueCatService";
 export { RevenueCatSync } from "./RevenueCatSync";
-export { PRODUCT_IDS, PRO_ENTITLEMENT_ID } from "./config";
+export { PRODUCT_IDS, PRO_ENTITLEMENT_ID, OFFERING_ID } from "./config";

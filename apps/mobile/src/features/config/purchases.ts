@@ -1,54 +1,28 @@
 import { useCallback, useEffect, useState } from "react";
-import { Platform } from "react-native";
-import { requireOptionalNativeModule } from "expo";
-import { useIAP, type Purchase, type ProductSubscription } from "expo-iap";
-import { api } from "../../lib/api";
+import type { CustomerInfo, PurchasesPackage } from "react-native-purchases";
 import { useAuth } from "../../auth/AuthContext";
+import {
+  PRODUCT_IDS,
+  findPackageByProductId,
+  getDefaultOfferingSafe,
+  isProEntitlementActive,
+  purchasePackage,
+  reconcileProFromEntitlement,
+  restorePurchases,
+} from "../revenuecat";
 
-/**
- * ¿El módulo NATIVO de compras existe en este binario?
- *
- * `expo-iap` se agregó después del último build del dev client, y su hook intenta
- * conectarse a la tienda apenas se monta: en un binario sin el módulo eso tira
- * "Cannot find native module 'ExpoIap'" como promesa no capturada (visto en el
- * device). Con esta bandera, la hoja de Pro ni monta el hook y cae limpio a la
- * activación self-serve.
- *
- * Después del rebuild esto pasa a true solo y la compra real se enciende.
- */
-export const IAP_DISPONIBLE = requireOptionalNativeModule("ExpoIap") !== null;
-
-// Compras in-app del plan Pro (Play Billing + StoreKit 2 vía expo-iap).
+// Compra del plan Pro vía RevenueCat (reemplaza a `expo-iap`).
 //
-// TODO(cuentas): el id del producto tiene que existir con ESTE nombre exacto en
-// Play Console y en App Store Connect. Hasta que existan las cuentas, la tienda no
-// devuelve ningún producto y la UI cae al estado "sin precio" (que es lo correcto:
-// jamás mostrar un precio que no podemos cobrar).
-export const PRO_PRODUCT_ID = "pro_monthly";
+// El paquete sale del Offering `default` de RevenueCat; el producto es
+// `com.recallyah.pro` (en Android, el base plan `com.recallyah.pro:monthly`).
+// El precio SIEMPRE lo pone la tienda — hardcodearlo es motivo de rechazo (y de
+// mentirle al usuario, que paga en su moneda con sus impuestos).
 
-// El precio SIEMPRE sale de la tienda. Hardcodearlo es motivo de rechazo (y de
-// mentirle al usuario: la tienda cobra en su moneda, con sus impuestos).
+// Precio y título salen del `product` del paquete de RevenueCat.
 export interface ProOffer {
   /** Precio formateado por la tienda ("$3.99", "₡2.000"). null = no hay producto. */
   displayPrice: string | null;
   title: string | null;
-}
-
-// El token que el backend le va a mostrar a la tienda para verificar la compra.
-//  · Android: el purchaseToken de Play.
-//  · iOS: el originalTransactionId (con eso se consulta la App Store Server API).
-function tokenDe(purchase: Purchase): string | null {
-  if (Platform.OS === "ios") {
-    const p = purchase as Purchase & { originalTransactionIdentifierIOS?: string | null };
-    return p.originalTransactionIdentifierIOS ?? purchase.id ?? null;
-  }
-  return purchase.purchaseToken ?? null;
-}
-
-function ofertaDe(subs: ProductSubscription[]): ProOffer {
-  const p = subs.find((s) => s.id === PRO_PRODUCT_ID) ?? subs[0];
-  if (!p) return { displayPrice: null, title: null };
-  return { displayPrice: p.displayPrice ?? null, title: p.title ?? null };
 }
 
 export type PurchaseState = "idle" | "loading" | "purchasing" | "verifying";
@@ -63,150 +37,98 @@ export interface ProCompra {
   restaurar: () => void | Promise<void>;
 }
 
-/**
- * Estado cuando NO hay módulo nativo de compras (dev client viejo, o tiendas sin
- * configurar). No se puede comprar: la hoja muestra Pro sin precio.
- */
-export const SIN_COMPRAS: ProCompra = {
-  disponible: false,
-  offer: { displayPrice: null, title: null },
-  state: "idle",
-  busy: false,
-  error: null,
-  comprar: () => {},
-  restaurar: () => {},
-};
+const OFERTA_VACIA: ProOffer = { displayPrice: null, title: null };
 
 /**
  * Estado de compra del plan Pro.
  *
- * La regla que gobierna todo esto: **el Pro no se prende porque la compra local
- * haya salido bien, sino porque el SERVIDOR lo confirmó**. El flujo es
- * comprar → mandar el recibo a POST /billing/verify → el backend se lo pregunta a
- * la tienda → recién ahí se refleja. Un cliente parcheado puede decir "compré";
- * la tienda, no.
+ * La regla que gobierna todo esto: **Pro se prende porque el entitlement `pro`
+ * de RevenueCat está activo**, no porque el `purchasePackage` local haya
+ * resuelto. RevenueCat valida el recibo contra la tienda; el cliente nunca es
+ * fuente de verdad. `reconcileProFromEntitlement` refleja ese entitlement en
+ * `user.isPro` (solo lo enciende), y con eso la hoja de Pro se cierra sola.
  */
 export function usePro(): ProCompra {
-  const { setUser } = useAuth();
+  const { user, setUser } = useAuth();
   const [state, setState] = useState<PurchaseState>("loading");
   const [error, setError] = useState<string | null>(null);
-  const [offer, setOffer] = useState<ProOffer>({ displayPrice: null, title: null });
+  const [pkg, setPkg] = useState<PurchasesPackage | null>(null);
 
-  // El recibo se verifica contra nuestro backend y, solo si confirma, refrescamos
-  // el usuario (que trae isPro). `finishTransaction` va DESPUÉS de verificar: si
-  // cerráramos la transacción antes y el verify fallara, la tienda ya no la
-  // reintentaría y el usuario habría pagado sin recibir nada.
-  const confirmar = useCallback(
-    async (purchase: Purchase) => {
-      const token = tokenDe(purchase);
-      if (!token) {
-        setError("La compra no trajo comprobante. Escribinos y lo resolvemos.");
-        setState("idle");
-        return;
-      }
-      setState("verifying");
-      try {
-        await api.verifyPurchase(Platform.OS === "ios" ? "apple" : "google", token);
-        const me = await api.me();
-        if (me) setUser(me);
-        await finishTransaction({ purchase });
-        setError(null);
-      } catch {
-        // No cerramos la transacción: que la tienda la reentregue y se reintente.
-        setError("Cobramos la compra pero no pudimos activarla. Probá 'Restaurar compras'.");
-      } finally {
-        setState("idle");
-      }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [setUser],
-  );
-
-  const {
-    connected,
-    subscriptions,
-    availablePurchases,
-    fetchProducts,
-    requestPurchase,
-    finishTransaction,
-    getAvailablePurchases,
-  } = useIAP({
-    onPurchaseSuccess: (purchase) => void confirmar(purchase),
-    onPurchaseError: (e) => {
-      // Cancelar no es un error que haya que gritarle al usuario.
-      const cancelada = String(e?.code ?? "").toLowerCase().includes("cancel");
-      setError(cancelada ? null : "No se pudo completar la compra. Probá de nuevo.");
-      setState("idle");
-    },
-  });
-
-  // Producto de la tienda (precio real). Sin conexión con la tienda no hay oferta.
+  // Paquete de Pro del Offering `default`. Sin RevenueCat (sin API key, sin
+  // módulo nativo) o sin producto configurado, `pkg` queda null: la hoja muestra
+  // Pro sin precio ni botón de compra, que es lo correcto.
   useEffect(() => {
-    if (!connected) return;
     let vivo = true;
     void (async () => {
-      try {
-        await fetchProducts({ skus: [PRO_PRODUCT_ID], type: "subs" });
-      } catch {
-        // Producto no configurado todavía (o build sin firmar): la UI muestra Pro
-        // sin precio y sin botón de compra. No es un error del usuario.
-      } finally {
-        if (vivo) setState("idle");
-      }
+      const offering = await getDefaultOfferingSafe();
+      const encontrado = offering
+        ? findPackageByProductId(offering, PRODUCT_IDS.proMonthly)
+        : null;
+      if (!vivo) return;
+      setPkg(encontrado);
+      setState("idle");
     })();
     return () => {
       vivo = false;
     };
-  }, [connected, fetchProducts]);
+  }, []);
 
-  useEffect(() => {
-    setOffer(ofertaDe(subscriptions));
-  }, [subscriptions]);
+  const aplicar = useCallback(
+    (info: CustomerInfo | null) => reconcileProFromEntitlement(info, user, setUser),
+    [user, setUser],
+  );
 
   const comprar = useCallback(async () => {
-    if (state !== "idle") return;
+    if (!pkg || state !== "idle") return;
     setError(null);
     setState("purchasing");
-    try {
-      await requestPurchase({
-        type: "subs",
-        request: {
-          ios: { sku: PRO_PRODUCT_ID },
-          android: { skus: [PRO_PRODUCT_ID] },
-        },
-      });
-      // El resultado llega por onPurchaseSuccess / onPurchaseError.
-    } catch {
-      setError("No se pudo abrir la tienda. Probá de nuevo.");
+    const r = await purchasePackage(pkg);
+    // Cerrar la hoja de compra sin pagar no es un error que gritarle al usuario.
+    if (r.cancelled) {
       setState("idle");
+      return;
     }
-  }, [requestPurchase, state]);
+    if (!r.ok) {
+      setError("No se pudo completar la compra. Probá de nuevo.");
+      setState("idle");
+      return;
+    }
+    setState("verifying");
+    aplicar(r.customerInfo);
+    if (!isProEntitlementActive(r.customerInfo)) {
+      // Compra hecha pero el entitlement todavía no figura activo: puede tardar
+      // unos segundos en propagar. "Restaurar compras" lo resuelve.
+      setError(
+        "Cobramos la compra pero todavía no se activó. Probá 'Restaurar compras' en un momento.",
+      );
+    }
+    setState("idle");
+  }, [pkg, state, aplicar]);
 
   /**
-   * "Restaurar compras" — obligatorio para Apple (3.1.1). También es la salida real
-   * de quien compró en otro dispositivo, reinstaló la app, o cuyo verify falló.
+   * "Restaurar compras" — obligatorio para Apple (3.1.1). También es la salida
+   * real de quien compró en otro dispositivo, reinstaló la app, o cuya compra no
+   * terminó de propagar.
    */
   const restaurar = useCallback(async () => {
+    if (state === "purchasing" || state === "verifying") return;
     setError(null);
     setState("verifying");
-    try {
-      await getAvailablePurchases();
-      const activa = availablePurchases.find((p) => p.productId === PRO_PRODUCT_ID);
-      if (!activa) {
-        setError("No encontramos ninguna compra en esta cuenta de la tienda.");
-        setState("idle");
-        return;
-      }
-      await confirmar(activa);
-    } catch {
-      setError("No pudimos restaurar la compra. Probá de nuevo.");
-      setState("idle");
+    const info = await restorePurchases();
+    aplicar(info);
+    if (!isProEntitlementActive(info)) {
+      setError("No encontramos ninguna compra de Pro en esta cuenta de la tienda.");
     }
-  }, [availablePurchases, confirmar, getAvailablePurchases]);
+    setState("idle");
+  }, [state, aplicar]);
+
+  const offer: ProOffer = pkg
+    ? { displayPrice: pkg.product.priceString ?? null, title: pkg.product.title ?? null }
+    : OFERTA_VACIA;
 
   return {
-    /** Hay producto en la tienda: recién ahí se puede comprar de verdad. */
-    disponible: connected && !!offer.displayPrice,
+    /** Hay paquete de Pro en el Offering: recién ahí se puede comprar de verdad. */
+    disponible: !!pkg,
     offer,
     state,
     busy: state !== "idle",

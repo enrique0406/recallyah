@@ -38,13 +38,13 @@ import { previewCredit, useCoins } from "../src/features/coins/useCoins";
 import { formatCoinsFull } from "../src/features/coins/formatCoins";
 import { useStoreCatalog } from "../src/features/store/useStoreCatalog";
 import { useDivisas } from "../src/features/divisas/useDivisas";
+import { useGcoinPurchase } from "../src/features/divisas/useGcoinPurchase";
 import { GeckoOffer } from "../src/features/geckos/GeckoOffer";
 import type { ConversionPack, IapGcoinPack } from "../src/features/divisas/api";
 import {
   dialogConfirm,
   dialogError,
   dialogExito,
-  dialogInfo,
   dialogPremio,
 } from "../src/shell/dialog";
 import i18n from "../src/i18n/config";
@@ -349,15 +349,19 @@ function AdCard({
   );
 }
 
-// Tarjeta de un pack de recarga de gcoin (IAP). La compra real (RevenueCat) aún no
-// está: por ahora avisa "Próximamente".
+// Tarjeta de un pack de recarga de gcoin (IAP consumible). La compra pasa por
+// RevenueCat (ver `useGcoinPurchase`). `priceHint` es solo referencia — el precio
+// real lo cobra la tienda en la moneda del usuario.
 function IapPackCard({
   pack,
   onPress,
+  busy,
   styles,
 }: {
   pack: IapGcoinPack;
   onPress: () => void;
+  /** Compra en curso: no aceptar otro toque. */
+  busy?: boolean;
   styles: Styles;
 }) {
   const { t: tr } = useTranslation();
@@ -378,11 +382,21 @@ function IapPackCard({
       </View>
       {pack.bonusPct ? <Text style={styles.bundleBonus}>+{pack.bonusPct}%</Text> : null}
       <Pressable
-        style={({ pressed }) => [styles.bundleBuy, pressed && styles.bundleBuyPressed]}
+        style={({ pressed }) => [
+          styles.bundleBuy,
+          pressed && styles.bundleBuyPressed,
+          busy && { opacity: 0.6 },
+        ]}
         onPress={onPress}
+        disabled={busy}
         accessibilityRole="button"
+        accessibilityState={{ disabled: !!busy, busy: !!busy }}
       >
-        <Text style={styles.bundleBuyText}>{pack.priceHint}</Text>
+        {busy ? (
+          <ActivityIndicator color="#08160d" />
+        ) : (
+          <Text style={styles.bundleBuyText}>{pack.priceHint}</Text>
+        )}
       </Pressable>
     </View>
   );
@@ -547,6 +561,7 @@ export default function TiendaScreen() {
   const { balances, listo } = useCoins();
   const { ownedSkus, comprar, catalog } = useStoreCatalog();
   const divisas = useDivisas();
+  const gcoinIap = useGcoinPurchase();
   const skinItems = catalog.filter((c) => c.kind === "skin");
 
   const coin = useVw(0.11, { min: 34, max: 52 });
@@ -557,11 +572,6 @@ export default function TiendaScreen() {
   const [paneSize, setPaneSize] = useState({ w: 0, h: 0 });
 
   const esPro = !!user?.isPro;
-
-  // La recarga por dinero (IAP) todavía no está conectada: avisamos honestamente
-  // en vez de simular una compra.
-  const proximamente = (que: string) =>
-    void dialogInfo(tr("store.proximamenteTitulo"), tr("store.proximamenteMensaje", { que }));
 
   // Anuncios recompensados (AdMob). El hook precarga uno al entrar a la tienda,
   // así el botón responde al instante; el anuncio se muestra SOLO al tocarlo.
@@ -779,7 +789,8 @@ export default function TiendaScreen() {
                   <IapPackCard
                     key={p.id}
                     pack={p}
-                    onPress={() => proximamente(tr("store.laRecargaDeGcoin"))}
+                    busy={gcoinIap.comprando}
+                    onPress={() => void gcoinIap.comprar(p)}
                     styles={styles}
                   />
                 ))}

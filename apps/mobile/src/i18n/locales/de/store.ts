@@ -104,6 +104,11 @@ export default {
     proximamenteTitulo: "Demnächst",
     proximamenteMensaje: "{{que}} ist fast fertig — die Anbindung wird gerade abgeschlossen.",
     laRecargaDeGcoin: "Das Aufladen von Gcoin",
+    gcoinIap: {
+      hechaTitulo: "Kauf registriert",
+      hechaMensaje:
+        "Zahlung erfolgreich. Deine Gcoin werden gutgeschrieben, sobald der Server den Kauf synchronisiert hat.",
+    },
     recargarGcoin: "Gcoin aufladen",
     cambiarGcoinPorGeckcoin: "Gcoin in Geckcoin umtauschen",
     seccionColores: "Tag-Farben",
