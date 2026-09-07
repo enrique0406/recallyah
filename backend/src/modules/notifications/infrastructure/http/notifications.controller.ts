@@ -45,6 +45,14 @@ export class NotificationsController {
     return { ok: true };
   }
 
+  // El usuario descartó el toast con un swipe (lo vio, no lo abrió). No cuenta
+  // como open, pero no debe volver a mostrarse.
+  @Post(':id/dismissed')
+  async dismissed(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    await this.service.markDismissed(user.userId, id);
+    return { ok: true };
+  }
+
   // Clave pública VAPID para suscribir el navegador a Web Push.
   @Get('vapid-public-key')
   vapidKey() {

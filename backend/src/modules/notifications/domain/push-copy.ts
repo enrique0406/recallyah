@@ -1,20 +1,19 @@
-// Catálogo de copys del push del gecko, por idioma.
+// Catálogo de copys del PUSH del gecko (Web Push + Expo), por idioma. Se mantiene
+// A MANO. El feed in-app (web y móvil) usa su propio `catalog.ts` (solo-español);
+// este archivo es el único que necesita `User.locale`, y por eso vive aparte.
 //
-// Hasta acá esto se generaba desde `frontend/src/features/notifications/catalog.ts`
-// (ver `frontend/scripts/generate-push-copy.ts` y el test de sync en ese repo). Esa
-// fuente sigue existiendo y sigue sirviendo al feed in-app del WEB (que es
-// solo-español por ahora), pero el catálogo que manda el PUSH real (Web Push +
-// Expo) pasa a vivir y mantenerse acá, a mano, porque necesita algo que el
-// generador del frontend no tenía: un catálogo POR IDIOMA (`User.locale`), no uno
-// solo. El test de sync del frontend va a quedar desactualizado a propósito — no
-// hay drift real que arreglar, es la fuente la que dejó de aplicar a este archivo.
+// Al tocar un copy hay que mantener las dos cosas alineadas en tono: la voz
+// `default` de ES acá y la de `catalog.ts` deberían decir lo mismo.
 //
-// ES_CATALOG (todas las voces: default + blue/purple/green/pink/yellow) es
-// exactamente el que ya había — sin cambios de contenido. Los 4 idiomas nuevos
-// traducen SOLO la voz `default`: `resolvePushCopy` ya cae a `default` cuando la
-// voz asignada al usuario no tiene esa categoría (ver `lookup`), así que cualquier
-// combinación categoría/variante/voz queda cubierta en los 5 idiomas sin tener que
-// traducir el tono de cada una de las 5 voces 4 veces.
+// ES_CATALOG lleva las 6 voces (default + blue/purple/green/pink/yellow). Los 4
+// idiomas nuevos traducen SOLO la voz `default`: `resolvePushCopy` cae a `default`
+// cuando la voz del usuario no tiene esa categoría (ver `lookup`), así que toda
+// combinación categoría/variante/voz queda cubierta en los 5 idiomas.
+//
+// REGLA DE NÚMEROS EN EL COPY (igual que catalog.ts): solo `weekly`,
+// `habit_counter`, `evolution`, `skin_teaser` y `milestone` llevan cifra, y el
+// feed la REVALIDA contra el estado vivo antes de mostrar. `morning`/
+// `streak_saver`/`day_end` NO llevan cifra.
 import {
   normalizeLocale,
   type CharacterId,
@@ -82,9 +81,9 @@ const ES_CATALOG: CharacterCatalog = {
       v3: { title: 'Yo llevo la cuenta', body: '{remaining:Queda|Quedan} {remaining} {remaining:vez|veces} de {habit}. No me hagas contar solo.' },
     },
     day_end: {
-      v1: { title: 'Se nos va el día', body: 'Quedan {hours} {hours:hora|horas}. Todavía se puede cerrar bien el día.' },
-      v2: { title: 'Última llamada 🌙', body: 'Todavía queda algo por cerrar hoy. Cinco minutos y terminamos bien.' },
-      v3: { title: 'Antes de dormir', body: 'Te queda algo pendiente y {hours} {hours:hora|horas} de día. Yo espero despierto.' },
+      v1: { title: 'Se nos va el día', body: 'Todavía queda algo por cerrar. Cinco minutos y lo dejamos hecho.' },
+      v2: { title: 'Última llamada 🌙', body: 'Queda algo pendiente de hoy. ¿Lo cerramos antes de dormir?' },
+      v3: { title: 'Antes de dormir', body: 'Te queda algo por marcar hoy. Yo espero despierto.' },
     },
   },
   blue: {
@@ -92,7 +91,7 @@ const ES_CATALOG: CharacterCatalog = {
       v1: { title: 'Registro parcial 📊', body: 'Van {done}/{target} en {habit}. {remaining:Falta|Faltan} {remaining}. Lo anoto igual.' },
     },
     day_end: {
-      v1: { title: 'Informe nocturno', body: 'Quedan {hours} {hours:hora|horas}. Los números todavía dan.' },
+      v1: { title: 'Informe nocturno', body: 'Queda algo sin marcar. Los números todavía dan.' },
     },
     morning: {
       v1: { title: 'Informe de las 0800', body: 'Según mis registros, hoy toca avanzar. Ya afilé el lápiz.' },
@@ -120,7 +119,7 @@ const ES_CATALOG: CharacterCatalog = {
       v1: { title: '{remaining} {remaining:repetición|repeticiones} más', body: '{habit}: {done}/{target}. La última serie es la que cuenta.' },
     },
     day_end: {
-      v1: { title: 'NO AFLOJES', body: 'Quedan {hours} {hours:hora|horas}. Vamos.' },
+      v1: { title: 'NO AFLOJES', body: 'Queda algo pendiente. Se cierra ahora. Vamos.' },
     },
     morning: {
       v1: { title: 'ARRIBA, EQUIPO', body: 'Hoy toca dar todo. Yo ya hice mi calentamiento. Dos veces.' },
@@ -148,7 +147,7 @@ const ES_CATALOG: CharacterCatalog = {
       v1: { title: '¡{done} DE {target}! ✨', body: '¡Solo {remaining} más de {habit}! ¡Cuento en voz alta para animarte!' },
     },
     day_end: {
-      v1: { title: '¡AÚN HAY DÍA! 🌙', body: '¡Quedan {hours} {hours:hora|horas}! ¡SÍ SE PUEDE!' },
+      v1: { title: '¡AÚN HAY DÍA! 🌙', body: '¡Queda algo por hacer y todavía hay tiempo! ¡SÍ SE PUEDE!' },
     },
     morning: {
       v1: { title: '¡¡BUENOS DÍAS!! ✨', body: '¡Hoy va a ser el MEJOR día! Bueno, empatado con ayer. ¡Y con mañana!' },
@@ -176,7 +175,7 @@ const ES_CATALOG: CharacterCatalog = {
       v1: { title: 'Marcador: {done}-{target}', body: 'Faltan {remaining} de {habit}. Los campeones no dejan el partido a medias.' },
     },
     day_end: {
-      v1: { title: 'Último cuarto 🏅', body: 'Quedan {hours} {hours:hora|horas}. Se gana al final.' },
+      v1: { title: 'Último cuarto 🏅', body: 'Queda algo pendiente. Se gana al final.' },
     },
     morning: {
       v1: { title: 'Día de competencia', body: 'Calendario listo para hoy. El rival de hoy: el tú de ayer. Está fuerte, pero nosotros más.' },
@@ -204,7 +203,7 @@ const ES_CATALOG: CharacterCatalog = {
       v1: { title: 'Sin prisa', body: 'Van {done} de {target} en {habit}. {remaining:Queda|Quedan} {remaining}. Una a la vez.' },
     },
     day_end: {
-      v1: { title: 'Aún queda noche', body: 'Hay {hours} {hours:hora|horas} por delante. Tranquilo.' },
+      v1: { title: 'Aún queda noche', body: 'Queda algo por cerrar. Sin prisa, pero hoy.' },
     },
     morning: {
       v1: { title: 'Buen día', body: 'Hoy hay cosas por hacer. Sin prisa. Uno a la vez.' },
@@ -279,14 +278,14 @@ const EN_CATALOG: CharacterCatalog = {
       v1: { title: '{gecko} joined the team! 🎉', body: 'Already in the collection. Your points brought them here. Come take a look.' },
     },
     habit_counter: {
-      v1: { title: 'Almost there', body: 'You have {remaining} {remaining:time|times} left of {target} in {habit}. We’re at {done}/{target}.' },
+      v1: { title: 'Almost there', body: "{remaining} more {remaining:time|times} to go on {habit}. We're at {done}/{target}." },
       v2: { title: '{done} of {target} 💪', body: '{habit}: {remaining} more {remaining:time|times} and we close it out.' },
-      v3: { title: "I'm keeping count", body: "{remaining} {remaining:time|times} left of {habit}. Don't make me count alone." },
+      v3: { title: "I'm keeping count", body: "{remaining} {remaining:time|times} left on {habit}. Don't make me count alone." },
     },
     day_end: {
-      v1: { title: "Day's slipping away", body: "{hours} {hours:hour|hours} left. We can still close today out right." },
-      v2: { title: 'Last call 🌙', body: "There's still something to wrap up today. Five minutes and we're done." },
-      v3: { title: 'Before bed', body: "You've got something pending and {hours} {hours:hour|hours} of daylight left. I'll wait up." },
+      v1: { title: "Day's slipping away", body: "There's still something to close out. Five minutes and it's done." },
+      v2: { title: 'Last call 🌙', body: "Something's still pending from today. Want to close it before bed?" },
+      v3: { title: 'Before bed', body: "You've still got something to check off today. I'll wait up." },
     },
   },
 };
@@ -340,14 +339,14 @@ const FR_CATALOG: CharacterCatalog = {
       v1: { title: "{gecko} a rejoint l'équipe ! 🎉", body: "Déjà dans la collection. Tes points l'ont amené. Viens le voir." },
     },
     habit_counter: {
-      v1: { title: 'Il en manque peu', body: 'Il te {remaining:manque|manquent} {remaining} fois sur {target} pour {habit}. On en est à {done}/{target}.' },
+      v1: { title: 'Il en manque peu', body: 'Encore {remaining} {remaining:fois|fois} sur {target} pour {habit}. On en est à {done}/{target}.' },
       v2: { title: '{done} sur {target} 💪', body: '{habit} : encore {remaining} {remaining:fois|fois} et c’est bouclé.' },
-      v3: { title: 'Je tiens les comptes', body: 'Il {remaining:reste|restent} {remaining} {remaining:fois|fois} pour {habit}. Ne me fais pas compter seul.' },
+      v3: { title: 'Je tiens les comptes', body: 'Il reste {remaining} {remaining:fois|fois} pour {habit}. Ne me fais pas compter seul.' },
     },
     day_end: {
-      v1: { title: 'La journée file', body: 'Il {hours:reste|restent} {hours} {hours:heure|heures}. On peut encore bien finir la journée.' },
-      v2: { title: 'Dernier appel 🌙', body: "Il reste encore quelque chose à boucler aujourd'hui. Cinq minutes et c'est réglé." },
-      v3: { title: 'Avant de dormir', body: 'Il te reste quelque chose en attente et {hours} {hours:heure|heures} de jour. Je t’attends éveillé.' },
+      v1: { title: 'La journée file', body: "Il reste encore quelque chose à boucler. Cinq minutes et c'est fait." },
+      v2: { title: 'Dernier appel 🌙', body: "Il te reste quelque chose d'aujourd'hui. On le termine avant de dormir ?" },
+      v3: { title: 'Avant de dormir', body: "Il te reste quelque chose à cocher aujourd'hui. Je t'attends éveillé." },
     },
   },
 };
@@ -406,9 +405,9 @@ const DE_CATALOG: CharacterCatalog = {
       v3: { title: 'Ich behalte den Überblick', body: 'Es {remaining:fehlt|fehlen} noch {remaining} {remaining:Mal|Mal} bei {habit}. Lass mich nicht allein zählen.' },
     },
     day_end: {
-      v1: { title: 'Der Tag geht dahin', body: 'Noch {hours} {hours:Stunde|Stunden} übrig. Der Tag lässt sich noch gut abschließen.' },
-      v2: { title: 'Letzter Aufruf 🌙', body: "Heute gibt's noch etwas abzuschließen. Fünf Minuten und wir machen es richtig." },
-      v3: { title: 'Vor dem Schlafengehen', body: 'Dir steht noch etwas aus, und es sind noch {hours} {hours:Stunde|Stunden} Tageslicht. Ich warte wach.' },
+      v1: { title: 'Der Tag geht dahin', body: 'Da ist noch etwas offen. Fünf Minuten und es ist erledigt.' },
+      v2: { title: 'Letzter Aufruf 🌙', body: 'Von heute ist noch etwas offen. Schließen wir es vor dem Schlafen ab?' },
+      v3: { title: 'Vor dem Schlafengehen', body: 'Dir steht heute noch etwas aus. Ich warte wach.' },
     },
   },
 };
@@ -467,9 +466,9 @@ const PT_BR_CATALOG: CharacterCatalog = {
       v3: { title: 'Eu tô contando', body: '{remaining:Falta|Faltam} {remaining} {remaining:vez|vezes} de {habit}. Não me faz contar sozinho.' },
     },
     day_end: {
-      v1: { title: 'O dia tá acabando', body: 'Faltam {hours} {hours:hora|horas}. Ainda dá pra fechar bem o dia.' },
-      v2: { title: 'Última chamada 🌙', body: 'Ainda tem algo pra fechar hoje. Cinco minutos e terminamos bem.' },
-      v3: { title: 'Antes de dormir', body: 'Ainda falta algo pendente e {hours} {hours:hora|horas} de dia. Eu espero acordado.' },
+      v1: { title: 'O dia tá acabando', body: 'Ainda tem algo pra fechar. Cinco minutos e tá feito.' },
+      v2: { title: 'Última chamada 🌙', body: 'Ficou algo pendente de hoje. Bora fechar antes de dormir?' },
+      v3: { title: 'Antes de dormir', body: 'Ainda falta você marcar algo hoje. Eu espero acordado.' },
     },
   },
 };

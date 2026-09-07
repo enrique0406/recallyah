@@ -10,9 +10,7 @@
     "cap:sync": "cap sync",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest run",
-    "gen:push-copy": "tsx scripts/generate-push-copy.ts",
-    "check:push-copy": "tsx scripts/generate-push-copy.ts --check"
+    "test": "vitest run"
   },
   "dependencies": {
     "@capacitor/android": "^8.4.0",

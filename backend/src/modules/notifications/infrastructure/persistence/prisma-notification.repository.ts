@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../../shared/prisma/prisma.service';
 import { localDayRange } from '../../domain/tz';
 import type {
@@ -91,20 +91,32 @@ export class PrismaNotificationRepository implements NotificationRepository {
     userId: string,
     notif: GeckoNotification,
     characterId: CharacterId,
-  ): Promise<string> {
+    slotKey: string | null = null,
+  ): Promise<string | null> {
     const variant = notif.i18nKey.split('.').pop() ?? '';
-    const row = await this.prisma.notificationEvent.create({
-      data: {
-        userId,
-        category: notif.category,
-        variant,
-        characterId: characterId === 'default' ? null : characterId,
-        i18nKey: notif.i18nKey,
-        params: notif.params as Prisma.InputJsonValue,
-      },
-      select: { id: true },
-    });
-    return row.id;
+    try {
+      const row = await this.prisma.notificationEvent.create({
+        data: {
+          userId,
+          category: notif.category,
+          variant,
+          characterId: characterId === 'default' ? null : characterId,
+          i18nKey: notif.i18nKey,
+          // Foto para analítica: el feed NO la lee, recalcula (ver revalidador).
+          params: notif.params as Prisma.InputJsonValue,
+          subjectItemId: notif.subjectItemId ?? null,
+          slotKey,
+        },
+        select: { id: true },
+      });
+      return row.id;
+    } catch (e) {
+      // Otro poll simultáneo ya creó el evento de este slot: no es un error.
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        return null;
+      }
+      throw e;
+    }
   }
 
   // El día es LOCAL del usuario, pero `sentAt` está en UTC: la ventana hay que
@@ -115,7 +127,13 @@ export class PrismaNotificationRepository implements NotificationRepository {
   async listPendingToday(userId: string, day: string, timezone: string): Promise<PendingEvent[]> {
     const { start, end } = localDayRange(day, timezone);
     const rows = await this.prisma.notificationEvent.findMany({
-      where: { userId, openedAt: null, sentAt: { gte: start, lt: end } },
+      where: {
+        userId,
+        openedAt: null,
+        supersededAt: null,
+        pushedAt: null,
+        sentAt: { gte: start, lt: end },
+      },
       orderBy: { sentAt: 'asc' },
     });
     return rows.map((r) => ({
@@ -125,6 +143,7 @@ export class PrismaNotificationRepository implements NotificationRepository {
       characterId: coerceCharacter(r.characterId),
       i18nKey: r.i18nKey,
       params: (r.params as Record<string, string | number>) ?? {},
+      subjectItemId: r.subjectItemId ?? null,
     }));
   }
 
@@ -132,6 +151,20 @@ export class PrismaNotificationRepository implements NotificationRepository {
     await this.prisma.notificationEvent.updateMany({
       where: { id: eventId, userId, openedAt: null },
       data: { openedAt: new Date() },
+    });
+  }
+
+  async supersedeEvent(userId: string, eventId: string): Promise<void> {
+    await this.prisma.notificationEvent.updateMany({
+      where: { id: eventId, userId, supersededAt: null },
+      data: { supersededAt: new Date() },
+    });
+  }
+
+  async markPushed(userId: string, eventId: string): Promise<void> {
+    await this.prisma.notificationEvent.updateMany({
+      where: { id: eventId, userId, pushedAt: null },
+      data: { pushedAt: new Date() },
     });
   }
 

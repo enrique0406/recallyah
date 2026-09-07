@@ -73,6 +73,7 @@ export class GeckoDeciderService {
         streak: ctx.streak,
         habit: ctx.topPendingHabit ?? '',
       },
+      subjectItemId: ctx.topPendingHabitId ?? undefined,
     };
   }
 
@@ -87,12 +88,13 @@ export class GeckoDeciderService {
     // Prioridad 0: el aviso más personalizado que tenemos — un hábito con
     // contador que quedó a medias ("te faltan 4 de 9 vasos de agua").
     if (ctx.counterHabit) {
-      const { habit, done, target } = ctx.counterHabit;
+      const { itemId, habit, done, target } = ctx.counterHabit;
       const variant = this.nextVariant(ctx, 'habit_counter');
       return {
         category: 'habit_counter',
         i18nKey: `notifications.habit_counter.v${variant}`,
         params: { habit, done, target, remaining: target - done },
+        subjectItemId: itemId,
       };
     }
 
@@ -108,6 +110,7 @@ export class GeckoDeciderService {
           done: ctx.doneToday,
           total: ctx.totalToday,
         },
+        subjectItemId: ctx.topPendingHabitId ?? undefined,
       };
     }
 
@@ -121,7 +124,9 @@ export class GeckoDeciderService {
       };
     }
 
-    // Prioridad 3: se acaba el día y quedan hábitos sueltos.
+    // Prioridad 3: se acaba el día y quedan hábitos sueltos. El copy no lleva
+    // cifras; params queda para analítica y para que el revalidador confirme que
+    // sigue habiendo algo pendiente antes de mostrarlo.
     if (dayIncomplete && ctx.localHour >= DAY_END_FROM_HOUR) {
       const variant = this.nextVariant(ctx, 'day_end');
       return {
@@ -131,7 +136,6 @@ export class GeckoDeciderService {
           pending: ctx.pendingToday,
           done: ctx.doneToday,
           total: ctx.totalToday,
-          hours: Math.max(1, 24 - ctx.localHour),
         },
       };
     }

@@ -295,21 +295,44 @@ model NotificationState {
 
 // Tracking de cada notificación entregada: para medir CTR por copy (openedAt) y
 // para que el endpoint in-app entregue las pendientes (openedAt = null).
+//
+// `params` es una FOTO del momento de emitir y NO se lee para pintar el toast:
+// el feed recalcula las cifras contra el estado vivo (ver NotificationRevalidatorService).
+// Se conserva solo para analítica. `subjectItemId` es el hábito al que se refiere
+// el aviso (habit_counter / streak_saver / morning-v4), para poder revalidar que
+// siga existiendo y recomputar su avance. `supersededAt` marca un evento que dejó
+// de tener sentido (hábito borrado, día ya completo, etc.): no se envía ni se
+// vuelve a mostrar, pero no se borra para no perder la traza.
+//
+// `slotKey` = "YYYY-MM-DD:slot" en hora local. El @@unique([userId, slotKey]) es
+// lo que impide el DUPLICADO por carrera: dos polls simultáneos (o cron + app)
+// computan el mismo slot y los dos llaman a recordEvent — el segundo choca con
+// P2002 y no crea nada. NULL = sin dedupe (forceSlot de dev, filas viejas); MySQL
+// permite varios NULL en un índice único.
 model NotificationEvent {
-  id          String    @id @default(uuid())
-  userId      String
-  category    String
-  variant     String
-  characterId String?
-  i18nKey     String
-  params      Json?
-  sentAt      DateTime  @default(now())
-  openedAt    DateTime?
+  id            String    @id @default(uuid())
+  userId        String
+  category      String
+  variant       String
+  characterId   String?
+  i18nKey       String
+  params        Json?
+  subjectItemId String?
+  slotKey       String?   @db.VarChar(32)
+  sentAt        DateTime  @default(now())
+  openedAt      DateTime?
+  supersededAt  DateTime?
+  // Se entregó como PUSH (tray/Web Push) a algún dispositivo. El feed in-app NO
+  // lo muestra como toast: el usuario ya recibió el aviso. Si el push no llegó a
+  // ningún lado (sin token/suscripción), queda null y el toast sirve de respaldo.
+  pushedAt      DateTime?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, slotKey])
   @@index([userId, openedAt])
   @@index([userId, sentAt])
+  @@index([userId, supersededAt])
   @@map("notification_events")
 }
 

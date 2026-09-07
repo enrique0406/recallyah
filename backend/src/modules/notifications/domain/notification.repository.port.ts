@@ -25,6 +25,8 @@ export interface PendingEvent {
   characterId: CharacterId;
   i18nKey: string;
   params: Record<string, string | number>;
+  // Hábito al que se refiere el aviso (para revalidarlo antes de mostrarlo).
+  subjectItemId: string | null;
 }
 
 // PUERTO de persistencia de notificaciones (estado/rotación, eventos, skins).
@@ -41,18 +43,27 @@ export interface NotificationRepository {
   getState(userId: string): Promise<NotifStateEntity>;
   saveState(userId: string, state: NotifStateEntity): Promise<void>;
 
-  // Persiste el evento entregado y devuelve su id.
+  // Persiste el evento y devuelve su id, o `null` si ya existía uno para ese
+  // `slotKey` (carrera: otro poll simultáneo lo creó primero). `slotKey` null =
+  // sin dedupe (forceSlot de dev).
   recordEvent(
     userId: string,
     notif: GeckoNotification,
     characterId: CharacterId,
-  ): Promise<string>;
+    slotKey?: string | null,
+  ): Promise<string | null>;
 
   // Eventos no abiertos del día LOCAL del usuario (para el feed in-app). La
   // timezone es obligatoria: `sentAt` es UTC y el día es local, así que sin ella
-  // la ventana se corre (ver localDayRange).
+  // la ventana se corre (ver localDayRange). Excluye los ya superados.
   listPendingToday(userId: string, day: string, timezone: string): Promise<PendingEvent[]>;
   markOpened(userId: string, eventId: string): Promise<void>;
+  // Marca un evento como que dejó de aplicar: no se entrega ni se vuelve a
+  // mostrar. Lo usa el revalidador (premisa caída) y el swipe del cliente.
+  supersedeEvent(userId: string, eventId: string): Promise<void>;
+  // Marca un evento como entregado por push: el feed in-app no lo muestra como
+  // toast (el usuario ya lo recibió en la bandeja).
+  markPushed(userId: string, eventId: string): Promise<void>;
 
   // Skins: desbloqueados (nunca se borran).
   getUnlockedSkins(userId: string): Promise<string[]>;

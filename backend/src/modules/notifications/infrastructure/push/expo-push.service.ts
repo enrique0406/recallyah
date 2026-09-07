@@ -28,15 +28,17 @@ export class ExpoPushService {
     this.expo = new Expo({ accessToken });
   }
 
+  // Devuelve true si había al menos un dispositivo al que mandar (para que el
+  // feed in-app no muestre además el toast del mismo evento).
   async sendToUser(
     userId: string,
     notif: GeckoNotification,
     characterId: CharacterId,
     locale: string | null | undefined,
     eventId?: string,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const tokens = await this.repo.getPushTokens(userId);
-    if (tokens.length === 0) return;
+    if (tokens.length === 0) return false;
 
     // Descarta tokens con formato inválido (y limpia los que quedaron sueltos).
     const valid: string[] = [];
@@ -44,7 +46,7 @@ export class ExpoPushService {
       if (Expo.isExpoPushToken(t)) valid.push(t);
       else await this.repo.deletePushToken(t);
     }
-    if (valid.length === 0) return;
+    if (valid.length === 0) return false;
 
     const copy = resolvePushCopy(notif.category, notif.i18nKey, notif.params, characterId, locale);
     const messages: ExpoPushMessage[] = valid.map((to) => ({
@@ -65,6 +67,7 @@ export class ExpoPushService {
         this.logger.warn(`push Expo falló a ${userId}: ${String(e)}`);
       }
     }
+    return true;
   }
 
   // Un token que Expo reporta como DeviceNotRegistered (app desinstalada) se

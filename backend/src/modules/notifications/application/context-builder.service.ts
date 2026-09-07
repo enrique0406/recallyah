@@ -18,6 +18,7 @@ import {
   GECKO_SPAN,
   MILESTONES,
   normalizeLocale,
+  type DueHabitInfo,
   type UserHabitContext,
 } from '../domain/notification.types';
 import { localNow } from '../domain/tz';
@@ -34,6 +35,10 @@ export interface BuiltContext {
   // Se siguen guardando en `user_skins`, ahora con el tipo ('mago') en vez del
   // umbral de racha ('7') que usaba el modelo viejo.
   newlyUnlockedSkins: string[];
+  // Hábitos que tocan HOY, por id: le da al revalidador el estado vivo para
+  // recomputar `habit_counter` / `streak_saver` o descartar el aviso si el
+  // hábito ya no existe / se archivó / ya se completó.
+  dueHabitsById: Map<string, DueHabitInfo>;
 }
 
 @Injectable()
@@ -92,6 +97,19 @@ export class ContextBuilderService {
     const doneToday = dueHabits.filter(isDoneFully).length;
     const pendingToday = totalToday - doneToday;
 
+    // Estado vivo de cada hábito de hoy, por id (para el revalidador del feed).
+    const dueHabitsById = new Map<string, DueHabitInfo>();
+    for (const it of dueHabits) {
+      const target = targetOf(it);
+      dueHabitsById.set(it.id, {
+        text: it.text,
+        isCounter: target > 1,
+        target,
+        done: target > 1 ? (todayCount.get(it.id) ?? 0) : isDoneFully(it) ? 1 : 0,
+        doneFully: isDoneFully(it),
+      });
+    }
+
     // Hábito con contador a medias: el más lejos de su meta (más "avisable").
     let counterHabit: UserHabitContext['counterHabit'] = null;
     for (const it of dueHabits) {
@@ -100,7 +118,7 @@ export class ContextBuilderService {
       const done = todayCount.get(it.id) ?? 0;
       if (done >= target) continue;
       if (!counterHabit || target - done > counterHabit.target - counterHabit.done) {
-        counterHabit = { habit: it.text, done, target };
+        counterHabit = { itemId: it.id, habit: it.text, done, target };
       }
     }
 
@@ -123,13 +141,13 @@ export class ContextBuilderService {
     // Se ancla en el día LOCAL del usuario (now.day), igual que doneToday, para
     // no desincronizar con currentStreak de métricas (que usa la hora del server).
     let streak = 0;
-    let topPending: { text: string; streak: number } | null = null;
+    let topPending: { id: string; text: string; streak: number } | null = null;
     for (const h of activeHabits) {
       const s = tzCurrentStreak(h, comps, now.day);
       if (s > streak) streak = s;
       const pendingToday = dueHabits.includes(h) && !isDoneFully(h);
       if (pendingToday && (!topPending || s > topPending.streak)) {
-        topPending = { text: h.text, streak: s };
+        topPending = { id: h.id, text: h.text, streak: s };
       }
     }
 
@@ -147,7 +165,10 @@ export class ContextBuilderService {
     const phaseEnd = PHASE_BOUNDS[phaseIdx + 1] ?? PHASE_BOUNDS[PHASE_BOUNDS.length - 1];
     const pointsToNextPhase = Math.max(0, phaseEnd - withinPoints);
     const phaseThreshold = Math.max(1, phaseEnd - phaseStart);
-    const nextPhaseLabel = `fase ${Math.min(phaseIdx + 2, PHASE_BOUNDS.length - 1)}`;
+    // Solo el NÚMERO de fase: el copy ya pone la palabra ("Casi fase {phase}",
+    // "phase {phase} and all"). Antes esto traía "fase 3" y el texto quedaba
+    // "Casi fase fase 3" en los 5 idiomas.
+    const nextPhaseLabel = String(Math.min(phaseIdx + 2, PHASE_BOUNDS.length - 1));
 
     // Días sin abrir la app.
     const daysAbsent = computeDaysAbsent(appDays, now.day);
@@ -215,6 +236,7 @@ export class ContextBuilderService {
       geckoUnlocked,
       pushesSentToday: state.pushesSentToday,
       topPendingHabit: topPending?.text ?? null,
+      topPendingHabitId: topPending?.id ?? null,
       pendingToday,
       counterHabit,
       weeklyDone,
@@ -222,7 +244,7 @@ export class ContextBuilderService {
       variantCursor: state.variantCursor,
     };
 
-    return { ctx, newlyUnlockedSkins };
+    return { ctx, newlyUnlockedSkins, dueHabitsById };
   }
 }
 
@@ -305,11 +327,24 @@ function weeklySummary(
   let weeklyDone = 0;
   let weeklyTotal = 0;
   const base = Date.parse(`${today}T00:00:00Z`);
+  const last7: string[] = [];
   for (let i = 0; i < 7; i++) {
-    const d = new Date(base - i * 86_400_000);
-    const dayKey = d.toISOString().slice(0, 10);
-    const wd = d.getUTCDay() as Weekday;
-    for (const h of habits) {
+    last7.push(new Date(base - i * 86_400_000).toISOString().slice(0, 10));
+  }
+  for (const h of habits) {
+    // `days_per_week` (ej. "3 veces por semana, el día que sea"): la meta es
+    // semanal, no diaria. Contarlo como "toca los 7 días" (lo que hace isDueOn)
+    // inflaba el total → "0 de 7" cuando el objetivo real era 3. Se cuenta la
+    // meta como total y los días hechos, topeados a la meta.
+    if (h.target?.type === 'days_per_week') {
+      const goal = Math.max(1, h.target.count ?? 1);
+      const hits = last7.filter((k) => doneDays.has(`${h.id}|${k}`)).length;
+      weeklyTotal += goal;
+      weeklyDone += Math.min(goal, hits);
+      continue;
+    }
+    for (const dayKey of last7) {
+      const wd = dayKeyWeekday(dayKey);
       if (!isDueOn(h, wd)) continue;
       weeklyTotal++;
       if (doneDays.has(`${h.id}|${dayKey}`)) weeklyDone++;

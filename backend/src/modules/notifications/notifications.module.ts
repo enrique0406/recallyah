@@ -7,6 +7,7 @@ import { PushDeliveryService } from './infrastructure/push/push-delivery.service
 import { ExpoPushService } from './infrastructure/push/expo-push.service';
 import { NOTIFICATION_REPOSITORY } from './domain/notification.repository.port';
 import { GeckoDeciderService } from './domain/gecko-decider.service';
+import { NotificationRevalidatorService } from './domain/notification-revalidator.service';
 import { ContextBuilderService } from './application/context-builder.service';
 import { NotificationsService } from './application/notifications.service';
 import { ItemsModule } from '../items/items.module';
@@ -27,6 +28,7 @@ const repoProvider = {
   providers: [
     repoProvider,
     GeckoDeciderService,
+    NotificationRevalidatorService,
     ContextBuilderService,
     PushDeliveryService,
     ExpoPushService,

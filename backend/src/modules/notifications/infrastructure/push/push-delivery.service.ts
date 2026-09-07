@@ -37,16 +37,18 @@ export class PushDeliveryService {
     return this.publicKey;
   }
 
+  // Devuelve true si el usuario tenía al menos una suscripción a la que enviar
+  // (para que el feed in-app no muestre además el toast del mismo evento).
   async sendToUser(
     userId: string,
     notif: GeckoNotification,
     characterId: CharacterId,
     locale: string | null | undefined,
     eventId?: string,
-  ): Promise<void> {
-    if (!this.enabled) return;
+  ): Promise<boolean> {
+    if (!this.enabled) return false;
     const subs = await this.repo.getSubscriptions(userId);
-    if (subs.length === 0) return;
+    if (subs.length === 0) return false;
 
     const copy = resolvePushCopy(notif.category, notif.i18nKey, notif.params, characterId, locale);
     const payload = JSON.stringify({
@@ -73,5 +75,6 @@ export class PushDeliveryService {
         }
       }),
     );
+    return true;
   }
 }

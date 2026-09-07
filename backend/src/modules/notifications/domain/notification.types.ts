@@ -55,19 +55,34 @@ export interface UserHabitContext {
   geckoUnlocked: string | null; // recién desbloqueado (nunca el de nacimiento)
   pushesSentToday: number;
   topPendingHabit: string | null;
+  topPendingHabitId: string | null;
   pendingToday: number; // hábitos de hoy sin completar
   // Hábito con contador (varias veces al día) que quedó a medias, si hay.
-  counterHabit: { habit: string; done: number; target: number } | null;
+  counterHabit: { itemId: string; habit: string; done: number; target: number } | null;
   weeklyDone: number;
   weeklyTotal: number;
   // índice de rotación por categoría, persistido en BD
   variantCursor: Partial<Record<NotificationCategory, number>>;
 }
 
+// Avance de un hábito que toca HOY, indexado por id. Lo usa el revalidador para
+// recomputar `habit_counter` / `streak_saver` contra el estado vivo y descartar
+// el aviso si el hábito se borró, se archivó o ya se completó.
+export interface DueHabitInfo {
+  text: string;
+  isCounter: boolean; // target diario > 1
+  target: number; // veces/día objetivo (1 si no es contador)
+  done: number; // veces hechas hoy
+  doneFully: boolean;
+}
+
 export interface GeckoNotification {
   category: NotificationCategory;
   i18nKey: string; // ej. 'notifications.streak_saver.v3'
   params: Record<string, string | number>;
+  // Hábito al que se refiere el aviso, si aplica. Se persiste en el evento para
+  // poder revalidarlo cuando el feed lo muestre minutos u horas después.
+  subjectItemId?: string;
 }
 
 export const MILESTONES = [3, 7, 14, 30, 60, 100, 365] as const;
