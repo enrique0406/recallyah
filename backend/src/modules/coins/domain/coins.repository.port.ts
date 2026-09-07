@@ -34,6 +34,12 @@ export interface CoinsRepository {
   credit(input: CreditInput): Promise<CreditResult>;
   /** ¿Ya existe un movimiento con esa clave? Para mostrar "ya cobraste hoy". */
   hasEntry(userId: string, idempotencyKey: string): Promise<boolean>;
+  /**
+   * El `delta` del movimiento con esa clave, o `null` si no existe. Lo usa el
+   * webhook de RevenueCat para revertir un refund por EXACTAMENTE lo que se
+   * acreditó en su día, sin depender del catálogo (que pudo cambiar de monto).
+   */
+  entryDelta(userId: string, idempotencyKey: string): Promise<number | null>;
 }
 
 export const COINS_REPOSITORY = Symbol('COINS_REPOSITORY');

@@ -32,9 +32,9 @@ export interface IapGcoinPack {
 }
 
 export const IAP_GCOIN_PACKS: readonly IapGcoinPack[] = [
-  { id: 'gcoin.monton', productId: 'gcoin_100', gcoin: 100, tier: 'monton', priceHint: '$0.99' },
-  { id: 'gcoin.bolsa', productId: 'gcoin_330', gcoin: 330, tier: 'bolsa', priceHint: '$2.99', bonusPct: 10, popular: true },
-  { id: 'gcoin.cofre', productId: 'gcoin_600', gcoin: 600, tier: 'cofre', priceHint: '$4.99', bonusPct: 20 },
+  { id: 'gcoin.monton', productId: 'com.recallyah.gcoins.100', gcoin: 100, tier: 'monton', priceHint: '$0.99' },
+  { id: 'gcoin.bolsa', productId: 'com.recallyah.gcoins.330', gcoin: 330, tier: 'bolsa', priceHint: '$2.99', bonusPct: 10, popular: true },
+  { id: 'gcoin.cofre', productId: 'com.recallyah.gcoins.600', gcoin: 600, tier: 'cofre', priceHint: '$4.99', bonusPct: 20 },
 ] as const;
 
 export function iapGcoinPack(id: string): IapGcoinPack | undefined {

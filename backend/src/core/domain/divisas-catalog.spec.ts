@@ -10,14 +10,14 @@ import {
 describe('packs IAP de gcoin', () => {
   it('los tres tiers con su gcoin y productId', () => {
     const byId = Object.fromEntries(IAP_GCOIN_PACKS.map((p) => [p.id, p]));
-    expect(byId['gcoin.monton']).toMatchObject({ gcoin: 100, productId: 'gcoin_100', tier: 'monton' });
-    expect(byId['gcoin.bolsa']).toMatchObject({ gcoin: 330, productId: 'gcoin_330', tier: 'bolsa', popular: true });
-    expect(byId['gcoin.cofre']).toMatchObject({ gcoin: 600, productId: 'gcoin_600', tier: 'cofre' });
+    expect(byId['gcoin.monton']).toMatchObject({ gcoin: 100, productId: 'com.recallyah.gcoins.100', tier: 'monton' });
+    expect(byId['gcoin.bolsa']).toMatchObject({ gcoin: 330, productId: 'com.recallyah.gcoins.330', tier: 'bolsa', popular: true });
+    expect(byId['gcoin.cofre']).toMatchObject({ gcoin: 600, productId: 'com.recallyah.gcoins.600', tier: 'cofre' });
   });
 
   it('se resuelve por id y por productId', () => {
     expect(iapGcoinPack('gcoin.bolsa')?.gcoin).toBe(330);
-    expect(iapGcoinPackByProduct('gcoin_600')?.id).toBe('gcoin.cofre');
+    expect(iapGcoinPackByProduct('com.recallyah.gcoins.600')?.id).toBe('gcoin.cofre');
     expect(iapGcoinPack('no.existe')).toBeUndefined();
     expect(iapGcoinPackByProduct('no_existe')).toBeUndefined();
   });

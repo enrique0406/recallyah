@@ -32,6 +32,14 @@ export class PrismaCoinsRepository implements CoinsRepository {
     return fila !== null;
   }
 
+  async entryDelta(userId: string, idempotencyKey: string): Promise<number | null> {
+    const fila = await this.prisma.coinLedger.findUnique({
+      where: { userId_idempotencyKey: { userId, idempotencyKey } },
+      select: { delta: true },
+    });
+    return fila?.delta ?? null;
+  }
+
   // Escribe el movimiento y el saldo ATÓMICAMENTE.
   //
   // La idempotencia no la hace un "chequeá y después escribí" (que tiene carrera):

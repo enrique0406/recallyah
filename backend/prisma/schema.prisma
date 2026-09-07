@@ -173,6 +173,44 @@ model Subscription {
   @@map("subscriptions")
 }
 
+// Webhooks entrantes (hoy solo RevenueCat). Cumple dos funciones:
+//
+//  1) DEDUPE: la PK es `event.id`. RevenueCat reintenta el mismo `event.id` hasta
+//     5 veces / varias horas si no recibe un 2xx; al segundo intento el INSERT
+//     choca (P2002) y el handler sale sin re-ejecutar la lógica — ni doble Pro,
+//     ni doble acreditación de gcoin. Si la lógica falla DESPUÉS de insertar, la
+//     fila se borra para que el reintento la procese limpia.
+//
+//  2) AUDITORÍA: guardamos los campos útiles del evento (crudos, tal como los
+//     mandó RevenueCat) para poder investigar después una compra/refund sin
+//     depender de los logs. `userId` se rellena tras resolverlo (null si el
+//     evento no matcheó ninguna cuenta). NO es fuente de verdad de nada — el
+//     estado vive en `subscriptions` / `coin_ledger`.
+model WebhookEvent {
+  id                    String    @id @db.VarChar(191) // event.id de RevenueCat (UUID)
+  provider              String    @db.VarChar(16) // 'revenuecat'
+  type                  String    @db.VarChar(48) // event.type (INITIAL_PURCHASE, CANCELLATION, …)
+  appUserId             String?   @db.VarChar(191) // event.app_user_id (crudo, sin resolver)
+  userId                String?   @db.VarChar(191) // User.id ya resuelto (null si no matcheó)
+  store                 String?   @db.VarChar(24) // APP_STORE | PLAY_STORE | MAC_APP_STORE | STRIPE | …
+  environment           String?   @db.VarChar(16) // SANDBOX | PRODUCTION
+  productId             String?   @db.VarChar(191)
+  transactionId         String?   @db.VarChar(191)
+  originalTransactionId String?   @db.VarChar(191)
+  entitlementIds        Json? // string[] de event.entitlement_ids
+  priceUsd              Float? // event.price — USD, negativo en refunds, 0 en trials
+  currency              String?   @db.VarChar(8) // ISO 4217 (event.currency)
+  cancelReason          String?   @db.VarChar(32) // CUSTOMER_SUPPORT | UNSUBSCRIBE | BILLING_ERROR | …
+  eventAt               DateTime? // event.event_timestamp_ms
+  expiresAt             DateTime? // event.expiration_at_ms
+  receivedAt            DateTime  @default(now())
+
+  @@index([receivedAt])
+  @@index([userId])
+  @@index([type])
+  @@map("webhook_events")
+}
+
 // Auditoría de acciones del backoffice admin. Append-only (nunca se edita ni se
 // borra): quién hizo qué, a quién y por qué, para las acciones que mueven plata o
 // plan. Sin FK a User a propósito: no debe desaparecer si se borra la cuenta del

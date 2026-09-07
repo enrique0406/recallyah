@@ -29,6 +29,12 @@ export interface StoreSubscription {
   autoRenewing: boolean;
 }
 
-// TODO(cuentas): los ids reales se crean en las consolas (Play Console y App Store
-// Connect). Tienen que coincidir EXACTAMENTE con lo que se configure allá.
-export const PRO_PRODUCT_ID = 'pro_monthly';
+// Product ID de la suscripción Pro mensual. Coincide EXACTAMENTE con lo dado de
+// alta en App Store Connect / Play Console y con lo que el móvil pide a RevenueCat.
+// Se usa como fallback (google-play.verifier) cuando la tienda no devuelve el id.
+export const PRO_PRODUCT_ID = 'com.recallyah.pro';
+
+// Entitlement de "Recallyah Pro" en RevenueCat (Project → Entitlements). Es lo que
+// decide si un evento de webhook es de Pro — NUNCA el product_id a secas, que puede
+// cambiar (planes, ofertas) sin que cambie el entitlement.
+export const PRO_ENTITLEMENT_ID = 'pro';
