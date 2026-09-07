@@ -17,10 +17,13 @@ export const REVENUECAT_API_KEY: string | null =
 export const PRO_ENTITLEMENT_ID: string | null =
   process.env.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_PRO || null;
 
-// Offering del que salen TODOS los paquetes de compra (Pro + packs de gcoin).
-// "default" es el nombre del Offering en el dashboard de RevenueCat. Si no
-// existiera, `getDefaultOfferingSafe()` cae al `current` configurado.
-export const OFFERING_ID = "default";
+// Offerings de RevenueCat (Project → Offerings en el dashboard). Cada uno tiene
+// un rol FIJO y NO se mezclan: resolver un pack contra el offering equivocado
+// vendería otra cosa.
+//   · `default` → la suscripción Pro mensual (`com.recallyah.pro`).
+//   · `gcoins`  → los packs consumibles de gcoin (100 / 330 / 600).
+export const PRO_OFFERING_ID = "default";
+export const GCOINS_OFFERING_ID = "gcoins";
 
 // Product IDs de Apple, ya dados de alta en RevenueCat (App Store Connect).
 // Se usan tal cual los pasó el usuario — NO se inventan acá.

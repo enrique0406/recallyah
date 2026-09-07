@@ -1,6 +1,6 @@
 import type { CustomerInfo, PurchasesPackage, PurchasesOffering } from "react-native-purchases";
 import type { AuthUser } from "@recallyah/schemas";
-import { OFFERING_ID, PRO_ENTITLEMENT_ID, REVENUECAT_API_KEY } from "./config";
+import { PRO_ENTITLEMENT_ID, REVENUECAT_API_KEY } from "./config";
 import { getPurchasesSdk, rcLog } from "./sdk";
 
 // Capa central de RevenueCat. Solo plomería técnica: acá NO hay UI, ni
@@ -124,19 +124,29 @@ export function reconcileProFromEntitlement(
 }
 
 /**
- * El `Offering` "default" de RevenueCat (de ahí salen el paquete de Pro y los
- * packs de gcoin), o el `current` si ese nombre no existe, o `null` si no hay
- * ninguno / falló.
+ * El `Offering` `offeringId` de RevenueCat (Project → Offerings), o `null` si no
+ * existe / RevenueCat no está disponible / falló.
+ *
+ * `fallbackToCurrent` es SOLO para Pro: si `default` se renombrara en el
+ * dashboard, `offerings.current` sigue apuntando a la suscripción. Para gcoin NO
+ * se usa — `current` es el offering de Pro y traería el pack equivocado (o
+ * ninguno).
  */
-export async function getDefaultOfferingSafe(): Promise<PurchasesOffering | null> {
+export async function getOfferingSafe(
+  offeringId: string,
+  { fallbackToCurrent = false }: { fallbackToCurrent?: boolean } = {},
+): Promise<PurchasesOffering | null> {
   if (!(await initRevenueCat())) return null;
   const Purchases = getPurchasesSdk();
   if (!Purchases) return null;
   try {
     const offerings = await Purchases.getOfferings();
-    return offerings.all[OFFERING_ID] ?? offerings.current ?? null;
+    return (
+      offerings.all[offeringId] ??
+      (fallbackToCurrent ? offerings.current ?? null : null)
+    );
   } catch (e) {
-    rcLog("falló getOfferings()", e);
+    rcLog(`falló getOfferings() ("${offeringId}")`, e);
     return null;
   }
 }

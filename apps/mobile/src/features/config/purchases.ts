@@ -3,8 +3,9 @@ import type { CustomerInfo, PurchasesPackage } from "react-native-purchases";
 import { useAuth } from "../../auth/AuthContext";
 import {
   PRODUCT_IDS,
+  PRO_OFFERING_ID,
   findPackageByProductId,
-  getDefaultOfferingSafe,
+  getOfferingSafe,
   isProEntitlementActive,
   purchasePackage,
   reconcileProFromEntitlement,
@@ -60,7 +61,7 @@ export function usePro(): ProCompra {
   useEffect(() => {
     let vivo = true;
     void (async () => {
-      const offering = await getDefaultOfferingSafe();
+      const offering = await getOfferingSafe(PRO_OFFERING_ID, { fallbackToCurrent: true });
       const encontrado = offering
         ? findPackageByProductId(offering, PRODUCT_IDS.proMonthly)
         : null;

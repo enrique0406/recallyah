@@ -4,16 +4,18 @@ import type { PurchasesPackage } from "react-native-purchases";
 import i18n from "../../i18n/config";
 import { dialogError, dialogExito, dialogInfo } from "../../shell/dialog";
 import {
+  GCOINS_OFFERING_ID,
   PRODUCT_IDS,
   findPackageByProductId,
-  getDefaultOfferingSafe,
+  getOfferingSafe,
   purchasePackage,
 } from "../revenuecat";
 import { COINS_KEY } from "../coins/api";
 import { DIVISAS_KEY, type IapGcoinPack } from "./api";
 
-// Compra de packs de gcoin (IAP CONSUMIBLE) vía RevenueCat. Los productos de la
-// tienda son `com.recallyah.gcoins.100 / .330 / .600`.
+// Compra de packs de gcoin (IAP CONSUMIBLE) vía RevenueCat. Los packs salen del
+// Offering `gcoins` (NO el `default`, que es la suscripción Pro); los productos
+// de la tienda son `com.recallyah.gcoins.100 / .330 / .600`.
 //
 // El pack que llega del backend trae su MONTO de gcoin (100 / 330 / 600) — con
 // eso resolvemos el productId de RevenueCat, sin depender del `id` interno ni
@@ -48,7 +50,7 @@ export function useGcoinPurchase(): UseGcoinPurchase {
   useEffect(() => {
     let vivo = true;
     void (async () => {
-      const offering = await getDefaultOfferingSafe();
+      const offering = await getOfferingSafe(GCOINS_OFFERING_ID);
       if (!vivo) return;
       const encontrados: Record<string, PurchasesPackage> = {};
       if (offering) {
