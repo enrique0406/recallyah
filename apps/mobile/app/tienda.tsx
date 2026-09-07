@@ -350,15 +350,19 @@ function AdCard({
 }
 
 // Tarjeta de un pack de recarga de gcoin (IAP consumible). La compra pasa por
-// RevenueCat (ver `useGcoinPurchase`). `priceHint` es solo referencia — el precio
-// real lo cobra la tienda en la moneda del usuario.
+// RevenueCat (ver `useGcoinPurchase`). El PRECIO visible sale de RevenueCat
+// (`product.priceString`: moneda e impuestos del usuario), nunca del `priceHint`
+// del catálogo del backend (ese es solo referencia interna).
 function IapPackCard({
   pack,
+  precio,
   onPress,
   busy,
   styles,
 }: {
   pack: IapGcoinPack;
+  /** Precio localizado de RevenueCat, o `null` si todavía no resolvió. */
+  precio: string | null;
   onPress: () => void;
   /** Compra en curso: no aceptar otro toque. */
   busy?: boolean;
@@ -395,7 +399,7 @@ function IapPackCard({
         {busy ? (
           <ActivityIndicator color="#08160d" />
         ) : (
-          <Text style={styles.bundleBuyText}>{pack.priceHint}</Text>
+          <Text style={styles.bundleBuyText}>{precio ?? "—"}</Text>
         )}
       </Pressable>
     </View>
@@ -789,6 +793,7 @@ export default function TiendaScreen() {
                   <IapPackCard
                     key={p.id}
                     pack={p}
+                    precio={gcoinIap.precioDe(p.gcoin)}
                     busy={gcoinIap.comprando}
                     onPress={() => void gcoinIap.comprar(p)}
                     styles={styles}

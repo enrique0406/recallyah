@@ -31,7 +31,7 @@ const PRODUCT_BY_GCOIN: Record<number, string> = {
 };
 
 export interface UseGcoinPurchase {
-  /** Ya se miró el Offering `default` (haya o no paquetes). */
+  /** Ya se miró el Offering `gcoins` (haya o no paquetes). */
   listo: boolean;
   comprando: boolean;
   /**
@@ -39,6 +39,12 @@ export interface UseGcoinPurchase {
    * "próximamente" en vez de fallar.
    */
   comprar: (pack: IapGcoinPack) => Promise<void>;
+  /**
+   * Precio LOCALIZADO del pack — `product.priceString` de RevenueCat (moneda e
+   * impuestos de la tienda del usuario), o `null` si el producto todavía no
+   * resolvió o no está en el Offering. NUNCA cae al `priceHint` del catálogo.
+   */
+  precioDe: (gcoin: number) => string | null;
 }
 
 export function useGcoinPurchase(): UseGcoinPurchase {
@@ -66,6 +72,14 @@ export function useGcoinPurchase(): UseGcoinPurchase {
       vivo = false;
     };
   }, []);
+
+  const precioDe = useCallback(
+    (gcoin: number): string | null => {
+      const productId = PRODUCT_BY_GCOIN[gcoin];
+      return (productId && packages[productId]?.product.priceString) || null;
+    },
+    [packages],
+  );
 
   const comprar = useCallback(
     async (pack: IapGcoinPack) => {
@@ -102,5 +116,5 @@ export function useGcoinPurchase(): UseGcoinPurchase {
     [comprando, packages, qc],
   );
 
-  return { listo, comprando, comprar };
+  return { listo, comprando, comprar, precioDe };
 }
