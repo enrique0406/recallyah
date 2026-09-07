@@ -31,3 +31,17 @@ export async function markNotificationOpened(eventId: string): Promise<void> {
     /* ignore */
   }
 }
+
+// El usuario descartó el toast con un swipe (lo vio, no lo abrió). No cuenta como
+// open para el CTR, pero el backend lo marca como superado para que no vuelva a
+// aparecer en el próximo poll ni en el próximo arranque.
+export async function markNotificationDismissed(eventId: string): Promise<void> {
+  try {
+    await api.request(`/notifications/${eventId}/dismissed`, {
+      method: "POST",
+      silent401: true,
+    });
+  } catch {
+    /* ignore */
+  }
+}

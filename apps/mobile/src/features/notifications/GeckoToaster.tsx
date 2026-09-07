@@ -1,15 +1,17 @@
 import { useEffect, useRef } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { markNotificationOpened } from "./api";
+import { markNotificationDismissed, markNotificationOpened } from "./api";
 import { GeckoToast } from "./GeckoToast";
 import { useGeckoToasts } from "./store";
 
 // Capa global del gecko: renderiza la cola. Los toasts NO se auto-cierran ni
 // tienen límite de tiempo: se quedan —incluso al cambiar de pantalla— hasta que
-// el usuario los aparta con un swipe, o los toca. El toque marca la
-// notificación como abierta en el backend (mide CTR); el swipe la descarta sin
-// marcarla. EXIT_MS = duración de la animación de salida por toque.
+// el usuario los aparta con un swipe, o los toca. El toque marca la notificación
+// como ABIERTA en el backend (mide CTR); el swipe la marca como DESCARTADA. Las
+// dos la sacan de los pendientes, así que un aviso que el usuario ya vio no
+// vuelve a aparecer en el próximo poll ni al reabrir la app.
+// EXIT_MS = duración de la animación de salida por toque.
 const EXIT_MS = 400;
 
 export function GeckoToaster() {
@@ -60,7 +62,10 @@ export function GeckoToaster() {
           delay={t.delay}
           leaving={t.leaving}
           onPress={() => open(t.id)}
-          onSwipeOut={() => remove(t.id)}
+          onSwipeOut={() => {
+            if (t.eventId) void markNotificationDismissed(t.eventId);
+            remove(t.id);
+          }}
         />
       ))}
     </View>

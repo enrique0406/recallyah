@@ -1,7 +1,7 @@
-// Catálogo de copys del gecko (i18n in-app). FUENTE DE VERDAD ÚNICA de los copys.
-// El texto del PUSH del backend (push-copy.ts) se GENERA desde este archivo:
-//   cd frontend && npm run gen:push-copy   (ver scripts/generate-push-copy.ts)
-// Un test (push-copy-sync.test.ts) falla si el backend quedó desactualizado.
+// Catálogo de copys del gecko (i18n in-app) para la WEB. Se mantiene idéntico a
+// la copia del móvil (apps/mobile/.../catalog.ts) — lo verifica
+// catalog-mobile-sync.test.ts. El push del backend (push-copy.ts, multi-idioma)
+// se mantiene a mano y en paralelo.
 //
 // El motor backend decide la categoría + clave de variante + params; el front
 // resuelve el texto contra este catálogo con fallback por personaje:
@@ -10,13 +10,16 @@
 // La app es solo-español por ahora; cuando exista otro locale se añade un
 // segundo mapa y se elige por locale.
 //
-// Sobre los números en el copy: {streak} fuera de `milestone` (racha por
-// hábito) y {total}/{pending}/{done} en `morning`/`streak_saver`/`day_end`
-// (hábitos que tocan HOY, un subconjunto filtrado) se sacaron del texto a
-// propósito — son valores que casi nunca coinciden con la racha o el total
-// de hábitos que el usuario ve en Home/widgets, y mostrar una cifra que no
-// cuadra rompe más confianza de la que aporta un mensaje genérico. `milestone`
-// sí muestra número porque usa connectionStreak, la misma racha del Home.
+// REGLA DE LOS NÚMEROS EN EL COPY:
+//   · SOLO llevan cifra `weekly` ({done}/{total} de la semana), `habit_counter`
+//     ({done}/{target}/{remaining} de un hábito con contador), `evolution` y
+//     `skin_teaser` ({points}), y `milestone` (día fijo). Son valores que el feed
+//     REVALIDA contra el estado vivo antes de mostrar (ver el revalidador del
+//     backend): si ya no cuadran, la notificación no se envía.
+//   · `morning`/`streak_saver`/`day_end` NO llevan cifra: {total}/{pending}/{done}/
+//     {streak}/{hours} eran un subconjunto filtrado que casi nunca coincidía con
+//     lo que el usuario ve en Home, y una cifra que no cuadra rompe más confianza
+//     de la que aporta. `{habit}` sí (el nombre del hábito, también revalidado).
 
 export interface CopyEntry {
   title: string;
@@ -80,9 +83,9 @@ export const ES_CATALOG: CharacterCatalog = {
       v3: { title: 'Yo llevo la cuenta', body: '{remaining:Queda|Quedan} {remaining} {remaining:vez|veces} de {habit}. No me hagas contar solo.' },
     },
     day_end: {
-      v1: { title: 'Se nos va el día', body: 'Quedan {hours} {hours:hora|horas}. Todavía se puede cerrar bien el día.' },
-      v2: { title: 'Última llamada 🌙', body: 'Todavía queda algo por cerrar hoy. Cinco minutos y terminamos bien.' },
-      v3: { title: 'Antes de dormir', body: 'Te queda algo pendiente y {hours} {hours:hora|horas} de día. Yo espero despierto.' },
+      v1: { title: 'Se nos va el día', body: 'Todavía queda algo por cerrar. Cinco minutos y lo dejamos hecho.' },
+      v2: { title: 'Última llamada 🌙', body: 'Queda algo pendiente de hoy. ¿Lo cerramos antes de dormir?' },
+      v3: { title: 'Antes de dormir', body: 'Te queda algo por marcar hoy. Yo espero despierto.' },
     },
   },
   blue: {
@@ -90,7 +93,7 @@ export const ES_CATALOG: CharacterCatalog = {
       v1: { title: 'Registro parcial 📊', body: 'Van {done}/{target} en {habit}. {remaining:Falta|Faltan} {remaining}. Lo anoto igual.' },
     },
     day_end: {
-      v1: { title: 'Informe nocturno', body: 'Quedan {hours} {hours:hora|horas}. Los números todavía dan.' },
+      v1: { title: 'Informe nocturno', body: 'Queda algo sin marcar. Los números todavía dan.' },
     },
     morning: {
       v1: { title: 'Informe de las 0800', body: 'Según mis registros, hoy toca avanzar. Ya afilé el lápiz.' },
@@ -118,7 +121,7 @@ export const ES_CATALOG: CharacterCatalog = {
       v1: { title: '{remaining} {remaining:repetición|repeticiones} más', body: '{habit}: {done}/{target}. La última serie es la que cuenta.' },
     },
     day_end: {
-      v1: { title: 'NO AFLOJES', body: 'Quedan {hours} {hours:hora|horas}. Vamos.' },
+      v1: { title: 'NO AFLOJES', body: 'Queda algo pendiente. Se cierra ahora. Vamos.' },
     },
     morning: {
       v1: { title: 'ARRIBA, EQUIPO', body: 'Hoy toca dar todo. Yo ya hice mi calentamiento. Dos veces.' },
@@ -146,7 +149,7 @@ export const ES_CATALOG: CharacterCatalog = {
       v1: { title: '¡{done} DE {target}! ✨', body: '¡Solo {remaining} más de {habit}! ¡Cuento en voz alta para animarte!' },
     },
     day_end: {
-      v1: { title: '¡AÚN HAY DÍA! 🌙', body: '¡Quedan {hours} {hours:hora|horas}! ¡SÍ SE PUEDE!' },
+      v1: { title: '¡AÚN HAY DÍA! 🌙', body: '¡Queda algo por hacer y todavía hay tiempo! ¡SÍ SE PUEDE!' },
     },
     morning: {
       v1: { title: '¡¡BUENOS DÍAS!! ✨', body: '¡Hoy va a ser el MEJOR día! Bueno, empatado con ayer. ¡Y con mañana!' },
@@ -174,7 +177,7 @@ export const ES_CATALOG: CharacterCatalog = {
       v1: { title: 'Marcador: {done}-{target}', body: 'Faltan {remaining} de {habit}. Los campeones no dejan el partido a medias.' },
     },
     day_end: {
-      v1: { title: 'Último cuarto 🏅', body: 'Quedan {hours} {hours:hora|horas}. Se gana al final.' },
+      v1: { title: 'Último cuarto 🏅', body: 'Queda algo pendiente. Se gana al final.' },
     },
     morning: {
       v1: { title: 'Día de competencia', body: 'Calendario listo para hoy. El rival de hoy: el tú de ayer. Está fuerte, pero nosotros más.' },
@@ -202,7 +205,7 @@ export const ES_CATALOG: CharacterCatalog = {
       v1: { title: 'Sin prisa', body: 'Van {done} de {target} en {habit}. {remaining:Queda|Quedan} {remaining}. Una a la vez.' },
     },
     day_end: {
-      v1: { title: 'Aún queda noche', body: 'Hay {hours} {hours:hora|horas} por delante. Tranquilo.' },
+      v1: { title: 'Aún queda noche', body: 'Queda algo por cerrar. Sin prisa, pero hoy.' },
     },
     morning: {
       v1: { title: 'Buen día', body: 'Hoy hay cosas por hacer. Sin prisa. Uno a la vez.' },
