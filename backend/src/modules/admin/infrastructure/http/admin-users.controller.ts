@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../../shared/auth/jwt-auth.guard';
 import { AdminGuard } from '../../../../shared/auth/admin.guard';
 import { AdminRoles } from '../../../../shared/auth/admin-roles.decorator';
@@ -9,6 +9,8 @@ import { AdminProfileService } from '../../application/admin-profile.service';
 import { AdminGeckosService } from '../../application/admin-geckos.service';
 import { AdminPetService } from '../../application/admin-pet.service';
 import { AdminCoinsService } from '../../application/admin-coins.service';
+import { AdminUserListService } from '../../application/admin-user-list.service';
+import { UserListQueryDto } from './dto/admin-user-list.dto';
 import { GrantProDto, RevokeProDto } from './dto/admin-billing.dto';
 import { GrantGeckoDto, RevokeGeckoDto } from './dto/admin-gecko.dto';
 import { SetPetPhaseDto } from './dto/admin-pet.dto';
@@ -26,7 +28,16 @@ export class AdminUsersController {
     private readonly adminGeckos: AdminGeckosService,
     private readonly adminPet: AdminPetService,
     private readonly adminCoins: AdminCoinsService,
+    private readonly adminUserList: AdminUserListService,
   ) {}
+
+  // Lista completa de usuarios, con búsqueda parcial (q), filtro por plan,
+  // orden y paginación. Solo lectura → admin:read.
+  @Get()
+  @AdminRoles('admin:read')
+  list(@Query() query: UserListQueryDto) {
+    return this.adminUserList.list(query);
+  }
 
   // ':id' acá acepta el id real O el email (búsqueda del backoffice). Las dos
   // rutas de mutación de abajo, en cambio, exigen el id ya resuelto (lo
