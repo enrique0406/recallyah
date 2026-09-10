@@ -1,0 +1,4 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "sh -c 'test -d apps/mobile || test -d ../apps/mobile'"
+}
