@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { onboardingProfileSchema } from "./onboarding";
 
 // --- Respuestas del backend (auth) ---
 
@@ -18,6 +19,10 @@ export const authUserSchema = z.object({
   // false es deliberado: ante un backend viejo que no mande el campo, la app
   // vuelve a pedir el consentimiento en vez de asumir que ya lo dio.
   aiConsent: z.boolean().optional().default(false),
+  // Perfil del cuestionario. Ausente = backend viejo (no forzar onboarding).
+  // null = todavía no lo completó. Objeto = ya lo completó.
+  onboardingProfile: onboardingProfileSchema.nullable().optional(),
+  onboardingCompletado: z.boolean().optional(),
 });
 export type AuthUser = z.infer<typeof authUserSchema>;
 

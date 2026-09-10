@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { onboardingProfileSchema } from "./onboarding";
 
 // Dominio REAL de Recallyah + snapshot de lectura de GET /api/data.
 // Espejo de la forma que serializa el backend (get-snapshot.use-case → SnapshotDto)
@@ -131,6 +132,7 @@ export const dataSnapshotSchema = z.object({
   pet: petSchema,
   appDays: z.array(dayKeySchema), // días con la app abierta ("YYYY-MM-DD")
   tags: z.array(tagSchema),
+  onboardingProfile: onboardingProfileSchema.nullable().optional(),
 });
 export type DataSnapshot = z.infer<typeof dataSnapshotSchema>;
 

@@ -5,6 +5,8 @@ export default {
     editarNombreA11y: "Namen bearbeiten",
     nombrePlaceholder: "Name",
     cuentaPorDefecto: "Konto",
+    insigniaPerfil: "Dein Abzeichen",
+    haciaMeta: "Du bist auf dem Weg zu: {{meta}}",
     verificarCorreo: {
       titulo: "E-Mail bestätigen",
       reenviado: "Der Link wurde erneut gesendet. Posteingang (und Spam) prüfen.",

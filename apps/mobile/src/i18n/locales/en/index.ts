@@ -8,6 +8,7 @@ import assistant from "./assistant";
 import dialog from "./dialog";
 import widgets from "./widgets";
 import weeklySummary from "./weeklySummary";
+import onboarding from "./onboarding";
 
 export default {
   ...common,
@@ -20,4 +21,5 @@ export default {
   ...dialog,
   ...widgets,
   ...weeklySummary,
+  ...onboarding,
 };

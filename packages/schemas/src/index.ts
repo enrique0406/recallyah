@@ -4,6 +4,8 @@
 /** Tope de tags del plan gratis (espeja MAX_TAGS_FREE del backend). */
 export const TAG_MAX = 5;
 
+export * from "./onboarding";
+
 // Contrato de auth (login/register/google/me…).
 export * from "./auth";
 

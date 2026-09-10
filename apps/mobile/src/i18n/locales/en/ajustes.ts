@@ -5,6 +5,8 @@ export default {
     editarNombreA11y: "Edit name",
     nombrePlaceholder: "Name",
     cuentaPorDefecto: "Account",
+    insigniaPerfil: "Your badge",
+    haciaMeta: "You're on track toward: {{meta}}",
     verificarCorreo: {
       titulo: "Verify your email",
       reenviado: "We resent the link. Check your inbox (and spam).",

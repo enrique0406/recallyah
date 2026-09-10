@@ -303,6 +303,16 @@ export default function AjustesScreen() {
             <Text style={styles.profileMail} numberOfLines={1}>
               {user?.email ?? "—"}
             </Text>
+            {user?.onboardingProfile?.insignia ? (
+              <Text style={styles.profileBadge} numberOfLines={1}>
+                {user.onboardingProfile.insignia}
+              </Text>
+            ) : null}
+            {user?.onboardingProfile?.metaTresMeses ? (
+              <Text style={styles.profileGoal} numberOfLines={2}>
+                {tr("ajustes.haciaMeta", { meta: user.onboardingProfile.metaTresMeses })}
+              </Text>
+            ) : null}
           </View>
         </View>
 
@@ -752,6 +762,19 @@ const makeStyles = (t: Theme) =>
     avatarText: { fontSize: 24, fontFamily: brandFonts.h800, color: t.colors.onAccent },
     profileName: { fontSize: t.fontSize.card, fontFamily: brandFonts.h800, color: t.colors.text, flexShrink: 1 },
     profileMail: { fontSize: t.fontSize.meta, fontFamily: brandFonts.body600, color: t.colors.textSoft, marginTop: 2 },
+    profileBadge: {
+      fontSize: t.fontSize.meta,
+      fontFamily: brandFonts.h700,
+      color: t.colors.accentText,
+      marginTop: 6,
+    },
+    profileGoal: {
+      fontSize: t.fontSize.small,
+      fontFamily: brandFonts.body,
+      color: t.colors.textFaint,
+      marginTop: 2,
+      lineHeight: 17,
+    },
     nameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
     nameEditRow: { flexDirection: "row", alignItems: "center", gap: 4 },
     nameInput: {
