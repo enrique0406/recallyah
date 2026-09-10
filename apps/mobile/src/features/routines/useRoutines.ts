@@ -8,8 +8,10 @@ import { buildCompletionIndex, type CompletionIndex } from "../../domain/metrics
 import { todayKey } from "../../domain/dates";
 
 interface UseRoutines {
-  /** Items activos SIN fecha fija (los de calendario viven en su tab). */
+  /** Items activos SIN fecha fija (lentes semana / horario / libre). */
   active: Item[];
+  /** Activos con y sin `date` — la lente “hoy” proyecta eventos de calendario. */
+  scheduled: Item[];
   completions: Completion[];
   /** "itemId|day" → veces hechas. Lectura O(1) por card (ver domain/metrics). */
   index: CompletionIndex;
@@ -37,11 +39,16 @@ export function useRoutines(): UseRoutines {
   });
   const snap = query.data;
 
-  // Rutinas muestra TODOS los items activos (incluidos los seguidos como hábito),
-  // excluyendo archivados y los eventos de calendario (con `date`).
-  const active = useMemo(
-    () => (snap?.items ?? []).filter((it) => !it.archived && !it.date),
+  // Activos = no archivados. `active` sigue siendo solo rutinas/hábitos (sin
+  // `date`). `scheduled` incluye eventos de fecha fija para no perderlos al
+  // ver un día en Rutinas.
+  const scheduled = useMemo(
+    () => (snap?.items ?? []).filter((it) => !it.archived),
     [snap?.items],
+  );
+  const active = useMemo(
+    () => scheduled.filter((it) => !it.date),
+    [scheduled],
   );
 
   const completions = snap?.completions ?? NO_COMPLETIONS;
@@ -59,6 +66,7 @@ export function useRoutines(): UseRoutines {
 
   return {
     active,
+    scheduled,
     completions,
     index,
     tags: snap?.tags ?? [],
