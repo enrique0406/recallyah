@@ -66,6 +66,19 @@ const en: LandingCopy = {
       },
     },
   },
+  hashtags: {
+    navLabel: 'Hashtags',
+    ariaLabel: 'Organize with hashtags',
+    eyebrow: 'Your way',
+    title: 'One hashtag puts everything in its place.',
+    body: 'Use hashtags across routines, habits, and notes to group what matters. Create them as you type and find everything in seconds, with no folders or setup.',
+    examples: ['college', 'health', 'project', 'ideas', 'workout', 'personal'],
+  },
+  stores: {
+    ariaLabel: 'Download Recallyah',
+    appStore: 'App Store',
+    googlePlay: 'Google Play',
+  },
   why: {
     ariaLabel: 'Why it works',
     title: "Built so you don't fail.",

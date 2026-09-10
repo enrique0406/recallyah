@@ -87,6 +87,34 @@ const STEPS_META = [
   { n: '3' as const, img: step3 },
 ];
 
+const APP_STORE_URL = 'https://apps.apple.com/cr/app/recallyah/id6794951200';
+const PLAY_STORE_URL = 'https://play.google.com/store/search?q=recallyah&c=apps&hl=es';
+
+function StoreButtons({
+  labels,
+  compact = false,
+}: {
+  labels: { ariaLabel: string; appStore: string; googlePlay: string };
+  compact?: boolean;
+}) {
+  return (
+    <div className={`lpw-store-buttons${compact ? ' lpw-store-buttons--compact' : ''}`} aria-label={labels.ariaLabel}>
+      <a className="lpw-store-button" href={APP_STORE_URL} target="_blank" rel="noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M17.1 12.5c0-2.4 2-3.6 2.1-3.7a4.6 4.6 0 0 0-3.6-1.9c-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9a4.9 4.9 0 0 0-4.2 2.6c-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.3 2.5 1.3-.1 1.8-.8 3.4-.8s2 .8 3.4.8c1.4 0 2.3-1.2 3.1-2.5a11 11 0 0 0 1.4-2.9 4.2 4.2 0 0 1-3.1-4.3ZM14.6 5.3A4.2 4.2 0 0 0 15.6 2a4.6 4.6 0 0 0-3 1.6 4 4 0 0 0-1.1 3.2 3.8 3.8 0 0 0 3.1-1.5Z" />
+        </svg>
+        <span>{labels.appStore}</span>
+      </a>
+      <a className="lpw-store-button" href={PLAY_STORE_URL} target="_blank" rel="noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3.6 2.4a2 2 0 0 0-.5 1.4v16.4c0 .5.2 1 .5 1.4L13 12 3.6 2.4Zm10.7 10.9-2.4 2.5-7.3 4.1 9.7-6.6Zm3.2-3.2-3.1 2-2.7-2.7-7.1-5.3 12.9 6Zm1.5 1c-.4-.4-.9-.7-1.5-1l-2.4 1.6 2.7 2.7 1.2-.7c1.3-.7 1.3-1.9 0-2.6Z" />
+        </svg>
+        <span>{labels.googlePlay}</span>
+      </a>
+    </div>
+  );
+}
+
 // Manchas orgánicas de fondo (el cuerpo del propio gecko).
 function Spots() {
   const paths = [
@@ -190,7 +218,7 @@ export default function LandingPage() {
 
   // Scrollspy: marca el enlace del nav de la sección visible.
   useEffect(() => {
-    const ids = ['mascota', 'porque', 'funciona', 'faq'];
+    const ids = ['mascota', 'hashtags', 'porque', 'funciona', 'faq'];
     const secs = ids
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => el !== null);
@@ -230,7 +258,7 @@ export default function LandingPage() {
       <CursorGlow />
       <Spots />
 
-      {/* ===== Header sticky con acceso a la cuenta ===== */}
+      {/* ===== Header sticky con acceso directo a las tiendas ===== */}
       <header className="lpw-header">
         <div className="lpw-header-inner">
           <a
@@ -251,6 +279,9 @@ export default function LandingPage() {
             <a href="#funciona" className={activeSec === 'funciona' ? 'is-active' : ''} onClick={scrollTo('funciona')}>
               {t.nav.comoFunciona}
             </a>
+            <a href="#hashtags" className={activeSec === 'hashtags' ? 'is-active' : ''} onClick={scrollTo('hashtags')}>
+              {t.hashtags.navLabel}
+            </a>
             <a href="#porque" className={activeSec === 'porque' ? 'is-active' : ''} onClick={scrollTo('porque')}>
               {t.nav.porQueFunciona}
             </a>
@@ -260,8 +291,7 @@ export default function LandingPage() {
           </nav>
           <div className="lpw-header-cta">
             <LanguageSwitcher variant="dark" />
-            <Link className="lpw-btn-login" to="/auth">{t.nav.iniciarSesion}</Link>
-            <Link className="lpw-btn-gold lpw-btn-sm" to="/auth?mode=signup">{t.nav.crearCuenta}</Link>
+            <StoreButtons labels={t.stores} compact />
           </div>
         </div>
       </header>
@@ -276,7 +306,7 @@ export default function LandingPage() {
           </h1>
           <p className="lpw-sub lpw-sub--center">{t.hero.sub}</p>
           <div className="lpw-hero-cta lpw-hero-cta--center">
-            <Link className="lpw-btn-gold" to="/auth?mode=signup">{t.hero.ctaPrimary}</Link>
+            <StoreButtons labels={t.stores} />
             <a className="lpw-btn-ghost" href="#funciona" onClick={scrollTo('funciona')}>
               {t.hero.ctaSecondary}
             </a>
@@ -295,7 +325,6 @@ export default function LandingPage() {
             <span className="lpw-eyebrow lpw-eyebrow--ink">{t.mascota.eyebrow}</span>
             <h2><HighlightGold texto={t.mascota.title} /></h2>
             <p>{t.mascota.body}</p>
-            <Link className="lpw-btn-gold" to="/auth?mode=signup">{t.mascota.cta}</Link>
           </div>
           <div className="lpw-reveal-stage lpw-reveal">
             <div className="lpw-reveal-bubble">{t.mascota.bubble}</div>
@@ -330,7 +359,6 @@ export default function LandingPage() {
                 <span className="lpw-racha-lbl">{t.racha.fasesDeEvolucion}</span>
               </div>
             </div>
-            <Link className="lpw-btn-gold" to="/auth?mode=signup">{t.racha.cta}</Link>
           </div>
           <div className="lpw-racha-stage lpw-reveal">
             <div className="lpw-racha-glow" aria-hidden="true" />
@@ -381,6 +409,24 @@ export default function LandingPage() {
                 <h3>{p.title}</h3>
                 <p>{p.copy}</p>
               </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ===== Hashtags: organización flexible en toda la app ===== */}
+      <section className="lpw-hashtags" id="hashtags" aria-label={t.hashtags.ariaLabel}>
+        <div className="lpw-hashtags-inner">
+          <div className="lpw-hashtags-copy lpw-reveal">
+            <span className="lpw-eyebrow lpw-eyebrow--ink">{t.hashtags.eyebrow}</span>
+            <h2>{t.hashtags.title}</h2>
+            <p>{t.hashtags.body}</p>
+          </div>
+          <div className="lpw-hashtag-cloud lpw-reveal" style={{ '--reveal-delay': '0.12s' } as React.CSSProperties}>
+            {t.hashtags.examples.map((tag, index) => (
+              <span key={tag} style={{ '--tag-delay': `${index * 0.08}s` } as React.CSSProperties}>
+                #{tag}
+              </span>
             ))}
           </div>
         </div>
@@ -441,6 +487,7 @@ export default function LandingPage() {
             </h2>
             <p className="lpw-mobile-micro">{t.mobile.micro}</p>
             <p className="lpw-mobile-body">{t.mobile.body}</p>
+            <StoreButtons labels={t.stores} />
           </div>
           <div className="lpw-reveal" style={{ '--reveal-delay': '0.12s' } as React.CSSProperties}>
             <div className="lpw-phone-card">
@@ -489,19 +536,9 @@ export default function LandingPage() {
       <section className="lpw-closer" aria-label={t.closer.ariaLabel}>
         <img className="lpw-sticker lpw-idle" src={closerSticker} alt="" aria-hidden="true" loading="lazy" decoding="async" />
         <h2 className="lpw-reveal-title">{t.closer.title}</h2>
-        <Link
-          className="lpw-btn-gold lpw-reveal"
-          style={{ '--reveal-delay': '0.1s' } as React.CSSProperties}
-          to="/auth?mode=signup"
-        >
-          {t.closer.cta}
-        </Link>
-        <p className="lpw-closer-micro lpw-reveal" style={{ '--reveal-delay': '0.18s' } as React.CSSProperties}>
-          {t.closer.microPre}
-          <Link className="lpw-inline-link" to="/waitlist">
-            {t.closer.microLink}
-          </Link>
-        </p>
+        <div className="lpw-reveal" style={{ '--reveal-delay': '0.1s' } as React.CSSProperties}>
+          <StoreButtons labels={t.stores} />
+        </div>
         <img
           className="lpw-peek"
           src={closerPeek}
@@ -513,9 +550,6 @@ export default function LandingPage() {
 
       <footer className="lpw-footer">
         <nav className="lpw-footer-links" aria-label={t.footer.ariaEnlaces}>
-          <Link to="/auth">{t.footer.iniciarSesion}</Link>
-          <Link to="/auth?mode=signup">{t.footer.crearCuenta}</Link>
-          <Link to="/waitlist">{t.footer.listaDeEspera}</Link>
           <Link to="/legal/terminos">{t.footer.terminos}</Link>
           <Link to="/legal/privacidad">{t.footer.privacidad}</Link>
           <Link to="/legal/reembolsos">{t.footer.reembolsos}</Link>

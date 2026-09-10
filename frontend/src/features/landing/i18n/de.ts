@@ -66,6 +66,19 @@ const de: LandingCopy = {
       },
     },
   },
+  hashtags: {
+    navLabel: 'Hashtags',
+    ariaLabel: 'Mit Hashtags organisieren',
+    eyebrow: 'Auf deine Art',
+    title: 'Ein Hashtag und alles ist an seinem Platz.',
+    body: 'Nutze Hashtags in Routinen, Gewohnheiten und Notizen, um Wichtiges zu gruppieren. Erstelle sie beim Schreiben und finde alles in Sekunden — ohne Ordner oder Einrichtung.',
+    examples: ['studium', 'gesundheit', 'projekt', 'ideen', 'training', 'persönlich'],
+  },
+  stores: {
+    ariaLabel: 'Recallyah herunterladen',
+    appStore: 'App Store',
+    googlePlay: 'Google Play',
+  },
   why: {
     ariaLabel: 'Warum es funktioniert',
     title: 'Gemacht, damit du nicht scheiterst.',

@@ -755,7 +755,7 @@ body.lpw-theme {
    waitlist (mismos tokens, tipos y geckos). No modifica clases del /waitlist.
    ======================================================================== */
 
-/* ----- Header sticky con acceso a la cuenta ----- */
+/* ----- Header sticky con acceso directo a las tiendas ----- */
 .lpw-header {
   position: sticky;
   top: 0;
@@ -809,6 +809,65 @@ body.lpw-theme {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+}
+.lpw-store-buttons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.lpw-store-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 3.25rem;
+  padding: 0.78rem 1.15rem;
+  border: 0.125rem solid rgba(42, 18, 32, 0.16);
+  border-radius: 0.8rem;
+  background: var(--tinta);
+  color: var(--crema);
+  box-shadow: 0 0.25rem 0 rgba(42, 18, 32, 0.42);
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-size: 0.96rem;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: transform 0.12s, box-shadow 0.12s, background 0.12s;
+}
+.lpw-store-button svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  flex: 0 0 auto;
+  fill: currentColor;
+}
+.lpw-store-button:hover {
+  background: #391828;
+  transform: translateY(-0.125rem);
+  box-shadow: 0 0.375rem 0 rgba(42, 18, 32, 0.42);
+}
+.lpw-store-button:active {
+  transform: translateY(0.125rem);
+  box-shadow: 0 0.0625rem 0 rgba(42, 18, 32, 0.42);
+}
+.lpw-store-button:focus-visible {
+  outline: 0.1875rem solid var(--dorado);
+  outline-offset: 0.1875rem;
+}
+.lpw-store-buttons--compact {
+  flex-wrap: nowrap;
+  gap: 0.45rem;
+}
+.lpw-store-buttons--compact .lpw-store-button {
+  min-height: 2.45rem;
+  padding: 0.48rem 0.7rem;
+  border-width: 0.0625rem;
+  border-color: rgba(255, 241, 220, 0.28);
+  box-shadow: none;
+  font-size: 0.78rem;
+}
+.lpw-store-buttons--compact .lpw-store-button svg {
+  width: 1.05rem;
+  height: 1.05rem;
 }
 .lpw-btn-login {
   font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
@@ -947,6 +1006,86 @@ body.lpw-theme {
   font-size: 0.92rem;
   line-height: 1.5;
   color: rgba(42, 18, 32, 0.72);
+}
+
+/* ----- Hashtags: organización transversal ----- */
+.lpw-hashtags {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  padding: clamp(4.5rem, 9vw, 6rem) clamp(1.5rem, 4vw, 2.5rem);
+  background: var(--azul);
+  color: var(--tinta);
+}
+.lpw-hashtags::after {
+  content: '#';
+  position: absolute;
+  right: -0.04em;
+  bottom: -0.32em;
+  color: rgba(255, 241, 220, 0.24);
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: clamp(12rem, 28vw, 24rem);
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+}
+.lpw-hashtags-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 64rem;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 0.9fr);
+  align-items: center;
+  gap: clamp(2.5rem, 7vw, 5.5rem);
+}
+.lpw-hashtags-copy h2 {
+  max-width: 14ch;
+  margin-bottom: 1rem;
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.02;
+}
+.lpw-hashtags-copy p {
+  max-width: 47ch;
+  color: rgba(42, 18, 32, 0.76);
+  font-size: clamp(1rem, 1.6vw, 1.1rem);
+  line-height: 1.6;
+}
+.lpw-hashtag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 0.85rem;
+  padding: clamp(1.75rem, 4vw, 2.75rem);
+  border: 0.125rem dashed rgba(42, 18, 32, 0.24);
+  border-radius: 2rem;
+  background: rgba(255, 241, 220, 0.22);
+  transform: rotate(1.5deg);
+}
+.lpw-hashtag-cloud span {
+  padding: 0.65rem 1rem;
+  border-radius: 6rem;
+  background: var(--crema);
+  color: var(--coral-deep);
+  box-shadow: 0 0.25rem 0 rgba(42, 18, 32, 0.16);
+  font-family: 'Space Grotesk', monospace;
+  font-size: clamp(0.82rem, 1.7vw, 1rem);
+  font-weight: 700;
+  animation: lpw-tag-float 3s ease-in-out infinite;
+  animation-delay: var(--tag-delay);
+}
+@keyframes lpw-tag-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.3rem);
+  }
 }
 
 /* ----- La mascota (el diferencial, fondo oscuro) ----- */
@@ -1101,6 +1240,9 @@ body.lpw-theme {
   color: rgba(255, 241, 220, 0.85);
   margin-top: 1rem;
   max-width: 32ch;
+}
+.lpw-mobile-copy .lpw-store-buttons {
+  margin-top: 1.5rem;
 }
 .lpw-inline-link {
   color: var(--crema);
@@ -1728,7 +1870,8 @@ body.lpw-theme {
   .lpw-idle,
   .lpw-scroll-hint,
   .lpw-evo-egg svg,
-  .lpw-evo-single .lpw-evo3-gecko {
+  .lpw-evo-single .lpw-evo3-gecko,
+  .lpw-hashtag-cloud span {
     animation: none;
   }
   .lpw-reveal,
@@ -1766,6 +1909,18 @@ body.lpw-theme {
     max-width: 26rem;
     margin-inline: auto;
   }
+  .lpw-hashtags-inner {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .lpw-hashtags-copy h2,
+  .lpw-hashtags-copy p {
+    margin-inline: auto;
+  }
+  .lpw-hashtag-cloud {
+    max-width: 34rem;
+    margin-inline: auto;
+  }
 }
 
 /* ----- Responsive de la landing ----- */
@@ -1792,8 +1947,17 @@ body.lpw-theme {
   .lpw-header-inner {
     gap: 0.75rem;
   }
-  .lpw-btn-login {
-    display: none;
+  .lpw-store-buttons--compact .lpw-store-button {
+    width: 2.5rem;
+    padding-inline: 0;
+  }
+  .lpw-store-buttons--compact .lpw-store-button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }
 @media (max-width: 400px) {
