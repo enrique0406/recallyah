@@ -246,8 +246,7 @@ export default function RutinasScreen() {
         <View style={styles.goalSlot}>
           <OnboardingGoalToast
             progress={goal.progress}
-            title={goal.title}
-            body={goal.body}
+            line={goal.line}
             leaving={goal.leaving}
             onDismiss={goal.dismiss}
           />

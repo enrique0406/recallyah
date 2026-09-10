@@ -195,11 +195,8 @@ export default {
       },
     },
     progresoMeta: {
-      tag: "META",
-      semanaTitulo: "Semana {{n}} rumbo a tu meta",
-      semanaCuerpo: "Vas por buen camino hacia: {{meta}}",
-      llegadaTitulo: "Llegaste a los 3 meses",
-      llegadaCuerpo: "La bandera ya está al final del camino.",
+      camino: "Vas por un buen camino",
+      llegada: "Llegaste",
       dias: "{{days}} / {{total}} días",
     },
   },

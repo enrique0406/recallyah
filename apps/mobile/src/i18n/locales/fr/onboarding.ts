@@ -194,11 +194,8 @@ export default {
       },
     },
     progresoMeta: {
-      tag: "OBJECTIF",
-      semanaTitulo: "Semaine {{n}} vers ton objectif",
-      semanaCuerpo: "Tu es en bon chemin vers : {{meta}}",
-      llegadaTitulo: "Tu as atteint les 3 mois",
-      llegadaCuerpo: "Le drapeau est au bout du chemin.",
+      camino: "Tu es en bon chemin",
+      llegada: "Tu es arrivé",
       dias: "{{days}} / {{total}} jours",
     },
   },

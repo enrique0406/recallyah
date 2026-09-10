@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import * as SecureStore from "expo-secure-store";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/AuthContext";
-import { metaLocalizada } from "./labels";
 import { goalProgress, goalToastKey, META_DIAS, META_SEMANAS, type GoalProgress } from "./progress";
 
 const SEEN_PREFIX = "recallyah.onboarding-goal-week.";
@@ -87,16 +86,9 @@ export function useOnboardingGoalCard(ready: boolean) {
   };
 
   const visible = canShow && open && !!progress;
-  const meta = profile
-    ? metaLocalizada(profile.categoria, profile.metaTresMeses, tr)
-    : tr("onboarding.metas.salud.0");
-  const arrived = !!progress?.arrived;
-  const title = arrived
-    ? tr("onboarding.progresoMeta.llegadaTitulo")
-    : tr("onboarding.progresoMeta.semanaTitulo", { n: progress?.weeksDone ?? 0 });
-  const body = arrived
-    ? tr("onboarding.progresoMeta.llegadaCuerpo")
-    : tr("onboarding.progresoMeta.semanaCuerpo", { meta });
+  const line = progress?.arrived
+    ? tr("onboarding.progresoMeta.llegada")
+    : tr("onboarding.progresoMeta.camino");
 
-  return { visible, progress, title, body, leaving, dismiss };
+  return { visible, progress, line, leaving, dismiss };
 }

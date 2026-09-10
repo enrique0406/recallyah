@@ -11,6 +11,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { brandFonts } from "../../theme/fonts";
+import { playCheck } from "../../lib/sound";
 import { filaSoltada, filaTocada } from "../../shell/pagerGesture";
 import { GoalProgressBar } from "./GoalProgressBar";
 import type { GoalProgress } from "./progress";
@@ -25,14 +26,12 @@ const INK = "#2a1220";
 
 export function OnboardingGoalToast({
   progress,
-  title,
-  body,
+  line,
   leaving,
   onDismiss,
 }: {
   progress: GoalProgress;
-  title: string;
-  body: string;
+  line: string;
   leaving: boolean;
   onDismiss: () => void;
 }) {
@@ -44,7 +43,8 @@ export function OnboardingGoalToast({
   const swipedOut = useSharedValue(0);
 
   useEffect(() => {
-    enter.value = withTiming(1, { duration: 620, easing: ENTER_EASING });
+    enter.value = withTiming(1, { duration: 520, easing: ENTER_EASING });
+    playCheck();
   }, [enter]);
 
   useEffect(() => {
@@ -95,21 +95,10 @@ export function OnboardingGoalToast({
       ? interpolate(Math.abs(swipeX.value), [0, width * 0.6], [1, 0], "clamp")
       : 1;
     const translateY =
-      interpolate(enter.value, [0, 1], [-20, 0]) + interpolate(exit.value, [0, 1], [0, -16]);
-    const scale =
-      interpolate(enter.value, [0, 1], [0.92, 1]) * interpolate(exit.value, [0, 1], [1, 0.92]);
-    const rotate =
-      interpolate(enter.value, [0, 1], [-1.6, 0]) +
-      interpolate(exit.value, [0, 1], [0, -2]) +
-      interpolate(swipeX.value, [-width, width], [-5, 5], "clamp");
+      interpolate(enter.value, [0, 1], [-12, 0]) + interpolate(exit.value, [0, 1], [0, -10]);
     return {
       opacity: enterOpacity * dragFade * outFade,
-      transform: [
-        { translateX: swipeX.value },
-        { translateY },
-        { scale },
-        { rotate: `${rotate}deg` },
-      ],
+      transform: [{ translateX: swipeX.value }, { translateY }],
     };
   });
 
@@ -119,19 +108,18 @@ export function OnboardingGoalToast({
         <View
           accessible
           accessibilityRole="text"
-          accessibilityLabel={`${title}. ${body}`}
+          accessibilityLabel={`${line}. ${progress.daysDone} / ${progress.daysTotal}`}
           accessibilityHint={tr("assistant.notificaciones.hintAbrirDescartar")}
           style={styles.card}
         >
-          <View style={styles.top}>
-            <Text style={styles.tag}>{tr("onboarding.progresoMeta.tag")}</Text>
-            <Text style={styles.meta}>{tr("assistant.notificaciones.ahora").toUpperCase()}</Text>
-          </View>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.body}>{body}</Text>
-          <View style={styles.bar}>
-            <GoalProgressBar ratio={progress.ratio} arrived={progress.arrived} compact tone="sticker" />
-          </View>
+          <Text style={styles.line}>{line}</Text>
+          <GoalProgressBar
+            ratio={progress.ratio}
+            arrived={progress.arrived}
+            compact
+            tone="sticker"
+            animate
+          />
           <Text style={styles.days}>
             {tr("onboarding.progresoMeta.dias", {
               days: progress.daysDone,
@@ -149,56 +137,25 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "rgba(88,194,74,0.36)",
+    borderColor: "rgba(42,18,32,0.10)",
     borderBottomWidth: 3,
-    borderBottomColor: "rgba(61,154,52,0.45)",
-    backgroundColor: "#f0faee",
+    borderBottomColor: "rgba(42,18,32,0.15)",
+    backgroundColor: "#fffbf3",
     paddingVertical: 12,
     paddingHorizontal: 14,
+    gap: 8,
     shadowColor: "#000",
     shadowOpacity: 0.06,
     shadowOffset: { width: 0, height: 1 },
     shadowRadius: 3,
     elevation: 2,
   },
-  top: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 6,
-  },
-  tag: {
-    fontFamily: brandFonts.body600,
-    fontSize: 10,
-    letterSpacing: 1,
-    color: "#2e7d24",
-    backgroundColor: "rgba(88,194,74,0.16)",
-    overflow: "hidden",
-    borderRadius: 5,
-    paddingVertical: 1,
-    paddingHorizontal: 7,
-  },
-  meta: {
-    fontFamily: brandFonts.body600,
-    fontSize: 9,
-    letterSpacing: 0.9,
-    color: "rgba(42,18,32,0.42)",
-  },
-  title: {
+  line: {
     fontFamily: brandFonts.h700,
-    fontSize: 15,
+    fontSize: 14,
     letterSpacing: -0.2,
     color: INK,
-    marginBottom: 2,
   },
-  body: {
-    fontFamily: brandFonts.body,
-    fontSize: 13,
-    lineHeight: 17,
-    color: "rgba(42,18,32,0.72)",
-    marginBottom: 10,
-  },
-  bar: { marginBottom: 6 },
   days: {
     fontFamily: brandFonts.body600,
     fontSize: 11,
