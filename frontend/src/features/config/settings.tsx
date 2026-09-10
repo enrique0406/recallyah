@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- este módulo comparte componentes y metadatos de navegación */
 import { useState, type FC } from 'react';
 import { ACCENTS, useTheme, type ThemeMode } from '@/data/theme';
 import { isSoundMuted, setSoundMuted } from '@/data/sound';

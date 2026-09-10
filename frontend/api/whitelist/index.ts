@@ -10,6 +10,17 @@
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
+interface ApiRequest {
+  method?: string;
+  body?: unknown;
+}
+
+interface ApiResponse {
+  setHeader(name: string, value: string): void;
+  status(code: number): ApiResponse;
+  json(body: unknown): unknown;
+}
+
 // Correo de bienvenida con la identidad del landing: cabecera coral con puntos
 // de marca (azul/dorado/crema), tarjeta crema y tipografía de marca. Sin icono.
 const FONT = "'Bricolage Grotesque','Trebuchet MS',Verdana,sans-serif";
@@ -71,13 +82,13 @@ const welcomeHtml = (name: string) => {
 </body></html>`;
 };
 
-export default async function handler(req: any, res: any) {
+export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ message: 'Method not allowed' });
   }
 
-  const body = typeof req.body === 'string' ? safeJson(req.body) : req.body ?? {};
+  const body = typeof req.body === 'string' ? safeJson(req.body) : asRecord(req.body);
   const email = String(body.email ?? '').trim().toLowerCase();
   if (!EMAIL_RE.test(email)) {
     return res.status(400).json({ message: 'Ingresá un correo válido.' });
@@ -143,9 +154,15 @@ export default async function handler(req: any, res: any) {
   });
 }
 
-function safeJson(s: string): any {
+function asRecord(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function safeJson(s: string): Record<string, unknown> {
   try {
-    return JSON.parse(s);
+    return asRecord(JSON.parse(s));
   } catch {
     return {};
   }

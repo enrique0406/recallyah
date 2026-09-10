@@ -101,6 +101,7 @@ function Boot({
 
   // Fase 2 → 3: cuando el skeleton cumplió su mínimo y ya hay datos → app.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- transición explícita de la máquina de arranque
     if (phase === 'skeleton' && skelMinDone && appReady) setPhase('app');
   }, [phase, skelMinDone, appReady]);
 
@@ -159,6 +160,7 @@ function Root() {
 
   useEffect(() => {
     if (WAITLIST_ONLY) return; // solo waitlist: no tocamos el backend de sesión
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- inicia la consulta al montar y limpia su error previo
     checkSession();
     const onUnauth = () => {
       setUser(null);

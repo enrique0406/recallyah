@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- el helper decide si se monta la intro */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useIsDark } from '@/data/theme';
 import videoClaro from '@/assets/video_intro_claro.mp4';
