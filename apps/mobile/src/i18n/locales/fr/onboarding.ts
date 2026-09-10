@@ -193,5 +193,13 @@ export default {
         0: "Réussir un changement concret en 3 mois",
       },
     },
+    progresoMeta: {
+      tag: "OBJECTIF",
+      semanaTitulo: "Semaine {{n}} vers ton objectif",
+      semanaCuerpo: "Tu es en bon chemin vers : {{meta}}",
+      llegadaTitulo: "Tu as atteint les 3 mois",
+      llegadaCuerpo: "Le drapeau est au bout du chemin.",
+      dias: "{{days}} / {{total}} jours",
+    },
   },
 };

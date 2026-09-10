@@ -194,5 +194,13 @@ export default {
         0: "Lograr un cambio concreto en 3 meses",
       },
     },
+    progresoMeta: {
+      tag: "META",
+      semanaTitulo: "Semana {{n}} rumbo a tu meta",
+      semanaCuerpo: "Vas por buen camino hacia: {{meta}}",
+      llegadaTitulo: "Llegaste a los 3 meses",
+      llegadaCuerpo: "La bandera ya está al final del camino.",
+      dias: "{{days}} / {{total}} días",
+    },
   },
 };

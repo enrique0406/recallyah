@@ -193,5 +193,13 @@ export default {
         0: "In 3 Monaten eine konkrete Veränderung schaffen",
       },
     },
+    progresoMeta: {
+      tag: "ZIEL",
+      semanaTitulo: "Woche {{n}} auf dem Weg zu deinem Ziel",
+      semanaCuerpo: "Du bist auf dem Weg zu: {{meta}}",
+      llegadaTitulo: "Du hast die 3 Monate erreicht",
+      llegadaCuerpo: "Die Flagge steht am Ende des Weges.",
+      dias: "{{days}} / {{total}} Tage",
+    },
   },
 };

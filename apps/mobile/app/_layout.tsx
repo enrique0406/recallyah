@@ -16,6 +16,7 @@ import { AuthProvider, useAuth } from "../src/auth/AuthContext";
 import { CounterSheetProvider } from "../src/features/habits/counterSheet";
 import { StylePickerProvider } from "../src/features/store/stylePicker";
 import { GeckoLayer } from "../src/features/notifications/GeckoLayer";
+import { OnboardingGoalLayer } from "../src/features/onboarding/OnboardingGoalLayer";
 import { RemindersSync } from "../src/features/reminders/RemindersSync";
 import { PushTokenSync } from "../src/features/notifications/PushTokenSync";
 import { AppDaySync } from "../src/features/habits/AppDaySync";
@@ -223,6 +224,8 @@ export default function RootLayout() {
                     {fontsReady && WIDGETS_ENABLED ? <WidgetTutorialModal /> : null}
                     {/* Toasts del gecko: por encima de las pantallas, bajo el splash. */}
                     {fontsReady ? <GeckoLayer /> : null}
+                    {/* Progreso a 3 meses: tarjeta in-app semanal. No es push. */}
+                    {fontsReady ? <OnboardingGoalLayer /> : null}
                     {/* Recordatorios de evento del SO (notificaciones locales). */}
                     {fontsReady ? <RemindersSync /> : null}
                     {fontsReady ? <TimerSync /> : null}

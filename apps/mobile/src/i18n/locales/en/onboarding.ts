@@ -192,5 +192,13 @@ export default {
         0: "Make a concrete change in 3 months",
       },
     },
+    progresoMeta: {
+      tag: "GOAL",
+      semanaTitulo: "Week {{n}} toward your goal",
+      semanaCuerpo: "You're on track toward: {{meta}}",
+      llegadaTitulo: "You reached 3 months",
+      llegadaCuerpo: "The flag is at the end of the road.",
+      dias: "{{days}} / {{total}} days",
+    },
   },
 };

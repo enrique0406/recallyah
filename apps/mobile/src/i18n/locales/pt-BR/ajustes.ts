@@ -7,6 +7,7 @@ export default {
     cuentaPorDefecto: "Conta",
     insigniaPerfil: "Sua insígnia",
     haciaMeta: "Você está no caminho para: {{meta}}",
+    diasAMeta: "{{days}} de {{total}} dias",
     verificarCorreo: {
       titulo: "Verifique seu e-mail",
       reenviado: "Reenviamos o link. Confira sua caixa de entrada (e o spam).",
