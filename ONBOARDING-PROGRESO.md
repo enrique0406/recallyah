@@ -45,7 +45,7 @@ Onboarding **no** pide otra variable de RevenueCat. Solo otra migración JSON: v
 1. Cuestionario 6 pasos (sin IA). IDs en español; UI en es / en / fr / de / pt-BR.
 2. Tras login, si `onboardingProfile === null` → `/onboarding`. **También usuarios viejos** (después del migrate el JSON nace `null`).
 3. Si el backend **no manda** el campo (API vieja), no se fuerza el cuestionario.
-4. Paso 6: **no borra ni reemplaza** hábitos. `nextOrder = active.length + sessionCreated`. Quien ya tiene lista ve “Sumá hábitos si querés”; puede agregar, crear la suya o seguir.
+4. Paso 6: **no borra ni reemplaza** hábitos. `nextOrder = active.length + sessionCreated`. Quien ya tiene lista ve “Sumá hábitos si querés”; puede agregar, crear la suya o seguir. Mientras carga `/data` no se asume lista vacía (copy de carga). Si un sugerido ya existe (mismo texto), se marca “Agregado”.
 5. Barra 90 días + bandera roja + frase distinta cada semana + sonido check (respeta mute).
 6. Al llegar: 6 mensajes de bandera; después “¿Cuál es tu próxima fecha?” (15 / 30 / 3 meses / 6 meses / 1 año). La barra se reinicia (`cicloInicio` + `cicloDias` en el mismo JSON).
 7. CreateSheet del timer se mantiene (defaults + `onSaved` + `preferredTagColors`).

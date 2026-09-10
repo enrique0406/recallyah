@@ -38,6 +38,7 @@ import {
   slugMomento,
   slugObstaculo,
 } from "../../src/features/onboarding/rules";
+import { sameHabitText, step6Copy } from "../../src/features/onboarding/status";
 
 const STEPS = 6;
 
@@ -82,6 +83,7 @@ export default function OnboardingScreen() {
   const metaTresMeses = usandoOtraMeta ? metaLibre.trim() : (metaPreset ?? "").trim();
   const snapshotReady = !isLoading;
   const createEnabled = snapshotReady;
+  const listCopy = step6Copy(snapshotReady, active.length);
 
   const canContinue =
     (step === 1 && !!categoria) ||
@@ -158,11 +160,12 @@ export default function OnboardingScreen() {
       case 5:
         return tr("onboarding.insignia.titulo");
       default:
+        if (listCopy === "loading") return tr("onboarding.resultados.tituloCargando");
         return tr(
-            active.length > 0
-              ? "onboarding.resultados.tituloExistente"
-              : "onboarding.resultados.titulo",
-          );
+          listCopy === "existing"
+            ? "onboarding.resultados.tituloExistente"
+            : "onboarding.resultados.titulo",
+        );
     }
   };
 
@@ -179,11 +182,12 @@ export default function OnboardingScreen() {
       case 5:
         return tr("onboarding.insignia.subtitulo");
       default:
+        if (listCopy === "loading") return tr("onboarding.resultados.esperandoDatos");
         return tr(
-            active.length > 0
-              ? "onboarding.resultados.subtituloExistente"
-              : "onboarding.resultados.subtitulo",
-          );
+          listCopy === "existing"
+            ? "onboarding.resultados.subtituloExistente"
+            : "onboarding.resultados.subtitulo",
+        );
     }
   };
 
@@ -334,11 +338,12 @@ export default function OnboardingScreen() {
 
         {step === 6 && (
           <>
-            {!snapshotReady ? (
-              <Text style={styles.recMeta}>{tr("onboarding.resultados.esperandoDatos")}</Text>
-            ) : null}
             {recomendaciones.map((rec) => {
-              const added = addedRecIds.includes(rec.id);
+              const recTitle = tr(rec.i18nKey, { defaultValue: rec.titulo });
+              const alreadyThere = active.some(
+                (it) => sameHabitText(it.text, recTitle) || sameHabitText(it.text, rec.titulo),
+              );
+              const added = addedRecIds.includes(rec.id) || alreadyThere;
               return (
                 <View key={rec.id} style={styles.recCard}>
                   <Text style={styles.recTitle}>

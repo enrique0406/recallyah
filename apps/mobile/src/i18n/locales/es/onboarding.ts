@@ -32,6 +32,7 @@ export default {
     resultados: {
       titulo: "Tus primeros hábitos",
       tituloExistente: "Sumá hábitos si querés",
+      tituloCargando: "Tus hábitos",
       subtitulo: "Elegí cuáles agregar. Podés crear el tuyo o seguir sin agregar ninguno.",
       subtituloExistente: "Los que ya tenés se quedan. Podés agregar estos, crear el tuyo o seguir.",
       agregar: "+ Agregar hábito",
