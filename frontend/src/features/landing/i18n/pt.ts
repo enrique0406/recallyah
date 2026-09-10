@@ -72,6 +72,8 @@ const pt: LandingCopy = {
     eyebrow: 'Do seu jeito',
     title: 'Uma hashtag e tudo fica no lugar.',
     body: 'Use hashtags em rotinas, hábitos e notas para agrupar o que importa. Crie enquanto escreve e encontre tudo em segundos, sem pastas nem configurações.',
+    placeholder: 'Digite uma nova etiqueta',
+    hint: 'A primeira hashtag dá cor a cada evento.',
     examples: ['faculdade', 'saúde', 'projeto', 'ideias', 'treino', 'pessoal'],
   },
   stores: {

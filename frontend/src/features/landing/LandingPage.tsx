@@ -105,9 +105,12 @@ function StoreButtons({
         </svg>
         <span>{labels.appStore}</span>
       </a>
-      <a className="lpw-store-button" href={PLAY_STORE_URL} target="_blank" rel="noreferrer">
+      <a className="lpw-store-button lpw-store-button--google" href={PLAY_STORE_URL} target="_blank" rel="noreferrer">
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3.6 2.4a2 2 0 0 0-.5 1.4v16.4c0 .5.2 1 .5 1.4L13 12 3.6 2.4Zm10.7 10.9-2.4 2.5-7.3 4.1 9.7-6.6Zm3.2-3.2-3.1 2-2.7-2.7-7.1-5.3 12.9 6Zm1.5 1c-.4-.4-.9-.7-1.5-1l-2.4 1.6 2.7 2.7 1.2-.7c1.3-.7 1.3-1.9 0-2.6Z" />
+          <path fill="#00d7fe" d="M3.5 2.3 14.2 12 3.5 21.7c-.3-.4-.5-.9-.5-1.5V3.8c0-.6.2-1.1.5-1.5Z" />
+          <path fill="#00f076" d="m14.2 12 3.3-2.9L5.3 2.2c-.7-.4-1.3-.3-1.8.1L14.2 12Z" />
+          <path fill="#ffdb00" d="m14.2 12-10.7 9.7c.5.4 1.1.5 1.8.1l12.2-6.9-3.3-2.9Z" />
+          <path fill="#f63448" d="m17.5 9.1-3.3 2.9 3.3 2.9 2.5-1.4c1.3-.7 1.3-1.9 0-2.6l-2.5-1.8Z" />
         </svg>
         <span>{labels.googlePlay}</span>
       </a>
@@ -422,12 +425,24 @@ export default function LandingPage() {
             <h2>{t.hashtags.title}</h2>
             <p>{t.hashtags.body}</p>
           </div>
-          <div className="lpw-hashtag-cloud lpw-reveal" style={{ '--reveal-delay': '0.12s' } as React.CSSProperties}>
-            {t.hashtags.examples.map((tag, index) => (
-              <span key={tag} style={{ '--tag-delay': `${index * 0.08}s` } as React.CSSProperties}>
-                #{tag}
-              </span>
-            ))}
+          <div className="lpw-hashtag-demo lpw-reveal" style={{ '--reveal-delay': '0.12s' } as React.CSSProperties}>
+            <div className="lpw-hashtag-input" aria-hidden="true">
+              <span>#</span>
+              <span>{t.hashtags.placeholder}</span>
+              <b>+</b>
+            </div>
+            <div className="lpw-hashtag-cloud">
+              {t.hashtags.examples.map((tag, index) => (
+                <span
+                  className={`lpw-hashtag-chip lpw-hashtag-chip--${index + 1}`}
+                  key={tag}
+                  style={{ '--tag-delay': `${index * 0.08}s` } as React.CSSProperties}
+                >
+                  #{tag}
+                </span>
+              ))}
+            </div>
+            <p className="lpw-hashtag-hint">{t.hashtags.hint}</p>
           </div>
         </div>
       </section>

@@ -72,6 +72,8 @@ const de: LandingCopy = {
     eyebrow: 'Auf deine Art',
     title: 'Ein Hashtag und alles ist an seinem Platz.',
     body: 'Nutze Hashtags in Routinen, Gewohnheiten und Notizen, um Wichtiges zu gruppieren. Erstelle sie beim Schreiben und finde alles in Sekunden — ohne Ordner oder Einrichtung.',
+    placeholder: 'Neues Tag eingeben',
+    hint: 'Der erste Hashtag gibt jedem Ereignis seine Farbe.',
     examples: ['studium', 'gesundheit', 'projekt', 'ideen', 'training', 'persönlich'],
   },
   stores: {

@@ -59,6 +59,8 @@ export interface LandingCopy {
     eyebrow: string;
     title: string;
     body: string;
+    placeholder: string;
+    hint: string;
     examples: string[];
   };
   stores: {

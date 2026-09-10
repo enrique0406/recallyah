@@ -72,6 +72,8 @@ const en: LandingCopy = {
     eyebrow: 'Your way',
     title: 'One hashtag puts everything in its place.',
     body: 'Use hashtags across routines, habits, and notes to group what matters. Create them as you type and find everything in seconds, with no folders or setup.',
+    placeholder: 'Type a new tag',
+    hint: 'The first hashtag gives each event its color.',
     examples: ['college', 'health', 'project', 'ideas', 'workout', 'personal'],
   },
   stores: {
