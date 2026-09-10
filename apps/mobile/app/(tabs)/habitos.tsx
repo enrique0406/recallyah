@@ -12,7 +12,6 @@ import { useHabits } from "../../src/features/habits/useHabits";
 import { HabitRow } from "../../src/features/habits/HabitRow";
 import { PetZone } from "../../src/features/habits/PetZone";
 import { ProgressCard } from "../../src/features/habits/ProgressCard";
-import { currentStreakFrom } from "../../src/features/habits/streak";
 import { countOf } from "../../src/domain/metrics";
 import { isScheduledOn, timesPerDayOf } from "../../src/domain/lens";
 import { todayKey, weekdayOf } from "../../src/domain/dates";
@@ -56,7 +55,6 @@ export default function HabitosScreen() {
         item={item}
         count={countOf(index, item.id, day)}
         target={timesPerDayOf(item)}
-        streak={currentStreakFrom(item, daysByItem)}
         tags={tags}
         index={index}
         onLongPress={() => setItemMenu(item)}

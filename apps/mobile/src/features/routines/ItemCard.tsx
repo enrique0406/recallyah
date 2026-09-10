@@ -41,7 +41,7 @@ interface Props {
 // Tarjeta de rutina (DESIGN-TOKENS §6.2 + ItemCard del web): check contador +
 // texto + meta (hora / recordatorio / días / #tags / hábito / lente). Si tiene
 // tags, la card se tiñe con el color del primer tag (texto en su tono
-// oscurecido). Tap en el cuerpo edita (abre el CreateSheet).
+// oscurecido). En Rutinas: tap completa, mantener apretado edita.
 function ItemCardBase({
   item,
   count,
@@ -134,8 +134,16 @@ function ItemCardBase({
         <CountCheck count={count} target={target} onOpen={() => completeCheck(item, day)} disabled={locked} />
       <Pressable
         style={styles.body}
-        onPress={() => onEdit?.(item)}
-        onLongPress={() => onOptions?.(item)}
+        onPress={() => {
+          if (onEdit) {
+            if (!locked) completeCheck(item, day);
+            return;
+          }
+        }}
+        onLongPress={() => {
+          if (onEdit) onEdit(item);
+          else onOptions?.(item);
+        }}
         delayLongPress={350}
         disabled={!onEdit && !onOptions}
       >

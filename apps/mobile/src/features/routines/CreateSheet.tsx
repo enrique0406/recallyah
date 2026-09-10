@@ -343,13 +343,13 @@ export function CreateSheet({
           ).map(([key, lbl, icon]) => {
             const on = kind === key;
             return (
-              <Pressable key={key} style={[styles.chip, on && styles.chipOn]} onPress={() => setKind(key)}>
+              <Pressable key={key} style={[styles.kindBox, on && styles.kindBoxOn]} onPress={() => setKind(key)}>
                 {icon === "flame" ? (
-                  <Flame size={14} color={on ? t.colors.onAccent : t.colors.streak} />
+                  <Flame size={14} color={on ? t.colors.accent : t.colors.streak} />
                 ) : icon === "cal" ? (
-                  <CalendarDays size={14} color={on ? t.colors.onAccent : t.colors.textSoft} />
+                  <CalendarDays size={14} color={on ? t.colors.accent : t.colors.textSoft} />
                 ) : null}
-                <Text style={[styles.chipText, on && styles.chipTextOn]}>{lbl}</Text>
+                <Text style={[styles.kindBoxText, on && styles.kindBoxTextOn]}>{lbl}</Text>
               </Pressable>
             );
           })}
@@ -738,6 +738,23 @@ const makeStyles = (t: Theme) =>
       color: t.colors.text,
     },
     chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    kindBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingVertical: 7,
+      paddingHorizontal: 11,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      backgroundColor: "transparent",
+    },
+    kindBoxOn: {
+      borderColor: t.colors.accent,
+      backgroundColor: t.colors.accentSoft,
+    },
+    kindBoxText: { fontSize: 13, fontFamily: brandFonts.body600, color: t.colors.textSoft },
+    kindBoxTextOn: { color: t.colors.accentText, fontFamily: brandFonts.h700 },
     chip: {
       flexDirection: "row",
       alignItems: "center",
