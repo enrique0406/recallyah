@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import {
+  FinalizeExpiredTimersUseCase,
   SetCompletionCountUseCase,
   ToggleCompletionUseCase,
 } from './completion.use-cases';
@@ -17,6 +18,7 @@ import {
 const repo = () => ({
   toggle: jest.fn().mockResolvedValue({ status: 'on', completion: { id: 'c1' } }),
   setCount: jest.fn().mockResolvedValue({ status: 'on', completion: { id: 'c1' } }),
+  finalizeExpiredTimers: jest.fn().mockResolvedValue(0),
 });
 
 const planLibre = () => ({ assertNotFrozen: jest.fn().mockResolvedValue(undefined) });
@@ -83,7 +85,7 @@ describe('SetCompletionCountUseCase — el camino que usa de verdad el palomeo',
 
     const res = await uc.execute('u1', 'i1', '2026-07-19', 3);
 
-    expect(r.setCount).toHaveBeenCalledWith('u1', 'i1', '2026-07-19', 3);
+    expect(r.setCount).toHaveBeenCalledWith('u1', 'i1', '2026-07-19', 3, undefined);
     expect(rc.execute).toHaveBeenCalledWith('u1');
     expect(res).toMatchObject({ puntos: 1250, fase: 2 });
   });
@@ -116,6 +118,42 @@ describe('SetCompletionCountUseCase — el camino que usa de verdad el palomeo',
       ForbiddenException,
     );
     expect(r.setCount).not.toHaveBeenCalled();
+    expect(rc.execute).not.toHaveBeenCalled();
+  });
+
+  it('pasa el fin del cronómetro al repositorio', async () => {
+    const r = repo();
+    const rc = recalc();
+    const uc = new SetCompletionCountUseCase(
+      r as never,
+      planLibre() as never,
+      rc as never,
+    );
+    const ends = new Date('2026-09-10T12:30:00.000Z');
+
+    await uc.execute('u1', 'i1', '2026-09-10', 0, ends);
+
+    expect(r.setCount).toHaveBeenCalledWith('u1', 'i1', '2026-09-10', 0, ends);
+  });
+});
+
+describe('FinalizeExpiredTimersUseCase', () => {
+  it('recalcula puntos solo si cerró alguna sesión', async () => {
+    const r = repo();
+    r.finalizeExpiredTimers.mockResolvedValue(1);
+    const rc = recalc();
+    const uc = new FinalizeExpiredTimersUseCase(r as never, rc as never);
+
+    await expect(uc.execute('u1')).resolves.toBe(1);
+    expect(rc.execute).toHaveBeenCalledWith('u1');
+  });
+
+  it('no toca los puntos si no había cronómetros vencidos', async () => {
+    const r = repo();
+    const rc = recalc();
+    const uc = new FinalizeExpiredTimersUseCase(r as never, rc as never);
+
+    await expect(uc.execute('u1')).resolves.toBe(0);
     expect(rc.execute).not.toHaveBeenCalled();
   });
 });

@@ -5,6 +5,7 @@ import { CompletionsController } from './infrastructure/http/completions.control
 import { PrismaCompletionRepository } from './infrastructure/persistence/prisma-completion.repository';
 import { COMPLETION_REPOSITORY } from './domain/completion.repository.port';
 import {
+  FinalizeExpiredTimersUseCase,
   ListCompletionsUseCase,
   ListRecentCompletionsUseCase,
   SetCompletionCountUseCase,
@@ -25,11 +26,18 @@ const repoProvider = {
     repoProvider,
     ToggleCompletionUseCase,
     SetCompletionCountUseCase,
+    FinalizeExpiredTimersUseCase,
     ListCompletionsUseCase,
     ListRecentCompletionsUseCase,
   ],
   // ListCompletions → historial completo (notificaciones: racha e hitos).
   // ListRecentCompletions → ventana acotada (snapshot de la app).
-  exports: [repoProvider, ListCompletionsUseCase, ListRecentCompletionsUseCase],
+  // FinalizeExpiredTimers → GET /data cierra cronómetros vencidos.
+  exports: [
+    repoProvider,
+    ListCompletionsUseCase,
+    ListRecentCompletionsUseCase,
+    FinalizeExpiredTimersUseCase,
+  ],
 })
 export class CompletionsModule {}

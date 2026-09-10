@@ -388,6 +388,8 @@ model Item {
   targetType  HabitTargetType?
   targetCount Int?
   targetDays  Json? // Weekday[]
+  // Duración opcional de cada repetición, en minutos. Null = palomeo normal, sin cronómetro.
+  repDurationMin Int?
 
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   completions Completion[]
@@ -413,6 +415,9 @@ model Completion {
   // repositorio en la creación (no un default de DB, para que las filas viejas
   // queden null y se traten como "no antes de mediodía").
   completedAt DateTime?
+  // Fin del cronómetro de la repetición en curso. Null = no hay sesión.
+  // Si ya pasó y el cliente no reabrió la app, GET /data la cierra y suma 1 al count.
+  timerEndsAt DateTime?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
@@ -420,6 +425,7 @@ model Completion {
   @@unique([itemId, day])
   @@index([userId, day])
   @@index([itemId])
+  @@index([userId, timerEndsAt])
   @@map("completions")
 }
 

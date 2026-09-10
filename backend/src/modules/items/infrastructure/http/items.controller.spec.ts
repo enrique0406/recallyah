@@ -23,4 +23,21 @@ describe('toItemData — mapea la fecha del evento', () => {
 
     expect(toItemData(dto).date).toBeUndefined();
   });
+
+  it('conserva `repDurationMin` al crear un hábito con cronómetro', () => {
+    const dto: CreateItemDto = {
+      text: 'Agua',
+      isHabit: true,
+      target: { type: 'daily', count: 2 },
+      repDurationMin: 30,
+    };
+
+    expect(toItemData(dto).repDurationMin).toBe(30);
+  });
+
+  it('deja `repDurationMin` undefined en un PATCH que no lo trae', () => {
+    const dto: UpdateItemDto = { text: 'solo cambio el texto' };
+
+    expect(toItemData(dto).repDurationMin).toBeUndefined();
+  });
 });

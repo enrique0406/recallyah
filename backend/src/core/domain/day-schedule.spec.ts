@@ -33,6 +33,7 @@ const item = (over: Partial<ItemEntity> = {}): ItemEntity => ({
   frozen: false,
   createdAt: new Date('2026-01-01'),
   target: null,
+  repDurationMin: null,
   tags: [],
   ...over,
 });

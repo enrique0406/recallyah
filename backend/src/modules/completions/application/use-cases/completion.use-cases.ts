@@ -49,11 +49,27 @@ export class SetCompletionCountUseCase {
     itemId: string,
     day: string,
     count: number,
+    timerEndsAt?: Date | null,
   ): Promise<ToggleResultWithPoints> {
     await this.plan.assertNotFrozen(userId, itemId);
-    const result = await this.repo.setCount(userId, itemId, day, count);
+    const result = await this.repo.setCount(userId, itemId, day, count, timerEndsAt);
     const pet = await this.recalcPoints.execute(userId);
     return { ...result, puntos: pet.puntos, fase: pet.fase };
+  }
+}
+
+// Cierra cronómetros vencidos (el cliente no reabrió la app) y recalcula puntos
+// solo si realmente se marcó alguna repetición. Lo llama GET /data.
+@Injectable()
+export class FinalizeExpiredTimersUseCase {
+  constructor(
+    @Inject(COMPLETION_REPOSITORY) private readonly repo: CompletionRepository,
+    private readonly recalcPoints: RecalcPetPointsUseCase,
+  ) {}
+  async execute(userId: string): Promise<number> {
+    const n = await this.repo.finalizeExpiredTimers(userId);
+    if (n > 0) await this.recalcPoints.execute(userId);
+    return n;
   }
 }
 

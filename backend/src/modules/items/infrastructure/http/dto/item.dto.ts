@@ -11,6 +11,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
@@ -106,6 +107,15 @@ export class CreateItemDto {
   @ValidateNested()
   @Type(() => HabitTargetDto)
   target?: HabitTargetDto | null;
+
+  // Minutos por repetición. null = sin cronómetro. El móvil lo manda al crear;
+  // sin este campo forbidNonWhitelisted responde 400.
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsInt()
+  @Min(1)
+  @Max(180)
+  repDurationMin?: number | null;
 }
 
 // Patch parcial (PATCH): mismos campos pero todos opcionales, incluido text.
@@ -169,6 +179,13 @@ export class UpdateItemDto {
   @ValidateNested()
   @Type(() => HabitTargetDto)
   target?: HabitTargetDto | null;
+
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsInt()
+  @Min(1)
+  @Max(180)
+  repDurationMin?: number | null;
 }
 
 export class ReorderDto {

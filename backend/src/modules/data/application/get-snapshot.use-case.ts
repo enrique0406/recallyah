@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { ListItemsUseCase } from '../../items/application/use-cases/item.use-cases';
-import { ListRecentCompletionsUseCase } from '../../completions/application/use-cases/completion.use-cases';
+import {
+  FinalizeExpiredTimersUseCase,
+  ListRecentCompletionsUseCase,
+} from '../../completions/application/use-cases/completion.use-cases';
 import { ListNotesUseCase } from '../../notes/application/use-cases/note.use-cases';
 import { GetPetUseCase } from '../../pet/application/use-cases/pet.use-cases';
 import { ListAppDaysUseCase } from '../../app-days/application/use-cases/app-day.use-cases';
@@ -15,7 +18,13 @@ import type { TagEntity } from '../../tags/domain/tag.entity';
 // fechas en ISO, opcionales ausentes en vez de null donde aplica).
 export interface SnapshotDto {
   items: ReturnType<typeof toItemDto>[];
-  completions: { id: string; itemId: string; day: string; count: number }[];
+  completions: {
+    id: string;
+    itemId: string;
+    day: string;
+    count: number;
+    timerEndsAt?: string;
+  }[];
   notes: ReturnType<typeof toNoteDto>[];
   pet: ReturnType<typeof toPetDto>;
   appDays: string[];
@@ -37,6 +46,7 @@ function toItemDto(it: ItemEntity) {
     archived: it.archived,
     createdAt: it.createdAt.toISOString(),
     target: it.target ?? undefined,
+    repDurationMin: it.repDurationMin ?? undefined,
     tags: it.tags, // nombres de tag adjuntos (vía item_tags)
   };
 }
@@ -76,6 +86,7 @@ export class GetSnapshotUseCase {
     // 10.000, o sea ~1 MB de JSON por carga, más el costo de serializarlo en el
     // event loop.
     private readonly listCompletions: ListRecentCompletionsUseCase,
+    private readonly finalizeTimers: FinalizeExpiredTimersUseCase,
     private readonly listNotes: ListNotesUseCase,
     private readonly getPet: GetPetUseCase,
     private readonly listAppDays: ListAppDaysUseCase,
@@ -83,6 +94,9 @@ export class GetSnapshotUseCase {
   ) {}
 
   async execute(userId: string): Promise<SnapshotDto> {
+    // Si el cronómetro venció con la app cerrada, acá se marca la repetición.
+    await this.finalizeTimers.execute(userId);
+
     const [items, completions, notes, pet, appDays, tags] = await Promise.all([
       this.listItems.execute(userId),
       this.listCompletions.execute(userId),
@@ -99,6 +113,7 @@ export class GetSnapshotUseCase {
         itemId: c.itemId,
         day: c.day,
         count: c.count,
+        timerEndsAt: c.timerEndsAt ? c.timerEndsAt.toISOString() : undefined,
       })),
       notes: notes.map(toNoteDto),
       pet: toPetDto(pet),

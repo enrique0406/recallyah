@@ -5,6 +5,7 @@ export interface CompletionEntity {
   day: string; // "YYYY-MM-DD"
   count: number; // veces hechas ese día
   completedAt: Date | null; // momento de la primera marca (null en filas viejas)
+  timerEndsAt: Date | null; // cronómetro en curso; null = no hay sesión
 }
 
 export type ToggleStatus = 'on' | 'off';

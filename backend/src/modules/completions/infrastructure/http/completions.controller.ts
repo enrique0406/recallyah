@@ -26,6 +26,16 @@ export class CompletionsController {
   // Hábitos con varias veces/día: fija el contador del día (0 = borra).
   @Post('set')
   setCount(@CurrentUser() user: AuthUser, @Body() dto: SetCompletionCountDto) {
-    return this.setCountUC.execute(user.userId, dto.itemId, dto.day ?? todayKey(), dto.count);
+    return this.setCountUC.execute(
+      user.userId,
+      dto.itemId,
+      dto.day ?? todayKey(),
+      dto.count,
+      dto.timerEndsAt === undefined
+        ? undefined
+        : dto.timerEndsAt === null
+          ? null
+          : new Date(dto.timerEndsAt),
+    );
   }
 }
