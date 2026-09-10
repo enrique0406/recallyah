@@ -194,7 +194,14 @@ export default {
     },
     progresoMeta: {
       camino: "You're on a good path",
-      llegada: "You made it",
+      llegadas: {
+        0: "You made it",
+        1: "The flag is yours",
+        2: "Three months. You held on",
+        3: "90 days. There it is",
+        4: "This is how far you came",
+        5: "You did it",
+      },
       dias: "{{days}} / {{total}} days",
     },
   },

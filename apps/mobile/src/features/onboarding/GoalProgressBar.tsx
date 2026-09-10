@@ -8,24 +8,21 @@ const FLAG_RED = "#e03d3d";
 const FILL_MS = 900;
 const FILL_EASING = Easing.out(Easing.cubic);
 
-/** Barra de días hacia 3 meses. Bandera roja al final, sin círculo. */
+/** Barra de días hacia 3 meses. Hereda tokens de evento; bandera roja suelta. */
 export function GoalProgressBar({
   ratio,
   arrived,
   compact = false,
-  tone = "theme",
   animate = false,
 }: {
   ratio: number;
   arrived: boolean;
   compact?: boolean;
-  /** `sticker` = tarjeta clara in-app (no sigue el tema oscuro). */
-  tone?: "theme" | "sticker";
   /** Llena la barra al montar (aviso semanal). En Ajustes va apagado. */
   animate?: boolean;
 }) {
   const t = useTheme();
-  const styles = useMemo(() => makeStyles(t, compact, tone), [t, compact, tone]);
+  const styles = useMemo(() => makeStyles(t, compact), [t, compact]);
   const target = Math.max(0, Math.min(1, ratio));
   const fill = useSharedValue(animate ? 0 : target);
 
@@ -60,23 +57,23 @@ export function GoalProgressBar({
   );
 }
 
-const makeStyles = (t: Theme, compact: boolean, tone: "theme" | "sticker") =>
+const makeStyles = (t: Theme, compact: boolean) =>
   StyleSheet.create({
     row: {
       flexDirection: "row",
       alignItems: "center",
-      gap: compact ? 8 : 10,
+      gap: compact ? t.spacing.sm : 10,
     },
     track: {
       flex: 1,
       height: compact ? 8 : 10,
-      borderRadius: 99,
-      backgroundColor: tone === "sticker" ? "rgba(224,61,61,0.12)" : t.colors.surface2,
+      borderRadius: t.radius.pill,
+      backgroundColor: t.colors.surface2,
       overflow: "hidden",
     },
     fill: {
       height: "100%",
-      borderRadius: 99,
-      backgroundColor: tone === "sticker" ? "#58c24a" : t.colors.accent,
+      borderRadius: t.radius.pill,
+      backgroundColor: t.colors.done,
     },
   });

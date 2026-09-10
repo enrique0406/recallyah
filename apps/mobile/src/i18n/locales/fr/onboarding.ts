@@ -195,7 +195,14 @@ export default {
     },
     progresoMeta: {
       camino: "Tu es en bon chemin",
-      llegada: "Tu es arrivé",
+      llegadas: {
+        0: "Tu es arrivé",
+        1: "Le drapeau est à toi",
+        2: "Trois mois. Tu as tenu",
+        3: "90 jours. Les voilà",
+        4: "Jusqu'ici, c'est toi",
+        5: "Tu l'as fait",
+      },
       dias: "{{days}} / {{total}} jours",
     },
   },

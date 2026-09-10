@@ -35,3 +35,16 @@ export function goalToastKey(progress: GoalProgress): string | null {
   if (progress.weeksDone < 1) return null;
   return `w${progress.weeksDone}`;
 }
+
+export const LLEGADA_MENSAJES = 6;
+
+/** Elige un mensaje estable por usuario (no cambia si la tarjeta se remonta). */
+export function pickStableIndex(seed: string, count: number): number {
+  if (count <= 0) return 0;
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h) % count;
+}

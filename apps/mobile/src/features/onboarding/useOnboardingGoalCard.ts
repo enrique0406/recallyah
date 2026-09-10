@@ -2,7 +2,15 @@ import { useEffect, useState } from "react";
 import * as SecureStore from "expo-secure-store";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/AuthContext";
-import { goalProgress, goalToastKey, META_DIAS, META_SEMANAS, type GoalProgress } from "./progress";
+import {
+  goalProgress,
+  goalToastKey,
+  LLEGADA_MENSAJES,
+  META_DIAS,
+  META_SEMANAS,
+  pickStableIndex,
+  type GoalProgress,
+} from "./progress";
 
 const SEEN_PREFIX = "recallyah.onboarding-goal-week.";
 export const GOAL_CARD_EXIT_MS = 400;
@@ -87,7 +95,7 @@ export function useOnboardingGoalCard(ready: boolean) {
 
   const visible = canShow && open && !!progress;
   const line = progress?.arrived
-    ? tr("onboarding.progresoMeta.llegada")
+    ? tr(`onboarding.progresoMeta.llegadas.${pickStableIndex(user?.id ?? "0", LLEGADA_MENSAJES)}`)
     : tr("onboarding.progresoMeta.camino");
 
   return { visible, progress, line, leaving, dismiss };

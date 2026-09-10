@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -11,6 +11,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { brandFonts } from "../../theme/fonts";
+import { useTheme, type Theme } from "../../theme/useTheme";
 import { playCheck } from "../../lib/sound";
 import { filaSoltada, filaTocada } from "../../shell/pagerGesture";
 import { GoalProgressBar } from "./GoalProgressBar";
@@ -22,7 +23,6 @@ const SWIPE_DISTANCE = 90;
 const SWIPE_VELOCITY = 700;
 const ENTER_EASING = Easing.bezier(0.18, 1.5, 0.4, 1);
 const EXIT_EASING = Easing.bezier(0.5, -0.3, 0.7, 0.3);
-const INK = "#2a1220";
 
 export function OnboardingGoalToast({
   progress,
@@ -35,6 +35,8 @@ export function OnboardingGoalToast({
   leaving: boolean;
   onDismiss: () => void;
 }) {
+  const t = useTheme();
+  const styles = useMemo(() => makeStyles(t), [t]);
   const { t: tr } = useTranslation();
   const { width } = useWindowDimensions();
   const enter = useSharedValue(0);
@@ -113,13 +115,7 @@ export function OnboardingGoalToast({
           style={styles.card}
         >
           <Text style={styles.line}>{line}</Text>
-          <GoalProgressBar
-            ratio={progress.ratio}
-            arrived={progress.arrived}
-            compact
-            tone="sticker"
-            animate
-          />
+          <GoalProgressBar ratio={progress.ratio} arrived={progress.arrived} compact animate />
           <Text style={styles.days}>
             {tr("onboarding.progresoMeta.dias", {
               days: progress.daysDone,
@@ -132,33 +128,30 @@ export function OnboardingGoalToast({
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { width: "100%" },
-  card: {
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "rgba(42,18,32,0.10)",
-    borderBottomWidth: 3,
-    borderBottomColor: "rgba(42,18,32,0.15)",
-    backgroundColor: "#fffbf3",
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    gap: 8,
-    shadowColor: "#000",
-    shadowOpacity: 0.06,
-    shadowOffset: { width: 0, height: 1 },
-    shadowRadius: 3,
-    elevation: 2,
-  },
-  line: {
-    fontFamily: brandFonts.h700,
-    fontSize: 14,
-    letterSpacing: -0.2,
-    color: INK,
-  },
-  days: {
-    fontFamily: brandFonts.body600,
-    fontSize: 11,
-    color: "rgba(42,18,32,0.55)",
-  },
-});
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    wrap: { width: "100%" },
+    card: {
+      backgroundColor: t.colors.surface,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      borderBottomWidth: 3,
+      borderBottomColor: t.colors.cardLip,
+      borderRadius: t.radius.md,
+      paddingVertical: 14,
+      paddingHorizontal: t.spacing.lg,
+      gap: t.spacing.sm,
+      ...t.shadow.card,
+    },
+    line: {
+      fontSize: t.fontSize.card,
+      fontFamily: brandFonts.h700,
+      lineHeight: 20,
+      color: t.colors.text,
+    },
+    days: {
+      fontSize: t.fontSize.meta,
+      fontFamily: brandFonts.body600,
+      color: t.colors.textSoft,
+    },
+  });

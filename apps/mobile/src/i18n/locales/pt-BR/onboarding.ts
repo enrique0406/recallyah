@@ -195,7 +195,14 @@ export default {
     },
     progresoMeta: {
       camino: "Você está no caminho certo",
-      llegada: "Você chegou",
+      llegadas: {
+        0: "Você chegou",
+        1: "A bandeira é sua",
+        2: "Três meses. Você segurou",
+        3: "90 dias. Está aí",
+        4: "Até aqui você chegou",
+        5: "Você conseguiu",
+      },
       dias: "{{days}} / {{total}} dias",
     },
   },
