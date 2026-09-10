@@ -337,7 +337,9 @@ export class AuthService {
     // Determina el idioma del push del gecko (ver notifications/domain/push-copy.ts).
     if (patch.locale !== undefined) data.locale = patch.locale;
     if (patch.onboardingProfile !== undefined) {
-      data.onboardingProfile = patch.onboardingProfile;
+      data.onboardingProfile = {
+        ...patch.onboardingProfile,
+      };
     }
     const user = await this.prisma.user.update({
       where: { id: userId },
