@@ -31,7 +31,9 @@ export default {
     },
     resultados: {
       titulo: "Deine ersten Gewohnheiten",
+      tituloExistente: "Gewohnheiten hinzufügen, wenn du willst",
       subtitulo: "Wähle, welche du hinzufügen willst. Du kannst auch eine eigene erstellen oder keine übernehmen.",
+      subtituloExistente: "Die du schon hast, bleiben. Du kannst diese dazunehmen, eine eigene erstellen oder weitergehen.",
       agregar: "+ Gewohnheit hinzufügen",
       agregado: "Hinzugefügt",
       crearMia: "+ Eigene erstellen",

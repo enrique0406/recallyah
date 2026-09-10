@@ -31,7 +31,9 @@ export default {
     },
     resultados: {
       titulo: "Tes premières habitudes",
+      tituloExistente: "Ajoute des habitudes si tu veux",
       subtitulo: "Choisis celles à ajouter. Tu peux créer la tienne, ou continuer sans en ajouter.",
+      subtituloExistente: "Celles que tu as déjà restent. Tu peux ajouter celles-ci, créer la tienne, ou continuer.",
       agregar: "+ Ajouter une habitude",
       agregado: "Ajoutée",
       crearMia: "+ Créer la mienne",

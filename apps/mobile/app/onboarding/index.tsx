@@ -158,7 +158,11 @@ export default function OnboardingScreen() {
       case 5:
         return tr("onboarding.insignia.titulo");
       default:
-        return tr("onboarding.resultados.titulo");
+        return tr(
+            active.length > 0
+              ? "onboarding.resultados.tituloExistente"
+              : "onboarding.resultados.titulo",
+          );
     }
   };
 
@@ -175,7 +179,11 @@ export default function OnboardingScreen() {
       case 5:
         return tr("onboarding.insignia.subtitulo");
       default:
-        return tr("onboarding.resultados.subtitulo");
+        return tr(
+            active.length > 0
+              ? "onboarding.resultados.subtituloExistente"
+              : "onboarding.resultados.subtitulo",
+          );
     }
   };
 
