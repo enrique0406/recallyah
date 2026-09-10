@@ -1,5 +1,3 @@
-import type { Prisma } from '@prisma/client';
-
 export interface OnboardingProfile {
   categoria: string;
   obstaculo: string;
@@ -15,9 +13,7 @@ export interface OnboardingProfile {
 // Cuentas viejas (columna JSON null) y payloads rotos → null.
 // El cliente trata `onboardingProfile === null` como “mostrar cuestionario”
 // y no toca items/completions.
-export function parseOnboardingProfile(
-  value: Prisma.JsonValue | null | undefined,
-): OnboardingProfile | null {
+export function parseOnboardingProfile(value: unknown): OnboardingProfile | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const v = value as Record<string, unknown>;
   if (
