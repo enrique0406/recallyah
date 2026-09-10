@@ -24,7 +24,12 @@ Se agregó encima:
 - un solo timer futuro por usuario → **409** `{ code: "timer-active" }`
 - el DTO de items acepta `repDurationMin` (si no, `forbidNonWhitelisted` tira 400 y el móvil no puede guardar la duración)
 
-Detalle para José: `deploy/PARA-JOSE-HABITOS-CRONOMETRO.md`. **No hay variables nuevas.** No pidas `REVENUECAT_WEBHOOK_AUTH_HEADER` otra vez.
+Detalle para José: `deploy/PARA-JOSE-HABITOS-CRONOMETRO.md`.
+
+José **no desplegó** `3ed59fa`. Este pull incluye esa vez + el cronómetro. Hay que
+poner **sí o sí** `REVENUECAT_WEBHOOK_AUTH_HEADER` en `backend/.env` (el mismo
+valor en RevenueCat → Webhooks → Authorization header). El cronómetro en sí no
+pide otra variable; la de RevenueCat es la que quedó pendiente.
 
 ## Qué NO se metió a propósito
 
