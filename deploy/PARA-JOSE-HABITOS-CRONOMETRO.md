@@ -8,7 +8,7 @@ cronómetro de hábitos. Hay que hacer las dos cosas juntas.
 
 ```
 Rama: mejoras-fase-1-3
-Commit: 12324aff1e40b595f8b0b226b946562c8f405be9
+Commit: b59541f2ab2b3d074ccfb94066140ed0ad4dfbdc
 
 Variable nueva (la de la vez pasada, no se llegó a poner):
 REVENUECAT_WEBHOOK_AUTH_HEADER
