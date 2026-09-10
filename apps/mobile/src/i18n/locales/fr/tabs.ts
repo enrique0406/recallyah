@@ -5,6 +5,7 @@ export default {
       habitos: "Habitudes",
       notas: "Notes",
       calendario: "Calendrier",
+      ligas: "Ligues",
       ajustes: "Paramètres",
     },
     rutinas: {
@@ -81,6 +82,10 @@ export default {
         color: "Couleur {{color}}",
         quitarColor: "Retirer la couleur",
       },
+    },
+    ligas: {
+      proximamente: "Bientôt",
+      subtitulo: "Les ligues et défis avec d'autres personnes arriveront ici.",
     },
     calendario: {
       errorCarga: "Impossible de charger le calendrier.",

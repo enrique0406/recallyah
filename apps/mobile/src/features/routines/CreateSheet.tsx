@@ -28,8 +28,17 @@ import {
 import { useItemMutations, type NewItemInput } from "./mutations";
 import { brandFonts } from "../../theme/fonts";
 import { StylePickerSheet } from "../store/StylePickerSheet";
+import { normalizeTagName } from "../../domain/tags";
 
 type TimeMode = "none" | "morning" | "afternoon" | "exact";
+
+export interface CreateSheetDefaults {
+  text?: string;
+  tags?: string[];
+  startTime?: string;
+  endTime?: string;
+  days?: Weekday[];
+}
 
 const DURATION_MINS = [10, 15, 20, 30, 45, 60] as const;
 
@@ -44,6 +53,9 @@ export function CreateSheet({
   tags,
   item,
   defaultDate,
+  defaults,
+  preferredTagColors,
+  onSaved,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -53,6 +65,11 @@ export function CreateSheet({
   item?: Item | null;
   /** Si se pasa (y no hay item), crea un EVENTO anclado a esa fecha "YYYY-MM-DD". */
   defaultDate?: string;
+  /** Valores iniciales al crear (onboarding y atajos). */
+  defaults?: CreateSheetDefaults;
+  preferredTagColors?: Record<string, string>;
+  /** Tras crear (no editar) con éxito, antes de cerrar. */
+  onSaved?: () => void;
 }) {
   const t = useTheme();
   const { t: tr } = useTranslation();
@@ -118,20 +135,32 @@ export function CreateSheet({
       setRemHour(parseInt(r.exact.slice(0, 2), 10) || 0);
       setRemMinute(parseInt(r.exact.slice(3, 5), 10) || 0);
     } else {
-      setText("");
-      setTimeMode("none");
-      setHour(7);
-      setMinute(0);
-      setDays([]);
-      setSelectedTags([]);
+      setText(defaults?.text ?? "");
+      if (defaults?.startTime) {
+        setTimeMode("exact");
+        setHour(parseInt(defaults.startTime.slice(0, 2), 10) || 0);
+        setMinute(parseInt(defaults.startTime.slice(3, 5), 10) || 0);
+      } else {
+        setTimeMode("none");
+        setHour(7);
+        setMinute(0);
+      }
+      setDays(defaults?.days ?? []);
+      setSelectedTags((defaults?.tags ?? []).map(normalizeTagName).filter(Boolean));
       setIsHabit(false);
       setPerDay(1);
       setDurationMin(0);
-      setMoreOpen(false);
+      setMoreOpen(!!defaults?.endTime);
       setStyleTag(null);
-      setEndEnabled(false);
-      setEndHour(8);
-      setEndMinute(0);
+      if (defaults?.endTime) {
+        setEndEnabled(true);
+        setEndHour(parseInt(defaults.endTime.slice(0, 2), 10) || 0);
+        setEndMinute(parseInt(defaults.endTime.slice(3, 5), 10) || 0);
+      } else {
+        setEndEnabled(false);
+        setEndHour(8);
+        setEndMinute(0);
+      }
       setReminderMode("none");
       setRemHour(7);
       setRemMinute(0);
@@ -183,7 +212,7 @@ export function CreateSheet({
         const prev = item.tags ?? [];
         const changed =
           selectedTags.length !== prev.length || selectedTags.some((tg) => !prev.includes(tg));
-        if (changed) await setItemTags(item.id, selectedTags);
+        if (changed) await setItemTags(item.id, selectedTags, preferredTagColors);
       } else {
         const input: NewItemInput = {
           text: trimmed,
@@ -199,7 +228,8 @@ export function CreateSheet({
           date: eventMode ? defaultDate : undefined,
           repDurationMin: eventMode ? null : durationMin > 0 ? durationMin : null,
         };
-        await createItem(input, selectedTags);
+        await createItem(input, selectedTags, preferredTagColors);
+        onSaved?.();
       }
       onClose();
     } catch {

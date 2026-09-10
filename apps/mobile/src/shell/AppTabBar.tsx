@@ -1,7 +1,7 @@
 import { useMemo, type ComponentType } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BarChartBig, CalendarRange, Files, Settings, Sprout } from "lucide-react-native";
+import { BarChartBig, Files, Settings, Sprout, Trophy } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../theme/useTheme";
 import { brandFonts } from "../theme/fonts";
@@ -34,7 +34,7 @@ const TAB_META: Record<string, { labelKey: string; Icon: IconCmp }> = {
   index: { labelKey: "tabs.tabbar.rutinas", Icon: Sprout },
   habitos: { labelKey: "tabs.tabbar.habitos", Icon: BarChartBig },
   notas: { labelKey: "tabs.tabbar.notas", Icon: Files },
-  calendario: { labelKey: "tabs.tabbar.calendario", Icon: CalendarRange },
+  ligas: { labelKey: "tabs.tabbar.ligas", Icon: Trophy },
   ajustes: { labelKey: "tabs.tabbar.ajustes", Icon: Settings },
 };
 

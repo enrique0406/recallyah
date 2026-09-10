@@ -12,6 +12,7 @@ import {
   type AuthUser,
   type DataSnapshot,
   type LoginInput,
+  type OnboardingProfile,
   type RegisterInput,
 } from "@recallyah/schemas";
 import type { ZodType } from "zod";
@@ -195,7 +196,11 @@ export function createApiClient(config: ApiClientConfig) {
 
     // Actualiza el perfil: el nombre y el consentimiento de IA. Devuelve el
     // usuario actualizado (la fuente de verdad de `aiConsent` es el servidor).
-    async updateProfile(patch: { name?: string; aiConsent?: boolean }): Promise<AuthUser> {
+    async updateProfile(patch: {
+      name?: string;
+      aiConsent?: boolean;
+      onboardingProfile?: OnboardingProfile;
+    }): Promise<AuthUser> {
       return await request<AuthUser>("/auth/me", {
         method: "PATCH",
         body: patch,

@@ -30,6 +30,9 @@ import { groupByDaypart } from "../../src/domain/dayparts";
 import { countOf } from "../../src/domain/metrics";
 import { dayKeyToDate, formatToday, todayKey } from "../../src/domain/dates";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
+import { NextHorizonCard } from "../../src/features/onboarding/NextHorizonCard";
+import { OnboardingGoalToast } from "../../src/features/onboarding/OnboardingGoalToast";
+import { useOnboardingGoalCard } from "../../src/features/onboarding/useOnboardingGoalCard";
 
 type Lens = RoutineFilter | "tags";
 
@@ -61,6 +64,7 @@ export default function RutinasScreen() {
   const { active, scheduled, tags, index, completions, doneToday, isLoading, isError, refetch } =
     useRoutines();
   const showSkeleton = useSkeletonGate(isLoading);
+  const goal = useOnboardingGoalCard(!showSkeleton);
   const today = todayKey();
   const [selectedDay, setSelectedDay] = useState(today);
   const selectedDate = dayKeyToDate(selectedDay);
@@ -246,9 +250,13 @@ export default function RutinasScreen() {
         fireDays={fireDays}
       />
 
-      {/* Lentes: fila con wrap (NO ScrollView horizontal — con fuente custom
-          clipa la última letra de cada pill en Android). */}
-      <View style={styles.pills}>
+      {/* Lentes en UNA fila + scroll horizontal. Texto chico + padding extra
+          para que Bricolage en Android no clipée el último glifo. */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.pills}
+      >
         {FILTERS.map((f) => {
           const on = filter === f.key;
           const label = f.label ?? tr(`tabs.rutinas.filtros.${f.key}`);
@@ -265,7 +273,22 @@ export default function RutinasScreen() {
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
+
+      {goal.visible && goal.progress ? (
+        <View style={styles.goalSlot}>
+          <OnboardingGoalToast
+            progress={goal.progress}
+            line={goal.line}
+            leaving={goal.leaving}
+            onDismiss={goal.dismiss}
+          />
+        </View>
+      ) : goal.askNext ? (
+        <View style={styles.goalSlot}>
+          <NextHorizonCard onPick={goal.pickNext} picking={goal.picking} />
+        </View>
+      ) : null}
 
       {showSkeleton ? (
         // Armazón de la lista (no una ruedita): las tarjetas aparecen donde ya
@@ -292,7 +315,11 @@ export default function RutinasScreen() {
           ) : (
             <>
               <Text style={styles.tagHint}>{tr("tabs.rutinas.hintEtiquetas")}</Text>
-              <View style={styles.tagGrid}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.tagRow}
+              >
                 {tagStats.map((s) => {
                   const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
                   // Skin equipado del tag (backend). Si hay, el cuadro lo renderiza
@@ -359,7 +386,7 @@ export default function RutinasScreen() {
                     </View>
                   );
                 })}
-              </View>
+              </ScrollView>
             </>
           )}
         </ScrollView>
@@ -483,18 +510,15 @@ const makeStyles = (t: Theme) =>
 
     pills: {
       flexDirection: "row",
-      flexWrap: "wrap",
-      // Sin alignItems:"center": en Android hace que Bricolage se mida más
-      // angosto y clipe el último glifo del pill (Semana→Seman). Los pills tienen
-      // altura fija, así que quitarlo no cambia el layout. (Igual que el calendario.)
+      alignItems: "center",
       paddingHorizontal: t.spacing.lg,
       paddingBottom: t.spacing.md,
       gap: t.spacing.sm,
     },
     pill: {
-      height: 38,
+      height: 30,
       justifyContent: "center",
-      paddingHorizontal: 13,
+      paddingHorizontal: 10,
       borderRadius: t.radius.pill,
       backgroundColor: t.colors.surface,
       borderWidth: 1,
@@ -507,14 +531,19 @@ const makeStyles = (t: Theme) =>
       borderBottomColor: t.colors.accentDeep,
     },
     pillText: {
-      fontSize: t.fontSize.body,
+      fontSize: 12,
       fontFamily: brandFonts.body600,
       color: t.colors.textSoft,
       // Reserva horizontal: Bricolage en Android a veces mide de menos y clipa
       // el último glifo en texto auto-ancho. El padding propio del Text le da aire.
-      paddingHorizontal: 9,
+      paddingHorizontal: 8,
     },
     pillTextOn: { color: t.colors.onAccent },
+
+    goalSlot: {
+      paddingHorizontal: t.spacing.lg,
+      paddingBottom: t.spacing.md,
+    },
 
     // `gap` separa las filas de la lista aplanada (antes ese aire lo daban los
     // contenedores de grupo, que ya no existen: ahora cada fila es un item).
@@ -548,9 +577,9 @@ const makeStyles = (t: Theme) =>
       color: t.colors.textFaint,
       marginBottom: 10,
     },
-    tagGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+    tagRow: { flexDirection: "row", gap: 10, paddingRight: t.spacing.lg },
     tagCard: {
-      width: "47.5%",
+      width: 148,
       minHeight: 104,
       borderRadius: t.radius.lg,
       overflow: "hidden",

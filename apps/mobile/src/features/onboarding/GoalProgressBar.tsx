@@ -1,0 +1,79 @@
+import { useEffect, useMemo } from "react";
+import { StyleSheet, View } from "react-native";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { Flag } from "lucide-react-native";
+import { useTheme, type Theme } from "../../theme/useTheme";
+
+const FLAG_RED = "#e03d3d";
+const FILL_MS = 900;
+const FILL_EASING = Easing.out(Easing.cubic);
+
+/** Barra de días hacia 3 meses. Hereda tokens de evento; bandera roja suelta. */
+export function GoalProgressBar({
+  ratio,
+  arrived,
+  compact = false,
+  animate = false,
+}: {
+  ratio: number;
+  arrived: boolean;
+  compact?: boolean;
+  /** Llena la barra al montar (aviso semanal). En Ajustes va apagado. */
+  animate?: boolean;
+}) {
+  const t = useTheme();
+  const styles = useMemo(() => makeStyles(t, compact), [t, compact]);
+  const target = Math.max(0, Math.min(1, ratio));
+  const fill = useSharedValue(animate ? 0 : target);
+
+  useEffect(() => {
+    if (!animate) {
+      fill.value = target;
+      return;
+    }
+    fill.value = 0;
+    fill.value = withTiming(target, { duration: FILL_MS, easing: FILL_EASING });
+  }, [animate, fill, target]);
+
+  const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value * 100}%` }));
+
+  return (
+    <View
+      style={styles.row}
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(target * 100) }}
+    >
+      <View style={styles.track}>
+        <Animated.View style={[styles.fill, fillStyle]} />
+      </View>
+      <Flag
+        size={compact ? 18 : 20}
+        color={FLAG_RED}
+        fill={arrived ? FLAG_RED : "transparent"}
+        strokeWidth={2.2}
+      />
+    </View>
+  );
+}
+
+const makeStyles = (t: Theme, compact: boolean) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: compact ? t.spacing.sm : 10,
+    },
+    track: {
+      flex: 1,
+      height: compact ? 8 : 10,
+      borderRadius: t.radius.pill,
+      backgroundColor: t.colors.surface2,
+      overflow: "hidden",
+    },
+    fill: {
+      height: "100%",
+      borderRadius: t.radius.pill,
+      backgroundColor: t.colors.done,
+    },
+  });

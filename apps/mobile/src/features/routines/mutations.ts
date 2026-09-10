@@ -6,6 +6,7 @@ import { SNAPSHOT_KEY } from "../habits/api";
 import { showPro, usePlan } from "../config/pro";
 import { BASE_COLORS } from "../../theme/theme";
 import { normalizeTagName } from "../../domain/tags";
+import { colorParaTagNuevo } from "../onboarding/rules";
 
 // Payload de creación de un item (el server genera id/createdAt).
 export interface NewItemInput {
@@ -49,7 +50,10 @@ export function useItemMutations() {
   // alcanzado) — así el resultado queda SIEMPRE alineado 1:1 con `names`, y un
   // caller que necesite reconstruir nombre→id (como `createItemsBatch`) no
   // corre el riesgo de desalinearse cuando algún nombre en el medio se omite.
-  async function resolveTagIds(names: string[]): Promise<(string | undefined)[]> {
+  async function resolveTagIds(
+    names: string[],
+    preferredColors?: Record<string, string>,
+  ): Promise<(string | undefined)[]> {
     const snap = qc.getQueryData<DataSnapshot>(SNAPSHOT_KEY);
     const existing = snap?.tags ?? [];
     const nameToId = new Map(existing.map((t) => [t.name, t.id]));
@@ -81,12 +85,15 @@ export function useItemMutations() {
           ids.push(undefined);
           continue;
         }
-        // SOLO colores base: un tag creado sin elegir color no puede aterrizar en
-        // uno de paquete que el usuario no compró (el backend lo rechazaría con
-        // 'color-locked'). Los pagos se eligen a mano en el picker de estilo.
-        const color = BASE_COLORS.find((c) => !used.has(c.value))?.value;
+        // Color pedido (onboarding) si está libre; si no, fallbacks de la spec;
+        // si tampoco, primer color base libre — mismo camino que una creación
+        // manual sin color elegido.
+        const wanted = preferredColors?.[name];
+        const color =
+          (wanted ? colorParaTagNuevo(wanted, used) : undefined) ??
+          BASE_COLORS.find((c) => !used.has(c.value))?.value;
         if (!color) {
-          ids.push(undefined); // base agotada (no debería: count ya cortó antes)
+          ids.push(undefined); // paleta agotada (no debería: count ya cortó antes)
           continue;
         }
         used.add(color);
@@ -104,8 +111,11 @@ export function useItemMutations() {
     return ids;
   }
 
-  const resolveTagIdList = async (names: string[]): Promise<string[]> =>
-    (await resolveTagIds(names)).filter((id): id is string => !!id);
+  const resolveTagIdList = async (
+    names: string[],
+    preferredColors?: Record<string, string>,
+  ): Promise<string[]> =>
+    (await resolveTagIds(names, preferredColors)).filter((id): id is string => !!id);
 
   // POST /items + (si trae) PUT de tags YA resueltos a id. Compartido por
   // `createItem` (un item, resuelve sus tags por nombre) y `createItemsBatch`
@@ -136,8 +146,12 @@ export function useItemMutations() {
     }
   }
 
-  async function createItem(input: NewItemInput, tags: string[]): Promise<void> {
-    const tagIds = tags.length ? await resolveTagIdList(tags) : [];
+  async function createItem(
+    input: NewItemInput,
+    tags: string[],
+    preferredColors?: Record<string, string>,
+  ): Promise<void> {
+    const tagIds = tags.length ? await resolveTagIdList(tags, preferredColors) : [];
     await createItemRaw(input, tagIds);
     invalidate();
   }
@@ -158,9 +172,10 @@ export function useItemMutations() {
   // vuelve el refetch del `invalidate()` anterior).
   async function createItemsBatch(
     blocks: { input: NewItemInput; tags: string[] }[],
+    preferredColors?: Record<string, string>,
   ): Promise<void> {
     const allNames = blocks.flatMap((b) => b.tags);
-    const resolvedIds = allNames.length ? await resolveTagIds(allNames) : [];
+    const resolvedIds = allNames.length ? await resolveTagIds(allNames, preferredColors) : [];
     // `resolvedIds` está alineado 1:1 por índice con `allNames` (incluye
     // `undefined` en los nombres omitidos), así que el emparejamiento por
     // posición es seguro acá — es la única razón por la que no hace falta
@@ -266,8 +281,12 @@ export function useItemMutations() {
   }
 
   // Reemplaza el set de tags del item (resuelve/crea por nombre, adjunta por id).
-  async function setItemTags(id: string, tagNames: string[]): Promise<void> {
-    const tagIds = tagNames.length ? await resolveTagIdList(tagNames) : [];
+  async function setItemTags(
+    id: string,
+    tagNames: string[],
+    preferredColors?: Record<string, string>,
+  ): Promise<void> {
+    const tagIds = tagNames.length ? await resolveTagIdList(tagNames, preferredColors) : [];
     await api.request(`/items/${id}/tags`, { method: "PUT", body: { tagIds } });
     invalidate();
   }
