@@ -6,7 +6,7 @@ Oscar no puede deployar el servidor. Esto es lo que hay que hacer en el VPS.
 
 ```
 Rama: mejoras-fase-1-3
-Commit: REEMPLAZAR_CON_SHA
+Commit: 2d7b558efe644ece0ec2435904416e04d53d5580
 
 NO hay variables nuevas. No toques el .env.
 
