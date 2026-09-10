@@ -217,6 +217,17 @@ export default {
         5: "Você conseguiu",
       },
       dias: "{{days}} / {{total}} dias",
+      proxima: {
+        titulo: "Qual é a sua próxima data?",
+        error: "Não deu para salvar a próxima data. Tentar de novo.",
+        opciones: {
+          15: "15 dias",
+          30: "30 dias",
+          90: "3 meses",
+          180: "6 meses",
+          365: "1 ano",
+        },
+      },
     },
   },
 };

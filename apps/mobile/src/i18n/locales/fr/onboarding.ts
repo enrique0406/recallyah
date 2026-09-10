@@ -217,6 +217,17 @@ export default {
         5: "Tu l'as fait",
       },
       dias: "{{days}} / {{total}} jours",
+      proxima: {
+        titulo: "Quelle est ta prochaine date ?",
+        error: "Impossible d'enregistrer la date. Réessayer.",
+        opciones: {
+          15: "15 jours",
+          30: "30 jours",
+          90: "3 mois",
+          180: "6 mois",
+          365: "1 an",
+        },
+      },
     },
   },
 };

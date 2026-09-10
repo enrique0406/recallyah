@@ -195,7 +195,7 @@ export default function AjustesScreen() {
   const metaLabel = onboarding
     ? metaLocalizada(onboarding.categoria, onboarding.metaTresMeses, tr)
     : "";
-  const metaProgress = onboarding?.completadoEn ? goalProgress(onboarding.completadoEn) : null;
+  const metaProgress = onboarding ? goalProgress(onboarding) : null;
   const initial = (user?.name?.trim() || user?.email || "?").charAt(0).toUpperCase();
 
   const toggleSound = () => {

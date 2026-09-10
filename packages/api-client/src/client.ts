@@ -12,6 +12,7 @@ import {
   type AuthUser,
   type DataSnapshot,
   type LoginInput,
+  type OnboardingProfile,
   type RegisterInput,
 } from "@recallyah/schemas";
 import type { ZodType } from "zod";
@@ -198,15 +199,7 @@ export function createApiClient(config: ApiClientConfig) {
     async updateProfile(patch: {
       name?: string;
       aiConsent?: boolean;
-      onboardingProfile?: {
-        categoria: string;
-        obstaculo: string;
-        metaTresMeses: string;
-        momentoDia: string;
-        diasPorSemana: number;
-        insignia: string;
-        completadoEn: string;
-      };
+      onboardingProfile?: OnboardingProfile;
     }): Promise<AuthUser> {
       return await request<AuthUser>("/auth/me", {
         method: "PATCH",

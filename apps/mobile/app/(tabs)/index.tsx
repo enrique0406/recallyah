@@ -28,6 +28,7 @@ import { groupByDaypart } from "../../src/domain/dayparts";
 import { countOf } from "../../src/domain/metrics";
 import { formatToday, todayKey, weekdayOf } from "../../src/domain/dates";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
+import { NextHorizonCard } from "../../src/features/onboarding/NextHorizonCard";
 import { OnboardingGoalToast } from "../../src/features/onboarding/OnboardingGoalToast";
 import { useOnboardingGoalCard } from "../../src/features/onboarding/useOnboardingGoalCard";
 
@@ -250,6 +251,10 @@ export default function RutinasScreen() {
             leaving={goal.leaving}
             onDismiss={goal.dismiss}
           />
+        </View>
+      ) : goal.askNext ? (
+        <View style={styles.goalSlot}>
+          <NextHorizonCard onPick={goal.pickNext} picking={goal.picking} />
         </View>
       ) : null}
 

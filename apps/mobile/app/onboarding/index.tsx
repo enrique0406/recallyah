@@ -100,6 +100,7 @@ export default function OnboardingScreen() {
     if (!categoria || !obstaculo || !momentoDia || saving) return;
     setSaving(true);
     try {
+      const ahora = new Date().toISOString();
       const updated = await api.updateProfile({
         onboardingProfile: {
           categoria,
@@ -108,7 +109,9 @@ export default function OnboardingScreen() {
           momentoDia,
           diasPorSemana,
           insignia,
-          completadoEn: new Date().toISOString(),
+          completadoEn: ahora,
+          cicloInicio: ahora,
+          cicloDias: 90,
         },
       });
       setUser(updated);

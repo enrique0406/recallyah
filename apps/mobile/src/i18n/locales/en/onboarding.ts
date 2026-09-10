@@ -216,6 +216,17 @@ export default {
         5: "You did it",
       },
       dias: "{{days}} / {{total}} days",
+      proxima: {
+        titulo: "What's your next date?",
+        error: "Couldn't save the next date. Try again.",
+        opciones: {
+          15: "15 days",
+          30: "30 days",
+          90: "3 months",
+          180: "6 months",
+          365: "1 year",
+        },
+      },
     },
   },
 };
