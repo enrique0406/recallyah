@@ -14,6 +14,12 @@ import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { EmailService } from '../../../email/email.service';
 import { PlanService } from '../../billing/application/plan.service';
 import { LoginBackoffService } from './login-backoff.service';
+import {
+  parseOnboardingProfile,
+  type OnboardingProfile,
+} from './onboarding-profile';
+
+export type { OnboardingProfile } from './onboarding-profile';
 
 // Coste de bcrypt. 12 rondas es el mínimo recomendado para 2026 (más lento de
 // forzar por fuerza bruta sin penalizar de forma perceptible el login).
@@ -31,18 +37,6 @@ interface PurposeToken {
   purpose: 'pwd-reset' | 'email-verify';
   tv?: number;
   email?: string;
-}
-
-export interface OnboardingProfile {
-  categoria: string;
-  obstaculo: string;
-  metaTresMeses: string;
-  momentoDia: string;
-  diasPorSemana: number;
-  insignia: string;
-  completadoEn: string;
-  cicloInicio?: string;
-  cicloDias?: 15 | 30 | 90 | 180 | 365;
 }
 
 export interface PublicUser {
@@ -419,48 +413,4 @@ export class AuthService {
   private normalizeEmail(email: string): string {
     return email.trim().toLowerCase();
   }
-}
-
-function parseOnboardingProfile(value: Prisma.JsonValue | null): OnboardingProfile | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-  const v = value as Record<string, unknown>;
-  if (
-    typeof v.categoria !== 'string' ||
-    !v.categoria.trim() ||
-    typeof v.obstaculo !== 'string' ||
-    !v.obstaculo.trim() ||
-    typeof v.metaTresMeses !== 'string' ||
-    !v.metaTresMeses.trim() ||
-    typeof v.momentoDia !== 'string' ||
-    !v.momentoDia.trim() ||
-    typeof v.diasPorSemana !== 'number' ||
-    !Number.isInteger(v.diasPorSemana) ||
-    v.diasPorSemana < 1 ||
-    v.diasPorSemana > 7 ||
-    typeof v.insignia !== 'string' ||
-    !v.insignia.trim() ||
-    typeof v.completadoEn !== 'string' ||
-    !v.completadoEn.trim()
-  ) {
-    return null;
-  }
-  return {
-    categoria: v.categoria,
-    obstaculo: v.obstaculo,
-    metaTresMeses: v.metaTresMeses,
-    momentoDia: v.momentoDia,
-    diasPorSemana: v.diasPorSemana,
-    insignia: v.insignia,
-    completadoEn: v.completadoEn,
-    ...(typeof v.cicloInicio === 'string' && v.cicloInicio.trim()
-      ? { cicloInicio: v.cicloInicio }
-      : {}),
-    ...(v.cicloDias === 15 ||
-    v.cicloDias === 30 ||
-    v.cicloDias === 90 ||
-    v.cicloDias === 180 ||
-    v.cicloDias === 365
-      ? { cicloDias: v.cicloDias }
-      : {}),
-  };
 }
