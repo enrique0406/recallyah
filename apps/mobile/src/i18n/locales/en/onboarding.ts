@@ -193,7 +193,20 @@ export default {
       },
     },
     progresoMeta: {
-      camino: "You're on a good path",
+      semanas: {
+        0: "First week. Good",
+        1: "You're on a good path",
+        2: "Three weeks. Keep going",
+        3: "One month. There you go",
+        4: "The consistency shows",
+        5: "Halfway there",
+        6: "You passed the halfway",
+        7: "Two months in sight",
+        8: "The flag is in view",
+        9: "Not much left",
+        10: "Almost at the flag",
+        11: "Last week. There it is",
+      },
       llegadas: {
         0: "You made it",
         1: "The flag is yours",

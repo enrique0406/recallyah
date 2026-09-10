@@ -195,7 +195,20 @@ export default {
       },
     },
     progresoMeta: {
-      camino: "Vas por un buen camino",
+      semanas: {
+        0: "Primera semana. Bien",
+        1: "Vas por un buen camino",
+        2: "Tres semanas. Seguí",
+        3: "Un mes. Ahí vas",
+        4: "La constancia ya se nota",
+        5: "Mitad de camino",
+        6: "Pasaste la mitad",
+        7: "Dos meses a la vista",
+        8: "La bandera ya se ve",
+        9: "Queda poquito",
+        10: "Casi tocás la bandera",
+        11: "Última semana. Ahí está",
+      },
       llegadas: {
         0: "Llegaste",
         1: "La bandera es tuya",

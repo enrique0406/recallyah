@@ -194,7 +194,20 @@ export default {
       },
     },
     progresoMeta: {
-      camino: "Você está no caminho certo",
+      semanas: {
+        0: "Primeira semana. Bem",
+        1: "Você está no caminho certo",
+        2: "Três semanas. Segue",
+        3: "Um mês. Aí vai",
+        4: "A constância já aparece",
+        5: "Metade do caminho",
+        6: "Você passou da metade",
+        7: "Dois meses à vista",
+        8: "A bandeira já aparece",
+        9: "Falta pouco",
+        10: "Quase na bandeira",
+        11: "Última semana. Está aí",
+      },
       llegadas: {
         0: "Você chegou",
         1: "A bandeira é sua",

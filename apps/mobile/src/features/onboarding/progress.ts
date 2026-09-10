@@ -36,7 +36,13 @@ export function goalToastKey(progress: GoalProgress): string | null {
   return `w${progress.weeksDone}`;
 }
 
+export const SEMANAS_MENSAJES = 12;
 export const LLEGADA_MENSAJES = 6;
+
+/** Semana 1 → índice 0 … semana 12 → índice 11. */
+export function weekMessageIndex(weeksDone: number): number {
+  return Math.max(0, Math.min(SEMANAS_MENSAJES - 1, weeksDone - 1));
+}
 
 /** Elige un mensaje estable por usuario (no cambia si la tarjeta se remonta). */
 export function pickStableIndex(seed: string, count: number): number {

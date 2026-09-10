@@ -9,6 +9,7 @@ import {
   META_DIAS,
   META_SEMANAS,
   pickStableIndex,
+  weekMessageIndex,
   type GoalProgress,
 } from "./progress";
 
@@ -96,7 +97,7 @@ export function useOnboardingGoalCard(ready: boolean) {
   const visible = canShow && open && !!progress;
   const line = progress?.arrived
     ? tr(`onboarding.progresoMeta.llegadas.${pickStableIndex(user?.id ?? "0", LLEGADA_MENSAJES)}`)
-    : tr("onboarding.progresoMeta.camino");
+    : tr(`onboarding.progresoMeta.semanas.${weekMessageIndex(progress?.weeksDone ?? 1)}`);
 
   return { visible, progress, line, leaving, dismiss };
 }

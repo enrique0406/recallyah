@@ -194,7 +194,20 @@ export default {
       },
     },
     progresoMeta: {
-      camino: "Tu es en bon chemin",
+      semanas: {
+        0: "Première semaine. Bien",
+        1: "Tu es en bon chemin",
+        2: "Trois semaines. Continue",
+        3: "Un mois. Ça avance",
+        4: "La constance se voit",
+        5: "À mi-chemin",
+        6: "Tu as passé la moitié",
+        7: "Deux mois en vue",
+        8: "Le drapeau se voit",
+        9: "Plus beaucoup",
+        10: "Presque au drapeau",
+        11: "Dernière semaine. Y es",
+      },
       llegadas: {
         0: "Tu es arrivé",
         1: "Le drapeau est à toi",
