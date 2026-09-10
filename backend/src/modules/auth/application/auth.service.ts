@@ -41,6 +41,8 @@ export interface OnboardingProfile {
   diasPorSemana: number;
   insignia: string;
   completadoEn: string;
+  cicloInicio?: string;
+  cicloDias?: 15 | 30 | 90 | 180 | 365;
 }
 
 export interface PublicUser {
@@ -450,5 +452,15 @@ function parseOnboardingProfile(value: Prisma.JsonValue | null): OnboardingProfi
     diasPorSemana: v.diasPorSemana,
     insignia: v.insignia,
     completadoEn: v.completadoEn,
+    ...(typeof v.cicloInicio === 'string' && v.cicloInicio.trim()
+      ? { cicloInicio: v.cicloInicio }
+      : {}),
+    ...(v.cicloDias === 15 ||
+    v.cicloDias === 30 ||
+    v.cicloDias === 90 ||
+    v.cicloDias === 180 ||
+    v.cicloDias === 365
+      ? { cicloDias: v.cicloDias }
+      : {}),
   };
 }

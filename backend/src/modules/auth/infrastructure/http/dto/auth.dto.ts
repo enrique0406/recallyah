@@ -114,6 +114,19 @@ export class OnboardingProfileDto {
   @IsNotEmpty()
   @MaxLength(40)
   completadoEn!: string;
+
+  // Ciclo actual de la barra (15 / 30 / 90 / 180 / 365 días). Opcional: perfiles
+  // viejos siguen siendo 90 días desde completadoEn.
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(40)
+  cicloInicio?: string;
+
+  @IsOptional()
+  @IsInt()
+  @IsIn([15, 30, 90, 180, 365])
+  cicloDias?: 15 | 30 | 90 | 180 | 365;
 }
 
 export class UpdateProfileDto {
