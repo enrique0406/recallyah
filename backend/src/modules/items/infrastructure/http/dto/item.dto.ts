@@ -87,6 +87,12 @@ export class CreateItemDto {
   @ValidateNested()
   @Type(() => HabitTargetDto)
   target?: HabitTargetDto | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(180)
+  repDurationMin?: number | null;
 }
 
 // Patch parcial (PATCH): mismos campos pero todos opcionales, incluido text.
@@ -135,6 +141,12 @@ export class UpdateItemDto {
   @ValidateNested()
   @Type(() => HabitTargetDto)
   target?: HabitTargetDto | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(180)
+  repDurationMin?: number | null;
 }
 
 export class CreateItemsDto {

@@ -21,6 +21,8 @@ export interface NewItemInput {
   archived: boolean;
   /** Fecha fija "YYYY-MM-DD" → evento de calendario (en vez de rutina/hábito). */
   date?: string | null;
+  /** Minutos de cada repetición. Null/omitido = check normal. */
+  repDurationMin?: number | null;
 }
 
 // POST /tags en vuelo por nombre normalizado, compartido entre llamadas

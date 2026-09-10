@@ -80,6 +80,8 @@ model Item {
   targetType  HabitTargetType?
   targetCount Int?
   targetDays  Json? // Weekday[]
+  // Duración opcional de cada repetición, en minutos. Null = check normal.
+  repDurationMin Int?
 
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   completions Completion[]
@@ -90,10 +92,12 @@ model Item {
 }
 
 model Completion {
-  id     String @id @default(uuid())
-  userId String
-  itemId String
-  day    String // "YYYY-MM-DD" — máx 1 por (item, día)
+  id           String    @id @default(uuid())
+  userId       String
+  itemId       String
+  day          String // "YYYY-MM-DD" — máx 1 por (item, día)
+  count        Int       @default(1)
+  timerEndsAt  DateTime?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)

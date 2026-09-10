@@ -45,6 +45,7 @@ function toItemData(dto: CreateItemDto | UpdateItemDto): ItemData {
     target: dto.target
       ? { type: dto.target.type, count: dto.target.count, days: dto.target.days as Weekday[] | undefined }
       : dto.target, // null o undefined pasan tal cual
+    repDurationMin: dto.repDurationMin,
   };
 }
 

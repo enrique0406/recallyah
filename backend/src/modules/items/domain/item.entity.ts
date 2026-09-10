@@ -15,6 +15,7 @@ export interface ItemEntity {
   archived: boolean;
   createdAt: Date;
   target: HabitTarget | null;
+  repDurationMin: number | null;
   tags: string[]; // nombres de tag adjuntos (vía item_tags); [] si ninguno
 }
 
@@ -33,4 +34,5 @@ export interface ItemData {
   order?: number;
   archived?: boolean;
   target?: HabitTarget | null;
+  repDurationMin?: number | null;
 }

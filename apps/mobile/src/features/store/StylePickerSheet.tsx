@@ -216,6 +216,7 @@ export function StylePickerSheet({
   onEquipSkin,
   onClose,
   onGoStore,
+  embedded,
 }: {
   tag: Tag | null;
   tags: Tag[];
@@ -223,21 +224,24 @@ export function StylePickerSheet({
   onEquipSkin: (skinId: string | null) => void;
   onClose: () => void;
   onGoStore: () => void;
+  /** Sin Modal propio: se pinta dentro de otra hoja (evita Modal anidado). */
+  embedded?: boolean;
 }) {
+  const body = tag ? (
+    <Inner
+      key={tag.id}
+      tag={tag}
+      tags={tags}
+      onApply={onApply}
+      onEquipSkin={onEquipSkin}
+      onClose={onClose}
+      onGoStore={onGoStore}
+    />
+  ) : null;
+  if (embedded) return body;
   return (
     <BottomSheet visible={!!tag} onClose={onClose}>
-      {tag ? (
-        // key por id: cada etiqueta abre el picker con estado fresco.
-        <Inner
-          key={tag.id}
-          tag={tag}
-          tags={tags}
-          onApply={onApply}
-          onEquipSkin={onEquipSkin}
-          onClose={onClose}
-          onGoStore={onGoStore}
-        />
-      ) : null}
+      {body}
     </BottomSheet>
   );
 }

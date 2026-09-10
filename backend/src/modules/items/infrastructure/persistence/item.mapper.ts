@@ -29,6 +29,7 @@ export function toDomain(row: ItemRow): ItemEntity {
           days: (row.targetDays as Weekday[] | null) ?? undefined,
         }
       : null,
+    repDurationMin: row.repDurationMin,
     tags: row.itemTags?.map((it) => it.tag.name) ?? [],
   };
 }
@@ -59,6 +60,7 @@ export function toPrismaCreate(
     targetType: (data.target?.type as HabitTargetType | undefined) ?? null,
     targetCount: data.target?.count ?? null,
     targetDays: jsonOrNull(data.target?.days),
+    repDurationMin: data.repDurationMin ?? null,
   };
 }
 
@@ -79,5 +81,6 @@ export function toPrismaUpdate(patch: ItemData): Prisma.ItemUncheckedUpdateInput
     data.targetCount = patch.target?.count ?? null;
     data.targetDays = jsonOrNull(patch.target?.days);
   }
+  if (patch.repDurationMin !== undefined) data.repDurationMin = patch.repDurationMin;
   return data;
 }

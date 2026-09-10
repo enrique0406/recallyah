@@ -3,7 +3,11 @@ import {
   COMPLETION_REPOSITORY,
   type CompletionRepository,
 } from '../../domain/completion.repository.port';
-import type { CompletionEntity, ToggleResult } from '../../domain/completion.entity';
+import type {
+  CompletionEntity,
+  SetCompletionInput,
+  ToggleResult,
+} from '../../domain/completion.entity';
 
 @Injectable()
 export class ToggleCompletionUseCase {
@@ -12,6 +16,16 @@ export class ToggleCompletionUseCase {
   ) {}
   execute(userId: string, itemId: string, day: string): Promise<ToggleResult> {
     return this.repo.toggle(userId, itemId, day);
+  }
+}
+
+@Injectable()
+export class SetCompletionUseCase {
+  constructor(
+    @Inject(COMPLETION_REPOSITORY) private readonly repo: CompletionRepository,
+  ) {}
+  execute(userId: string, input: SetCompletionInput): Promise<CompletionEntity | null> {
+    return this.repo.set(userId, input);
   }
 }
 

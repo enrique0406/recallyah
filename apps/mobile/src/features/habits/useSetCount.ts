@@ -7,19 +7,20 @@ interface Vars {
   itemId: string;
   day: string;
   count: number;
+  timerEndsAt?: string | null;
 }
 
-// Fija las veces hechas de un (item, día) con optimistic update sobre el
-// snapshot. Base del contador multi-vez/día (HabitCounterSheet + useCompleteCheck).
-export function useSetCount(): (itemId: string, day: string, count: number) => void {
+export function useSetCount(): (
+  itemId: string,
+  day: string,
+  count: number,
+  timerEndsAt?: string | null,
+) => void {
   const qc = useQueryClient();
   const mutation = useMutation({
-    mutationFn: ({ itemId, day, count }: Vars) =>
-      setCompletionCount(itemId, day, count),
-    onMutate: async ({ itemId, day, count }: Vars) => {
-      // Ver el comentario equivalente en useToggleCompletion: cancelQueries acá
-      // puede descartar un refetch en vuelo que traía un tag recién creado (con
-      // su color). Si eso pasó, se salta el debounce y se resincroniza ya.
+    mutationFn: ({ itemId, day, count, timerEndsAt }: Vars) =>
+      setCompletionCount(itemId, day, count, timerEndsAt),
+    onMutate: async ({ itemId, day, count, timerEndsAt }: Vars) => {
       const wasFetching = qc.getQueryState(SNAPSHOT_KEY)?.fetchStatus === "fetching";
       await qc.cancelQueries({ queryKey: SNAPSHOT_KEY });
       const previous = qc.getQueryData<DataSnapshot>(SNAPSHOT_KEY);
@@ -29,13 +30,23 @@ export function useSetCount(): (itemId: string, day: string, count: number) => v
         const others = curr.completions.filter(
           (c) => !(c.itemId === itemId && c.day === day),
         );
-        if (next <= 0) return { ...curr, completions: others };
         const existing = curr.completions.find(
           (c) => c.itemId === itemId && c.day === day,
         );
+        const ends =
+          timerEndsAt === undefined
+            ? existing?.timerEndsAt || undefined
+            : timerEndsAt || undefined;
+        if (next <= 0 && !ends) return { ...curr, completions: others };
         const c = existing
-          ? { ...existing, count: next }
-          : { id: `optimistic-${itemId}-${day}`, itemId, day, count: next };
+          ? { ...existing, count: Math.max(next, 0), timerEndsAt: ends }
+          : {
+              id: `optimistic-${itemId}-${day}`,
+              itemId,
+              day,
+              count: Math.max(next, 0),
+              timerEndsAt: ends,
+            };
         return { ...curr, completions: [...others, c] };
       });
       return { previous, wasFetching };
@@ -43,14 +54,11 @@ export function useSetCount(): (itemId: string, day: string, count: number) => v
     onError: (_err, _vars, context) => {
       if (context?.previous) qc.setQueryData(SNAPSHOT_KEY, context.previous);
     },
-    // El optimistic ya dejó el cache correcto: reconciliamos con el server recién
-    // cuando el usuario deja de tocar (ver features/data/refresh.ts) — salvo que
-    // se haya descartado un refetch en vuelo, que se resincroniza de inmediato.
     onSettled: (_data, _err, _vars, context) => {
       if (context?.wasFetching) void qc.invalidateQueries({ queryKey: SNAPSHOT_KEY });
       else scheduleSnapshotRefresh(qc);
     },
   });
-  return (itemId: string, day: string, count: number) =>
-    mutation.mutate({ itemId, day, count });
+  return (itemId, day, count, timerEndsAt) =>
+    mutation.mutate({ itemId, day, count, timerEndsAt });
 }

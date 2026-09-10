@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Keyboard,
   Pressable,
   StyleSheet,
   Text,
@@ -75,7 +76,7 @@ export function AssistantSheet({
   const router = useRouter();
   const { user } = useAuth();
   const { createItem } = useItemMutations();
-  const { canAddItems, remainingItems, aiWordLimit } = usePlan();
+  const { remainingItems, aiWordLimit } = usePlan();
 
   const [input, setInput] = useState("");
   const [greeting, setGreeting] = useState("");
@@ -86,6 +87,7 @@ export function AssistantSheet({
   const [reason, setReason] = useState("");
 
   const inputRef = useRef<TextInput>(null);
+  const proTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onDictationError = useCallback((message: string) => setError(message), []);
   const {
     supported: voiceSupported,
@@ -126,6 +128,28 @@ export function AssistantSheet({
     return () => clearTimeout(focusTimer);
   }, [visible, user?.name, stopListening]);
 
+  useEffect(
+    () => () => {
+      if (proTimerRef.current) clearTimeout(proTimerRef.current);
+    },
+    [],
+  );
+
+  // Un BottomSheet usa un Modal nativo. Abrir Pro mientras el Modal del
+  // asistente (y, normalmente, su teclado) sigue visible deja dos ventanas
+  // superpuestas y puede bloquear los toques. Cerramos primero y esperamos a
+  // que termine su animación de salida (200 ms en BottomSheet).
+  const showProAfterClose = (reason: "events" | "ai" | "aiDaily") => {
+    Keyboard.dismiss();
+    stopListening();
+    onClose();
+    if (proTimerRef.current) clearTimeout(proTimerRef.current);
+    proTimerRef.current = setTimeout(() => {
+      proTimerRef.current = null;
+      showPro(reason);
+    }, 250);
+  };
+
   const canSend = input.trim().length > 0 && !busy;
 
   const submit = async () => {
@@ -137,19 +161,12 @@ export function AssistantSheet({
     // el largo del pedido y que quede al menos un cupo de item.
     if (countWords(text) > aiWordLimit) {
       setError(tr("assistant.errores.limitePalabras", { aiWordLimit }));
-      showPro("ai");
+      showProAfterClose("ai");
       return;
     }
-    if (!canAddItems()) {
-      // NO cerrar esta hoja acá: `canAddItems()` ya disparó `showPro(...)`,
-      // que abre OTRO modal (la hoja Pro) — cerrar esta hoja en la MISMA
-      // pasada síncrona presenta un modal de RN mientras el de acá todavía
-      // está cerrándose. Es el mismo problema que en ItemOptionsSheet: en iOS
-      // la transición nativa se traba esperando el `dismiss` anterior, y se
-      // sentía como que la app se cerraba/colgaba. El resto de los topes de
-      // esta función (arriba y abajo) ya se quedan quietos así — este era el
-      // único que además cerraba la hoja.
+    if (remainingItems <= 0) {
       setError(tr("assistant.errores.limiteEventos", { events: FREE_LIMITS.events }));
+      showProAfterClose("events");
       return;
     }
 
@@ -162,8 +179,9 @@ export function AssistantSheet({
         (!res.ok && res.message) || tr("assistant.errores.noEntendi"),
       );
       setBusy(false);
-      // Se acabaron los pedidos del día (3 en gratis) → ofrecer Pro, no "reintentá".
-      if (!res.ok && res.quotaExceeded) showPro("aiDaily");
+      // Se acabaron los pedidos del día (3 en gratis): cerramos este Modal antes
+      // de presentar Pro para no dejar dos ventanas nativas superpuestas.
+      if (!res.ok && res.quotaExceeded) showProAfterClose("aiDaily");
       return;
     }
 
@@ -206,7 +224,13 @@ export function AssistantSheet({
     const allHabits = result.items.every((e) => e.isHabit);
     onClose();
     router.push(allHabits ? "/habitos" : "/");
-    if (result.dropped > 0) showPro("events");
+    if (result.dropped > 0) {
+      if (proTimerRef.current) clearTimeout(proTimerRef.current);
+      proTimerRef.current = setTimeout(() => {
+        proTimerRef.current = null;
+        showPro("events");
+      }, 250);
+    }
   };
 
   const enviarReporte = async () => {

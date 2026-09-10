@@ -35,9 +35,15 @@ export async function setCompletionCount(
   itemId: string,
   day: string,
   count: number,
+  timerEndsAt?: string | null,
 ): Promise<void> {
   await api.request("/completions/set", {
     method: "POST",
-    body: { itemId, day, count: Math.max(0, Math.round(count)) },
+    body: {
+      itemId,
+      day,
+      count: Math.max(0, Math.round(count)),
+      ...(timerEndsAt !== undefined ? { timerEndsAt } : {}),
+    },
   });
 }

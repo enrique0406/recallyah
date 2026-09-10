@@ -2,6 +2,7 @@ import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import type { Item } from "@recallyah/schemas";
 import i18n from "../../i18n/config";
+import { TIMER_NOTIF_PREFIX } from "../habits/timerNotify";
 
 // Recordatorios de evento como los del sistema: notificación en la bandeja a la
 // hora exacta, aunque la app esté cerrada, y al tocarla se abre la app.
@@ -11,6 +12,7 @@ import i18n from "../../i18n/config";
 // del gecko es otra cosa y vive en el backend.
 
 const CHANNEL_ID = "recordatorios";
+const REMINDER_PREFIX = "reminder:";
 
 /** Canal de Android: sin esto las notificaciones no suenan ni se muestran. */
 export async function ensureChannel(): Promise<void> {
@@ -86,7 +88,13 @@ function triggersFor(item: Item): Notifications.NotificationTriggerInput[] {
  * a una al editar o archivar) es más frágil que rehacerlas.
  */
 export async function syncReminders(items: Item[]): Promise<number> {
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  // No usar cancelAll: borraría el aviso de fin del cronómetro.
+  const existing = await Notifications.getAllScheduledNotificationsAsync();
+  await Promise.all(
+    existing
+      .filter((n) => !String(n.identifier).startsWith(TIMER_NOTIF_PREFIX))
+      .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)),
+  );
 
   // Los congelados (exceso del plan gratis) NO generan recordatorios: avisarle a
   // alguien de un hábito que la app no lo deja completar es cobrarle sin darle nada.
@@ -96,6 +104,7 @@ export async function syncReminders(items: Item[]): Promise<number> {
   for (const item of pending) {
     for (const trigger of triggersFor(item)) {
       await Notifications.scheduleNotificationAsync({
+        identifier: `${REMINDER_PREFIX}${item.id}:${scheduled}`,
         content: {
           title: item.text,
           body: item.startTime

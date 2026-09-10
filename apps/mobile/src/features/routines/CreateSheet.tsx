@@ -8,8 +8,10 @@ import {
   TextInput,
   View,
 } from "react-native";
-import type { HabitTarget, HabitTargetType, Item, Tag, Weekday } from "@recallyah/schemas";
-import { Bell, Calendar, Clock, Flame, Minus, Plus, X } from "lucide-react-native";
+import type { HabitTarget, Item, Tag, Weekday } from "@recallyah/schemas";
+import { ApiError } from "@recallyah/api-client";
+import { useRouter } from "expo-router";
+import { Bell, Calendar, Clock, ChevronDown, Flame, Minus, Plus, X } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { BottomSheet } from "../../shell/BottomSheet";
@@ -25,10 +27,11 @@ import {
 } from "../../domain/reminder";
 import { useItemMutations, type NewItemInput } from "./mutations";
 import { brandFonts } from "../../theme/fonts";
+import { StylePickerSheet } from "../store/StylePickerSheet";
 
 type TimeMode = "none" | "morning" | "afternoon" | "exact";
 
-const TARGET_TYPES: HabitTargetType[] = ["daily", "days_per_week", "specific_days"];
+const DURATION_MINS = [10, 15, 20, 30, 45, 60] as const;
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
@@ -54,7 +57,8 @@ export function CreateSheet({
   const t = useTheme();
   const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
-  const { createItem, updateItem, setItemTags } = useItemMutations();
+  const router = useRouter();
+  const { createItem, updateItem, setItemTags, updateTagColor, updateTagSkin } = useItemMutations();
   const editing = !!item;
   const eventMode = !item && !!defaultDate; // crear evento de fecha fija
 
@@ -65,10 +69,10 @@ export function CreateSheet({
   const [days, setDays] = useState<Weekday[]>([]);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [isHabit, setIsHabit] = useState(false);
-  const [targetType, setTargetType] = useState<HabitTargetType>("daily");
-  const [perWeek, setPerWeek] = useState(3);
   const [perDay, setPerDay] = useState(1);
-  const [targetDays, setTargetDays] = useState<Weekday[]>([]);
+  const [durationMin, setDurationMin] = useState(0);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [styleTag, setStyleTag] = useState<Tag | null>(null);
   const [endEnabled, setEndEnabled] = useState(false);
   const [endHour, setEndHour] = useState(8);
   const [endMinute, setEndMinute] = useState(0);
@@ -96,10 +100,10 @@ export function CreateSheet({
       setSelectedTags(item.tags ?? []);
       setIsHabit(item.isHabit);
       const tg = item.target;
-      setTargetType(tg?.type ?? "daily");
       setPerDay(tg?.type === "daily" ? tg.count ?? 1 : 1);
-      setPerWeek(tg?.type === "days_per_week" ? tg.count ?? 3 : 3);
-      setTargetDays(tg?.type === "specific_days" ? tg.days ?? [] : []);
+      setDurationMin(item.repDurationMin ?? 0);
+      setMoreOpen(false);
+      setStyleTag(null);
       if (item.endTime) {
         setEndEnabled(true);
         setEndHour(parseInt(item.endTime.slice(0, 2), 10) || 0);
@@ -121,10 +125,10 @@ export function CreateSheet({
       setDays([]);
       setSelectedTags([]);
       setIsHabit(false);
-      setTargetType("daily");
-      setPerWeek(3);
       setPerDay(1);
-      setTargetDays([]);
+      setDurationMin(0);
+      setMoreOpen(false);
+      setStyleTag(null);
       setEndEnabled(false);
       setEndHour(8);
       setEndMinute(0);
@@ -155,9 +159,7 @@ export function CreateSheet({
   const reminderTime = resolveReminderTime(reminderMode, reminderExact, time);
 
   const buildTarget = (): HabitTarget | undefined => {
-    if (!isHabit) return undefined;
-    if (targetType === "days_per_week") return { type: "days_per_week", count: perWeek };
-    if (targetType === "specific_days") return { type: "specific_days", days: targetDays };
+    if (eventMode) return undefined;
     return { type: "daily", count: perDay };
   };
 
@@ -176,6 +178,7 @@ export function CreateSheet({
           days: hasDays ? days : undefined,
           isHabit,
           target: buildTarget(),
+          repDurationMin: durationMin > 0 ? durationMin : null,
         });
         const prev = item.tags ?? [];
         const changed =
@@ -194,6 +197,7 @@ export function CreateSheet({
           order: nextOrder,
           archived: false,
           date: eventMode ? defaultDate : undefined,
+          repDurationMin: eventMode ? null : durationMin > 0 ? durationMin : null,
         };
         await createItem(input, selectedTags);
       }
@@ -213,13 +217,43 @@ export function CreateSheet({
 
   return (
     <BottomSheet visible={visible} onClose={onClose}>
+      {styleTag ? (
+        <StylePickerSheet
+          embedded
+          tag={styleTag}
+          tags={tags}
+          onClose={() => setStyleTag(null)}
+          onGoStore={() => {
+            setStyleTag(null);
+            onClose();
+            router.push("/tienda");
+          }}
+          onEquipSkin={(skinId) => {
+            updateTagSkin(styleTag.id, skinId).catch((e: unknown) => {
+              const msg = e instanceof ApiError ? e.message : tr("store.stylePicker.errorSkin");
+              void dialogError(tr("common.ups"), msg);
+            });
+          }}
+          onApply={(color) => {
+            const id = styleTag.id;
+            setStyleTag(null);
+            updateTagColor(id, color).catch((e: unknown) => {
+              const msg = e instanceof ApiError ? e.message : tr("store.stylePicker.errorEstilo");
+              void dialogError(tr("common.ups"), msg);
+            });
+          }}
+        />
+      ) : (
+        <>
       <View style={styles.head}>
         <Text style={styles.headTitle}>
           {editing
             ? tr("routines.crear.tituloEditar")
             : eventMode
               ? tr("routines.crear.tituloNuevoEvento")
-              : tr("routines.crear.tituloNuevaRutina")}
+              : isHabit
+                ? tr("routines.crear.tituloNuevoHabito")
+                : tr("routines.crear.tituloNuevaRutina")}
         </Text>
         <Pressable style={styles.x} onPress={onClose} accessibilityLabel={tr("common.cerrar")}>
           <X size={18} color={t.colors.textSoft} />
@@ -231,6 +265,27 @@ export function CreateSheet({
         showsVerticalScrollIndicator={false}
         style={styles.body}
       >
+        {!eventMode && (
+          <View style={styles.chipRow}>
+            {([
+              [false, tr("routines.crear.tipoRutina")],
+              [true, tr("routines.crear.tipoHabito")],
+            ] as const).map(([habit, lbl]) => {
+              const on = isHabit === habit;
+              return (
+                <Pressable
+                  key={lbl}
+                  style={[styles.chip, on && styles.chipOn]}
+                  onPress={() => setIsHabit(habit)}
+                >
+                  {habit ? <Flame size={14} color={on ? t.colors.onAccent : t.colors.streak} /> : null}
+                  <Text style={[styles.chipText, on && styles.chipTextOn]}>{lbl}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+
         <TextInput
           style={styles.bigInput}
           placeholder={tr("routines.crear.placeholderTexto")}
@@ -241,7 +296,54 @@ export function CreateSheet({
           returnKeyType="done"
         />
 
-        {/* Hora */}
+        {!eventMode && (
+          <View style={styles.field}>
+            <View style={styles.perDayRow}>
+              <Text style={styles.perDayLabel}>{tr("habits.detalle.vecesPorDia")}</Text>
+              <View style={styles.stepper}>
+                <Pressable
+                  style={styles.stepBtn}
+                  onPress={() => setPerDay((n) => Math.max(1, n - 1))}
+                  disabled={perDay <= 1}
+                >
+                  <Minus size={16} color={t.colors.text} />
+                </Pressable>
+                <Text style={styles.stepValue}>{perDay}</Text>
+                <Pressable
+                  style={styles.stepBtn}
+                  onPress={() => setPerDay((n) => Math.min(10, n + 1))}
+                  disabled={perDay >= 10}
+                >
+                  <Plus size={16} color={t.colors.text} />
+                </Pressable>
+              </View>
+            </View>
+            <View style={[styles.label, { marginTop: 12 }]}>
+              <Text style={styles.labelText}>{tr("routines.crear.duracion")}</Text>
+            </View>
+            <View style={styles.chipRow}>
+              <Pressable
+                style={[styles.chip, durationMin === 0 && styles.chipOn]}
+                onPress={() => setDurationMin(0)}
+              >
+                <Text style={[styles.chipText, durationMin === 0 && styles.chipTextOn]}>
+                  {tr("routines.crear.sinDuracion")}
+                </Text>
+              </Pressable>
+              {DURATION_MINS.map((n) => {
+                const on = durationMin === n;
+                return (
+                  <Pressable key={n} style={[styles.chip, on && styles.chipOn]} onPress={() => setDurationMin(n)}>
+                    <Text style={[styles.chipText, on && styles.chipTextOn]}>
+                      {tr("routines.crear.minutos", { count: n })}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        )}
+
         <View style={styles.field}>
           <View style={styles.label}>
             <Clock size={14} color={t.colors.textFaint} />
@@ -262,87 +364,14 @@ export function CreateSheet({
             })}
           </View>
           {timeMode === "exact" ? (
-            <>
-              <View style={styles.timeWheels}>
-                <NumberStrip values={HOURS} value={hour} onChange={setHour} t={t} label={tr("routines.crear.hora")} />
-                <Text style={styles.colon}>:</Text>
-                <NumberStrip values={MINUTES} value={minute} onChange={setMinute} t={t} label={tr("routines.crear.min")} />
-              </View>
-              <View style={styles.endRow}>
-                <Text style={styles.endLabel}>{tr("routines.crear.horaDeFin")}</Text>
-                <Pressable
-                  style={[styles.switch, endEnabled && styles.switchOn]}
-                  onPress={() => setEndEnabled((v) => !v)}
-                  accessibilityRole="switch"
-                  accessibilityState={{ checked: endEnabled }}
-                >
-                  <View style={[styles.knob, endEnabled && styles.knobOn]} />
-                </Pressable>
-              </View>
-              {endEnabled ? (
-                <View style={styles.timeWheels}>
-                  <NumberStrip values={HOURS} value={endHour} onChange={setEndHour} t={t} label={tr("routines.crear.horaFin")} />
-                  <Text style={styles.colon}>:</Text>
-                  <NumberStrip values={MINUTES} value={endMinute} onChange={setEndMinute} t={t} label={tr("routines.crear.minFin")} />
-                </View>
-              ) : null}
-              {endEnabled && endTime && !validEnd ? (
-                <Text style={styles.warn}>{tr("routines.crear.avisoHoraFin")}</Text>
-              ) : null}
-            </>
-          ) : null}
-        </View>
-
-        {/* Recordatorio */}
-        <View style={styles.field}>
-          <View style={styles.label}>
-            <Bell size={14} color={t.colors.textFaint} />
-            <Text style={styles.labelText}>{tr("routines.crear.recordatorio")}</Text>
-          </View>
-          <View style={styles.chipRow}>
-            <Pressable
-              style={[styles.chip, reminderMode === "none" && styles.chipOn]}
-              onPress={() => setReminderMode("none")}
-            >
-              <Text style={[styles.chipText, reminderMode === "none" && styles.chipTextOn]}>
-                {tr("routines.crear.sinAviso")}
-              </Text>
-            </Pressable>
-            {REMINDER_OFFSETS.map((o) => {
-              const on = reminderMode === o.key;
-              return (
-                <Pressable
-                  key={o.key}
-                  style={[styles.chip, on && styles.chipOn, !hasTime && styles.chipDisabled]}
-                  onPress={() => hasTime && setReminderMode(o.key)}
-                  disabled={!hasTime}
-                >
-                  <Text style={[styles.chipText, on && styles.chipTextOn]}>{tr(o.label)}</Text>
-                </Pressable>
-              );
-            })}
-            <Pressable
-              style={[styles.chip, reminderMode === "exact" && styles.chipOn]}
-              onPress={() => setReminderMode("exact")}
-            >
-              <Text style={[styles.chipText, reminderMode === "exact" && styles.chipTextOn]}>
-                {tr("routines.crear.horaExacta")}
-              </Text>
-            </Pressable>
-          </View>
-          {reminderMode === "exact" ? (
             <View style={styles.timeWheels}>
-              <NumberStrip values={HOURS} value={remHour} onChange={setRemHour} t={t} label={tr("routines.crear.horaAviso")} />
+              <NumberStrip values={HOURS} value={hour} onChange={setHour} t={t} label={tr("routines.crear.hora")} />
               <Text style={styles.colon}>:</Text>
-              <NumberStrip values={MINUTES} value={remMinute} onChange={setRemMinute} t={t} label={tr("routines.crear.minAviso")} />
+              <NumberStrip values={MINUTES} value={minute} onChange={setMinute} t={t} label={tr("routines.crear.min")} />
             </View>
           ) : null}
-          {!hasTime && reminderMode !== "none" && reminderMode !== "exact" ? (
-            <Text style={styles.warn}>{tr("routines.crear.avisoNecesitaHora")}</Text>
-          ) : null}
         </View>
 
-        {/* Días (recurrencia) — no aplica a un evento de fecha fija. */}
         {!eventMode && (
           <View style={styles.field}>
             <View style={styles.label}>
@@ -353,96 +382,106 @@ export function CreateSheet({
           </View>
         )}
 
-        {/* Tags */}
-        <View style={styles.field}>
-          <View style={styles.label}>
-            <Text style={styles.labelText}>{tr("routines.crear.tags")}</Text>
-          </View>
-          <TagPicker available={tags} selected={selectedTags} onChange={setSelectedTags} />
-        </View>
+        <Pressable style={styles.moreBtn} onPress={() => setMoreOpen((v) => !v)}>
+          <Text style={styles.moreText}>{tr("routines.crear.masOpciones")}</Text>
+          <ChevronDown
+            size={18}
+            color={t.colors.textFaint}
+            style={{ transform: [{ rotate: moreOpen ? "180deg" : "0deg" }] }}
+          />
+        </Pressable>
 
-        {/* Hábito — no aplica a un evento de fecha fija. */}
-        {!eventMode && (
-          <View style={styles.toggleRow}>
-            <View style={styles.label}>
-              <Flame size={15} color={t.colors.streak} />
-              <Text style={styles.toggleLabel}>{tr("routines.crear.seguirComoHabito")}</Text>
-            </View>
-            <Pressable
-              style={[styles.switch, isHabit && styles.switchOn]}
-              onPress={() => setIsHabit((v) => !v)}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: isHabit }}
-            >
-              <View style={[styles.knob, isHabit && styles.knobOn]} />
-            </Pressable>
-          </View>
-        )}
-
-        {!eventMode && isHabit ? (
-          <View style={styles.field}>
-            <View style={styles.chipRow}>
-              {TARGET_TYPES.map((tt) => {
-                const on = targetType === tt;
-                return (
+        {moreOpen ? (
+          <>
+            {timeMode === "exact" ? (
+              <View style={styles.field}>
+                <View style={styles.endRow}>
+                  <Text style={styles.endLabel}>{tr("routines.crear.horaDeFin")}</Text>
                   <Pressable
-                    key={tt}
-                    style={[styles.chip, on && styles.chipOn]}
-                    onPress={() => setTargetType(tt)}
+                    style={[styles.switch, endEnabled && styles.switchOn]}
+                    onPress={() => setEndEnabled((v) => !v)}
+                    accessibilityRole="switch"
+                    accessibilityState={{ checked: endEnabled }}
                   >
-                    <Text style={[styles.chipText, on && styles.chipTextOn]}>
-                      {tr(`habits.detalle.objetivoTipo.${tt}`)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            {targetType === "daily" ? (
-              <View style={styles.perDayRow}>
-                <Text style={styles.perDayLabel}>{tr("habits.detalle.vecesPorDia")}</Text>
-                <View style={styles.stepper}>
-                  <Pressable
-                    style={styles.stepBtn}
-                    onPress={() => setPerDay((n) => Math.max(1, n - 1))}
-                    disabled={perDay <= 1}
-                  >
-                    <Minus size={16} color={t.colors.text} />
-                  </Pressable>
-                  <Text style={styles.stepValue}>{perDay}</Text>
-                  <Pressable
-                    style={styles.stepBtn}
-                    onPress={() => setPerDay((n) => Math.min(10, n + 1))}
-                    disabled={perDay >= 10}
-                  >
-                    <Plus size={16} color={t.colors.text} />
+                    <View style={[styles.knob, endEnabled && styles.knobOn]} />
                   </Pressable>
                 </View>
+                {endEnabled ? (
+                  <View style={styles.timeWheels}>
+                    <NumberStrip values={HOURS} value={endHour} onChange={setEndHour} t={t} label={tr("routines.crear.horaFin")} />
+                    <Text style={styles.colon}>:</Text>
+                    <NumberStrip values={MINUTES} value={endMinute} onChange={setEndMinute} t={t} label={tr("routines.crear.minFin")} />
+                  </View>
+                ) : null}
+                {endEnabled && endTime && !validEnd ? (
+                  <Text style={styles.warn}>{tr("routines.crear.avisoHoraFin")}</Text>
+                ) : null}
               </View>
             ) : null}
-            {targetType === "days_per_week" ? (
-              <View style={[styles.chipRow, { marginTop: 8 }]}>
-                {[1, 2, 3, 4, 5, 6, 7].map((n) => {
-                  const on = perWeek === n;
+
+            <View style={styles.field}>
+              <View style={styles.label}>
+                <Bell size={14} color={t.colors.textFaint} />
+                <Text style={styles.labelText}>{tr("routines.crear.recordatorio")}</Text>
+              </View>
+              <View style={styles.chipRow}>
+                <Pressable
+                  style={[styles.chip, reminderMode === "none" && styles.chipOn]}
+                  onPress={() => setReminderMode("none")}
+                >
+                  <Text style={[styles.chipText, reminderMode === "none" && styles.chipTextOn]}>
+                    {tr("routines.crear.sinAviso")}
+                  </Text>
+                </Pressable>
+                {REMINDER_OFFSETS.map((o) => {
+                  const on = reminderMode === o.key;
                   return (
                     <Pressable
-                      key={n}
-                      style={[styles.chip, on && styles.chipOn]}
-                      onPress={() => setPerWeek(n)}
+                      key={o.key}
+                      style={[styles.chip, on && styles.chipOn, !hasTime && styles.chipDisabled]}
+                      onPress={() => hasTime && setReminderMode(o.key)}
+                      disabled={!hasTime}
                     >
-                      <Text style={[styles.chipText, on && styles.chipTextOn]}>{n}×</Text>
+                      <Text style={[styles.chipText, on && styles.chipTextOn]}>{tr(o.label)}</Text>
                     </Pressable>
                   );
                 })}
+                <Pressable
+                  style={[styles.chip, reminderMode === "exact" && styles.chipOn]}
+                  onPress={() => setReminderMode("exact")}
+                >
+                  <Text style={[styles.chipText, reminderMode === "exact" && styles.chipTextOn]}>
+                    {tr("routines.crear.horaExacta")}
+                  </Text>
+                </Pressable>
               </View>
-            ) : null}
-            {targetType === "specific_days" ? (
-              <View style={{ marginTop: 8 }}>
-                <DayPicker value={targetDays} onChange={setTargetDays} />
+              {reminderMode === "exact" ? (
+                <View style={styles.timeWheels}>
+                  <NumberStrip values={HOURS} value={remHour} onChange={setRemHour} t={t} label={tr("routines.crear.horaAviso")} />
+                  <Text style={styles.colon}>:</Text>
+                  <NumberStrip values={MINUTES} value={remMinute} onChange={setRemMinute} t={t} label={tr("routines.crear.minAviso")} />
+                </View>
+              ) : null}
+              {!hasTime && reminderMode !== "none" && reminderMode !== "exact" ? (
+                <Text style={styles.warn}>{tr("routines.crear.avisoNecesitaHora")}</Text>
+              ) : null}
+            </View>
+
+            <View style={styles.field}>
+              <View style={styles.label}>
+                <Text style={styles.labelText}>{tr("routines.crear.tags")}</Text>
               </View>
-            ) : null}
-          </View>
+              <TagPicker
+                available={tags}
+                selected={selectedTags}
+                onChange={setSelectedTags}
+                onEditStyle={setStyleTag}
+              />
+            </View>
+          </>
         ) : null}
       </ScrollView>
+
 
       <View style={styles.footer}>
         <View style={styles.liveLabel}>
@@ -453,8 +492,9 @@ export function CreateSheet({
             styles.save,
             pressed && text.trim() && !saving && styles.savePressed,
             !text.trim() && styles.saveDisabled,
+            endEnabled && timeMode === "exact" && !validEnd && styles.saveDisabled,
           ]}
-          disabled={!text.trim() || saving}
+          disabled={!text.trim() || saving || !!(endEnabled && timeMode === "exact" && !validEnd)}
           onPress={save}
         >
           {saving ? (
@@ -464,6 +504,8 @@ export function CreateSheet({
           )}
         </Pressable>
       </View>
+        </>
+      )}
     </BottomSheet>
   );
 }
@@ -562,6 +604,9 @@ const makeStyles = (t: Theme) =>
     },
     chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     chip: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
       paddingVertical: 9,
       paddingHorizontal: 14,
       borderRadius: t.radius.pill,
@@ -575,6 +620,21 @@ const makeStyles = (t: Theme) =>
     chipText: { fontSize: 14, fontFamily: brandFonts.body600, color: t.colors.textSoft },
     chipTextOn: { color: t.colors.onAccent, fontFamily: brandFonts.h700 },
     chipDisabled: { opacity: 0.4 },
+    moreBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      borderTopWidth: 1,
+      borderTopColor: t.colors.border,
+      paddingTop: 14,
+      marginTop: 14,
+    },
+    moreText: {
+      fontSize: 12,
+      fontFamily: brandFonts.h700,
+      letterSpacing: 0.5,
+      color: t.colors.textFaint,
+    },
     timeWheels: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10 },
     colon: { fontSize: 20, fontFamily: brandFonts.h700, color: t.colors.textSoft },
     endRow: {

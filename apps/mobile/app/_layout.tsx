@@ -26,6 +26,7 @@ import { WeeklySummaryTrigger } from "../src/features/weeklySummary/WeeklySummar
 import { WeeklySummaryModal } from "../src/features/weeklySummary/WeeklySummaryModal";
 import { WIDGETS_ENABLED } from "../src/widgets/enabled";
 import { ProUpgrade } from "../src/features/config/ProUpgrade";
+import { TimerSync } from "../src/features/habits/TimerSync";
 import { queryClient } from "../src/lib/query";
 import { fetchSnapshot, SNAPSHOT_KEY } from "../src/features/habits/api";
 import { useTheme } from "../src/theme/useTheme";
@@ -224,6 +225,7 @@ export default function RootLayout() {
                     {fontsReady ? <GeckoLayer /> : null}
                     {/* Recordatorios de evento del SO (notificaciones locales). */}
                     {fontsReady ? <RemindersSync /> : null}
+                    {fontsReady ? <TimerSync /> : null}
                     {/* Push del gecko: registra el token si ya hay permiso. */}
                     {fontsReady ? <PushTokenSync /> : null}
                     {/* Día de uso: de acá sale la racha de conexión del gecko. */}

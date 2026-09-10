@@ -55,3 +55,8 @@ export function timesPerDayOf(item: Item): number {
   if (t && t.type === "daily" && t.count && t.count > 1) return t.count;
   return 1;
 }
+
+/** Minutos por repetición. Undefined = sin cronómetro. */
+export function repDurationMinOf(item: Item): number | undefined {
+  return item.repDurationMin && item.repDurationMin > 0 ? item.repDurationMin : undefined;
+}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { Tag } from "@recallyah/schemas";
 import { Plus } from "lucide-react-native";
@@ -20,16 +20,22 @@ export function TagPicker({
   available,
   selected,
   onChange,
+  onEditStyle,
 }: {
   available: Tag[];
   selected: string[];
   onChange: (names: string[]) => void;
+  /** Si se pasa, el long-press no abre el Modal global (evita anidar hojas). */
+  onEditStyle?: (tag: Tag) => void;
 }) {
   const t = useTheme();
   const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const { isPro, maxTags } = usePlan();
   const openStyle = useStylePicker();
+  const editStyle = onEditStyle ?? ((tag: Tag) => openStyle(tag, available));
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const held = useRef(false);
   const [input, setInput] = useState("");
 
   const known = useMemo(() => new Map(available.map((tg) => [tg.name, tg.color])), [available]);
@@ -50,7 +56,7 @@ export function TagPicker({
   };
 
   // onLongPress (solo tags existentes) → abre el picker de color/estilo.
-  const chip = (name: string, color: string | undefined, on: boolean, onLongPress?: () => void) => {
+  const chip = (name: string, color: string | undefined, on: boolean, tag?: Tag) => {
     // Sin color propio (tag nuevo aún sin crear): cae al acento.
     if (!color) {
       return (
@@ -70,12 +76,38 @@ export function TagPicker({
     // Mantener apretado = cambiar su diseño (color/estilo).
     const rgb = hexToRgb(color);
     const ink = tagInk(rgb);
+    const startHold = () => {
+      if (!tag) return;
+      held.current = false;
+      if (holdTimer.current) clearTimeout(holdTimer.current);
+      holdTimer.current = setTimeout(() => {
+        held.current = true;
+        editStyle(tag);
+      }, 400);
+    };
+    const endHold = () => {
+      if (holdTimer.current) clearTimeout(holdTimer.current);
+      holdTimer.current = null;
+    };
+
     return (
       <Pressable
         key={name}
-        onPress={() => toggle(name)}
-        onLongPress={onLongPress}
-        delayLongPress={250}
+        onPress={() => {
+          if (held.current) {
+            held.current = false;
+            return;
+          }
+          toggle(name);
+        }}
+        onPressIn={startHold}
+        onPressOut={endHold}
+        onLongPress={() => {
+          if (!tag) return;
+          held.current = true;
+          editStyle(tag);
+        }}
+        delayLongPress={450}
         style={[
           styles.chip,
           { backgroundColor: on ? color : `rgba(${rgb}, 0.28)`, overflow: "hidden" },
@@ -101,7 +133,7 @@ export function TagPicker({
       <View style={styles.chips}>
         {/* Tap = adjuntar/quitar del evento. Mantener apretado = cambiar su
             color/estilo (abre el picker con los diseños que compraste). */}
-        {available.map((tg) => chip(tg.name, tg.color, selected.includes(tg.name), () => openStyle(tg, available)))}
+        {available.map((tg) => chip(tg.name, tg.color, selected.includes(tg.name), tg))}
         {pending.map((name) => chip(name, undefined, true))}
       </View>
       {available.length > 0 ? (

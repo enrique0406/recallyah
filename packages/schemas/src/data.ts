@@ -69,17 +69,22 @@ export const itemSchema = z.object({
   frozen: z.boolean().optional().default(false),
   createdAt: isoDateTimeSchema,
   target: habitTargetSchema.optional(), // solo si isHabit
+  // Minutos de cada repetición. Ausente = completación normal (sin cronómetro).
+  repDurationMin: z.number().int().min(1).optional(),
   tags: z.array(z.string()), // nombres de tag adjuntos (item_tags)
 });
 export type Item = z.infer<typeof itemSchema>;
 
 // Completion: un registro por (item, día). En el snapshot llega recortado a
-// {id, itemId, day, count} (sin userId ni completedAt).
+// {id, itemId, day, count, timerEndsAt?} (sin userId ni completedAt).
 export const completionSchema = z.object({
   id: z.string(),
   itemId: z.string(),
   day: dayKeySchema,
-  count: z.number().int().min(0), // veces hechas ese día
+  // Backend viejo no mandaba count: una fila existente cuenta como 1.
+  count: z.number().int().min(0).optional().default(1),
+  // Cronómetro en curso (ISO). Ausente = no hay sesión corriendo.
+  timerEndsAt: isoDateTimeSchema.optional().nullable(),
 });
 export type Completion = z.infer<typeof completionSchema>;
 

@@ -56,6 +56,14 @@ export function completionCountOf(
   return c ? (c.count ?? 1) : 0;
 }
 
+export function timerEndsAtOf(
+  itemId: string,
+  day: string,
+  completions: Completion[],
+): string | undefined {
+  return completions.find((x) => x.itemId === itemId && x.day === day)?.timerEndsAt ?? undefined;
+}
+
 // Set de DayKeys donde el hábito quedó COMPLETO ese día (count >= veces/día).
 // Es lo que cuenta para mejor racha, consistencia y heatmap.
 export function completedDaysOf(item: Item, completions: Completion[]): Set<string> {

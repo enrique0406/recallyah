@@ -68,6 +68,7 @@ export function HabitDetail({
     item.target?.type === "specific_days" ? item.target.days ?? [] : [],
   );
   const [selectedTags, setSelectedTags] = useState<string[]>(item.tags ?? []);
+  const [durationMin, setDurationMin] = useState(item.repDurationMin ?? 0);
   // Resincroniza si el item cambia (p.ej. las tags llegan después del primer
   // render): el useState de arriba solo corre una vez, no alcanza.
   useEffect(() => {
@@ -219,6 +220,36 @@ export function HabitDetail({
             />
           </View>
         ) : null}
+        <View style={[styles.chipRow, { marginTop: t.spacing.sm }]}>
+          <Pressable
+            style={[styles.chip, durationMin === 0 && styles.chipOn]}
+            onPress={() => {
+              setDurationMin(0);
+              updateItem(item.id, { repDurationMin: null });
+            }}
+          >
+            <Text style={[styles.chipText, durationMin === 0 && styles.chipTextOn]}>
+              {tr("routines.crear.sinDuracion")}
+            </Text>
+          </Pressable>
+          {[10, 15, 20, 30, 45, 60].map((n) => {
+            const on = durationMin === n;
+            return (
+              <Pressable
+                key={n}
+                style={[styles.chip, on && styles.chipOn]}
+                onPress={() => {
+                  setDurationMin(n);
+                  updateItem(item.id, { repDurationMin: n });
+                }}
+              >
+                <Text style={[styles.chipText, on && styles.chipTextOn]}>
+                  {tr("routines.crear.minutos", { count: n })}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
       {/* Etiquetas (Fase 2c) */}

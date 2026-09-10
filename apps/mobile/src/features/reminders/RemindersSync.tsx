@@ -131,6 +131,7 @@ export function RemindersSync() {
       const data = response.notification.request.content.data as {
         itemId?: string;
         isHabit?: boolean;
+        type?: string;
       };
       if (data?.isHabit && data.itemId) router.push(`/habito/${data.itemId}`);
       else router.push("/");
