@@ -60,6 +60,13 @@ import { WIDGETS_ENABLED } from "../../src/widgets/enabled";
 import { openExactAlarmSettings } from "../../modules/exact-alarm";
 import { useAiConsent } from "../../src/features/assistant/consent";
 import {
+  CATEGORIA_SLUG,
+  METAS_PREDEFINIDAS_POR_CATEGORIA,
+  asCategoria,
+  asMomento,
+  slugMomento,
+} from "../../src/features/onboarding/rules";
+import {
   enablePush,
   hasPushToken,
   unregisterPushToken,
@@ -185,6 +192,24 @@ export default function AjustesScreen() {
   };
 
   const displayName = user?.name?.trim() || tr("ajustes.cuentaPorDefecto");
+  const onboarding = user?.onboardingProfile;
+  const onboardingCat = onboarding ? asCategoria(onboarding.categoria) : null;
+  const onboardingMom = onboarding ? asMomento(onboarding.momentoDia) : null;
+  const insigniaLabel =
+    onboardingCat && onboardingMom
+      ? `${tr(`onboarding.arquetipos.${CATEGORIA_SLUG[onboardingCat]}`)} ${tr(
+          `onboarding.adjetivos.${slugMomento(onboardingMom)}`,
+        )}`
+      : onboarding?.insignia;
+  const metaLabel = (() => {
+    if (!onboarding) return "";
+    if (!onboardingCat) return onboarding.metaTresMeses;
+    const idx = METAS_PREDEFINIDAS_POR_CATEGORIA[onboardingCat].indexOf(onboarding.metaTresMeses);
+    if (idx < 0) return onboarding.metaTresMeses;
+    return tr(`onboarding.metas.${CATEGORIA_SLUG[onboardingCat]}.${idx}`, {
+      defaultValue: onboarding.metaTresMeses,
+    });
+  })();
   const initial = (user?.name?.trim() || user?.email || "?").charAt(0).toUpperCase();
 
   const toggleSound = () => {
@@ -303,14 +328,14 @@ export default function AjustesScreen() {
             <Text style={styles.profileMail} numberOfLines={1}>
               {user?.email ?? "—"}
             </Text>
-            {user?.onboardingProfile?.insignia ? (
+            {insigniaLabel ? (
               <Text style={styles.profileBadge} numberOfLines={1}>
-                {user.onboardingProfile.insignia}
+                {insigniaLabel}
               </Text>
             ) : null}
-            {user?.onboardingProfile?.metaTresMeses ? (
+            {metaLabel ? (
               <Text style={styles.profileGoal} numberOfLines={2}>
-                {tr("ajustes.haciaMeta", { meta: user.onboardingProfile.metaTresMeses })}
+                {tr("ajustes.haciaMeta", { meta: metaLabel })}
               </Text>
             ) : null}
           </View>

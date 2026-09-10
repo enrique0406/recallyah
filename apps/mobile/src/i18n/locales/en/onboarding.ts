@@ -21,6 +21,7 @@ export default {
       subtitulo: "A time of day and how many days per week.",
       momento: "TIME OF DAY",
       dias: "DAYS PER WEEK",
+      diasN: "{{n}} days per week",
     },
     insignia: {
       titulo: "This is how we see you",
@@ -32,11 +33,13 @@ export default {
       titulo: "Your first habits",
       subtitulo: "Choose which ones to add. You can create your own, or continue without adding any.",
       agregar: "+ Add habit",
+      agregado: "Added",
       crearMia: "+ Create my own",
       empezar: "Start Recallyah",
       horario: "{{rango}}",
       sinHorario: "No fixed time",
       frecuencia: "{{n}} days per week",
+      esperandoDatos: "Loading your habits…",
     },
     categorias: {
       salud: "Health and fitness",
@@ -67,6 +70,127 @@ export default {
       tarde: "Afternoon",
       noche: "Night",
       flexible: "It depends",
+    },
+    arquetipos: {
+      salud: "Athlete",
+      estudios: "Student",
+      trabajo: "Strategist",
+      finanzas: "Saver",
+      bienestar: "Inner explorer",
+      relaciones: "Connector",
+      organizacion: "Habit architect",
+      redes: "Digital minimalist",
+      proyectos: "Creator",
+      general: "Adventurer",
+    },
+    adjetivos: {
+      manana: "Early bird",
+      mediodia: "Steady",
+      tarde: "Focused",
+      noche: "Night owl",
+      flexible: "Flexible",
+    },
+    cores: {
+      salud: {
+        0: "20 min of physical activity",
+        1: "Drink 1.5–2L of water a day",
+      },
+      estudios: {
+        0: "Focused study session (25 min, Pomodoro)",
+        1: "Review 10 min of what you covered today",
+      },
+      trabajo: {
+        0: "30 min deep-work block with no interruptions",
+        1: "Plan the 3 priority tasks of the day",
+      },
+      finanzas: {
+        0: "Log today's expenses (2 min)",
+        1: "Review the weekly budget (10 min)",
+      },
+      bienestar: {
+        0: "5 min of breathing or journaling",
+        1: "Keep 15 min screen-free for yourself",
+      },
+      relaciones: {
+        0: "Message or call someone important",
+        1: "Plan a quality moment this week",
+      },
+      organizacion: {
+        0: "Plan the day in 5 min at the start",
+        1: "Review and sort pending items at day's end",
+      },
+      redes: {
+        0: "1 hour without social media",
+        1: "Check yesterday's screen time",
+      },
+      proyectos: {
+        0: "Spend 25 min on the project",
+        1: "Write the next concrete step for tomorrow",
+      },
+      general: {
+        0: "Define a 15–20 min action toward the goal",
+        1: "Review progress at the end of the day (5 min)",
+      },
+    },
+    antidotos: {
+      procrastinacion: "2-minute rule: start for just 2 min before deciding whether to continue",
+      faltaConstancia: "Mark the habit as soon as you complete it (immediate reinforcement in the app)",
+      faltaTiempo: "Shrink the habit to a 5–10 min minimum on packed days",
+      distracciones: "Focus mode: phone in another room or airplane mode during the block",
+      faltaMotivacion: "Pair the habit with a small reward right after you complete it",
+      dificultadEmpezar: "Prepare the night before so starting has no friction",
+      malaOrganizacion: "Set a fixed time and a reminder for the habit",
+      usoCelular: "Keep the phone out of reach during the activity block",
+    },
+    metas: {
+      salud: {
+        0: "Exercise consistently",
+        1: "Have more energy day to day",
+        2: "Take better care of how I eat",
+      },
+      estudios: {
+        0: "Pass the semester with good grades",
+        1: "Finish a course or certification",
+        2: "Improve my study habits",
+      },
+      trabajo: {
+        0: "Get a promotion or a better role",
+        1: "Finish an important project on time",
+        2: "Improve my daily productivity",
+      },
+      finanzas: {
+        0: "Save a fixed amount every month",
+        1: "Pay off a debt",
+        2: "Have full control of my spending",
+      },
+      bienestar: {
+        0: "Feel less stressed",
+        1: "Have a self-care routine",
+        2: "Sleep better",
+      },
+      relaciones: {
+        0: "Strengthen my relationship with partner/family",
+        1: "Spend more quality time with friends",
+        2: "Communicate better with others",
+      },
+      organizacion: {
+        0: "Have my days planned without chaos",
+        1: "Stop putting off what I have to do",
+        2: "Feel in control of my time",
+      },
+      redes: {
+        0: "Cut my screen time in half",
+        1: "Feel less hooked to my phone",
+        2: "Get real free time back",
+      },
+      proyectos: {
+        0: "Finish my personal project",
+        1: "Move forward steadily every week",
+        2: "Turn my project into something real",
+      },
+      general: {
+        0: "Make a concrete change in 3 months",
+      },
     },
   },
 };

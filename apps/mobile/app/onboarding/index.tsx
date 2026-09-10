@@ -35,6 +35,8 @@ import {
   generarRecomendaciones,
   getInsignia,
   parseRangoHora,
+  slugMomento,
+  slugObstaculo,
 } from "../../src/features/onboarding/rules";
 
 const STEPS = 6;
@@ -44,7 +46,7 @@ export default function OnboardingScreen() {
   const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const { setUser } = useAuth();
-  const { active, tags } = useRoutines();
+  const { active, tags, isLoading } = useRoutines();
   const { canAddItems } = usePlan();
 
   const [step, setStep] = useState(1);
@@ -60,6 +62,9 @@ export default function OnboardingScreen() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetDefaults, setSheetDefaults] = useState<CreateSheetDefaults>({});
   const [preferredTagColors, setPreferredTagColors] = useState<Record<string, string>>({});
+  const [addedRecIds, setAddedRecIds] = useState<string[]>([]);
+  const [sessionCreated, setSessionCreated] = useState(0);
+  const [pendingRecId, setPendingRecId] = useState<string | null>(null);
 
   const tag = categoria ? TAG_POR_CATEGORIA[categoria] : null;
   const recomendaciones =
@@ -67,8 +72,16 @@ export default function OnboardingScreen() {
       ? generarRecomendaciones(categoria, obstaculo, momentoDia, diasPorSemana)
       : [];
   const insignia = categoria && momentoDia ? getInsignia(categoria, momentoDia) : "";
+  const insigniaLabel =
+    categoria && momentoDia
+      ? `${tr(`onboarding.arquetipos.${CATEGORIA_SLUG[categoria]}`)} ${tr(
+          `onboarding.adjetivos.${slugMomento(momentoDia)}`,
+        )}`
+      : "";
 
   const metaTresMeses = usandoOtraMeta ? metaLibre.trim() : (metaPreset ?? "").trim();
+  const snapshotReady = !isLoading;
+  const createEnabled = snapshotReady;
 
   const canContinue =
     (step === 1 && !!categoria) ||
@@ -106,14 +119,16 @@ export default function OnboardingScreen() {
   };
 
   const openCreate = (rec?: Recomendacion) => {
-    if (!tag) return;
+    if (!tag || !snapshotReady) return;
+    if (rec && addedRecIds.includes(rec.id)) return;
     if (!canAddItems()) return;
     const name = normalizeTagName(tag.nombre);
     setPreferredTagColors({ [name]: tag.color });
+    setPendingRecId(rec?.id ?? null);
     if (rec) {
       const rango = parseRangoHora(rec.rangoHoraSugerido);
       setSheetDefaults({
-        text: rec.titulo,
+        text: tr(rec.i18nKey, { defaultValue: rec.titulo }),
         tags: [name],
         startTime: rango?.startTime,
         endTime: rango?.endTime,
@@ -229,10 +244,12 @@ export default function OnboardingScreen() {
 
         {step === 3 && categoria && (
           <>
-            {METAS_PREDEFINIDAS_POR_CATEGORIA[categoria].map((m) => (
+            {METAS_PREDEFINIDAS_POR_CATEGORIA[categoria].map((m, i) => (
               <OptionCard
                 key={m}
-                label={m}
+                label={tr(`onboarding.metas.${CATEGORIA_SLUG[categoria]}.${i}`, {
+                  defaultValue: m,
+                })}
                 selected={!usandoOtraMeta && metaPreset === m}
                 onPress={() => {
                   setUsandoOtraMeta(false);
@@ -284,6 +301,9 @@ export default function OnboardingScreen() {
                     key={n}
                     style={[styles.chip, on && styles.chipOn]}
                     onPress={() => setDiasPorSemana(n)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    accessibilityLabel={tr("onboarding.ritmo.diasN", { n })}
                   >
                     <Text style={[styles.chipText, on && styles.chipTextOn]}>{n}</Text>
                   </Pressable>
@@ -296,34 +316,58 @@ export default function OnboardingScreen() {
         {step === 5 && (
           <View style={styles.badgeCard}>
             <Text style={styles.badgeKicker}>{tr("onboarding.insignia.kicker")}</Text>
-            <Text style={styles.badgeTitle}>{insignia}</Text>
+            <Text style={styles.badgeTitle}>{insigniaLabel}</Text>
             <Text style={styles.badgeBody}>{tr("onboarding.insignia.cuerpo")}</Text>
           </View>
         )}
 
         {step === 6 && (
           <>
-            {recomendaciones.map((rec) => (
-              <View key={rec.id} style={styles.recCard}>
-                <Text style={styles.recTitle}>{rec.titulo}</Text>
-                <Text style={styles.recMeta}>
-                  {rec.rangoHoraSugerido
-                    ? tr("onboarding.resultados.horario", { rango: rec.rangoHoraSugerido })
-                    : tr("onboarding.resultados.sinHorario")}
-                  {" · "}
-                  {tr("onboarding.resultados.frecuencia", { n: rec.diasSugeridos })}
-                </Text>
-                <Pressable
-                  style={({ pressed }) => [styles.addBtn, pressed && styles.addBtnPressed]}
-                  onPress={() => openCreate(rec)}
-                >
-                  <Text style={styles.addBtnText}>{tr("onboarding.resultados.agregar")}</Text>
-                </Pressable>
-              </View>
-            ))}
+            {!snapshotReady ? (
+              <Text style={styles.recMeta}>{tr("onboarding.resultados.esperandoDatos")}</Text>
+            ) : null}
+            {recomendaciones.map((rec) => {
+              const added = addedRecIds.includes(rec.id);
+              return (
+                <View key={rec.id} style={styles.recCard}>
+                  <Text style={styles.recTitle}>
+                    {tr(rec.i18nKey, { defaultValue: rec.titulo })}
+                  </Text>
+                  <Text style={styles.recMeta}>
+                    {rec.rangoHoraSugerido
+                      ? tr("onboarding.resultados.horario", { rango: rec.rangoHoraSugerido })
+                      : tr("onboarding.resultados.sinHorario")}
+                    {" · "}
+                    {tr("onboarding.resultados.frecuencia", { n: rec.diasSugeridos })}
+                  </Text>
+                  {added ? (
+                    <Text style={styles.addBtnText}>{tr("onboarding.resultados.agregado")}</Text>
+                  ) : (
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.addBtn,
+                        pressed && styles.addBtnPressed,
+                        !createEnabled && styles.addBtnDisabled,
+                      ]}
+                      onPress={() => openCreate(rec)}
+                      disabled={!createEnabled}
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.addBtnText}>{tr("onboarding.resultados.agregar")}</Text>
+                    </Pressable>
+                  )}
+                </View>
+              );
+            })}
             <Pressable
-              style={({ pressed }) => [styles.mineBtn, pressed && styles.mineBtnPressed]}
+              style={({ pressed }) => [
+                styles.mineBtn,
+                pressed && styles.mineBtnPressed,
+                !createEnabled && styles.addBtnDisabled,
+              ]}
               onPress={openCreateMine}
+              disabled={!createEnabled}
+              accessibilityRole="button"
             >
               <Text style={styles.mineBtnText}>{tr("onboarding.resultados.crearMia")}</Text>
             </Pressable>
@@ -346,52 +390,24 @@ export default function OnboardingScreen() {
 
       <CreateSheet
         visible={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        nextOrder={active.length}
+        onClose={() => {
+          setSheetOpen(false);
+          setPendingRecId(null);
+        }}
+        nextOrder={active.length + sessionCreated}
         tags={tags}
         defaults={sheetDefaults}
         preferredTagColors={preferredTagColors}
+        onSaved={() => {
+          setSessionCreated((n) => n + 1);
+          if (pendingRecId && !addedRecIds.includes(pendingRecId)) {
+            setAddedRecIds((ids) => [...ids, pendingRecId]);
+          }
+          setPendingRecId(null);
+        }}
       />
     </SafeAreaView>
   );
-}
-
-function slugObstaculo(o: Obstaculo): string {
-  switch (o) {
-    case "Procrastinación":
-      return "procrastinacion";
-    case "Falta de constancia":
-      return "faltaConstancia";
-    case "Falta de tiempo":
-      return "faltaTiempo";
-    case "Distracciones":
-      return "distracciones";
-    case "Falta de motivación":
-      return "faltaMotivacion";
-    case "Dificultad para empezar":
-      return "dificultadEmpezar";
-    case "Mala organización":
-      return "malaOrganizacion";
-    case "Uso excesivo del celular":
-      return "usoCelular";
-    case "Otro":
-      return "otro";
-  }
-}
-
-function slugMomento(m: MomentoDelDia): string {
-  switch (m) {
-    case "Mañana":
-      return "manana";
-    case "Mediodía":
-      return "mediodia";
-    case "Tarde":
-      return "tarde";
-    case "Noche":
-      return "noche";
-    case "Depende del día":
-      return "flexible";
-  }
 }
 
 function OptionCard({
@@ -576,6 +592,7 @@ const makeStyles = (t: Theme) =>
       paddingVertical: 8,
     },
     addBtnPressed: { opacity: 0.8 },
+    addBtnDisabled: { opacity: 0.45 },
     addBtnText: {
       fontSize: 14,
       fontFamily: brandFonts.h700,

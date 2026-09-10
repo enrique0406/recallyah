@@ -21,6 +21,7 @@ export default {
       subtitulo: "Un moment de la journée et un nombre de jours par semaine.",
       momento: "MOMENT DE LA JOURNÉE",
       dias: "JOURS PAR SEMAINE",
+      diasN: "{{n}} jours par semaine",
     },
     insignia: {
       titulo: "Voici comment on t'identifie",
@@ -32,11 +33,13 @@ export default {
       titulo: "Tes premières habitudes",
       subtitulo: "Choisis celles à ajouter. Tu peux créer la tienne, ou continuer sans en ajouter.",
       agregar: "+ Ajouter une habitude",
+      agregado: "Ajoutée",
       crearMia: "+ Créer la mienne",
       empezar: "Commencer dans Recallyah",
       horario: "{{rango}}",
       sinHorario: "Sans horaire fixe",
       frecuencia: "{{n}} jours par semaine",
+      esperandoDatos: "Chargement de tes habitudes…",
     },
     categorias: {
       salud: "Santé et condition physique",
@@ -67,6 +70,128 @@ export default {
       tarde: "Après-midi",
       noche: "Soir",
       flexible: "Ça dépend du jour",
+    },
+    arquetipos: {
+      salud: "Athlète",
+      estudios: "Étudiant",
+      trabajo: "Stratège",
+      finanzas: "Épargnant",
+      bienestar: "Explorateur intérieur",
+      relaciones: "Connecteur",
+      organizacion: "Architecte d'habitudes",
+      redes: "Minimaliste numérique",
+      proyectos: "Créateur",
+      general: "Aventurier",
+    },
+    adjetivos: {
+      manana: "Lève-tôt",
+      mediodia: "Constant",
+      tarde: "Concentré",
+      noche: "Nocturne",
+      flexible: "Flexible",
+    },
+    cores: {
+      salud: {
+        0: "20 min d'activité physique",
+        1: "Boire 1,5–2 L d'eau par jour",
+      },
+      estudios: {
+        0: "Session d'étude concentrée (25 min, Pomodoro)",
+        1: "Revoir 10 min ce qui a été vu aujourd'hui",
+      },
+      trabajo: {
+        0: "Bloc de 30 min de travail profond sans interruption",
+        1: "Planifier les 3 tâches prioritaires du jour",
+      },
+      finanzas: {
+        0: "Noter les dépenses du jour (2 min)",
+        1: "Revoir le budget hebdomadaire (10 min)",
+      },
+      bienestar: {
+        0: "5 min de respiration ou de journaling",
+        1: "Garder 15 min sans écran pour soi",
+      },
+      relaciones: {
+        0: "Envoyer un message ou appeler quelqu'un d'important",
+        1: "Prévoir un moment de qualité cette semaine",
+      },
+      organizacion: {
+        0: "Planifier la journée en 5 min au début",
+        1: "Revoir et ranger les en-cours en fin de journée",
+      },
+      redes: {
+        0: "1 h sans réseaux sociaux",
+        1: "Vérifier le temps d'écran de la veille",
+      },
+      proyectos: {
+        0: "Avancer 25 min sur le projet",
+        1: "Écrire la prochaine étape concrète pour demain",
+      },
+      general: {
+        0: "Définir une action concrète de 15–20 min vers l'objectif",
+        1: "Revoir l'avancée en fin de journée (5 min)",
+      },
+    },
+    antidotos: {
+      procrastinacion:
+        "Règle des 2 minutes : commencer 2 min avant de décider si on continue",
+      faltaConstancia: "Cocher l'habitude dès qu'elle est faite (renfort immédiat dans l'app)",
+      faltaTiempo: "Réduire l'habitude à 5–10 min les jours saturés",
+      distracciones: "Mode focus : téléphone dans une autre pièce ou en mode avion",
+      faltaMotivacion: "Lier l'habitude à une petite récompense juste après l'avoir faite",
+      dificultadEmpezar: "Préparer la veille tout le nécessaire pour démarrer sans friction",
+      malaOrganizacion: "Fixer une heure précise et un rappel pour l'habitude",
+      usoCelular: "Laisser le téléphone hors de portée pendant le bloc d'activité",
+    },
+    metas: {
+      salud: {
+        0: "Faire du sport de façon régulière",
+        1: "Avoir plus d'énergie au quotidien",
+        2: "Mieux soigner mon alimentation",
+      },
+      estudios: {
+        0: "Valider le semestre avec de bonnes notes",
+        1: "Terminer un cours ou une certification",
+        2: "Améliorer mes habitudes d'étude",
+      },
+      trabajo: {
+        0: "Obtenir une promotion ou un meilleur poste",
+        1: "Terminer un projet important à temps",
+        2: "Améliorer ma productivité quotidienne",
+      },
+      finanzas: {
+        0: "Épargner un montant fixe chaque mois",
+        1: "Sortir d'une dette",
+        2: "Avoir le contrôle total de mes dépenses",
+      },
+      bienestar: {
+        0: "Me sentir moins stressé",
+        1: "Avoir une routine de soin de soi",
+        2: "Mieux dormir",
+      },
+      relaciones: {
+        0: "Renforcer ma relation de couple/famille",
+        1: "Passer plus de temps de qualité avec des amis",
+        2: "Mieux communiquer avec les autres",
+      },
+      organizacion: {
+        0: "Avoir mes journées planifiées sans chaos",
+        1: "Arrêter de remettre mes tâches à plus tard",
+        2: "Sentir que je maîtrise mon temps",
+      },
+      redes: {
+        0: "Réduire mon temps d'écran de moitié",
+        1: "Me sentir moins accro au téléphone",
+        2: "Récupérer du vrai temps libre",
+      },
+      proyectos: {
+        0: "Terminer mon projet personnel",
+        1: "Avancer de façon constante chaque semaine",
+        2: "Transformer mon projet en quelque chose de réel",
+      },
+      general: {
+        0: "Réussir un changement concret en 3 mois",
+      },
     },
   },
 };

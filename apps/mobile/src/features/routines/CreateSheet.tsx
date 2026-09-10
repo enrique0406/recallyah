@@ -55,6 +55,7 @@ export function CreateSheet({
   defaultDate,
   defaults,
   preferredTagColors,
+  onSaved,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -67,6 +68,8 @@ export function CreateSheet({
   /** Valores iniciales al crear (onboarding y atajos). */
   defaults?: CreateSheetDefaults;
   preferredTagColors?: Record<string, string>;
+  /** Tras crear (no editar) con éxito, antes de cerrar. */
+  onSaved?: () => void;
 }) {
   const t = useTheme();
   const { t: tr } = useTranslation();
@@ -147,7 +150,7 @@ export function CreateSheet({
       setIsHabit(false);
       setPerDay(1);
       setDurationMin(0);
-      setMoreOpen(!!defaults?.endTime || !!defaults?.days?.length);
+      setMoreOpen(!!defaults?.endTime);
       setStyleTag(null);
       if (defaults?.endTime) {
         setEndEnabled(true);
@@ -226,6 +229,7 @@ export function CreateSheet({
           repDurationMin: eventMode ? null : durationMin > 0 ? durationMin : null,
         };
         await createItem(input, selectedTags, preferredTagColors);
+        onSaved?.();
       }
       onClose();
     } catch {

@@ -120,10 +120,6 @@ export function useItemMutations() {
   // POST /items + (si trae) PUT de tags YA resueltos a id. Compartido por
   // `createItem` (un item, resuelve sus tags por nombre) y `createItemsBatch`
   // (varios items, tags resueltos una sola vez para todo el lote — ver abajo).
-
-  // POST /items + (si trae) PUT de tags YA resueltos a id. Compartido por
-  // `createItem` (un item, resuelve sus tags por nombre) y `createItemsBatch`
-  // (varios items, tags resueltos una sola vez para todo el lote — ver abajo).
   async function createItemRaw(input: NewItemInput, tagIds: string[]): Promise<void> {
     // Red de seguridad del tope: los gates de la UI miran el snapshot cacheado,
     // que puede estar viejo (creaste en otro device, o `isPro` quedó stale). El

@@ -301,12 +301,61 @@ export type OrigenRecomendacion = "core" | "antidoto";
 export interface Recomendacion {
   id: string;
   titulo: string;
+  i18nKey: string;
   tipo: "rutina";
   tagNombre: string;
   tagColor: string;
   rangoHoraSugerido: string;
   diasSugeridos: number;
   origen: OrigenRecomendacion;
+}
+
+export function slugObstaculo(o: Obstaculo): string {
+  switch (o) {
+    case "Procrastinación":
+      return "procrastinacion";
+    case "Falta de constancia":
+      return "faltaConstancia";
+    case "Falta de tiempo":
+      return "faltaTiempo";
+    case "Distracciones":
+      return "distracciones";
+    case "Falta de motivación":
+      return "faltaMotivacion";
+    case "Dificultad para empezar":
+      return "dificultadEmpezar";
+    case "Mala organización":
+      return "malaOrganizacion";
+    case "Uso excesivo del celular":
+      return "usoCelular";
+    case "Otro":
+      return "otro";
+  }
+}
+
+export function slugMomento(m: MomentoDelDia): string {
+  switch (m) {
+    case "Mañana":
+      return "manana";
+    case "Mediodía":
+      return "mediodia";
+    case "Tarde":
+      return "tarde";
+    case "Noche":
+      return "noche";
+    case "Depende del día":
+      return "flexible";
+  }
+}
+
+export function asCategoria(value: string): Categoria | null {
+  return (CATEGORIAS as readonly string[]).includes(value) ? (value as Categoria) : null;
+}
+
+export function asMomento(value: string): MomentoDelDia | null {
+  return (MOMENTOS_DEL_DIA as readonly string[]).includes(value)
+    ? (value as MomentoDelDia)
+    : null;
 }
 
 export function getInsignia(categoria: Categoria, momentoDia: MomentoDelDia): string {
@@ -346,6 +395,7 @@ export function generarRecomendaciones(
   const out: Recomendacion[] = cores.map((titulo, i) => ({
     id: `${slug}-core-${i + 1}`,
     titulo,
+    i18nKey: `onboarding.cores.${slug}.${i}`,
     tipo: "rutina",
     tagNombre: tag.nombre,
     tagColor: tag.color,
@@ -360,6 +410,7 @@ export function generarRecomendaciones(
       out.push({
         id: `${slug}-antidoto`,
         titulo,
+        i18nKey: `onboarding.antidotos.${slugObstaculo(obstaculo)}`,
         tipo: "rutina",
         tagNombre: tag.nombre,
         tagColor: tag.color,
