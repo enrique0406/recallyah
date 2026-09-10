@@ -424,12 +424,21 @@ function parseOnboardingProfile(value: Prisma.JsonValue | null): OnboardingProfi
   const v = value as Record<string, unknown>;
   if (
     typeof v.categoria !== 'string' ||
+    !v.categoria.trim() ||
     typeof v.obstaculo !== 'string' ||
+    !v.obstaculo.trim() ||
     typeof v.metaTresMeses !== 'string' ||
+    !v.metaTresMeses.trim() ||
     typeof v.momentoDia !== 'string' ||
+    !v.momentoDia.trim() ||
     typeof v.diasPorSemana !== 'number' ||
+    !Number.isInteger(v.diasPorSemana) ||
+    v.diasPorSemana < 1 ||
+    v.diasPorSemana > 7 ||
     typeof v.insignia !== 'string' ||
-    typeof v.completadoEn !== 'string'
+    !v.insignia.trim() ||
+    typeof v.completadoEn !== 'string' ||
+    !v.completadoEn.trim()
   ) {
     return null;
   }

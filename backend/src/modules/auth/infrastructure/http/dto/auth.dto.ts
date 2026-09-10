@@ -4,12 +4,15 @@ import {
   IsEmail,
   IsIn,
   IsInt,
+  IsNotEmpty,
+  IsObject,
   IsOptional,
   IsString,
   Max,
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
@@ -78,18 +81,22 @@ export class VerifyEmailDto {
 
 export class OnboardingProfileDto {
   @IsString()
+  @IsNotEmpty()
   @MaxLength(80)
   categoria!: string;
 
   @IsString()
+  @IsNotEmpty()
   @MaxLength(80)
   obstaculo!: string;
 
   @IsString()
+  @IsNotEmpty()
   @MaxLength(200)
   metaTresMeses!: string;
 
   @IsString()
+  @IsNotEmpty()
   @MaxLength(80)
   momentoDia!: string;
 
@@ -99,10 +106,12 @@ export class OnboardingProfileDto {
   diasPorSemana!: number;
 
   @IsString()
+  @IsNotEmpty()
   @MaxLength(80)
   insignia!: string;
 
   @IsString()
+  @IsNotEmpty()
   @MaxLength(40)
   completadoEn!: string;
 }
@@ -130,7 +139,11 @@ export class UpdateProfileDto {
 
   // Cuestionario de onboarding. El validador NO acepta campos sueltos: hay que
   // mandar el objeto completo (forbidNonWhitelisted en el ValidationPipe).
-  @IsOptional()
+  // `undefined` = no tocar. `null` o un array se rechazan (400): Prisma JSON
+  // no acepta JS null crudo, y un array pasaría ValidateNested elemento a
+  // elemento y se guardaría como perfil "completo" inválido.
+  @ValidateIf((_, value) => value !== undefined)
+  @IsObject()
   @ValidateNested()
   @Type(() => OnboardingProfileDto)
   onboardingProfile?: OnboardingProfileDto;
