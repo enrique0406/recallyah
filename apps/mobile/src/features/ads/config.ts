@@ -6,11 +6,15 @@ import { Platform } from "react-native";
 // El App ID no se usa desde JS: va en `app.json` (plugin de
 // react-native-google-mobile-ads) y de ahí al AndroidManifest / Info.plist.
 //   Android App ID: ca-app-pub-8879912967464787~1680954736
-//   iOS App ID:     el de PRUEBA de Google (~1458002511) — ver abajo
+//   iOS App ID:     ca-app-pub-8879912967464787~7897658506
 
-// Ad unit REAL (la que paga). Android es lo único publicado hoy.
+// Ad unit REAL (la que paga), propia de cada plataforma.
 const REWARDED_REAL: string | null =
-  Platform.OS === "android" ? "ca-app-pub-8879912967464787/9459106473" : null;
+  Platform.OS === "ios"
+    ? "ca-app-pub-8879912967464787/2954277416"
+    : Platform.OS === "android"
+      ? "ca-app-pub-8879912967464787/9459106473"
+      : null;
 
 // Unidades de PRUEBA OFICIALES de Google: siempre devuelven anuncio y no
 // generan ingresos ni tráfico inválido. Están copiadas a mano (son constantes
@@ -32,17 +36,9 @@ const FORZAR_REALES = process.env.EXPO_PUBLIC_ADS_REAL === "1";
 
 export const USANDO_ADS_DE_PRUEBA = __DEV__ && !FORZAR_REALES;
 
-// iOS queda afuera a propósito: todavía no existe la app en AdMob, así que no hay
-// ad unit real que pedir. Acá NO se pide ni un anuncio en iOS.
-//
-// OJO con el App ID: el SDK de Google CRASHEA AL ARRANCAR (no al inicializar) si
-// el binario lo trae linkeado y falta `GADApplicationIdentifier` en el Info.plist
-// — pasa aunque nunca llamemos `initialize()`. Por eso `app.json` lleva el App ID
-// de PRUEBA de Google en `iosAppId`: satisface al SDK sin pedir nada.
-//
-// Cuando exista la app de iOS en AdMob: cambiar `iosAppId` por el REAL, poner la
-// ad unit en `REWARDED_REAL` y borrar esta bandera.
-export const ADS_SOPORTADO = Platform.OS === "android";
+// Los dos clientes nativos usan el mismo flujo de consentimiento, precarga y
+// rewarded. Otras plataformas quedan fuera porque no tienen unidad configurada.
+export const ADS_SOPORTADO = Platform.OS === "ios" || Platform.OS === "android";
 
 /** La unidad que se pide de verdad. `null` = no hay anuncios en esta plataforma. */
 export const REWARDED_AD_UNIT_ID: string | null = USANDO_ADS_DE_PRUEBA
