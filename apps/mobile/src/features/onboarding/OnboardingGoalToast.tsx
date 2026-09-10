@@ -11,6 +11,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import { brandFonts } from "../../theme/fonts";
+import { filaSoltada, filaTocada } from "../../shell/pagerGesture";
 import { GoalProgressBar } from "./GoalProgressBar";
 import type { GoalProgress } from "./progress";
 
@@ -54,7 +55,11 @@ export function OnboardingGoalToast({
     .activeOffsetX([-12, 12])
     .failOffsetY([-14, 14])
     .enabled(!leaving)
+    .onBegin(() => {
+      runOnJS(filaTocada)();
+    })
     .onFinalize(() => {
+      runOnJS(filaSoltada)();
       if (!swipedOut.value) swipeX.value = withTiming(0, { duration: 180 });
     })
     .onUpdate((e) => {
@@ -90,10 +95,21 @@ export function OnboardingGoalToast({
       ? interpolate(Math.abs(swipeX.value), [0, width * 0.6], [1, 0], "clamp")
       : 1;
     const translateY =
-      interpolate(enter.value, [0, 1], [-28, 0]) + interpolate(exit.value, [0, 1], [0, -30]);
+      interpolate(enter.value, [0, 1], [-20, 0]) + interpolate(exit.value, [0, 1], [0, -16]);
+    const scale =
+      interpolate(enter.value, [0, 1], [0.92, 1]) * interpolate(exit.value, [0, 1], [1, 0.92]);
+    const rotate =
+      interpolate(enter.value, [0, 1], [-1.6, 0]) +
+      interpolate(exit.value, [0, 1], [0, -2]) +
+      interpolate(swipeX.value, [-width, width], [-5, 5], "clamp");
     return {
       opacity: enterOpacity * dragFade * outFade,
-      transform: [{ translateX: swipeX.value }, { translateY }],
+      transform: [
+        { translateX: swipeX.value },
+        { translateY },
+        { scale },
+        { rotate: `${rotate}deg` },
+      ],
     };
   });
 
@@ -129,19 +145,21 @@ export function OnboardingGoalToast({
 }
 
 const styles = StyleSheet.create({
-  wrap: { width: "100%", marginBottom: 12 },
+  wrap: { width: "100%" },
   card: {
-    borderRadius: 18,
-    borderWidth: 2,
-    borderColor: "rgba(88,194,74,0.40)",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "rgba(88,194,74,0.36)",
+    borderBottomWidth: 3,
+    borderBottomColor: "rgba(61,154,52,0.45)",
     backgroundColor: "#f0faee",
     paddingVertical: 12,
     paddingHorizontal: 14,
-    shadowColor: "#8e2f4b",
-    shadowOpacity: 0.14,
-    shadowOffset: { width: 0, height: 5 },
-    shadowRadius: 0,
-    elevation: 4,
+    shadowColor: "#000",
+    shadowOpacity: 0.06,
+    shadowOffset: { width: 0, height: 1 },
+    shadowRadius: 3,
+    elevation: 2,
   },
   top: {
     flexDirection: "row",

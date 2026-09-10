@@ -28,6 +28,8 @@ import { groupByDaypart } from "../../src/domain/dayparts";
 import { countOf } from "../../src/domain/metrics";
 import { formatToday, todayKey, weekdayOf } from "../../src/domain/dates";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
+import { OnboardingGoalToast } from "../../src/features/onboarding/OnboardingGoalToast";
+import { useOnboardingGoalCard } from "../../src/features/onboarding/useOnboardingGoalCard";
 
 type Lens = RoutineFilter | "tags";
 
@@ -56,6 +58,7 @@ export default function RutinasScreen() {
   const insets = useSafeAreaInsets();
   const { active, tags, index, doneToday, isLoading, isError, refetch } = useRoutines();
   const showSkeleton = useSkeletonGate(isLoading);
+  const goal = useOnboardingGoalCard(!showSkeleton);
   const day = todayKey();
   const { createItem, createItemsBatch } = useItemMutations();
   const { canAddItems } = usePlan();
@@ -238,6 +241,18 @@ export default function RutinasScreen() {
           );
         })}
       </View>
+
+      {goal.visible && goal.progress ? (
+        <View style={styles.goalSlot}>
+          <OnboardingGoalToast
+            progress={goal.progress}
+            title={goal.title}
+            body={goal.body}
+            leaving={goal.leaving}
+            onDismiss={goal.dismiss}
+          />
+        </View>
+      ) : null}
 
       {showSkeleton ? (
         // Armazón de la lista (no una ruedita): las tarjetas aparecen donde ya
@@ -487,6 +502,11 @@ const makeStyles = (t: Theme) =>
       paddingHorizontal: 9,
     },
     pillTextOn: { color: t.colors.onAccent },
+
+    goalSlot: {
+      paddingHorizontal: t.spacing.lg,
+      paddingBottom: t.spacing.md,
+    },
 
     // `gap` separa las filas de la lista aplanada (antes ese aire lo daban los
     // contenedores de grupo, que ya no existen: ahora cada fila es un item).
