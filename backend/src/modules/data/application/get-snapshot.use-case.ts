@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { ListItemsUseCase } from '../../items/application/use-cases/item.use-cases';
 import {
   FinalizeExpiredTimersUseCase,
@@ -29,6 +31,7 @@ export interface SnapshotDto {
   pet: ReturnType<typeof toPetDto>;
   appDays: string[];
   tags: ReturnType<typeof toTagDto>[];
+  onboardingProfile: Prisma.JsonValue | null;
 }
 
 function toItemDto(it: ItemEntity) {
@@ -91,19 +94,21 @@ export class GetSnapshotUseCase {
     private readonly getPet: GetPetUseCase,
     private readonly listAppDays: ListAppDaysUseCase,
     private readonly listTags: ListTagsUseCase,
+    private readonly prisma: PrismaService,
   ) {}
 
   async execute(userId: string): Promise<SnapshotDto> {
     // Si el cronómetro venció con la app cerrada, acá se marca la repetición.
     await this.finalizeTimers.execute(userId);
 
-    const [items, completions, notes, pet, appDays, tags] = await Promise.all([
+    const [items, completions, notes, pet, appDays, tags, user] = await Promise.all([
       this.listItems.execute(userId),
       this.listCompletions.execute(userId),
       this.listNotes.execute(userId),
       this.getPet.execute(userId),
       this.listAppDays.execute(userId),
       this.listTags.execute(userId),
+      this.prisma.user.findUnique({ where: { id: userId } }),
     ]);
 
     return {
@@ -119,6 +124,8 @@ export class GetSnapshotUseCase {
       pet: toPetDto(pet),
       appDays,
       tags: tags.map(toTagDto),
+      onboardingProfile:
+        (user as { onboardingProfile?: Prisma.JsonValue | null } | null)?.onboardingProfile ?? null,
     };
   }
 }

@@ -1,11 +1,16 @@
+import { Type } from 'class-transformer';
 import {
   IsBoolean,
   IsEmail,
   IsIn,
+  IsInt,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
+  Min,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
 
 // Mismos 5 códigos que el móvil (i18n/config.ts), el extractor de IA
@@ -71,6 +76,37 @@ export class VerifyEmailDto {
   token!: string;
 }
 
+export class OnboardingProfileDto {
+  @IsString()
+  @MaxLength(80)
+  categoria!: string;
+
+  @IsString()
+  @MaxLength(80)
+  obstaculo!: string;
+
+  @IsString()
+  @MaxLength(200)
+  metaTresMeses!: string;
+
+  @IsString()
+  @MaxLength(80)
+  momentoDia!: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(7)
+  diasPorSemana!: number;
+
+  @IsString()
+  @MaxLength(80)
+  insignia!: string;
+
+  @IsString()
+  @MaxLength(40)
+  completadoEn!: string;
+}
+
 export class UpdateProfileDto {
   // Nombre visible. Vacío o solo espacios => se borra (null). Mismo tope que el alta.
   @IsOptional()
@@ -91,6 +127,13 @@ export class UpdateProfileDto {
   @IsOptional()
   @IsIn(SUPPORTED_LOCALES)
   locale?: string;
+
+  // Cuestionario de onboarding. El validador NO acepta campos sueltos: hay que
+  // mandar el objeto completo (forbidNonWhitelisted en el ValidationPipe).
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => OnboardingProfileDto)
+  onboardingProfile?: OnboardingProfileDto;
 }
 
 export class ChangePasswordDto {
