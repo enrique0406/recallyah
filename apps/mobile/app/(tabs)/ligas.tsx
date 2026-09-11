@@ -29,27 +29,17 @@ import {
   splitRecoveredTime,
 } from "../../src/features/ligas/formatTime";
 import type { LigaBoard, LigaRanked } from "../../src/features/ligas/api";
+import { PREVIEW_FRIENDS, PREVIEW_GLOBAL } from "../../src/features/ligas/preview";
 
 type TabKey = "global" | "amigos";
 type Tr = ReturnType<typeof useTranslation>["t"];
-
-const INK = "#2a1220";
-const INK_SOFT = "#6b4a56";
-const NAVY = "#22334a";
-const NAVY_SOFT = "rgba(34, 51, 74, 0.10)";
-const CREAM = "#faf0dd";
-const CARD = "#fffbf3";
-const STREAK = "#f59e42";
-const STREAK_SOFT = "rgba(245, 158, 66, 0.16)";
-const LIP = "rgba(42, 18, 32, 0.18)";
-const LINE = "rgba(42, 18, 32, 0.12)";
 
 export default function LigasScreen() {
   const t = useTheme();
   const { t: tr, i18n } = useTranslation();
   const { user } = useAuth();
   const styles = useMemo(() => makeStyles(t), [t]);
-  const { status, isLoading, isError, refetch } = useLigaStatus();
+  const { status, isError, refetch } = useLigaStatus();
   const { sync } = useSyncRecoveredTime();
   const { crear, isPending: creating } = useCrearLigaPrivada();
   const { unirse, isPending: joining } = useUnirseLigaPrivada();
@@ -80,7 +70,11 @@ export default function LigasScreen() {
     return () => sub.remove();
   }, [pullSync]);
 
-  const privateBoard = status?.privates[0] ?? null;
+  // El diseño no espera al API: si todavía no hay respuesta (o falló), se
+  // muestra el tablero de muestra. Cuando /ligas/me llega, reemplaza esto.
+  const globalBoard = status?.global ?? PREVIEW_GLOBAL;
+  const privateBoard = status?.privates[0] ?? PREVIEW_FRIENDS;
+  const fromPreview = !status;
   const createdAGroup =
     !!user &&
     (status?.privates.some((b) => b.group.createdByUserId === user.id) ?? false);
@@ -160,50 +154,37 @@ export default function LigasScreen() {
         </View>
       </View>
 
-      {isError ? (
-        <View style={styles.center}>
-          <Text style={styles.stateLead}>{tr("tabs.ligas.errorCarga")}</Text>
-          <View style={styles.retry}>
-            <Button title={tr("common.reintentar")} variant="ghost" onPress={refetch} />
-          </View>
-        </View>
-      ) : (
-        <ScrollView
-          style={styles.flex}
-          contentContainerStyle={styles.list}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          {isLoading && !status ? (
-            <View style={styles.card}>
-              <Text style={styles.muted}>{tr("common.cargando")}</Text>
-            </View>
-          ) : tab === "global" ? (
-            <GlobalTab
-              board={status?.global ?? null}
-              styles={styles}
-              tr={tr}
-              lang={i18n.language}
-            />
-          ) : (
-            <AmigosTab
-              board={privateBoard}
-              showCreate={!createdAGroup && !privateBoard}
-              nombre={nombre}
-              setNombre={setNombre}
-              codigo={codigo}
-              setCodigo={setCodigo}
-              creating={creating}
-              joining={joining}
-              onCrear={() => void onCrear()}
-              onUnirse={() => void onUnirse()}
-              onShare={(code) => void shareCode(code)}
-              styles={styles}
-              tr={tr}
-            />
-          )}
-        </ScrollView>
-      )}
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={styles.list}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {isError && !status ? (
+          <Pressable style={styles.retryBanner} onPress={refetch}>
+            <Text style={styles.retryBannerText}>{tr("tabs.ligas.errorCarga")}</Text>
+          </Pressable>
+        ) : null}
+        {tab === "global" ? (
+          <GlobalTab board={globalBoard} styles={styles} tr={tr} lang={i18n.language} />
+        ) : (
+          <AmigosTab
+            board={privateBoard}
+            showCreate={!fromPreview && !createdAGroup && !status?.privates[0]}
+            nombre={nombre}
+            setNombre={setNombre}
+            codigo={codigo}
+            setCodigo={setCodigo}
+            creating={creating}
+            joining={joining}
+            onCrear={() => void onCrear()}
+            onUnirse={() => void onUnirse()}
+            onShare={(code) => void shareCode(code)}
+            styles={styles}
+            tr={tr}
+          />
+        )}
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -400,14 +381,15 @@ function LeagueStatsCard({
 }: {
   title: string;
   seconds: number;
-        badge?: ReactNode;
+  badge?: ReactNode;
   multiplier?: string;
   styles: ReturnType<typeof makeStyles>;
   tr: Tr;
 }) {
+  const theme = useTheme();
   const parts = splitRecoveredTime(seconds);
   const bars: { key: string; label: string; value: string; fill: number }[] = [
-    { key: "d", label: tr("tabs.ligas.dias"), value: String(parts.days), fill: 1 },
+    { key: "d", label: tr("tabs.ligas.dias"), value: String(parts.days), fill: parts.days ? 1 : 0 },
     {
       key: "h",
       label: tr("tabs.ligas.horas"),
@@ -446,7 +428,7 @@ function LeagueStatsCard({
       </View>
       {multiplier ? (
         <View style={styles.mult}>
-          <Flame size={14} color={STREAK} strokeWidth={2.4} />
+          <Flame size={14} color={theme.colors.streak} strokeWidth={2.4} />
           <Text style={styles.multText}>{multiplier}</Text>
         </View>
       ) : null}
@@ -548,7 +530,7 @@ function formatPlace(rank: number, lang: string): string {
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    safe: { flex: 1, backgroundColor: CREAM, paddingBottom: TAB_BAR_CLEARANCE },
+    safe: { flex: 1, backgroundColor: t.colors.bg, paddingBottom: TAB_BAR_CLEARANCE },
     flex: { flex: 1 },
     header: {
       paddingHorizontal: t.spacing.lg,
@@ -559,16 +541,16 @@ const makeStyles = (t: Theme) =>
     title: {
       fontSize: t.fontSize.title,
       fontFamily: brandFonts.h800,
-      color: INK,
+      color: t.colors.text,
       letterSpacing: -0.4,
     },
     switch: {
       flexDirection: "row",
-      backgroundColor: "#efe3cf",
+      backgroundColor: t.colors.surface2,
       borderRadius: t.radius.pill,
       padding: 4,
       borderWidth: 1.5,
-      borderColor: LINE,
+      borderColor: t.colors.border,
     },
     switchTab: {
       flex: 1,
@@ -577,26 +559,26 @@ const makeStyles = (t: Theme) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    switchOn: { backgroundColor: NAVY },
+    switchOn: { backgroundColor: t.colors.accent },
     switchLabel: {
       fontSize: 15,
       fontFamily: brandFonts.h700,
-      color: INK_SOFT,
+      color: t.colors.textSoft,
     },
-    switchLabelOn: { color: "#ffffff" },
+    switchLabelOn: { color: t.colors.onAccent },
     list: { paddingHorizontal: t.spacing.lg, gap: t.spacing.md, paddingBottom: 32 },
     card: {
       gap: 12,
-      backgroundColor: CARD,
+      backgroundColor: t.colors.surface,
       borderWidth: 1.5,
-      borderColor: LINE,
+      borderColor: t.colors.border,
       borderBottomWidth: 4,
-      borderBottomColor: LIP,
+      borderBottomColor: t.colors.cardLip,
       borderRadius: 16,
       padding: 16,
-      shadowColor: INK,
+      shadowColor: t.colors.text,
       shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 1,
+      shadowOpacity: 0.12,
       shadowRadius: 0,
       elevation: 0,
     },
@@ -610,11 +592,11 @@ const makeStyles = (t: Theme) =>
       flex: 1,
       fontSize: 22,
       fontFamily: brandFonts.h800,
-      color: INK,
+      color: t.colors.text,
       letterSpacing: -0.3,
     },
     badge: {
-      backgroundColor: NAVY_SOFT,
+      backgroundColor: t.colors.accentSoft,
       borderRadius: t.radius.pill,
       paddingHorizontal: 10,
       paddingVertical: 5,
@@ -622,10 +604,10 @@ const makeStyles = (t: Theme) =>
     badgeText: {
       fontSize: 12,
       fontFamily: brandFonts.h700,
-      color: NAVY,
+      color: t.colors.accentText,
     },
     inviteChip: {
-      backgroundColor: NAVY,
+      backgroundColor: t.colors.accent,
       borderRadius: t.radius.pill,
       paddingHorizontal: 12,
       paddingVertical: 7,
@@ -633,15 +615,15 @@ const makeStyles = (t: Theme) =>
     inviteChipText: {
       fontSize: 13,
       fontFamily: brandFonts.h700,
-      color: "#ffffff",
+      color: t.colors.onAccent,
     },
     bars: { gap: 8 },
     barTrack: {
       height: 20,
       borderRadius: 10,
-      backgroundColor: CREAM,
+      backgroundColor: t.colors.bg,
       borderWidth: 1.5,
-      borderColor: LINE,
+      borderColor: t.colors.border,
       overflow: "hidden",
       justifyContent: "center",
     },
@@ -650,7 +632,7 @@ const makeStyles = (t: Theme) =>
       left: 0,
       top: 0,
       bottom: 0,
-      backgroundColor: "rgba(34, 51, 74, 0.28)",
+      backgroundColor: t.colors.accentSoft,
     },
     barContent: {
       flexDirection: "row",
@@ -662,19 +644,19 @@ const makeStyles = (t: Theme) =>
       fontSize: 10,
       fontFamily: brandFonts.h700,
       letterSpacing: 0.6,
-      color: INK_SOFT,
+      color: t.colors.textSoft,
     },
     barValue: {
       fontSize: 12,
       fontFamily: brandFonts.h800,
-      color: NAVY,
+      color: t.colors.accentText,
     },
     mult: {
       alignSelf: "flex-start",
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
-      backgroundColor: STREAK_SOFT,
+      backgroundColor: t.colors.streakSoft,
       borderRadius: t.radius.pill,
       paddingHorizontal: 10,
       paddingVertical: 6,
@@ -682,19 +664,19 @@ const makeStyles = (t: Theme) =>
     multText: {
       fontSize: 13,
       fontFamily: brandFonts.h800,
-      color: STREAK,
+      color: t.colors.streak,
     },
     sectionLabel: {
       fontSize: 12,
       fontFamily: brandFonts.h700,
       letterSpacing: 0.5,
       textTransform: "uppercase",
-      color: INK_SOFT,
+      color: t.colors.textSoft,
     },
     friendsLead: {
       fontSize: 16,
       fontFamily: brandFonts.h700,
-      color: INK,
+      color: t.colors.text,
     },
     inviteRow: {
       flexDirection: "row",
@@ -705,10 +687,10 @@ const makeStyles = (t: Theme) =>
       flex: 1,
       fontSize: 15,
       fontFamily: brandFonts.body600,
-      color: INK,
+      color: t.colors.text,
     },
     shareBtn: {
-      backgroundColor: NAVY,
+      backgroundColor: t.colors.accent,
       borderRadius: t.radius.pill,
       paddingHorizontal: 14,
       paddingVertical: 10,
@@ -716,24 +698,24 @@ const makeStyles = (t: Theme) =>
     shareBtnText: {
       fontSize: 13,
       fontFamily: brandFonts.h700,
-      color: "#ffffff",
+      color: t.colors.onAccent,
     },
     orRow: {
       flexDirection: "row",
       alignItems: "center",
       gap: 10,
     },
-    orLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: LINE },
+    orLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: t.colors.border },
     orText: {
       fontSize: 12,
       fontFamily: brandFonts.body600,
-      color: INK_SOFT,
+      color: t.colors.textSoft,
       textTransform: "lowercase",
     },
     muted: {
       fontSize: t.fontSize.body,
       fontFamily: brandFonts.body,
-      color: INK_SOFT,
+      color: t.colors.textSoft,
     },
     rankRow: {
       flexDirection: "row",
@@ -744,54 +726,52 @@ const makeStyles = (t: Theme) =>
       borderRadius: 14,
     },
     rankRowMe: {
-      backgroundColor: NAVY_SOFT,
+      backgroundColor: t.colors.accentSoft,
       borderWidth: 1.5,
-      borderColor: NAVY,
+      borderColor: t.colors.accent,
     },
     medal: { fontSize: 22, width: 36, textAlign: "center" },
     rankNum: {
       width: 22,
       fontSize: 15,
       fontFamily: brandFonts.h800,
-      color: INK_SOFT,
+      color: t.colors.textSoft,
       textAlign: "center",
     },
     avatar: {
       width: 36,
       height: 36,
       borderRadius: 18,
-      backgroundColor: "#efe3cf",
+      backgroundColor: t.colors.surface2,
       alignItems: "center",
       justifyContent: "center",
     },
     avatarText: {
       fontSize: 13,
       fontFamily: brandFonts.h700,
-      color: NAVY,
+      color: t.colors.accentText,
     },
     who: { flex: 1, minWidth: 0 },
     rankName: {
       fontSize: 15,
       fontFamily: brandFonts.body700,
-      color: INK,
+      color: t.colors.text,
     },
     rankTime: {
       fontSize: 12,
       fontFamily: brandFonts.body600,
-      color: INK_SOFT,
+      color: t.colors.textSoft,
     },
-    center: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      padding: t.spacing.xxl,
-      gap: t.spacing.lg,
+    retryBanner: {
+      backgroundColor: t.colors.accentSoft,
+      borderRadius: t.radius.md,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
     },
-    stateLead: {
-      fontSize: t.fontSize.button,
-      fontFamily: brandFonts.h700,
-      color: INK,
+    retryBannerText: {
+      fontSize: 13,
+      fontFamily: brandFonts.body600,
+      color: t.colors.accentText,
       textAlign: "center",
     },
-    retry: { alignSelf: "stretch" },
   });
