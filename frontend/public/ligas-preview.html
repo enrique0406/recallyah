@@ -5,21 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Ligas — preview Recallyah</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #faf0dd;
       --card: #fffbf3;
+      --chip: #efe3cf;
       --ink: #2a1220;
       --soft: #6b4a56;
+      --faint: #a08d97;
       --navy: #22334a;
-      --navy-soft: rgba(34, 51, 74, 0.10);
-      --fill: rgba(34, 51, 74, 0.28);
-      --line: rgba(42, 18, 32, 0.12);
-      --lip: rgba(42, 18, 32, 0.18);
+      --navy-deep: #131d2b;
+      --navy-soft: rgba(34, 51, 74, 0.09);
+      --line: rgba(42, 18, 32, 0.10);
+      --lip: rgba(42, 18, 32, 0.14);
       --streak: #f59e42;
-      --streak-soft: rgba(245, 158, 66, 0.16);
-      --chip: #efe3cf;
+      --streak-ink: #b4670f;
+      --streak-soft: rgba(245, 158, 66, 0.14);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -31,162 +33,175 @@
       font-family: "Bricolage Grotesque", system-ui, sans-serif;
       color: var(--ink);
       padding: 24px 12px;
+      -webkit-font-smoothing: antialiased;
     }
-    .hint { max-width: 390px; font-size: 13px; color: #5c4a42; text-align: center; line-height: 1.4; }
+    .hint { max-width: 390px; font-size: 13px; color: #5c4a42; text-align: center; line-height: 1.5; }
     .hint a { color: var(--navy); font-weight: 700; }
     .phone {
       width: 390px;
       height: 844px;
       background: var(--bg);
-      border-radius: 36px;
+      border-radius: 38px;
       box-shadow: 0 24px 60px rgba(42, 18, 32, 0.18);
       overflow: hidden;
       position: relative;
       display: flex;
       flex-direction: column;
     }
-    .screen { flex: 1; overflow: auto; padding: 0 18px 118px; }
-    .top { padding: 54px 0 12px; }
-    h1 { font-weight: 800; font-size: 28px; letter-spacing: -0.4px; }
+    .screen { flex: 1; overflow: auto; padding: 0 20px 116px; scrollbar-width: none; }
+    .screen::-webkit-scrollbar { display: none; }
+
+    /* ---- header ---- */
+    .top { padding: 56px 0 14px; }
+    h1 { font-weight: 800; font-size: 30px; letter-spacing: -0.6px; }
+    .sub { margin-top: 2px; font-size: 14px; font-weight: 400; color: var(--soft); }
     .switch {
-      margin-top: 12px;
+      margin-top: 16px;
       display: grid;
       grid-template-columns: 1fr 1fr;
+      gap: 4px;
       background: var(--chip);
       border-radius: 999px;
       padding: 4px;
-      border: 1.5px solid var(--line);
     }
     .switch button {
       border: 0;
       background: transparent;
-      height: 40px;
+      height: 38px;
       border-radius: 999px;
       font-family: inherit;
       font-weight: 700;
       font-size: 15px;
       color: var(--soft);
       cursor: pointer;
+      transition: background .16s ease, color .16s ease;
     }
-    .switch button.on { background: var(--navy); color: #fff; }
-    .card {
-      margin-top: 14px;
-      background: var(--card);
-      border: 1.5px solid var(--line);
-      border-bottom: 4px solid var(--lip);
-      border-radius: 16px;
-      padding: 16px;
-      box-shadow: 0 4px 0 var(--lip);
-    }
-    .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-    .liga-name { font-weight: 800; font-size: 22px; letter-spacing: -0.3px; }
-    .badge {
-      background: var(--navy-soft);
-      border-radius: 999px;
-      padding: 5px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--navy);
-      white-space: nowrap;
-    }
-    .invite {
+    .switch button.on {
       background: var(--navy);
       color: #fff;
-      border: 0;
-      border-radius: 999px;
-      padding: 7px 12px;
-      font-family: inherit;
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
+      box-shadow: 0 2px 0 var(--navy-deep);
     }
-    .bars { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
-    .bar {
-      position: relative;
-      height: 20px;
-      border-radius: 10px;
-      background: var(--bg);
-      border: 1.5px solid var(--line);
-      overflow: hidden;
+
+    /* ---- card sticker ---- */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-bottom: 3px solid var(--lip);
+      border-radius: 20px;
+      padding: 18px;
     }
-    .bar i {
-      position: absolute; inset: 0 auto 0 0;
-      background: var(--fill);
+    .card + .card { margin-top: 12px; }
+    .hero { margin-top: 16px; }
+
+    .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .eyebrow {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.7px;
+      text-transform: uppercase; color: var(--faint);
     }
-    .bar span {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      height: 100%;
-      padding: 0 10px;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.6px;
-      color: var(--soft);
+    .liga { margin-top: 1px; font-weight: 800; font-size: 23px; letter-spacing: -0.4px; }
+    .place {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-width: 52px; padding: 7px 10px;
+      background: var(--navy-soft); border-radius: 14px;
     }
-    .bar b { font-size: 12px; font-weight: 800; color: var(--navy); letter-spacing: 0; }
+    .place b { font-size: 19px; font-weight: 800; color: var(--navy); line-height: 1; }
+    .place span { margin-top: 2px; font-size: 9px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--soft); }
+    .invite {
+      background: var(--navy); color: #fff; border: 0; border-radius: 999px;
+      padding: 9px 14px; font-family: inherit; font-weight: 700; font-size: 13px;
+      border-bottom: 3px solid var(--navy-deep); cursor: pointer;
+    }
+    .invite:active { transform: translateY(2px); border-bottom-width: 1px; }
+
+    /* ---- tiempo recuperado ---- */
+    .stat { margin-top: 16px; }
+    .stat-label { font-size: 11px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: var(--faint); }
+    .stat-value { margin-top: 4px; font-size: 34px; font-weight: 800; letter-spacing: -1px; line-height: 1; color: var(--ink); }
+    .stat-value em { font-style: normal; font-size: 19px; font-weight: 700; color: var(--soft); }
+
+    .bars { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .barline { display: grid; grid-template-columns: 62px 1fr 26px; align-items: center; gap: 10px; }
+    .barline > i {
+      font-style: normal; font-size: 10px; font-weight: 700;
+      letter-spacing: 0.6px; text-transform: uppercase; color: var(--faint);
+    }
+    .track { height: 8px; border-radius: 999px; background: var(--chip); overflow: hidden; }
+    .track > span { display: block; height: 100%; border-radius: 999px; background: var(--navy); }
+    .barline > b { font-size: 14px; font-weight: 800; color: var(--navy); text-align: right; }
+
     .mult {
-      margin-top: 12px;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--streak-soft);
-      border-radius: 999px;
-      padding: 6px 10px;
-      color: var(--streak);
-      font-weight: 800;
-      font-size: 13px;
+      margin-top: 16px; display: inline-flex; align-items: center; gap: 6px;
+      background: var(--streak-soft); border-radius: 999px; padding: 7px 12px;
+      color: var(--streak-ink); font-weight: 800; font-size: 13px;
     }
-    .section { margin-top: 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--soft); }
+    .mult svg { width: 15px; height: 15px; stroke: var(--streak); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ---- ranking ---- */
+    .section {
+      display: flex; align-items: baseline; justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .section h2 { font-size: 12px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: var(--faint); }
+    .section span { font-size: 11px; font-weight: 600; color: var(--faint); }
     .row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px;
-      border-radius: 14px;
-      margin-top: 6px;
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 10px; border-radius: 14px;
+      border-top: 1px solid var(--line);
     }
-    .row.me { background: var(--navy-soft); border: 1.5px solid var(--navy); }
-    .medal { width: 36px; text-align: center; font-size: 22px; }
-    .num { width: 22px; text-align: center; font-weight: 800; color: var(--soft); font-size: 15px; }
+    .row:first-of-type { border-top: 0; }
+    .row.me { background: var(--navy-soft); border-top-color: transparent; }
+    .row.me + .row { border-top-color: transparent; }
+    .pos {
+      width: 26px; text-align: center;
+      font-size: 14px; font-weight: 800; color: var(--faint);
+    }
+    .pos.m1 { color: #c9a227; }
+    .pos.m2 { color: #9aa7b4; }
+    .pos.m3 { color: #b0784a; }
     .av {
-      width: 36px; height: 36px; border-radius: 50%;
+      width: 34px; height: 34px; border-radius: 50%;
       background: var(--chip); display: grid; place-items: center;
       font-weight: 700; font-size: 13px; color: var(--navy);
     }
+    .row.me .av { background: var(--navy); color: #fff; }
     .who { flex: 1; min-width: 0; }
     .who b { display: block; font-size: 15px; font-weight: 700; }
-    .who span { font-size: 12px; color: var(--soft); font-weight: 600; }
-    .lead { font-size: 16px; font-weight: 700; }
-    .invite-row { margin-top: 12px; display: flex; align-items: center; gap: 10px; }
-    .invite-row p { flex: 1; font-size: 15px; font-weight: 600; }
-    .share {
-      background: var(--navy); color: #fff; border: 0; border-radius: 999px;
-      padding: 10px 14px; font-family: inherit; font-weight: 700; font-size: 13px; cursor: pointer;
-    }
-    .or { display: flex; align-items: center; gap: 10px; margin: 12px 0; color: var(--soft); font-size: 12px; font-weight: 600; }
-    .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-    label { display: block; font-size: 14px; font-weight: 600; color: var(--soft); margin-bottom: 8px; }
+    .who span { font-size: 12px; font-weight: 500; color: var(--soft); }
+
+    /* ---- amigos vacío ---- */
+    .lead { font-size: 17px; font-weight: 800; letter-spacing: -0.2px; }
+    .lead-sub { margin-top: 4px; font-size: 13px; font-weight: 400; color: var(--soft); line-height: 1.45; }
+    .field { margin-top: 14px; }
+    label { display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--faint); margin-bottom: 6px; }
     input {
-      width: 100%; height: 50px; border: 1px solid var(--line); border-radius: 12px;
-      background: var(--chip); padding: 0 14px; font-family: inherit; font-size: 16px; color: var(--ink);
+      width: 100%; height: 48px; border: 1px solid var(--line); border-radius: 14px;
+      background: var(--chip); padding: 0 14px; font-family: inherit; font-size: 15px; font-weight: 600; color: var(--ink);
     }
+    input::placeholder { color: var(--faint); font-weight: 400; }
     .btn {
-      margin-top: 12px; width: 100%; height: 48px; border: 0; border-radius: 16px;
+      margin-top: 12px; width: 100%; height: 50px; border: 0; border-radius: 16px;
       background: var(--navy); color: #fff; font-family: inherit; font-weight: 700; font-size: 16px;
-      border-bottom: 4px solid #131d2b; cursor: pointer;
+      border-bottom: 4px solid var(--navy-deep); cursor: pointer;
     }
+    .btn:active { transform: translateY(2px); border-bottom-width: 2px; }
+    .btn.ghost { background: var(--card); color: var(--navy); border: 1px solid var(--line); border-bottom: 3px solid var(--lip); }
+    .or { display: flex; align-items: center; gap: 12px; margin: 16px 0 4px; color: var(--faint); font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; }
+    .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
     .hidden { display: none !important; }
+
+    /* ---- tab bar ---- */
     .tabbar {
-      position: absolute; left: 12px; right: 12px; bottom: 12px; height: 64px;
+      position: absolute; left: 14px; right: 14px; bottom: 14px; height: 62px;
       border-radius: 22px; background: rgba(255, 248, 238, 0.96);
-      border: 1.5px solid var(--line);
+      border: 1px solid var(--line); border-bottom: 3px solid var(--lip);
       display: grid; grid-template-columns: repeat(5, 1fr);
-      align-items: center; font-size: 9px; font-weight: 600; color: #a08d97; text-align: center;
+      align-items: center; font-size: 9px; font-weight: 600; color: var(--faint); text-align: center;
     }
     .tabbar .on { color: var(--navy); font-weight: 700; }
+    .tabbar svg {
+      display: block; margin: 0 auto 3px; width: 18px; height: 18px;
+      stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    }
   </style>
 </head>
 <body>
@@ -194,122 +209,181 @@
     <div class="screen">
       <div class="top">
         <h1>Ligas</h1>
+        <p class="sub">El tiempo que le ganaste al teléfono.</p>
         <div class="switch">
           <button class="on" id="btnG" type="button">Global</button>
           <button id="btnA" type="button">Amigos</button>
         </div>
       </div>
 
+      <!-- ============ GLOBAL ============ -->
       <div id="viewGlobal">
-        <article class="card">
+        <article class="card hero">
           <div class="head">
-            <div class="liga-name">Liga Plata</div>
-            <div class="badge">3.º lugar</div>
+            <div>
+              <div class="eyebrow">Liga global</div>
+              <div class="liga">Plata</div>
+            </div>
+            <div class="place"><b>3.º</b><span>lugar</span></div>
           </div>
+
+          <div class="stat">
+            <div class="stat-label">Tiempo recuperado</div>
+            <div class="stat-value">2<em>d</em> 14<em>h</em> 8<em>m</em></div>
+          </div>
+
           <div class="bars">
-            <div class="bar"><i style="width:100%"></i><span>DÍAS<b>2</b></span></div>
-            <div class="bar"><i style="width:58.3%"></i><span>HORAS<b>14</b></span></div>
-            <div class="bar"><i style="width:13.3%"></i><span>MINUTOS<b>8</b></span></div>
-            <div class="bar"><i style="width:53.3%"></i><span>SEGUNDOS<b>32</b></span></div>
+            <div class="barline"><i>Días</i><div class="track"><span style="width:100%"></span></div><b>2</b></div>
+            <div class="barline"><i>Horas</i><div class="track"><span style="width:58%"></span></div><b>14</b></div>
+            <div class="barline"><i>Minutos</i><div class="track"><span style="width:13%"></span></div><b>8</b></div>
+            <div class="barline"><i>Segundos</i><div class="track"><span style="width:53%"></span></div><b>32</b></div>
           </div>
-          <div class="mult">🔥 x1.1</div>
+
+          <div class="mult">
+            <svg viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/></svg>
+            x1.1
+          </div>
         </article>
+
         <article class="card">
-          <div class="section">Ranking</div>
-          <div class="row"><div class="medal">🥇</div><div class="who"><b>Rival</b><span>16h 2m</span></div></div>
-          <div class="row"><div class="medal">🥈</div><div class="who"><b>Lila</b><span>15h 10m</span></div></div>
-          <div class="row me"><div class="medal">🥉</div><div class="who"><b>Vos</b><span>14h 8m 32s</span></div></div>
-          <div class="row"><div class="num">4</div><div class="av">N</div><div class="who"><b>Nico</b><span>9h 12m</span></div></div>
+          <div class="section"><h2>Ranking</h2><span>Grupo de 15</span></div>
+          <div class="row"><div class="pos m1">1</div><div class="av">R</div><div class="who"><b>Rival</b><span>16h 2m</span></div></div>
+          <div class="row"><div class="pos m2">2</div><div class="av">L</div><div class="who"><b>Lila</b><span>15h 10m</span></div></div>
+          <div class="row me"><div class="pos m3">3</div><div class="av">V</div><div class="who"><b>Vos</b><span>14h 8m 32s</span></div></div>
+          <div class="row"><div class="pos">4</div><div class="av">N</div><div class="who"><b>Nico</b><span>9h 12m</span></div></div>
+          <div class="row"><div class="pos">5</div><div class="av">S</div><div class="who"><b>Sol</b><span>7h 40m</span></div></div>
         </article>
       </div>
 
-      <div id="viewAmigos" class="hidden">
-        <div id="amigosFull">
-          <article class="card">
-            <div class="head">
-              <div class="liga-name">Los geckos</div>
-              <button class="invite" type="button">+ Invitar</button>
+      <!-- ============ AMIGOS — con grupo ============ -->
+      <div id="amigosFull" class="hidden">
+        <article class="card hero">
+          <div class="head">
+            <div>
+              <div class="eyebrow">Grupo</div>
+              <div class="liga">Los geckos</div>
             </div>
-            <div class="bars">
-              <div class="bar"><i style="width:100%"></i><span>DÍAS<b>2</b></span></div>
-              <div class="bar"><i style="width:58.3%"></i><span>HORAS<b>14</b></span></div>
-              <div class="bar"><i style="width:13.3%"></i><span>MINUTOS<b>8</b></span></div>
-              <div class="bar"><i style="width:53.3%"></i><span>SEGUNDOS<b>32</b></span></div>
+            <button class="invite" type="button">+ Invitar</button>
+          </div>
+
+          <div class="stat">
+            <div class="stat-label">Tiempo recuperado</div>
+            <div class="stat-value">2<em>d</em> 14<em>h</em> 8<em>m</em></div>
+          </div>
+
+          <div class="bars">
+            <div class="barline"><i>Días</i><div class="track"><span style="width:100%"></span></div><b>2</b></div>
+            <div class="barline"><i>Horas</i><div class="track"><span style="width:58%"></span></div><b>14</b></div>
+            <div class="barline"><i>Minutos</i><div class="track"><span style="width:13%"></span></div><b>8</b></div>
+            <div class="barline"><i>Segundos</i><div class="track"><span style="width:53%"></span></div><b>32</b></div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="section"><h2>Amigos</h2><span>4 en el grupo</span></div>
+          <div class="row me"><div class="pos">1</div><div class="av">V</div><div class="who"><b>Vos</b><span>14h 8m 32s</span></div></div>
+          <div class="row"><div class="pos">2</div><div class="av">R</div><div class="who"><b>Rival</b><span>12h 4m</span></div></div>
+          <div class="row"><div class="pos">3</div><div class="av">L</div><div class="who"><b>Lila</b><span>11h 50m</span></div></div>
+          <div class="row"><div class="pos">4</div><div class="av">N</div><div class="who"><b>Nico</b><span>9h 12m</span></div></div>
+        </article>
+      </div>
+
+      <!-- ============ AMIGOS — sin grupo ============ -->
+      <div id="amigosEmpty" class="hidden">
+        <article class="card hero">
+          <div class="head">
+            <div>
+              <div class="eyebrow">Grupo</div>
+              <div class="liga">Todavía sin grupo</div>
             </div>
-          </article>
-          <article class="card">
-            <div class="row me"><div class="num">1</div><div class="av">V</div><div class="who"><b>Vos</b><span>14h 8m 32s</span></div></div>
-            <div class="row"><div class="num">2</div><div class="av">R</div><div class="who"><b>Rival</b><span>12h 4m</span></div></div>
-            <div class="row"><div class="num">3</div><div class="av">L</div><div class="who"><b>Lila</b><span>11h 50m</span></div></div>
-            <div class="row"><div class="num">4</div><div class="av">N</div><div class="who"><b>Nico</b><span>9h 12m</span></div></div>
-          </article>
-        </div>
-        <div id="amigosEmpty" class="hidden">
-          <article class="card">
-            <div class="head"><div class="liga-name">Grupo</div></div>
-            <div class="bars">
-              <div class="bar"><i style="width:100%"></i><span>DÍAS<b>0</b></span></div>
-              <div class="bar"><i style="width:0"></i><span>HORAS<b>0</b></span></div>
-              <div class="bar"><i style="width:0"></i><span>MINUTOS<b>0</b></span></div>
-              <div class="bar"><i style="width:0"></i><span>SEGUNDOS<b>0</b></span></div>
-            </div>
-          </article>
-          <article class="card">
+          </div>
+          <div class="stat">
+            <div class="stat-label">Tiempo recuperado</div>
+            <div class="stat-value">0<em>s</em></div>
+          </div>
+          <div class="bars">
+            <div class="barline"><i>Días</i><div class="track"><span style="width:0"></span></div><b>0</b></div>
+            <div class="barline"><i>Horas</i><div class="track"><span style="width:0"></span></div><b>0</b></div>
+            <div class="barline"><i>Minutos</i><div class="track"><span style="width:0"></span></div><b>0</b></div>
+            <div class="barline"><i>Segundos</i><div class="track"><span style="width:0"></span></div><b>0</b></div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="lead">Competí con tus amigos</div>
+          <p class="lead-sub">Armá un grupo y comparen quién recupera más tiempo. Sin ascensos ni descensos: solo ustedes.</p>
+          <div class="field">
             <label for="nombre">Nombre del grupo</label>
             <input id="nombre" placeholder="Los geckos" />
-            <button class="btn" type="button">Crear grupo</button>
-          </article>
-          <article class="card">
-            <div class="lead">🤝 Compite con tus amigos</div>
-            <div class="invite-row">
-              <p>Invitar a mi grupo</p>
-              <button class="share" type="button">Compartir</button>
-            </div>
-            <div class="or">o</div>
-            <label for="codigo">Código o link</label>
+          </div>
+          <button class="btn" type="button">Crear grupo</button>
+          <div class="or">o</div>
+          <div class="field">
+            <label for="codigo">Código o link de invitación</label>
             <input id="codigo" placeholder="ABC123" />
-            <button class="btn" type="button">Unirme</button>
-          </article>
-        </div>
+          </div>
+          <button class="btn ghost" type="button">Unirme</button>
+        </article>
       </div>
     </div>
+
     <nav class="tabbar">
-      <div>Rutinas</div>
-      <div>Hábitos</div>
-      <div>Notas</div>
-      <div class="on">Ligas</div>
-      <div>Ajustes</div>
+      <div>
+        <svg viewBox="0 0 24 24"><path d="M7 20h10"/><path d="M12 20v-8"/><path d="M12 12c-3 0-5-2-5-5 3 0 5 2 5 5Z"/><path d="M12 12c3 0 5-2 5-5-3 0-5 2-5 5Z"/></svg>
+        Rutinas
+      </div>
+      <div>
+        <svg viewBox="0 0 24 24"><path d="M5 20V10"/><path d="M12 20V4"/><path d="M19 20v-6"/></svg>
+        Hábitos
+      </div>
+      <div>
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        Notas
+      </div>
+      <div class="on">
+        <svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        Ligas
+      </div>
+      <div>
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Ajustes
+      </div>
     </nav>
   </div>
+
   <p class="hint">
-    Maqueta del diseño nuevo (Global / Amigos).
+    Tocá <b>Global</b> / <b>Amigos</b>.
     En Amigos: <a href="#" id="toggleEmpty">ver estado sin grupo</a>.
   </p>
+
   <script>
     const btnG = document.getElementById("btnG");
     const btnA = document.getElementById("btnA");
     const viewGlobal = document.getElementById("viewGlobal");
-    const viewAmigos = document.getElementById("viewAmigos");
     const amigosFull = document.getElementById("amigosFull");
     const amigosEmpty = document.getElementById("amigosEmpty");
     const toggleEmpty = document.getElementById("toggleEmpty");
+    let tab = "global";
     let empty = false;
-    btnG.onclick = () => {
-      btnG.classList.add("on"); btnA.classList.remove("on");
-      viewGlobal.classList.remove("hidden"); viewAmigos.classList.add("hidden");
-    };
-    btnA.onclick = () => {
-      btnA.classList.add("on"); btnG.classList.remove("on");
-      viewAmigos.classList.remove("hidden"); viewGlobal.classList.add("hidden");
-    };
+
+    function render() {
+      btnG.classList.toggle("on", tab === "global");
+      btnA.classList.toggle("on", tab === "amigos");
+      viewGlobal.classList.toggle("hidden", tab !== "global");
+      amigosFull.classList.toggle("hidden", tab !== "amigos" || empty);
+      amigosEmpty.classList.toggle("hidden", tab !== "amigos" || !empty);
+      toggleEmpty.textContent = empty ? "ver grupo con amigos" : "ver estado sin grupo";
+    }
+
+    btnG.onclick = () => { tab = "global"; render(); };
+    btnA.onclick = () => { tab = "amigos"; render(); };
     toggleEmpty.onclick = (e) => {
       e.preventDefault();
       empty = !empty;
-      amigosFull.classList.toggle("hidden", empty);
-      amigosEmpty.classList.toggle("hidden", !empty);
-      toggleEmpty.textContent = empty ? "ver grupo con amigos" : "ver estado sin grupo";
-      btnA.click();
+      tab = "amigos";
+      render();
     };
+    render();
   </script>
 </body>
 </html>
