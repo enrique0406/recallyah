@@ -39,6 +39,8 @@ import {
   slugObstaculo,
 } from "../../src/features/onboarding/rules";
 import { sameHabitText, step6Copy } from "../../src/features/onboarding/status";
+import { writeLocalOnboarding } from "../../src/features/onboarding/localProfile";
+import type { OnboardingProfile } from "@recallyah/schemas";
 
 const STEPS = 6;
 
@@ -46,7 +48,7 @@ export default function OnboardingScreen() {
   const t = useTheme();
   const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
-  const { setUser } = useAuth();
+  const { user, setUser } = useAuth();
   const { active, tags, isLoading } = useRoutines();
   const { canAddItems } = usePlan();
 
@@ -101,25 +103,32 @@ export default function OnboardingScreen() {
   const finish = async () => {
     if (!categoria || !obstaculo || !momentoDia || saving) return;
     setSaving(true);
+    const ahora = new Date().toISOString();
+    const profile: OnboardingProfile = {
+      categoria,
+      obstaculo,
+      metaTresMeses,
+      momentoDia,
+      diasPorSemana,
+      insignia,
+      completadoEn: ahora,
+      cicloInicio: ahora,
+      cicloDias: 90,
+    };
     try {
-      const ahora = new Date().toISOString();
-      const updated = await api.updateProfile({
-        onboardingProfile: {
-          categoria,
-          obstaculo,
-          metaTresMeses,
-          momentoDia,
-          diasPorSemana,
-          insignia,
-          completadoEn: ahora,
-          cicloInicio: ahora,
-          cicloDias: 90,
-        },
-      });
-      setUser(updated);
+      const updated = await api.updateProfile({ onboardingProfile: profile });
+      if (updated.id) await writeLocalOnboarding(updated.id, profile);
+      setUser({ ...updated, onboardingProfile: updated.onboardingProfile ?? profile });
     } catch {
-      setSaving(false);
-      dialogError(tr("common.ups"), tr("onboarding.errorGuardar"));
+      // api.recallyah.com todavía no tiene la columna: igual cerramos el
+      // cuestionario y guardamos el perfil en el teléfono.
+      if (user) {
+        await writeLocalOnboarding(user.id, profile);
+        setUser({ ...user, onboardingProfile: profile, onboardingCompletado: true });
+      } else {
+        setSaving(false);
+        dialogError(tr("common.ups"), tr("onboarding.errorGuardar"));
+      }
     }
   };
 

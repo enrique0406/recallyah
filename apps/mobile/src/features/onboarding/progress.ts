@@ -61,7 +61,6 @@ export function goalProgress(
 /** Clave de la tarjeta. Incluye el ciclo para que un ciclo nuevo no herede el visto. */
 export function goalToastKey(progress: GoalProgress): string | null {
   if (progress.arrived) return `arrived:${progress.cycleStart}`;
-  if (progress.weeksDone < 1) return null;
   return `w${progress.weeksDone}:${progress.cycleStart}`;
 }
 
