@@ -27,8 +27,7 @@ export default function HabitosScreen() {
   const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
-  const { habits, completions, index, daysByItem, tags, isLoading, isError, refetch } =
-    useHabits();
+  const { habits, completions, index, tags, isLoading, isError, refetch } = useHabits();
   const showSkeleton = useSkeletonGate(isLoading);
   const router = useRouter();
   const day = todayKey();
@@ -67,7 +66,7 @@ export default function HabitosScreen() {
     () => (
       <View style={styles.progressWrap}>
         <PetZone />
-        <ProgressCard habits={habits} completions={completions} daysByItem={daysByItem} />
+        <ProgressCard habits={habits} completions={completions} />
       </View>
     ),
     [styles.progressWrap, habits, completions, daysByItem],
