@@ -14,6 +14,7 @@ import { useSyncRecoveredTime } from "../../src/features/ligas/useSyncRecoveredT
 import { useCrearLigaPrivada } from "../../src/features/ligas/useCrearLigaPrivada";
 import { useUnirseLigaPrivada } from "../../src/features/ligas/useUnirseLigaPrivada";
 import { formatRecoveredSeconds } from "../../src/features/ligas/formatTime";
+import { LeagueMark } from "../../src/features/ligas/LeagueMark";
 import type { LigaBoard, LigaRanked } from "../../src/features/ligas/api";
 
 export default function LigasScreen() {
@@ -184,10 +185,15 @@ function LeagueCard({
   const rows = rankingOf(board);
   return (
     <View style={styles.card}>
-      <Text style={styles.cardLabel}>
-        {board.group.type === "private" ? tr("tabs.ligas.privada") : tr("tabs.ligas.ligaGlobal")}
-      </Text>
-      <Text style={styles.boardTitle}>{title}</Text>
+      <View style={styles.boardHead}>
+        <LeagueMark board={board} />
+        <View style={styles.boardHeadText}>
+          <Text style={styles.cardLabel}>
+            {board.group.type === "private" ? tr("tabs.ligas.privada") : tr("tabs.ligas.ligaGlobal")}
+          </Text>
+          <Text style={styles.boardTitle}>{title}</Text>
+        </View>
+      </View>
       <Text style={styles.big}>{formatRecoveredSeconds(recovered, tr)}</Text>
       {board.me?.rank != null ? (
         <Text style={styles.bigSub}>{tr("tabs.ligas.puesto", { rank: board.me.rank })}</Text>
@@ -277,6 +283,8 @@ const makeStyles = (t: Theme) =>
       textTransform: "uppercase",
       color: t.colors.textSoft,
     },
+    boardHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+    boardHeadText: { flex: 1, minWidth: 0, gap: 2 },
     boardTitle: {
       fontSize: t.fontSize.button,
       fontFamily: brandFonts.h800,
