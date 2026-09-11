@@ -135,17 +135,13 @@ function ItemCardBase({
       <Pressable
         style={styles.body}
         onPress={() => {
-          if (onEdit) {
-            if (!locked) completeCheck(item, day);
-            return;
-          }
+          if (!locked) completeCheck(item, day);
         }}
         onLongPress={() => {
-          if (onEdit) onEdit(item);
-          else onOptions?.(item);
+          if (onOptions) onOptions(item);
+          else onEdit?.(item);
         }}
         delayLongPress={350}
-        disabled={!onEdit && !onOptions}
       >
         <Text
           style={[styles.name, { color: ink }, textShadow, done && styles.done]}

@@ -50,7 +50,8 @@ export function ProgressCard({
   // Gecko relativo al ancho de pantalla, pero contenido: vive en la fila "hero"
   // junto al anillo, así que se mantiene chico para no robarle ancho al número.
   const { width } = useWindowDimensions();
-  const geckoSize = Math.round(Math.min(84, Math.max(60, width * 0.2)));
+  const geckoSize = Math.round(Math.min(width * 0.3, Math.max(width * 0.22, 72)));
+  const ringSize = Math.round(Math.min(width * 0.22, 96));
   const progress = useMemo(() => todayProgress(habits, completions), [habits, completions]);
   const trend = useMemo(() => weeklyTrend(habits, completions), [habits, completions]);
   // Sin memo, esto recalculaba la racha de TODOS los hábitos (cada una un escaneo
@@ -75,18 +76,30 @@ export function ProgressCard({
 
       {/* Hero: anillo + conteo grande + gecko motivacional. */}
       <View style={styles.hero}>
-        <ProgressRing ratio={progress.ratio} label={`${Math.round(progress.ratio * 100)}%`} />
+        <ProgressRing
+          ratio={progress.ratio}
+          label={`${Math.round(progress.ratio * 100)}%`}
+          size={ringSize}
+          stroke={Math.max(7, Math.round(ringSize * 0.1))}
+        />
         <View style={styles.heroText}>
           <Text style={styles.big}>
             {tr("tabs.progreso.deTotal", { done: progress.done, total: progress.total })}
           </Text>
           <Text style={styles.bigSub}>{tr("tabs.progreso.habito", { count: progress.total })}</Text>
         </View>
-        <Image
-          source={motivationalGecko(progress.ratio, progress.total)}
-          style={[styles.gecko, { width: geckoSize, height: geckoSize }]}
-          resizeMode="contain"
-        />
+        <View
+          style={[
+            styles.geckoSlot,
+            { width: geckoSize, height: geckoSize, marginRight: -Math.round(width * 0.04) },
+          ]}
+        >
+          <Image
+            source={motivationalGecko(progress.ratio, progress.total)}
+            style={styles.gecko}
+            resizeMode="contain"
+          />
+        </View>
       </View>
 
       <View style={styles.divider} />
@@ -146,13 +159,14 @@ const makeStyles = (t: Theme) =>
       color: t.colors.textSoft,
       marginTop: 1,
     },
-    gecko: {
-      // La mascota "asoma": su borde derecho toca el borde de la card (margen
-      // negativo que se come el padding) y su base se apoya en la línea divisora
-      // (flex-end + margen inferior negativo que cruza el gap hasta el divisor).
+    geckoSlot: {
       alignSelf: "flex-end",
-      marginRight: -16,
-      marginBottom: -14,
+      marginRight: "-4%",
+      marginBottom: -8,
+    },
+    gecko: {
+      width: "100%",
+      height: "100%",
     },
 
     divider: { height: 1, backgroundColor: t.colors.border },

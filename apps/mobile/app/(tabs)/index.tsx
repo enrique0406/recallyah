@@ -16,6 +16,7 @@ import { useItemMutations } from "../../src/features/routines/mutations";
 import { CreateSheet } from "../../src/features/routines/CreateSheet";
 import { ItemCard } from "../../src/features/routines/ItemCard";
 import { TagOptionsSheet } from "../../src/features/routines/TagOptionsSheet";
+import { ItemOptionsSheet } from "../../src/features/routines/ItemOptionsSheet";
 import { useStylePicker } from "../../src/features/store/stylePicker";
 import { skinById } from "../../src/features/skins/catalog";
 import { hueOf, resolveRoles } from "../../src/features/skins/derive";
@@ -78,6 +79,7 @@ export default function RutinasScreen() {
   const [editItem, setEditItem] = useState<Item | null>(null);
   // Etiqueta cuyo menú de opciones está abierto (+ cuántos eventos la usan).
   const [tagMenu, setTagMenu] = useState<{ tag: Tag; items: number } | null>(null);
+  const [itemMenu, setItemMenu] = useState<Item | null>(null);
   const fireDays = useMemo(
     () => habitFireDays(scheduled, completions),
     [scheduled, completions],
@@ -179,6 +181,7 @@ export default function RutinasScreen() {
         target={timesPerDayOf(item)}
         tags={tags}
         onEdit={openEdit}
+        onOptions={setItemMenu}
         showLens={filter !== "hoy"}
         day={selectedDay}
         locked={item.isHabit ? habitLocked : locked}
@@ -434,6 +437,7 @@ export default function RutinasScreen() {
         onClose={() => setTagMenu(null)}
       />
 
+      <ItemOptionsSheet item={itemMenu} onEdit={openEdit} onClose={() => setItemMenu(null)} />
     </SafeAreaView>
   );
 }

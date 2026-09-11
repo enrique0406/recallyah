@@ -106,7 +106,9 @@ export function HabitDetail({
     <View style={styles.wrap}>
       <View style={styles.header}>
         <Text style={styles.title}>{name}</Text>
-        <Text style={styles.sub}>🔥 {tr("habits.detalle.habito")}</Text>
+        <Text style={styles.sub}>
+          🔥 {tr("tabs.habitRow.dias", { count: streak })} · {tr("habits.detalle.habito")}
+        </Text>
       </View>
 
       <View style={styles.statGrid}>
