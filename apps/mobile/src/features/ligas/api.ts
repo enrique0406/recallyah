@@ -1,0 +1,88 @@
+import { api } from "../../lib/api";
+
+export const LIGA_STATUS_KEY = ["ligas", "me"] as const;
+
+// TEMPORAL: todavía no hay Screen Time (iOS) ni UsageStatsManager (Android).
+// Hasta esa integración, cada sync manda este delta fijo para ejercitar el
+// backend. Reemplazar por el tiempo real recuperado y borrar esta constante.
+export const PLACEHOLDER_SECONDS_DELTA = 60;
+
+export type LeagueGroupType = "global" | "private";
+
+export interface LigaGroup {
+  id: string;
+  leagueSeasonId: string | null;
+  type: LeagueGroupType;
+  name: string | null;
+  inviteCode: string | null;
+  createdByUserId: string | null;
+}
+
+export interface LigaLeague {
+  id: string;
+  name: string;
+  tier: number;
+  allowsPromotion: boolean;
+  allowsDemotion: boolean;
+}
+
+export interface LigaSeason {
+  id: string;
+  leagueId: string;
+  startsAt: string;
+  endsAt: string;
+  status: "active" | "closed";
+}
+
+export interface LigaRanked {
+  participantId: string;
+  userId: string | null;
+  isBot: boolean;
+  recoveredSeconds: number;
+  rank: number;
+}
+
+export interface LigaMe extends LigaRanked {
+  lastSyncAt: string;
+  result: "promoted" | "demoted" | "stayed" | null;
+}
+
+export interface LigaStatus {
+  group: LigaGroup | null;
+  league: LigaLeague | null;
+  season: LigaSeason | null;
+  me: LigaMe | null;
+  nearby: LigaRanked[];
+}
+
+export function fetchLigaStatus(): Promise<LigaStatus> {
+  return api.request<LigaStatus>("/ligas/me");
+}
+
+export function syncRecoveredTime(secondsDelta: number): Promise<{
+  id: string;
+  recoveredSeconds: number;
+  lastSyncAt: string;
+}> {
+  return api.request("/ligas/sync", {
+    method: "POST",
+    body: { secondsDelta },
+  });
+}
+
+export function createPrivateLeague(name: string): Promise<{
+  group: LigaGroup;
+  inviteCode: string | null;
+}> {
+  return api.request("/ligas/privadas", { method: "POST", body: { name } });
+}
+
+export function joinPrivateLeague(inviteCode: string): Promise<{
+  group: LigaGroup;
+  alreadyMember: boolean;
+}> {
+  return api.request("/ligas/privadas/unirse", {
+    method: "POST",
+    body: { inviteCode },
+  });
+}
