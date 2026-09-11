@@ -70,6 +70,14 @@ export interface LeagueRepository {
   countSeasonParticipants(seasonId: string): Promise<number>;
 
   createGlobalGroupWithMembers(seasonId: string, userIds: string[]): Promise<void>;
+
+  listShortActiveGlobalGroups(): Promise<{ groupId: string; memberCount: number }[]>;
+
+  addBotsToGroup(groupId: string, count: number): Promise<void>;
+
+  listActiveBotsWithTier(): Promise<{ participantId: string; tier: number }[]>;
+
+  bumpRecoveredSeconds(participantId: string, delta: number): Promise<void>;
 }
 
 export const LEAGUE_REPOSITORY = Symbol('LEAGUE_REPOSITORY');

@@ -3,6 +3,7 @@ import { LEAGUE_GROUP_CAP, WEEK_MS } from '../../domain/league.constants';
 import type { LeagueEntity, LeagueResult } from '../../domain/league.entity';
 import { LEAGUE_REPOSITORY, type LeagueRepository } from '../../domain/league.repository.port';
 import { assignGroupResults, chunkIds, destinationTier } from '../../domain/season-results';
+import { FillLeagueGroupsWithBotsUseCase } from './fill-league-groups-with-bots.use-case';
 
 export interface CloseLeagueSeasonReport {
   seasonId: string;
@@ -15,7 +16,10 @@ export interface CloseLeagueSeasonReport {
 
 @Injectable()
 export class CloseLeagueSeasonUseCase {
-  constructor(@Inject(LEAGUE_REPOSITORY) private readonly repo: LeagueRepository) {}
+  constructor(
+    @Inject(LEAGUE_REPOSITORY) private readonly repo: LeagueRepository,
+    private readonly fillBots: FillLeagueGroupsWithBotsUseCase,
+  ) {}
 
   async closeDue(now = new Date()): Promise<CloseLeagueSeasonReport[]> {
     const due = await this.repo.listExpiredActiveSeasons(now);
@@ -70,6 +74,7 @@ export class CloseLeagueSeasonUseCase {
     if (leftover.length === 0) {
       await this.reseatFromLatestClosed();
     }
+    await this.fillBots.execute();
 
     return {
       seasonId: snapshot.season.id,

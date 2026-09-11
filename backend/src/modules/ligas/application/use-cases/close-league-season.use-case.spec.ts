@@ -1,4 +1,5 @@
 import { CloseLeagueSeasonUseCase } from './close-league-season.use-case';
+import { FillLeagueGroupsWithBotsUseCase } from './fill-league-groups-with-bots.use-case';
 import type {
   LeagueEntity,
   LeagueGroupEntity,
@@ -143,6 +144,56 @@ class MemoryLeagueRepo implements LeagueRepository {
       });
     }
   }
+
+  async listShortActiveGlobalGroups() {
+    const activeIds = new Set(
+      this.seasons.filter((s) => s.status === 'active').map((s) => s.id),
+    );
+    const result: { groupId: string; memberCount: number }[] = [];
+    for (const g of this.groups) {
+      if (g.type !== 'global' || !g.leagueSeasonId || !activeIds.has(g.leagueSeasonId)) continue;
+      const memberCount = this.participants.filter((p) => p.leagueGroupId === g.id).length;
+      if (memberCount < 15) result.push({ groupId: g.id, memberCount });
+    }
+    return result;
+  }
+
+  async addBotsToGroup(groupId: string, count: number) {
+    const now = new Date();
+    for (let i = 0; i < count; i++) {
+      this.participants.push({
+        id: `bot-${++this.seq}`,
+        leagueGroupId: groupId,
+        userId: null,
+        isBot: true,
+        recoveredSeconds: 0,
+        lastSyncAt: now,
+        result: null,
+      });
+    }
+  }
+
+  async listActiveBotsWithTier() {
+    const activeIds = new Set(
+      this.seasons.filter((s) => s.status === 'active').map((s) => s.id),
+    );
+    const out: { participantId: string; tier: number }[] = [];
+    for (const p of this.participants) {
+      if (!p.isBot) continue;
+      const group = this.groups.find((g) => g.id === p.leagueGroupId);
+      if (!group?.leagueSeasonId || !activeIds.has(group.leagueSeasonId)) continue;
+      const season = this.seasons.find((s) => s.id === group.leagueSeasonId);
+      const league = this.leagues.find((l) => l.id === season?.leagueId);
+      if (!league) continue;
+      out.push({ participantId: p.id, tier: league.tier });
+    }
+    return out;
+  }
+
+  async bumpRecoveredSeconds(participantId: string, delta: number) {
+    const p = this.participants.find((x) => x.id === participantId);
+    if (p) p.recoveredSeconds += delta;
+  }
 }
 
 function league(partial: Partial<LeagueEntity> & Pick<LeagueEntity, 'id' | 'name'>): LeagueEntity {
@@ -191,12 +242,16 @@ function buildNinePlayerSeason(opts: {
   return { repo, seasonId: season.id };
 }
 
+function closeUc(repo: MemoryLeagueRepo) {
+  return new CloseLeagueSeasonUseCase(repo, new FillLeagueGroupsWithBotsUseCase(repo));
+}
+
 describe('CloseLeagueSeasonUseCase', () => {
   it('caso normal: 3 promoted, 3 demoted, 3 stayed, reseat a 0 segundos', async () => {
     const { repo, seasonId } = buildNinePlayerSeason({
       league: league({ id: 'plata', name: 'Plata', tier: 2 }),
     });
-    const uc = new CloseLeagueSeasonUseCase(repo);
+    const uc = closeUc(repo);
     const report = await uc.execute(seasonId);
 
     expect(report.noop).toBe(false);
@@ -219,9 +274,10 @@ describe('CloseLeagueSeasonUseCase', () => {
     const nextMembers = repo.participants.filter((p) =>
       repo.groups.some((g) => g.id === p.leagueGroupId && g.leagueSeasonId === next?.id),
     );
-    expect(nextMembers).toHaveLength(9);
+    expect(nextMembers.filter((p) => !p.isBot)).toHaveLength(9);
+    expect(nextMembers.filter((p) => p.isBot)).toHaveLength(6);
+    expect(nextMembers).toHaveLength(15);
     expect(nextMembers.every((p) => p.recoveredSeconds === 0 && p.result === null)).toBe(true);
-    expect(nextMembers.every((p) => !p.isBot)).toBe(true);
   });
 
   it('Bronce: nobody is demoted', async () => {
@@ -234,7 +290,7 @@ describe('CloseLeagueSeasonUseCase', () => {
         allowsDemotion: false,
       }),
     });
-    const report = await new CloseLeagueSeasonUseCase(repo).execute(seasonId);
+    const report = await closeUc(repo).execute(seasonId);
     expect(report).toMatchObject({ promoted: 3, demoted: 0, stayed: 6, noop: false });
     expect(repo.transitions.filter((t) => t.result === 'demoted')).toHaveLength(0);
   });
@@ -249,7 +305,7 @@ describe('CloseLeagueSeasonUseCase', () => {
         allowsDemotion: true,
       }),
     });
-    const report = await new CloseLeagueSeasonUseCase(repo).execute(seasonId);
+    const report = await closeUc(repo).execute(seasonId);
     expect(report).toMatchObject({ promoted: 0, demoted: 3, stayed: 6, noop: false });
     expect(repo.transitions.filter((t) => t.result === 'promoted')).toHaveLength(0);
   });
@@ -258,17 +314,17 @@ describe('CloseLeagueSeasonUseCase', () => {
     const { repo, seasonId } = buildNinePlayerSeason({
       league: league({ id: 'plata', name: 'Plata' }),
     });
-    const uc = new CloseLeagueSeasonUseCase(repo);
+    const uc = closeUc(repo);
     await uc.execute(seasonId);
     const seasonsAfterFirst = repo.seasons.length;
     const transitionsAfterFirst = repo.transitions.length;
-    const nextMembersAfterFirst = repo.participants.filter((p) => p.id.startsWith('p-next')).length;
+    const membersAfterFirst = repo.participants.length;
 
     const second = await uc.execute(seasonId);
     expect(second.noop).toBe(true);
     expect(second).toMatchObject({ promoted: 0, demoted: 0, stayed: 0 });
     expect(repo.seasons).toHaveLength(seasonsAfterFirst);
     expect(repo.transitions).toHaveLength(transitionsAfterFirst);
-    expect(repo.participants.filter((p) => p.id.startsWith('p-next'))).toHaveLength(nextMembersAfterFirst);
+    expect(repo.participants).toHaveLength(membersAfterFirst);
   });
 });

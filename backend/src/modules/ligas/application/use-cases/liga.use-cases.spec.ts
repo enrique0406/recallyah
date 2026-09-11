@@ -80,6 +80,10 @@ function fakeRepo(overrides: Partial<LeagueRepository> = {}): LeagueRepository {
     },
     countSeasonParticipants: async () => 0,
     createGlobalGroupWithMembers: async () => undefined,
+    listShortActiveGlobalGroups: async () => [],
+    addBotsToGroup: async () => undefined,
+    listActiveBotsWithTier: async () => [],
+    bumpRecoveredSeconds: async () => undefined,
     ...overrides,
   };
 }

@@ -289,4 +289,51 @@ export class PrismaLeagueRepository implements LeagueRepository {
       });
     });
   }
+
+  async listShortActiveGlobalGroups() {
+    const rows = await this.prisma.leagueGroup.findMany({
+      where: { type: 'global', season: { status: 'active' } },
+      include: { _count: { select: { members: true } } },
+    });
+    return rows
+      .filter((g) => g._count.members < LEAGUE_GROUP_CAP)
+      .map((g) => ({ groupId: g.id, memberCount: g._count.members }));
+  }
+
+  async addBotsToGroup(groupId: string, count: number) {
+    if (count <= 0) return;
+    const now = new Date();
+    await this.prisma.leagueParticipant.createMany({
+      data: Array.from({ length: count }, () => ({
+        leagueGroupId: groupId,
+        userId: null,
+        isBot: true,
+        recoveredSeconds: 0,
+        lastSyncAt: now,
+      })),
+    });
+  }
+
+  async listActiveBotsWithTier() {
+    const rows = await this.prisma.leagueParticipant.findMany({
+      where: {
+        isBot: true,
+        group: { type: 'global', season: { status: 'active' } },
+      },
+      include: { group: { include: { season: { include: { league: true } } } } },
+    });
+    return rows.flatMap((row) => {
+      const tier = row.group.season?.league.tier;
+      if (tier == null) return [];
+      return [{ participantId: row.id, tier }];
+    });
+  }
+
+  async bumpRecoveredSeconds(participantId: string, delta: number) {
+    if (delta === 0) return;
+    await this.prisma.leagueParticipant.update({
+      where: { id: participantId },
+      data: { recoveredSeconds: { increment: delta } },
+    });
+  }
 }
