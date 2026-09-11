@@ -1,0 +1,56 @@
+name: TestFlight
+
+# Solo manual: compilar en EAS cuesta cola y minutos, no queremos que se dispare
+# en cada push. Requiere el secret EXPO_TOKEN (Expo → Account → Access Tokens).
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Perfil de eas.json
+        type: choice
+        default: production
+        options: [production, preview]
+      submit:
+        description: Enviar a App Store Connect / TestFlight al terminar
+        type: boolean
+        default: true
+
+jobs:
+  ios:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+        working-directory: .
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      # Atrapa módulos faltantes antes de gastar una cola de EAS: es el mismo
+      # bundling que corre el build de release.
+      - name: Bundle check
+        run: npx expo export --platform ios --output-dir /tmp/expo-export
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Build
+        run: |
+          eas build \
+            --platform ios \
+            --profile ${{ inputs.profile }} \
+            --non-interactive \
+            ${{ inputs.submit && '--auto-submit' || '' }}
