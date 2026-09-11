@@ -14,7 +14,7 @@ import { useSyncRecoveredTime } from "../../src/features/ligas/useSyncRecoveredT
 import { useCrearLigaPrivada } from "../../src/features/ligas/useCrearLigaPrivada";
 import { useUnirseLigaPrivada } from "../../src/features/ligas/useUnirseLigaPrivada";
 import { formatRecoveredSeconds } from "../../src/features/ligas/formatTime";
-import type { LigaRanked } from "../../src/features/ligas/api";
+import type { LigaBoard, LigaRanked } from "../../src/features/ligas/api";
 
 export default function LigasScreen() {
   const t = useTheme();
@@ -50,19 +50,10 @@ export default function LigasScreen() {
     return () => sub.remove();
   }, [pullSync]);
 
-  const ranking = useMemo(() => {
-    const nearby = status?.nearby ?? [];
-    const me = status?.me;
-    if (!me) return nearby;
-    if (nearby.some((r) => r.participantId === me.participantId)) return [...nearby].sort((a, b) => a.rank - b.rank);
-    return [...nearby, me].sort((a, b) => a.rank - b.rank);
+  const boards = useMemo(() => {
+    if (!status) return [];
+    return [...(status.global ? [status.global] : []), ...status.privates];
   }, [status]);
-
-  const recovered = status?.me?.recoveredSeconds ?? 0;
-  const leagueTitle =
-    status?.group?.type === "private"
-      ? (status.group.name ?? tr("tabs.ligas.privada"))
-      : (status?.league?.name ?? tr("tabs.ligas.sinLiga"));
 
   async function onCrear() {
     const name = nombre.trim();
@@ -98,7 +89,7 @@ export default function LigasScreen() {
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <View style={styles.header}>
         <Text style={styles.title}>{tr("tabs.tabbar.ligas")}</Text>
-        <Text style={styles.subtitle}>{leagueTitle}</Text>
+        <Text style={styles.subtitle}>{tr("tabs.ligas.subtitulo")}</Text>
       </View>
 
       {isError ? (
@@ -115,34 +106,19 @@ export default function LigasScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.card}>
-            <Text style={styles.cardLabel}>{tr("tabs.ligas.tiempoRecuperado")}</Text>
-            <Text style={styles.big}>
-              {isLoading && !status ? tr("common.cargando") : formatRecoveredSeconds(recovered, tr)}
-            </Text>
-            {status?.me?.rank != null ? (
-              <Text style={styles.bigSub}>{tr("tabs.ligas.puesto", { rank: status.me.rank })}</Text>
-            ) : (
-              <Text style={styles.bigSub}>{tr("tabs.ligas.sinPuesto")}</Text>
-            )}
-          </View>
-
-          <View style={styles.card}>
-            <Text style={styles.cardLabel}>{tr("tabs.ligas.ranking")}</Text>
-            {ranking.length === 0 ? (
-              <Text style={styles.emptyRank}>{tr("tabs.ligas.sinRanking")}</Text>
-            ) : (
-              ranking.map((row) => (
-                <RankRow
-                  key={row.participantId}
-                  row={row}
-                  isMe={row.participantId === status?.me?.participantId}
-                  styles={styles}
-                  tr={tr}
-                />
-              ))
-            )}
-          </View>
+          {isLoading && !status ? (
+            <View style={styles.card}>
+              <Text style={styles.bigSub}>{tr("common.cargando")}</Text>
+            </View>
+          ) : boards.length === 0 ? (
+            <View style={styles.card}>
+              <Text style={styles.emptyRank}>{tr("tabs.ligas.sinLiga")}</Text>
+            </View>
+          ) : (
+            boards.map((board) => (
+              <LeagueCard key={board.group.id} board={board} styles={styles} tr={tr} />
+            ))
+          )}
 
           <View style={styles.card}>
             <Text style={styles.cardLabel}>{tr("tabs.ligas.privadas")}</Text>
@@ -178,6 +154,61 @@ export default function LigasScreen() {
         </ScrollView>
       )}
     </SafeAreaView>
+  );
+}
+
+function rankingOf(board: LigaBoard): LigaRanked[] {
+  const nearby = board.nearby;
+  const me = board.me;
+  if (!me) return nearby;
+  if (nearby.some((r) => r.participantId === me.participantId)) {
+    return [...nearby].sort((a, b) => a.rank - b.rank);
+  }
+  return [...nearby, me].sort((a, b) => a.rank - b.rank);
+}
+
+function LeagueCard({
+  board,
+  styles,
+  tr,
+}: {
+  board: LigaBoard;
+  styles: ReturnType<typeof makeStyles>;
+  tr: ReturnType<typeof useTranslation>["t"];
+}) {
+  const title =
+    board.group.type === "private"
+      ? (board.group.name ?? tr("tabs.ligas.privada"))
+      : (board.league?.name ?? tr("tabs.ligas.ligaGlobal"));
+  const recovered = board.me?.recoveredSeconds ?? 0;
+  const rows = rankingOf(board);
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardLabel}>
+        {board.group.type === "private" ? tr("tabs.ligas.privada") : tr("tabs.ligas.ligaGlobal")}
+      </Text>
+      <Text style={styles.boardTitle}>{title}</Text>
+      <Text style={styles.big}>{formatRecoveredSeconds(recovered, tr)}</Text>
+      {board.me?.rank != null ? (
+        <Text style={styles.bigSub}>{tr("tabs.ligas.puesto", { rank: board.me.rank })}</Text>
+      ) : (
+        <Text style={styles.bigSub}>{tr("tabs.ligas.sinPuesto")}</Text>
+      )}
+      <Text style={[styles.cardLabel, styles.rankHeading]}>{tr("tabs.ligas.ranking")}</Text>
+      {rows.length === 0 ? (
+        <Text style={styles.emptyRank}>{tr("tabs.ligas.sinRanking")}</Text>
+      ) : (
+        rows.map((row) => (
+          <RankRow
+            key={row.participantId}
+            row={row}
+            isMe={row.participantId === board.me?.participantId}
+            styles={styles}
+            tr={tr}
+          />
+        ))
+      )}
+    </View>
   );
 }
 
@@ -246,6 +277,12 @@ const makeStyles = (t: Theme) =>
       textTransform: "uppercase",
       color: t.colors.textSoft,
     },
+    boardTitle: {
+      fontSize: t.fontSize.button,
+      fontFamily: brandFonts.h800,
+      color: t.colors.text,
+    },
+    rankHeading: { marginTop: 4 },
     big: {
       fontSize: 26,
       fontFamily: brandFonts.h800,

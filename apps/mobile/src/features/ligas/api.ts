@@ -47,12 +47,17 @@ export interface LigaMe extends LigaRanked {
   result: "promoted" | "demoted" | "stayed" | null;
 }
 
-export interface LigaStatus {
-  group: LigaGroup | null;
+export interface LigaBoard {
+  group: LigaGroup;
   league: LigaLeague | null;
   season: LigaSeason | null;
   me: LigaMe | null;
   nearby: LigaRanked[];
+}
+
+export interface LigaStatus {
+  global: LigaBoard | null;
+  privates: LigaBoard[];
 }
 
 export function fetchLigaStatus(): Promise<LigaStatus> {
@@ -60,9 +65,7 @@ export function fetchLigaStatus(): Promise<LigaStatus> {
 }
 
 export function syncRecoveredTime(secondsDelta: number): Promise<{
-  id: string;
-  recoveredSeconds: number;
-  lastSyncAt: string;
+  updated: number;
 }> {
   return api.request("/ligas/sync", {
     method: "POST",

@@ -85,6 +85,7 @@ export default {
     },
     ligas: {
       subtitulo: "Zurückgewonnene Zeit und Ranking mit anderen Leuten.",
+      ligaGlobal: "Globale Liga",
       tiempoRecuperado: "Zurückgewonnene Zeit",
       ranking: "In der Nähe im Ranking",
       privadas: "Private Liga",

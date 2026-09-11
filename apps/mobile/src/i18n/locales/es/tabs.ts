@@ -85,6 +85,7 @@ export default {
     },
     ligas: {
       subtitulo: "Tiempo recuperado y ranking con otras personas.",
+      ligaGlobal: "Liga global",
       tiempoRecuperado: "Tiempo recuperado",
       ranking: "Cerca en el ranking",
       privadas: "Liga privada",
