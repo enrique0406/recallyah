@@ -30,6 +30,7 @@ import { RevenueCatWebhookModule } from './modules/billing/revenuecat-webhook.mo
 import { AdminModule } from './modules/admin/admin.module';
 import { WhitelistModule } from './modules/whitelist/whitelist.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { LigasModule } from './modules/ligas/ligas.module';
 import { EmailModule } from './email/email.module';
 
 @Module({
@@ -74,6 +75,7 @@ import { EmailModule } from './email/email.module';
     AdminModule,
     WhitelistModule,
     NotificationsModule,
+    LigasModule,
   ],
   controllers: [HealthController],
   providers: [
