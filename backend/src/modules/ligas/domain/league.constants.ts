@@ -1,0 +1,7 @@
+// Tope de un grupo global (reales + bots). Los privados no tienen este
+// techo en producto, pero el schema no lo fuerza: lo aplica el use case.
+export const LEAGUE_GROUP_CAP = 15;
+
+// Primera división: todo usuario nuevo arranca acá.
+export const BRONZE_TIER = 1;
+export const BRONZE_NAME = 'Bronce';
