@@ -6,6 +6,7 @@ import {
   CreatePrivateLeagueUseCase,
   GetMyLeagueStatusUseCase,
   JoinPrivateLeagueUseCase,
+  RemoveMemberFromPrivateLeagueUseCase,
   SyncRecoveredTimeUseCase,
 } from './application/use-cases/liga.use-cases';
 
@@ -19,6 +20,7 @@ const repoProvider = { provide: LEAGUE_REPOSITORY, useClass: PrismaLeagueReposit
     SyncRecoveredTimeUseCase,
     CreatePrivateLeagueUseCase,
     JoinPrivateLeagueUseCase,
+    RemoveMemberFromPrivateLeagueUseCase,
   ],
   exports: [repoProvider],
 })

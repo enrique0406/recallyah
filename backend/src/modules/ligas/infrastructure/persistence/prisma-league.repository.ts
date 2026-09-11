@@ -136,6 +136,18 @@ export class PrismaLeagueRepository implements LeagueRepository {
     return toParticipant(row);
   }
 
+  async findGroupById(groupId: string): Promise<LeagueGroupEntity | null> {
+    const row = await this.prisma.leagueGroup.findUnique({ where: { id: groupId } });
+    return row ? toGroup(row) : null;
+  }
+
+  async removeMember(groupId: string, userId: string): Promise<boolean> {
+    const res = await this.prisma.leagueParticipant.deleteMany({
+      where: { leagueGroupId: groupId, userId, isBot: false },
+    });
+    return res.count > 0;
+  }
+
   private async ensureBronzeLeague(tx: Prisma.TransactionClient) {
     const found = await tx.league.findUnique({ where: { tier: BRONZE_TIER } });
     if (found) return found;

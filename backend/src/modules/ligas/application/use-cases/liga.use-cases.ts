@@ -1,4 +1,10 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomInviteCode } from '../../domain/invite-code';
 import { LEAGUE_REPOSITORY, type LeagueRepository } from '../../domain/league.repository.port';
@@ -105,5 +111,24 @@ export class JoinPrivateLeagueUseCase {
     }
     await this.repo.addMember(group.id, userId);
     return { group, alreadyMember: false };
+  }
+}
+
+@Injectable()
+export class RemoveMemberFromPrivateLeagueUseCase {
+  constructor(@Inject(LEAGUE_REPOSITORY) private readonly repo: LeagueRepository) {}
+
+  async execute(requesterId: string, leagueGroupId: string, targetUserId: string) {
+    const group = await this.repo.findGroupById(leagueGroupId);
+    if (!group) throw new NotFoundException('No hay un grupo con ese id.');
+    if (group.type !== 'private' || group.createdByUserId !== requesterId) {
+      throw new ForbiddenException('Solo el anfitrión puede sacar miembros.');
+    }
+    if (requesterId === targetUserId) {
+      throw new BadRequestException('El anfitrión no puede sacarse a sí mismo.');
+    }
+    const removed = await this.repo.removeMember(group.id, targetUserId);
+    if (!removed) throw new NotFoundException('Esa persona no está en el grupo.');
+    return { ok: true as const };
   }
 }

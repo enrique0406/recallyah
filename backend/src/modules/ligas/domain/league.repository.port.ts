@@ -32,6 +32,11 @@ export interface LeagueRepository {
   createPrivateGroup(userId: string, inviteCode: string, name: string): Promise<LeagueGroupEntity>;
 
   addMember(groupId: string, userId: string): Promise<LeagueParticipantEntity>;
+
+  findGroupById(groupId: string): Promise<LeagueGroupEntity | null>;
+
+  /** true si había un asiento de usuario (no bot) y se borró. */
+  removeMember(groupId: string, userId: string): Promise<boolean>;
 }
 
 export const LEAGUE_REPOSITORY = Symbol('LEAGUE_REPOSITORY');

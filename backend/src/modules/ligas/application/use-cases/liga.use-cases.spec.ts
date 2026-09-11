@@ -6,10 +6,12 @@ import type {
   LeagueSeasonEntity,
 } from '../../domain/league.entity';
 import type { LeagueRepository } from '../../domain/league.repository.port';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import {
   CreatePrivateLeagueUseCase,
   GetMyLeagueStatusUseCase,
   JoinPrivateLeagueUseCase,
+  RemoveMemberFromPrivateLeagueUseCase,
   SyncRecoveredTimeUseCase,
 } from './liga.use-cases';
 
@@ -69,6 +71,8 @@ function fakeRepo(overrides: Partial<LeagueRepository> = {}): LeagueRepository {
     createPrivateGroup: async () =>
       group({ type: 'private', leagueSeasonId: null, name: 'Amigos', inviteCode: 'ABC234' }),
     addMember: async () => p('m1', 'u1', 0),
+    findGroupById: async () => null,
+    removeMember: async () => false,
     ...overrides,
   };
 }
@@ -203,5 +207,60 @@ describe('JoinPrivateLeagueUseCase', () => {
     const out = await uc.execute('u1', 'abc234');
     expect(out.alreadyMember).toBe(true);
     expect(added).toBe(false);
+  });
+});
+
+describe('RemoveMemberFromPrivateLeagueUseCase', () => {
+  const privateGroup = group({
+    id: 'g-priv',
+    type: 'private',
+    leagueSeasonId: null,
+    name: 'Los geckos',
+    createdByUserId: 'host',
+  });
+
+  it('anfitrión saca a alguien', async () => {
+    let removed: { groupId: string; userId: string } | null = null;
+    const uc = new RemoveMemberFromPrivateLeagueUseCase(
+      fakeRepo({
+        findGroupById: async () => privateGroup,
+        removeMember: async (groupId, userId) => {
+          removed = { groupId, userId };
+          return true;
+        },
+      }),
+    );
+    await expect(uc.execute('host', 'g-priv', 'guest')).resolves.toEqual({ ok: true });
+    expect(removed).toEqual({ groupId: 'g-priv', userId: 'guest' });
+  });
+
+  it('alguien que no es anfitrión intenta sacar a otro → Forbidden', async () => {
+    let removed = false;
+    const uc = new RemoveMemberFromPrivateLeagueUseCase(
+      fakeRepo({
+        findGroupById: async () => privateGroup,
+        removeMember: async () => {
+          removed = true;
+          return true;
+        },
+      }),
+    );
+    await expect(uc.execute('guest', 'g-priv', 'otro')).rejects.toBeInstanceOf(ForbiddenException);
+    expect(removed).toBe(false);
+  });
+
+  it('anfitrión intenta sacarse a sí mismo → rechazado', async () => {
+    let removed = false;
+    const uc = new RemoveMemberFromPrivateLeagueUseCase(
+      fakeRepo({
+        findGroupById: async () => privateGroup,
+        removeMember: async () => {
+          removed = true;
+          return true;
+        },
+      }),
+    );
+    await expect(uc.execute('host', 'g-priv', 'host')).rejects.toBeInstanceOf(BadRequestException);
+    expect(removed).toBe(false);
   });
 });

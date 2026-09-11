@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../../shared/auth/jwt-auth.guard';
 import { CurrentUser } from '../../../../shared/auth/current-user.decorator';
 import type { AuthUser } from '../../../../shared/auth/jwt-auth.guard';
@@ -6,6 +6,7 @@ import {
   CreatePrivateLeagueUseCase,
   GetMyLeagueStatusUseCase,
   JoinPrivateLeagueUseCase,
+  RemoveMemberFromPrivateLeagueUseCase,
   SyncRecoveredTimeUseCase,
 } from '../../application/use-cases/liga.use-cases';
 import { CreatePrivateLeagueDto, JoinPrivateLeagueDto, SyncRecoveredTimeDto } from './dto/liga.dto';
@@ -18,6 +19,7 @@ export class LigasController {
     private readonly syncUC: SyncRecoveredTimeUseCase,
     private readonly createPrivateUC: CreatePrivateLeagueUseCase,
     private readonly joinPrivateUC: JoinPrivateLeagueUseCase,
+    private readonly removeMemberUC: RemoveMemberFromPrivateLeagueUseCase,
   ) {}
 
   @Get('me')
@@ -38,5 +40,14 @@ export class LigasController {
   @Post('privadas/unirse')
   joinPrivate(@CurrentUser() user: AuthUser, @Body() dto: JoinPrivateLeagueDto) {
     return this.joinPrivateUC.execute(user.userId, dto.inviteCode);
+  }
+
+  @Delete('privadas/:leagueGroupId/miembros/:userId')
+  removeMember(
+    @CurrentUser() user: AuthUser,
+    @Param('leagueGroupId') leagueGroupId: string,
+    @Param('userId') targetUserId: string,
+  ) {
+    return this.removeMemberUC.execute(user.userId, leagueGroupId, targetUserId);
   }
 }
