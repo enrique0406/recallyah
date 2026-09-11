@@ -10,7 +10,8 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "testflight": "node scripts/testflight.mjs"
   },
   "dependencies": {
     "@10play/tentap-editor": "^1.0.1",

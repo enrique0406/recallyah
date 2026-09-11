@@ -66,9 +66,11 @@ comandos con el perfil `production` (no `preview`: ese es *ad hoc* y no sirve pa
 TestFlight).
 
 ```bash
-npx eas-cli@latest build  --platform ios --profile production
-npx eas-cli@latest submit --platform ios --latest
+# Reutilizable: el token va en EXPO_TOKEN (secret), no en el repo
+cd apps/mobile && pnpm testflight
 ```
+
+Equivale a `eas build -p ios --profile production --auto-submit --non-interactive`.
 
 > `npx eas …` (sin `-cli`) **no funciona**: no existe ese ejecutable. O se usa
 > `npx eas-cli@latest`, o se instala con `npm install -g eas-cli` y se llama `eas`.

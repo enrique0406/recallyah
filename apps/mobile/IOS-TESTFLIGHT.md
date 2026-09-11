@@ -1,9 +1,9 @@
 # iOS — del repo a TestFlight
 
-> Estado al **2026-07-26**. El proyecto quedó listo para el primer build de iOS.
-> Falta lo que **solo se puede hacer con una cuenta de Apple** (ver "Antes de
-> empezar"). Objetivo de este documento: instalar la app en tu iPhone vía
-> TestFlight para sacar capturas y probar. **No** publicar.
+> Estado al **2026-09-11**. El primer build de TestFlight ya salió:
+> **1.1.1 (37)** está en App Store Connect. Para mandar otro, no hace falta
+> login interactivo: el robot `cursor-eas-testflight` + certificados de Apple
+> ya viven en EAS. Solo hace falta el secret `EXPO_TOKEN` (no va al git).
 
 TestFlight con **testers internos** (vos y hasta 100 usuarios de tu equipo de App
 Store Connect) **no pasa por App Review**. El build sube, Apple lo procesa
@@ -26,15 +26,12 @@ testers **externos** o si mandás la app a la tienda.
    npm install -g eas-cli           # o instalarlo y usar `eas …` a secas
    ```
    **En este documento todos los comandos van con `npx eas-cli@latest`.**
-3. **Sesión de Expo** en esta máquina:
-   ```bash
-   cd apps/mobile
-   npx eas-cli@latest whoami        # tiene que decir oscarwu2007
-   npx eas-cli@latest login         # si no
-   ```
+3. **`EXPO_TOKEN`** (robot `cursor-eas-testflight`, rol Admin del team
+   `oscarwu2007s-team`). Guardalo como secret del environment de Cursor y,
+   para el workflow de GitHub, como Actions secret del mismo nombre. **Nunca
+   en el repo.** Con eso `eas-cli` ya entra sin `login`.
    El `projectId` ya está en `app.json` (`451307b9-…`): **no** vuelvas a correr
-   `eas init`, generaría un proyecto nuevo y perdería el versionCode remoto de
-   Android.
+   `eas init`.
 
 Todo lo demás (certificados, provisioning profile, App ID, clave de push) lo crea
 **EAS solo** la primera vez que corras el build. Te va a pedir el usuario y la
@@ -42,16 +39,33 @@ contraseña de Apple, y el 2FA.
 
 ---
 
-## Los dos comandos
+## Reutilizar (un comando)
+
+```bash
+cd apps/mobile
+# EXPO_TOKEN tiene que estar en el environment (Cursor secret o GitHub Actions)
+pnpm testflight
+```
+
+Eso corre `eas build -p ios --profile production --auto-submit --non-interactive`.
+EAS incrementa el `buildNumber` solo (`appVersionSource: remote`). Certificados,
+provisioning y la API Key de App Store Connect (`VG6HJA8692`) ya están en el
+servidor de Expo.
+
+Lo mismo desde GitHub, a mano: Actions → **TestFlight** → Run workflow
+(el archivo es `.github/workflows/testflight.yml`; el botón aparece cuando
+ese workflow esté en `main`).
+
+## Los dos comandos (si preferís a mano)
 
 ```bash
 cd apps/mobile
 
 # 1. Compilar el .ipa firmado para la tienda (~20-40 min en la cola de EAS)
-npx eas-cli@latest build --platform ios --profile production
+npx eas-cli@latest build --platform ios --profile production --non-interactive
 
 # 2. Subirlo a App Store Connect → TestFlight
-npx eas-cli@latest submit --platform ios --latest
+npx eas-cli@latest submit --platform ios --latest --non-interactive
 ```
 
 **Usá `production`, no `preview`.** El perfil `preview` es *ad hoc*: exige
