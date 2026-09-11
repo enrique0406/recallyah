@@ -110,10 +110,11 @@ export class PrismaLeagueRepository implements LeagueRepository {
     });
   }
 
-  async createPrivateGroup(userId: string, inviteCode: string): Promise<LeagueGroupEntity> {
+  async createPrivateGroup(userId: string, inviteCode: string, name: string): Promise<LeagueGroupEntity> {
     const row = await this.prisma.leagueGroup.create({
       data: {
         type: 'private',
+        name,
         leagueSeasonId: null,
         inviteCode: inviteCode.toUpperCase(),
         createdByUserId: userId,

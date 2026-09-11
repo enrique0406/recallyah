@@ -7,6 +7,7 @@ import type {
 } from '../../domain/league.entity';
 import type { LeagueRepository } from '../../domain/league.repository.port';
 import {
+  CreatePrivateLeagueUseCase,
   GetMyLeagueStatusUseCase,
   JoinPrivateLeagueUseCase,
   SyncRecoveredTimeUseCase,
@@ -49,6 +50,7 @@ function group(partial: Partial<LeagueGroupEntity> = {}): LeagueGroupEntity {
     id: 'g1',
     leagueSeasonId: 's1',
     type: 'global',
+    name: null,
     inviteCode: null,
     createdByUserId: null,
     ...partial,
@@ -64,7 +66,8 @@ function fakeRepo(overrides: Partial<LeagueRepository> = {}): LeagueRepository {
     isMember: async () => false,
     addRecoveredSeconds: async (id, delta) => p(id, 'u1', delta),
     ensureBronzeGlobalSeat: async () => p('new', 'u1', 0),
-    createPrivateGroup: async () => group({ type: 'private', leagueSeasonId: null, inviteCode: 'ABC234' }),
+    createPrivateGroup: async () =>
+      group({ type: 'private', leagueSeasonId: null, name: 'Amigos', inviteCode: 'ABC234' }),
     addMember: async () => p('m1', 'u1', 0),
     ...overrides,
   };
@@ -108,6 +111,27 @@ describe('GetMyLeagueStatusUseCase', () => {
     expect(status.me?.rank).toBe(3);
     expect(status.nearby.map((n) => n.userId)).toEqual(['u2', 'u3', 'u1', 'u5']);
   });
+
+  it('incluye el name del grupo cuando la liga activa es privada', async () => {
+    const uc = new GetMyLeagueStatusUseCase(
+      fakeRepo({
+        findLatestPrivateParticipation: async () => ({
+          participant: p('d', 'u4', 20),
+          group: group({
+            type: 'private',
+            leagueSeasonId: null,
+            name: 'Los geckos',
+            inviteCode: 'ABC234',
+          }),
+        }),
+        listMembers: async () => [p('d', 'u4', 20)],
+      }),
+    );
+    const status = await uc.execute('u4');
+    expect(status.league).toBeNull();
+    expect(status.group?.type).toBe('private');
+    expect(status.group?.name).toBe('Los geckos');
+  });
 });
 
 describe('SyncRecoveredTimeUseCase', () => {
@@ -137,6 +161,28 @@ describe('SyncRecoveredTimeUseCase', () => {
     const out = await uc.execute('u1', 3);
     expect(out.id).toBe('new');
     expect(out.recoveredSeconds).toBe(3);
+  });
+});
+
+describe('CreatePrivateLeagueUseCase', () => {
+  it('persiste el name recortado en el grupo', async () => {
+    let saved: string | undefined;
+    const uc = new CreatePrivateLeagueUseCase(
+      fakeRepo({
+        createPrivateGroup: async (_userId, _code, name) => {
+          saved = name;
+          return group({
+            type: 'private',
+            leagueSeasonId: null,
+            name,
+            inviteCode: 'ABC234',
+          });
+        },
+      }),
+    );
+    const out = await uc.execute('u1', '  Casa  ');
+    expect(saved).toBe('Casa');
+    expect(out.group.name).toBe('Casa');
   });
 });
 

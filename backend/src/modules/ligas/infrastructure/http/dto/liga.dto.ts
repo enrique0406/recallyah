@@ -7,8 +7,6 @@ export class SyncRecoveredTimeDto {
 }
 
 export class CreatePrivateLeagueDto {
-  // El schema de grupo no tiene `name` todavía: viaja en la respuesta
-  // para la UI, no se persiste.
   @IsString()
   @IsNotEmpty()
   @MaxLength(40)

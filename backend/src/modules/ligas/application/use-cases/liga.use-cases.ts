@@ -77,7 +77,7 @@ export class CreatePrivateLeagueUseCase {
     let group = null;
     for (let i = 0; i < 8; i++) {
       try {
-        group = await this.repo.createPrivateGroup(userId, randomInviteCode());
+        group = await this.repo.createPrivateGroup(userId, randomInviteCode(), trimmed);
         break;
       } catch (e) {
         if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') continue;
@@ -86,7 +86,7 @@ export class CreatePrivateLeagueUseCase {
     }
     if (!group) throw new BadRequestException('No se pudo generar un código de invitación.');
     await this.repo.addMember(group.id, userId);
-    return { group, name: trimmed, inviteCode: group.inviteCode };
+    return { group, inviteCode: group.inviteCode };
   }
 }
 

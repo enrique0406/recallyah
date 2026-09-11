@@ -29,7 +29,7 @@ export interface LeagueRepository {
   // Crea (si hace falta) Bronce + temporada activa + grupo con cupo, y sienta al usuario.
   ensureBronzeGlobalSeat(userId: string): Promise<LeagueParticipantEntity>;
 
-  createPrivateGroup(userId: string, inviteCode: string): Promise<LeagueGroupEntity>;
+  createPrivateGroup(userId: string, inviteCode: string, name: string): Promise<LeagueGroupEntity>;
 
   addMember(groupId: string, userId: string): Promise<LeagueParticipantEntity>;
 }

@@ -36,6 +36,7 @@ export function toGroup(row: LeagueGroup): LeagueGroupEntity {
     id: row.id,
     leagueSeasonId: row.leagueSeasonId,
     type: row.type,
+    name: row.name,
     inviteCode: row.inviteCode,
     createdByUserId: row.createdByUserId,
   };

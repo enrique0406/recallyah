@@ -22,6 +22,7 @@ export interface LeagueGroupEntity {
   id: string;
   leagueSeasonId: string | null;
   type: LeagueGroupType;
+  name: string | null;
   inviteCode: string | null;
   createdByUserId: string | null;
 }
