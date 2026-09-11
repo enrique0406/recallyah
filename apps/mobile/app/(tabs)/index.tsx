@@ -259,31 +259,34 @@ export default function RutinasScreen() {
         fireDays={fireDays}
       />
 
-      {/* Lentes pegadas al calendario: sin padding vertical. Alto y tipo
-          relativos al ancho del teléfono (`vw`), no dp fijos. */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.pillsRow}
-        contentContainerStyle={styles.pills}
-      >
-        {FILTERS.map((f) => {
-          const on = filter === f.key;
-          const label = f.label ?? tr(`tabs.rutinas.filtros.${f.key}`);
-          return (
-            <Pressable
-              key={f.key}
-              style={[styles.pill, on && styles.pillOn]}
-              onPress={() => {
-                setFilter(f.key);
-                setTagFilter(null);
-              }}
-            >
-              <Text style={[styles.pillText, on && styles.pillTextOn]}>{label}</Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      {/* El ScrollView de RN trae flexGrow:1: sin un wrap de altura fija se
+          come el hueco entre el calendario y la lista y deja las pills
+          flotando al medio (el espacio del screenshot). */}
+      <View style={styles.pillsWrap}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.pillsRow}
+          contentContainerStyle={styles.pills}
+        >
+          {FILTERS.map((f) => {
+            const on = filter === f.key;
+            const label = f.label ?? tr(`tabs.rutinas.filtros.${f.key}`);
+            return (
+              <Pressable
+                key={f.key}
+                style={[styles.pill, on && styles.pillOn]}
+                onPress={() => {
+                  setFilter(f.key);
+                  setTagFilter(null);
+                }}
+              >
+                <Text style={[styles.pillText, on && styles.pillTextOn]}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
 
       {goal.visible && goal.progress ? (
         <View style={styles.goalSlot}>
@@ -525,7 +528,16 @@ const makeStyles = (t: Theme, width = 390) => {
     },
     sub: { fontSize: t.fontSize.body, fontFamily: brandFonts.body, color: t.colors.textSoft, marginTop: 2, textTransform: "capitalize" },
 
-    pillsRow: { flexGrow: 0 },
+    pillsWrap: {
+      height: pillH,
+      flexGrow: 0,
+      flexShrink: 0,
+    },
+    pillsRow: {
+      flexGrow: 0,
+      flexShrink: 0,
+      height: pillH,
+    },
     pills: {
       flexDirection: "row",
       alignItems: "center",
