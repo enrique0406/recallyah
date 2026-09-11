@@ -1,7 +1,8 @@
 name: TestFlight
 
 # Solo manual: compilar en EAS cuesta cola y minutos, no queremos que se dispare
-# en cada push. Requiere el secret EXPO_TOKEN (Expo → Account → Access Tokens).
+# en cada push. Reutiliza el robot token EXPO_TOKEN (secret del repo / Cursor).
+# Equivale a `pnpm testflight` en apps/mobile.
 on:
   workflow_dispatch:
     inputs:
