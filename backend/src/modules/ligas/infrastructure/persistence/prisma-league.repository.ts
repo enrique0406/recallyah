@@ -173,4 +173,120 @@ export class PrismaLeagueRepository implements LeagueRepository {
       data: { type: 'global', leagueSeasonId: seasonId },
     });
   }
+
+  async findSeasonCloseSnapshot(seasonId: string) {
+    const season = await this.prisma.leagueSeason.findUnique({
+      where: { id: seasonId },
+      include: {
+        league: true,
+        groups: { where: { type: 'global' }, include: { members: true } },
+      },
+    });
+    if (!season) return null;
+    return {
+      season: toSeason(season),
+      league: toLeague(season.league),
+      groups: season.groups.map((g) => ({ group: toGroup(g), members: g.members.map(toParticipant) })),
+    };
+  }
+
+  async applySeasonClose(input: {
+    seasonId: string;
+    participantResults: { id: string; result: 'promoted' | 'demoted' | 'stayed' }[];
+    transitions: {
+      userId: string;
+      leagueSeasonId: string;
+      leagueId: string;
+      result: 'promoted' | 'demoted' | 'stayed';
+    }[];
+  }) {
+    return this.prisma.$transaction(async (tx) => {
+      const closed = await tx.leagueSeason.updateMany({
+        where: { id: input.seasonId, status: 'active' },
+        data: { status: 'closed' },
+      });
+      if (closed.count === 0) return 'already_closed' as const;
+
+      for (const row of input.participantResults) {
+        await tx.leagueParticipant.update({
+          where: { id: row.id },
+          data: { result: row.result },
+        });
+      }
+      if (input.transitions.length > 0) {
+        await tx.leagueTransition.createMany({ data: input.transitions });
+      }
+      return 'closed' as const;
+    });
+  }
+
+  async listExpiredActiveSeasons(now: Date) {
+    const rows = await this.prisma.leagueSeason.findMany({
+      where: { status: 'active', endsAt: { lte: now } },
+      orderBy: { endsAt: 'asc' },
+    });
+    return rows.map(toSeason);
+  }
+
+  async listAllLeagues() {
+    const rows = await this.prisma.league.findMany({ orderBy: { tier: 'asc' } });
+    return rows.map(toLeague);
+  }
+
+  async findActiveSeason(leagueId: string) {
+    const row = await this.prisma.leagueSeason.findFirst({
+      where: { leagueId, status: 'active' },
+      orderBy: { startsAt: 'desc' },
+    });
+    return row ? toSeason(row) : null;
+  }
+
+  async getLatestClosedSeasonWithMembers(leagueId: string) {
+    const row = await this.prisma.leagueSeason.findFirst({
+      where: { leagueId, status: 'closed' },
+      orderBy: { endsAt: 'desc' },
+      include: {
+        league: true,
+        groups: { where: { type: 'global' }, include: { members: true } },
+      },
+    });
+    if (!row) return null;
+    return {
+      season: toSeason(row),
+      league: toLeague(row.league),
+      members: row.groups.flatMap((g) => g.members.map(toParticipant)),
+    };
+  }
+
+  async createSeason(leagueId: string, startsAt: Date, endsAt: Date) {
+    const row = await this.prisma.leagueSeason.create({
+      data: { leagueId, startsAt, endsAt, status: 'active' },
+    });
+    return toSeason(row);
+  }
+
+  async countSeasonParticipants(seasonId: string) {
+    return this.prisma.leagueParticipant.count({
+      where: { group: { leagueSeasonId: seasonId, type: 'global' } },
+    });
+  }
+
+  async createGlobalGroupWithMembers(seasonId: string, userIds: string[]) {
+    await this.prisma.$transaction(async (tx) => {
+      const group = await tx.leagueGroup.create({
+        data: { type: 'global', leagueSeasonId: seasonId },
+      });
+      if (userIds.length === 0) return;
+      const now = new Date();
+      await tx.leagueParticipant.createMany({
+        data: userIds.map((userId) => ({
+          leagueGroupId: group.id,
+          userId,
+          isBot: false,
+          recoveredSeconds: 0,
+          lastSyncAt: now,
+        })),
+      });
+    });
+  }
 }

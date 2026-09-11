@@ -1,0 +1,274 @@
+import { CloseLeagueSeasonUseCase } from './close-league-season.use-case';
+import type {
+  LeagueEntity,
+  LeagueGroupEntity,
+  LeagueParticipantEntity,
+  LeagueResult,
+  LeagueSeasonEntity,
+} from '../../domain/league.entity';
+import type { LeagueRepository } from '../../domain/league.repository.port';
+
+const unused = async (): Promise<never> => {
+  throw new Error('not used in CloseLeagueSeason tests');
+};
+
+class MemoryLeagueRepo implements LeagueRepository {
+  transitions: {
+    userId: string;
+    leagueSeasonId: string;
+    leagueId: string;
+    result: LeagueResult;
+  }[] = [];
+  private seq = 0;
+
+  constructor(
+    readonly leagues: LeagueEntity[],
+    readonly seasons: LeagueSeasonEntity[],
+    readonly groups: LeagueGroupEntity[],
+    readonly participants: LeagueParticipantEntity[],
+  ) {}
+
+  findGlobalParticipation = unused;
+  findLatestPrivateParticipation = unused;
+  listMembers = unused;
+  findGroupByInviteCode = unused;
+  isMember = unused;
+  addRecoveredSeconds = unused;
+  ensureBronzeGlobalSeat = unused;
+  createPrivateGroup = unused;
+  addMember = unused;
+
+  async findSeasonCloseSnapshot(seasonId: string) {
+    const season = this.seasons.find((s) => s.id === seasonId);
+    if (!season) return null;
+    const league = this.leagues.find((l) => l.id === season.leagueId)!;
+    const groups = this.groups.filter((g) => g.leagueSeasonId === seasonId && g.type === 'global');
+    return {
+      season: { ...season },
+      league,
+      groups: groups.map((group) => ({
+        group,
+        members: this.participants.filter((p) => p.leagueGroupId === group.id),
+      })),
+    };
+  }
+
+  async applySeasonClose(input: {
+    seasonId: string;
+    participantResults: { id: string; result: LeagueResult }[];
+    transitions: {
+      userId: string;
+      leagueSeasonId: string;
+      leagueId: string;
+      result: LeagueResult;
+    }[];
+  }) {
+    const season = this.seasons.find((s) => s.id === input.seasonId);
+    if (!season || season.status === 'closed') return 'already_closed';
+    season.status = 'closed';
+    for (const row of input.participantResults) {
+      const p = this.participants.find((x) => x.id === row.id);
+      if (p) p.result = row.result;
+    }
+    this.transitions.push(...input.transitions);
+    return 'closed';
+  }
+
+  async listExpiredActiveSeasons(now: Date) {
+    return this.seasons.filter((s) => s.status === 'active' && s.endsAt.getTime() <= now.getTime());
+  }
+
+  async listAllLeagues() {
+    return [...this.leagues];
+  }
+
+  async findActiveSeason(leagueId: string) {
+    return this.seasons.find((s) => s.leagueId === leagueId && s.status === 'active') ?? null;
+  }
+
+  async getLatestClosedSeasonWithMembers(leagueId: string) {
+    const closed = this.seasons
+      .filter((s) => s.leagueId === leagueId && s.status === 'closed')
+      .sort((a, b) => b.endsAt.getTime() - a.endsAt.getTime());
+    const season = closed[0];
+    if (!season) return null;
+    const league = this.leagues.find((l) => l.id === leagueId)!;
+    const groups = this.groups.filter((g) => g.leagueSeasonId === season.id && g.type === 'global');
+    return {
+      season,
+      league,
+      members: this.participants.filter((p) => groups.some((g) => g.id === p.leagueGroupId)),
+    };
+  }
+
+  async createSeason(leagueId: string, startsAt: Date, endsAt: Date) {
+    const season: LeagueSeasonEntity = {
+      id: `s-next-${++this.seq}`,
+      leagueId,
+      startsAt,
+      endsAt,
+      status: 'active',
+    };
+    this.seasons.push(season);
+    return season;
+  }
+
+  async countSeasonParticipants(seasonId: string) {
+    const gids = new Set(
+      this.groups.filter((g) => g.leagueSeasonId === seasonId && g.type === 'global').map((g) => g.id),
+    );
+    return this.participants.filter((p) => gids.has(p.leagueGroupId)).length;
+  }
+
+  async createGlobalGroupWithMembers(seasonId: string, userIds: string[]) {
+    const group: LeagueGroupEntity = {
+      id: `g-next-${++this.seq}`,
+      leagueSeasonId: seasonId,
+      type: 'global',
+      name: null,
+      inviteCode: null,
+      createdByUserId: null,
+    };
+    this.groups.push(group);
+    const now = new Date();
+    for (const userId of userIds) {
+      this.participants.push({
+        id: `p-next-${++this.seq}`,
+        leagueGroupId: group.id,
+        userId,
+        isBot: false,
+        recoveredSeconds: 0,
+        lastSyncAt: now,
+        result: null,
+      });
+    }
+  }
+}
+
+function league(partial: Partial<LeagueEntity> & Pick<LeagueEntity, 'id' | 'name'>): LeagueEntity {
+  return {
+    tier: 2,
+    allowsPromotion: true,
+    allowsDemotion: true,
+    ...partial,
+  };
+}
+
+function buildNinePlayerSeason(opts: {
+  league: LeagueEntity;
+  endsAt?: Date;
+}): {
+  repo: MemoryLeagueRepo;
+  seasonId: string;
+} {
+  const endsAt = opts.endsAt ?? new Date('2026-09-07T00:00:00.000Z');
+  const startsAt = new Date(endsAt.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const season: LeagueSeasonEntity = {
+    id: 'season-1',
+    leagueId: opts.league.id,
+    startsAt,
+    endsAt,
+    status: 'active',
+  };
+  const group: LeagueGroupEntity = {
+    id: 'g1',
+    leagueSeasonId: season.id,
+    type: 'global',
+    name: null,
+    inviteCode: null,
+    createdByUserId: null,
+  };
+  const participants: LeagueParticipantEntity[] = Array.from({ length: 9 }, (_, i) => ({
+    id: `p${i + 1}`,
+    leagueGroupId: 'g1',
+    userId: `u${i + 1}`,
+    isBot: false,
+    recoveredSeconds: (9 - i) * 10,
+    lastSyncAt: startsAt,
+    result: null,
+  }));
+  const repo = new MemoryLeagueRepo([opts.league], [season], [group], participants);
+  return { repo, seasonId: season.id };
+}
+
+describe('CloseLeagueSeasonUseCase', () => {
+  it('caso normal: 3 promoted, 3 demoted, 3 stayed, reseat a 0 segundos', async () => {
+    const { repo, seasonId } = buildNinePlayerSeason({
+      league: league({ id: 'plata', name: 'Plata', tier: 2 }),
+    });
+    const uc = new CloseLeagueSeasonUseCase(repo);
+    const report = await uc.execute(seasonId);
+
+    expect(report.noop).toBe(false);
+    expect(report).toMatchObject({ promoted: 3, demoted: 3, stayed: 3 });
+    expect(repo.transitions.map((t) => t.result).sort()).toEqual([
+      'demoted',
+      'demoted',
+      'demoted',
+      'promoted',
+      'promoted',
+      'promoted',
+      'stayed',
+      'stayed',
+      'stayed',
+    ]);
+    expect(repo.seasons.find((s) => s.id === seasonId)?.status).toBe('closed');
+
+    const next = repo.seasons.find((s) => s.id !== seasonId);
+    expect(next?.status).toBe('active');
+    const nextMembers = repo.participants.filter((p) =>
+      repo.groups.some((g) => g.id === p.leagueGroupId && g.leagueSeasonId === next?.id),
+    );
+    expect(nextMembers).toHaveLength(9);
+    expect(nextMembers.every((p) => p.recoveredSeconds === 0 && p.result === null)).toBe(true);
+    expect(nextMembers.every((p) => !p.isBot)).toBe(true);
+  });
+
+  it('Bronce: nobody is demoted', async () => {
+    const { repo, seasonId } = buildNinePlayerSeason({
+      league: league({
+        id: 'bronce',
+        name: 'Bronce',
+        tier: 1,
+        allowsPromotion: true,
+        allowsDemotion: false,
+      }),
+    });
+    const report = await new CloseLeagueSeasonUseCase(repo).execute(seasonId);
+    expect(report).toMatchObject({ promoted: 3, demoted: 0, stayed: 6, noop: false });
+    expect(repo.transitions.filter((t) => t.result === 'demoted')).toHaveLength(0);
+  });
+
+  it('Maestro: nobody is promoted', async () => {
+    const { repo, seasonId } = buildNinePlayerSeason({
+      league: league({
+        id: 'maestro',
+        name: 'Maestro',
+        tier: 5,
+        allowsPromotion: false,
+        allowsDemotion: true,
+      }),
+    });
+    const report = await new CloseLeagueSeasonUseCase(repo).execute(seasonId);
+    expect(report).toMatchObject({ promoted: 0, demoted: 3, stayed: 6, noop: false });
+    expect(repo.transitions.filter((t) => t.result === 'promoted')).toHaveLength(0);
+  });
+
+  it('segunda ejecución sobre la misma temporada es no-op', async () => {
+    const { repo, seasonId } = buildNinePlayerSeason({
+      league: league({ id: 'plata', name: 'Plata' }),
+    });
+    const uc = new CloseLeagueSeasonUseCase(repo);
+    await uc.execute(seasonId);
+    const seasonsAfterFirst = repo.seasons.length;
+    const transitionsAfterFirst = repo.transitions.length;
+    const nextMembersAfterFirst = repo.participants.filter((p) => p.id.startsWith('p-next')).length;
+
+    const second = await uc.execute(seasonId);
+    expect(second.noop).toBe(true);
+    expect(second).toMatchObject({ promoted: 0, demoted: 0, stayed: 0 });
+    expect(repo.seasons).toHaveLength(seasonsAfterFirst);
+    expect(repo.transitions).toHaveLength(transitionsAfterFirst);
+    expect(repo.participants.filter((p) => p.id.startsWith('p-next'))).toHaveLength(nextMembersAfterFirst);
+  });
+});

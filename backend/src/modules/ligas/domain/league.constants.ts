@@ -5,3 +5,7 @@ export const LEAGUE_GROUP_CAP = 15;
 // Primera división: todo usuario nuevo arranca acá.
 export const BRONZE_TIER = 1;
 export const BRONZE_NAME = 'Bronce';
+
+// Cupos de ascenso / descenso por grupo.
+export const LEAGUE_MOVE_SLOTS = 3;
+export const WEEK_MS = 7 * 24 * 60 * 60 * 1000;

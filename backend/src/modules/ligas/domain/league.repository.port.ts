@@ -2,8 +2,15 @@ import type {
   LeagueEntity,
   LeagueGroupEntity,
   LeagueParticipantEntity,
+  LeagueResult,
   LeagueSeasonEntity,
 } from './league.entity';
+
+export interface SeasonCloseSnapshot {
+  season: LeagueSeasonEntity;
+  league: LeagueEntity;
+  groups: { group: LeagueGroupEntity; members: LeagueParticipantEntity[] }[];
+}
 
 export interface LeagueRepository {
   findGlobalParticipation(userId: string): Promise<{
@@ -32,6 +39,37 @@ export interface LeagueRepository {
   createPrivateGroup(userId: string, inviteCode: string, name: string): Promise<LeagueGroupEntity>;
 
   addMember(groupId: string, userId: string): Promise<LeagueParticipantEntity>;
+
+  findSeasonCloseSnapshot(seasonId: string): Promise<SeasonCloseSnapshot | null>;
+
+  applySeasonClose(input: {
+    seasonId: string;
+    participantResults: { id: string; result: LeagueResult }[];
+    transitions: {
+      userId: string;
+      leagueSeasonId: string;
+      leagueId: string;
+      result: LeagueResult;
+    }[];
+  }): Promise<'closed' | 'already_closed'>;
+
+  listExpiredActiveSeasons(now: Date): Promise<LeagueSeasonEntity[]>;
+
+  listAllLeagues(): Promise<LeagueEntity[]>;
+
+  findActiveSeason(leagueId: string): Promise<LeagueSeasonEntity | null>;
+
+  getLatestClosedSeasonWithMembers(leagueId: string): Promise<{
+    season: LeagueSeasonEntity;
+    league: LeagueEntity;
+    members: LeagueParticipantEntity[];
+  } | null>;
+
+  createSeason(leagueId: string, startsAt: Date, endsAt: Date): Promise<LeagueSeasonEntity>;
+
+  countSeasonParticipants(seasonId: string): Promise<number>;
+
+  createGlobalGroupWithMembers(seasonId: string, userIds: string[]): Promise<void>;
 }
 
 export const LEAGUE_REPOSITORY = Symbol('LEAGUE_REPOSITORY');

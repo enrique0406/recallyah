@@ -69,6 +69,17 @@ function fakeRepo(overrides: Partial<LeagueRepository> = {}): LeagueRepository {
     createPrivateGroup: async () =>
       group({ type: 'private', leagueSeasonId: null, name: 'Amigos', inviteCode: 'ABC234' }),
     addMember: async () => p('m1', 'u1', 0),
+    findSeasonCloseSnapshot: async () => null,
+    applySeasonClose: async () => 'already_closed',
+    listExpiredActiveSeasons: async () => [],
+    listAllLeagues: async () => [],
+    findActiveSeason: async () => null,
+    getLatestClosedSeasonWithMembers: async () => null,
+    createSeason: async () => {
+      throw new Error('not stubbed');
+    },
+    countSeasonParticipants: async () => 0,
+    createGlobalGroupWithMembers: async () => undefined,
     ...overrides,
   };
 }
