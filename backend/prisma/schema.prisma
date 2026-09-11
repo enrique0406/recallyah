@@ -647,11 +647,12 @@ model LeagueSeason {
 }
 
 // Global: cuelga de una temporada (máx. 15, reales + bots, con ascenso/descenso).
-// Private: leagueSeasonId null, inviteCode único, sin bots ni promoción.
+// Private: leagueSeasonId null, inviteCode único, name requerido en app, sin bots ni promoción.
 model LeagueGroup {
   id               String          @id @default(uuid())
   leagueSeasonId   String?
   type             LeagueGroupType
+  name             String? // requerido si type=private; null en grupos globales
   inviteCode       String?         @unique
   createdByUserId  String?
 
