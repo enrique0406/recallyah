@@ -45,10 +45,15 @@ export interface RankedParticipant {
   rank: number;
 }
 
-export interface MyLeagueStatus {
-  group: LeagueGroupEntity | null;
+export interface LeagueBoard {
+  group: LeagueGroupEntity;
   league: LeagueEntity | null;
   season: LeagueSeasonEntity | null;
   me: (RankedParticipant & { lastSyncAt: Date; result: LeagueResult | null }) | null;
   nearby: RankedParticipant[];
+}
+
+export interface MyLeagueStatus {
+  global: LeagueBoard | null;
+  privates: LeagueBoard[];
 }

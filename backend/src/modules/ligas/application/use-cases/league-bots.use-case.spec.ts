@@ -23,7 +23,7 @@ class BotMemoryRepo implements LeagueRepository {
   ) {}
 
   findGlobalParticipation = unused;
-  findLatestPrivateParticipation = unused;
+  findPrivateParticipations = unused;
   listMembers = unused;
   findGroupByInviteCode = unused;
   isMember = unused;

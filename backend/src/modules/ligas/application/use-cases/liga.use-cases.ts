@@ -1,8 +1,15 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomInviteCode } from '../../domain/invite-code';
+import type {
+  LeagueBoard,
+  LeagueEntity,
+  LeagueGroupEntity,
+  LeagueParticipantEntity,
+  LeagueSeasonEntity,
+  MyLeagueStatus,
+} from '../../domain/league.entity';
 import { LEAGUE_REPOSITORY, type LeagueRepository } from '../../domain/league.repository.port';
-import type { MyLeagueStatus } from '../../domain/league.entity';
 import { nearbyOf, rankParticipants } from '../../domain/ranking';
 
 @Injectable()
@@ -10,34 +17,43 @@ export class GetMyLeagueStatusUseCase {
   constructor(@Inject(LEAGUE_REPOSITORY) private readonly repo: LeagueRepository) {}
 
   async execute(userId: string): Promise<MyLeagueStatus> {
-    const global = await this.repo.findGlobalParticipation(userId);
-    if (global) {
-      const ranked = rankParticipants(await this.repo.listMembers(global.group.id));
-      const me = ranked.find((p) => p.userId === userId) ?? null;
-      return {
-        group: global.group,
-        league: global.league,
-        season: global.season,
-        me: me
-          ? { ...me, lastSyncAt: global.participant.lastSyncAt, result: global.participant.result }
-          : null,
-        nearby: nearbyOf(ranked, userId),
-      };
+    const [globalSeat, privates] = await Promise.all([
+      this.repo.findGlobalParticipation(userId),
+      this.repo.findPrivateParticipations(userId),
+    ]);
+
+    const global = globalSeat
+      ? await this.board(
+          userId,
+          globalSeat.participant,
+          globalSeat.group,
+          globalSeat.league,
+          globalSeat.season,
+        )
+      : null;
+
+    const privateBoards: LeagueBoard[] = [];
+    for (const seat of privates) {
+      privateBoards.push(await this.board(userId, seat.participant, seat.group, null, null));
     }
 
-    const priv = await this.repo.findLatestPrivateParticipation(userId);
-    if (!priv) {
-      return { group: null, league: null, season: null, me: null, nearby: [] };
-    }
-    const ranked = rankParticipants(await this.repo.listMembers(priv.group.id));
+    return { global, privates: privateBoards };
+  }
+
+  private async board(
+    userId: string,
+    participant: LeagueParticipantEntity,
+    group: LeagueGroupEntity,
+    league: LeagueEntity | null,
+    season: LeagueSeasonEntity | null,
+  ): Promise<LeagueBoard> {
+    const ranked = rankParticipants(await this.repo.listMembers(group.id));
     const me = ranked.find((p) => p.userId === userId) ?? null;
     return {
-      group: priv.group,
-      league: null,
-      season: null,
-      me: me
-        ? { ...me, lastSyncAt: priv.participant.lastSyncAt, result: priv.participant.result }
-        : null,
+      group,
+      league,
+      season,
+      me: me ? { ...me, lastSyncAt: participant.lastSyncAt, result: participant.result } : null,
       nearby: nearbyOf(ranked, userId),
     };
   }
@@ -51,18 +67,26 @@ export class SyncRecoveredTimeUseCase {
     if (!Number.isFinite(secondsDelta) || secondsDelta < 0) {
       throw new BadRequestException('secondsDelta debe ser un entero ≥ 0.');
     }
-    const global = await this.repo.findGlobalParticipation(userId);
-    if (global) {
-      return this.repo.addRecoveredSeconds(global.participant.id, Math.trunc(secondsDelta));
+    const delta = Math.trunc(secondsDelta);
+    const [global, privates] = await Promise.all([
+      this.repo.findGlobalParticipation(userId),
+      this.repo.findPrivateParticipations(userId),
+    ]);
+    const seats = [
+      ...(global ? [global.participant] : []),
+      ...privates.map((p) => p.participant),
+    ];
+
+    if (seats.length === 0) {
+      const created = await this.repo.ensureBronzeGlobalSeat(userId);
+      seats.push(created);
     }
 
-    const priv = await this.repo.findLatestPrivateParticipation(userId);
-    if (priv) {
-      return this.repo.addRecoveredSeconds(priv.participant.id, Math.trunc(secondsDelta));
+    const updated = [];
+    for (const seat of seats) {
+      updated.push(await this.repo.addRecoveredSeconds(seat.id, delta));
     }
-
-    const seat = await this.repo.ensureBronzeGlobalSeat(userId);
-    return this.repo.addRecoveredSeconds(seat.id, Math.trunc(secondsDelta));
+    return { updated: updated.length, participants: updated };
   }
 }
 

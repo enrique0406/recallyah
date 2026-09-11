@@ -42,17 +42,16 @@ export class PrismaLeagueRepository implements LeagueRepository {
     };
   }
 
-  async findLatestPrivateParticipation(userId: string): Promise<{
+  async findPrivateParticipations(userId: string): Promise<{
     participant: LeagueParticipantEntity;
     group: LeagueGroupEntity;
-  } | null> {
-    const row = await this.prisma.leagueParticipant.findFirst({
+  }[]> {
+    const rows = await this.prisma.leagueParticipant.findMany({
       where: { userId, isBot: false, group: { type: 'private' } },
       include: { group: true },
       orderBy: { lastSyncAt: 'desc' },
     });
-    if (!row) return null;
-    return { participant: toParticipant(row), group: toGroup(row.group) };
+    return rows.map((row) => ({ participant: toParticipant(row), group: toGroup(row.group) }));
   }
 
   async listMembers(groupId: string): Promise<LeagueParticipantEntity[]> {

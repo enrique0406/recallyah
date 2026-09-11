@@ -60,7 +60,7 @@ function group(partial: Partial<LeagueGroupEntity> = {}): LeagueGroupEntity {
 function fakeRepo(overrides: Partial<LeagueRepository> = {}): LeagueRepository {
   return {
     findGlobalParticipation: async () => null,
-    findLatestPrivateParticipation: async () => null,
+    findPrivateParticipations: async () => [],
     listMembers: async () => [],
     findGroupByInviteCode: async () => null,
     isMember: async () => false,
@@ -89,7 +89,7 @@ function fakeRepo(overrides: Partial<LeagueRepository> = {}): LeagueRepository {
 }
 
 describe('GetMyLeagueStatusUseCase', () => {
-  it('prioriza el grupo global y arma nearby sin incluirse', async () => {
+  it('devuelve la liga global y las privadas a la vez', async () => {
     const league: LeagueEntity = {
       id: 'l1',
       name: 'Bronce',
@@ -112,53 +112,74 @@ describe('GetMyLeagueStatusUseCase', () => {
           season,
           league,
         }),
-        listMembers: async () => [
-          p('a', 'u1', 10),
-          p('b', 'u2', 40),
-          p('c', 'u3', 30),
-          p('d', 'u4', 20),
-          p('e', 'u5', 5),
+        findPrivateParticipations: async () => [
+          {
+            participant: p('priv', 'u4', 8),
+            group: group({
+              id: 'gp',
+              type: 'private',
+              leagueSeasonId: null,
+              name: 'Los geckos',
+              inviteCode: 'ABC234',
+            }),
+          },
         ],
+        listMembers: async (groupId) =>
+          groupId === 'gp'
+            ? [p('priv', 'u4', 8)]
+            : [
+                p('a', 'u1', 10),
+                p('b', 'u2', 40),
+                p('c', 'u3', 30),
+                p('d', 'u4', 20),
+                p('e', 'u5', 5),
+              ],
       }),
     );
     const status = await uc.execute('u4');
-    expect(status.league?.name).toBe('Bronce');
-    expect(status.me?.rank).toBe(3);
-    expect(status.nearby.map((n) => n.userId)).toEqual(['u2', 'u3', 'u1', 'u5']);
-  });
-
-  it('incluye el name del grupo cuando la liga activa es privada', async () => {
-    const uc = new GetMyLeagueStatusUseCase(
-      fakeRepo({
-        findLatestPrivateParticipation: async () => ({
-          participant: p('d', 'u4', 20),
-          group: group({
-            type: 'private',
-            leagueSeasonId: null,
-            name: 'Los geckos',
-            inviteCode: 'ABC234',
-          }),
-        }),
-        listMembers: async () => [p('d', 'u4', 20)],
-      }),
-    );
-    const status = await uc.execute('u4');
-    expect(status.league).toBeNull();
-    expect(status.group?.type).toBe('private');
-    expect(status.group?.name).toBe('Los geckos');
+    expect(status.global?.league?.name).toBe('Bronce');
+    expect(status.global?.me?.rank).toBe(3);
+    expect(status.global?.nearby.map((n) => n.userId)).toEqual(['u2', 'u3', 'u1', 'u5']);
+    expect(status.privates).toHaveLength(1);
+    expect(status.privates[0].group.name).toBe('Los geckos');
+    expect(status.privates[0].league).toBeNull();
   });
 });
 
 describe('SyncRecoveredTimeUseCase', () => {
-  it('no crea Bronce si ya hay una privada activa', async () => {
+  it('suma el delta a la global y a cada privada, sin crear Bronce de más', async () => {
+    const ids: string[] = [];
     let ensured = false;
     const uc = new SyncRecoveredTimeUseCase(
       fakeRepo({
-        findLatestPrivateParticipation: async () => ({
-          participant: p('priv', 'u1', 4),
-          group: group({ type: 'private', leagueSeasonId: null }),
+        findGlobalParticipation: async () => ({
+          participant: p('glob', 'u1', 4),
+          group: group(),
+          season: {
+            id: 's1',
+            leagueId: 'l1',
+            startsAt: new Date(),
+            endsAt: new Date(),
+            status: 'active',
+          },
+          league: {
+            id: 'l1',
+            name: 'Bronce',
+            tier: 1,
+            allowsPromotion: true,
+            allowsDemotion: false,
+          },
         }),
-        addRecoveredSeconds: async (id, delta) => p(id, 'u1', 4 + delta),
+        findPrivateParticipations: async () => [
+          {
+            participant: p('priv', 'u1', 4),
+            group: group({ type: 'private', leagueSeasonId: null }),
+          },
+        ],
+        addRecoveredSeconds: async (id, delta) => {
+          ids.push(id);
+          return p(id, 'u1', 4 + delta);
+        },
         ensureBronzeGlobalSeat: async () => {
           ensured = true;
           return p('new', 'u1', 0);
@@ -167,15 +188,16 @@ describe('SyncRecoveredTimeUseCase', () => {
     );
     const out = await uc.execute('u1', 10);
     expect(ensured).toBe(false);
-    expect(out.id).toBe('priv');
-    expect(out.recoveredSeconds).toBe(14);
+    expect(ids.sort()).toEqual(['glob', 'priv']);
+    expect(out.updated).toBe(2);
   });
 
   it('sienta en Bronce si nunca tuvo liga', async () => {
     const uc = new SyncRecoveredTimeUseCase(fakeRepo());
     const out = await uc.execute('u1', 3);
-    expect(out.id).toBe('new');
-    expect(out.recoveredSeconds).toBe(3);
+    expect(out.updated).toBe(1);
+    expect(out.participants[0].id).toBe('new');
+    expect(out.participants[0].recoveredSeconds).toBe(3);
   });
 });
 

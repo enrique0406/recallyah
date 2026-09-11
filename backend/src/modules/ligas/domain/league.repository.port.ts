@@ -20,10 +20,10 @@ export interface LeagueRepository {
     league: LeagueEntity;
   } | null>;
 
-  findLatestPrivateParticipation(userId: string): Promise<{
+  findPrivateParticipations(userId: string): Promise<{
     participant: LeagueParticipantEntity;
     group: LeagueGroupEntity;
-  } | null>;
+  }[]>;
 
   listMembers(groupId: string): Promise<LeagueParticipantEntity[]>;
 
