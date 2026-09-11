@@ -119,7 +119,7 @@ export function WeekStrip({ selected, onSelect, items, fireDays }: Props) {
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    wrap: { paddingBottom: t.spacing.sm },
+    wrap: { paddingBottom: 0 },
     weekHeadRow: { flexDirection: "row", marginBottom: 6, paddingHorizontal: t.spacing.lg },
     weekHead: {
       flex: 1,
