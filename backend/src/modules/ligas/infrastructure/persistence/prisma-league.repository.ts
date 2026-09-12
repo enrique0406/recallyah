@@ -10,6 +10,7 @@ import type {
   LeagueSeasonEntity,
 } from '../../domain/league.entity';
 import { toGroup, toLeague, toParticipant, toSeason } from './league.mapper';
+import { pickBotNames } from '../../domain/bot-names';
 
 @Injectable()
 export class PrismaLeagueRepository implements LeagueRepository {
@@ -302,11 +303,13 @@ export class PrismaLeagueRepository implements LeagueRepository {
   async addBotsToGroup(groupId: string, count: number) {
     if (count <= 0) return;
     const now = new Date();
+    const names = pickBotNames(count);
     await this.prisma.leagueParticipant.createMany({
-      data: Array.from({ length: count }, () => ({
+      data: names.map((botName) => ({
         leagueGroupId: groupId,
         userId: null,
         isBot: true,
+        botName,
         recoveredSeconds: 0,
         lastSyncAt: now,
       })),
