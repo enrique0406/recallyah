@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AppState,
+  Image,
   Pressable,
   ScrollView,
   Share,
@@ -30,6 +31,8 @@ import {
 } from "../../src/features/ligas/formatTime";
 import type { LigaBoard, LigaRanked } from "../../src/features/ligas/api";
 import { PREVIEW_GLOBAL } from "../../src/features/ligas/preview";
+import { tierIcon } from "../../src/features/ligas/tierIcon";
+import { isNameAllowed } from "../../src/features/ligas/nameFilter";
 
 type TabKey = "global" | "amigos";
 type Tr = ReturnType<typeof useTranslation>["t"];
@@ -101,6 +104,12 @@ export default function LigasScreen() {
   async function onCrear() {
     const name = nombre.trim();
     if (!name) return;
+    // El usuario puede inventar el nombre, pero no uno indebido (sexual/insulto).
+    // El backend valida igual; esto evita el round-trip y da feedback al toque.
+    if (!isNameAllowed(name)) {
+      dialogError(tr("common.ups"), tr("tabs.ligas.nombreIndebido"));
+      return;
+    }
     try {
       const out = await crear(name);
       setNombre("");
@@ -228,6 +237,7 @@ function GlobalTab({
           ) : null
         }
         multiplier={formatMultiplier(board.league?.tier)}
+        tier={board.league?.tier ?? null}
         styles={styles}
         tr={tr}
       />
@@ -379,6 +389,7 @@ function LeagueStatsCard({
   seconds,
   badge,
   multiplier,
+  tier,
   styles,
   tr,
 }: {
@@ -386,6 +397,7 @@ function LeagueStatsCard({
   seconds: number;
   badge?: ReactNode;
   multiplier?: string;
+  tier?: number | null;
   styles: ReturnType<typeof makeStyles>;
   tr: Tr;
 }) {
@@ -415,6 +427,9 @@ function LeagueStatsCard({
   return (
     <View style={styles.card}>
       <View style={styles.cardHead}>
+        {tier != null ? (
+          <Image source={tierIcon(tier)} style={styles.tierIcon} resizeMode="contain" />
+        ) : null}
         <Text style={styles.leagueName}>{title}</Text>
         {badge}
       </View>
@@ -454,11 +469,14 @@ function RankRow({
   styles: ReturnType<typeof makeStyles>;
   tr: Tr;
 }) {
+  const named = row.displayName?.trim();
   const label = isMe
     ? tr("tabs.ligas.vos")
-    : row.isBot
-      ? tr("tabs.ligas.rival")
-      : tr("tabs.ligas.participante");
+    : named
+      ? named
+      : row.isBot
+        ? tr("tabs.ligas.rival")
+        : tr("tabs.ligas.participante");
   const medal = medals ? MEDALS[displayRank] : undefined;
   return (
     <View style={[styles.rankRow, isMe && styles.rankRowMe]}>
@@ -595,10 +613,11 @@ const makeStyles = (t: Theme) =>
     },
     cardHead: {
       flexDirection: "row",
-      alignItems: "flex-start",
+      alignItems: "center",
       justifyContent: "space-between",
       gap: 12,
     },
+    tierIcon: { width: 46, height: 46 },
     leagueName: {
       flex: 1,
       fontSize: 22,
