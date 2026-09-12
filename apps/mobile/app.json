@@ -122,6 +122,7 @@
       "./plugins/withUserScriptSandboxingFix",
       "./plugins/withAndroidWorkManagerFix",
       "./plugins/withHabitTimerService",
+      "./plugins/withUsageStats",
       "expo-router",
       [
         "expo-splash-screen",

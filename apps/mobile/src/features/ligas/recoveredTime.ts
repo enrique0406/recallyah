@@ -1,5 +1,13 @@
 import { Platform } from "react-native";
 import { PLACEHOLDER_SECONDS_DELTA } from "./api";
+import {
+  hasUsageAccess,
+  openUsageAccessSettings,
+  queryUsage,
+  usageStatsSupported,
+} from "../../../modules/usage-stats";
+import { categoryOfPackage } from "./packageCategories";
+import { readLastUsageSyncMs, writeLastUsageSyncMs } from "./lastSync";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Fuente del "tiempo recuperado" que suma en las ligas.
@@ -82,17 +90,17 @@ const placeholderProvider: RecoveredTimeProvider = {
   },
 };
 
-// STUBS nativos (a completar cuando estén el módulo nativo y los permisos):
-//  · iOS: Screen Time API (FamilyControls / DeviceActivity / ManagedSettings).
-//    Requiere el entitlement `com.apple.developer.family-controls` (aprobación de
-//    Apple) y un development build (no corre en Expo Go).
-//  · Android: UsageStatsManager con el permiso especial PACKAGE_USAGE_STATS.
-// Devuelven `isAvailable=false` para que el selector caiga al placeholder sin
-// romper nada hasta que se implementen.
+// Apagado a propósito: el flujo nativo está ARMADO pero no se usa en sync
+// hasta que Oscar pida activarlo (Apple aprueba Family Controls + se valida
+// UsageStats). Mientras sea false, Ligas sigue mandando el delta de prueba.
+export const SCREEN_TIME_LIVE = false;
+
+// iOS: el entitlement de distribución NO está en el proyecto (rompería el
+// signing de TestFlight). Ver SCREEN-TIME.md. isAvailable queda false.
 const iosScreenTimeProvider: RecoveredTimeProvider = {
   id: "ios-screentime",
   async isAvailable() {
-    return false; // TODO(native): FamilyControls + DeviceActivity
+    return false;
   },
   async requestPermission() {
     return false;
@@ -105,20 +113,36 @@ const iosScreenTimeProvider: RecoveredTimeProvider = {
 const androidUsageStatsProvider: RecoveredTimeProvider = {
   id: "android-usagestats",
   async isAvailable() {
-    return false; // TODO(native): UsageStatsManager + PACKAGE_USAGE_STATS
+    return usageStatsSupported;
   },
   async requestPermission() {
-    return false;
+    if (!usageStatsSupported) return false;
+    if (hasUsageAccess()) return true;
+    await openUsageAccessSettings();
+    return hasUsageAccess();
   },
   async getDeltaSeconds() {
-    return 0;
+    // Sin permiso o con el flag apagado: mismo fallback de siempre.
+    if (!SCREEN_TIME_LIVE || !hasUsageAccess()) return PLACEHOLDER_SECONDS_DELTA;
+
+    const now = Date.now();
+    const last = (await readLastUsageSyncMs()) ?? now - 60 * 60 * 1000;
+    const rows = queryUsage(last, now);
+    const byCat: UsageByCategory = {};
+    for (const row of rows) {
+      const cat = categoryOfPackage(row.packageName);
+      byCat[cat] = (byCat[cat] ?? 0) + row.seconds;
+    }
+    const elapsed = Math.max(0, Math.round((now - last) / 1000));
+    await writeLastUsageSyncMs(now);
+    return computeRecoveredSeconds(elapsed, byCat);
   },
 };
 
-// Elige el provider nativo de la plataforma si está disponible; si no, el
-// placeholder. Hoy los nativos devuelven `false`, así que siempre cae al
-// placeholder — cuando se implementen, no hay que tocar a los consumidores.
+// Elige el nativo SOLO si el flag está ON y el módulo existe. Si el usuario no
+// concedió Usage Access, getDeltaSeconds sigue devolviendo el placeholder.
 export async function getRecoveredTimeProvider(): Promise<RecoveredTimeProvider> {
+  if (!SCREEN_TIME_LIVE) return placeholderProvider;
   const native = Platform.OS === "ios" ? iosScreenTimeProvider : androidUsageStatsProvider;
   if (await native.isAvailable()) return native;
   return placeholderProvider;
