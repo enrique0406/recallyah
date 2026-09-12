@@ -93,6 +93,15 @@
       font-family: inherit; font-weight: 700; font-size: 12px; cursor: pointer;
     }
     .panel-row button[aria-pressed="true"] { background: #2a1220; color: #fff; border-color: #2a1220; }
+    .tiers { margin-top: 12px; display: flex; gap: 8px; }
+    .tier {
+      flex: 1; height: 52px; border-radius: 14px;
+      border: 1.5px solid rgba(42, 18, 32, 0.12);
+      background: #fff; cursor: pointer; padding: 4px;
+      display: grid; place-items: center;
+    }
+    .tier img { width: 36px; height: 36px; object-fit: contain; }
+    .tier[aria-pressed="true"] { border-color: #2a1220; background: #fff6e4; }
 
     /* ---------------------------- teléfono ---------------------------- */
     .phone {
@@ -147,6 +156,16 @@
     .stack > .card:first-child { margin-top: var(--s-4); }
 
     .head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+    .title-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .tier-icon {
+      width: 46px; height: 46px; flex: 0 0 46px;
+      object-fit: contain;
+      /* El PNG es transparente: se ve el ícono sobre la tarjeta, sin recuadro. */
+      filter: drop-shadow(0 2px 0 rgba(42, 18, 32, 0.12));
+    }
+    :root[data-scheme="dark"] .tier-icon {
+      filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
+    }
     .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: var(--ink-faint); }
     .liga { margin-top: 1px; font-weight: 800; font-size: 23px; letter-spacing: -0.4px; }
 
@@ -257,6 +276,8 @@
       <button id="btnDark" type="button" aria-pressed="false">Oscuro</button>
       <button id="btnEmpty" type="button" aria-pressed="false">Sin grupo</button>
     </div>
+    <h3 style="margin-top:14px">División (iconos)</h3>
+    <div class="tiers" id="tiers"></div>
   </div>
 
   <div class="phone">
@@ -296,7 +317,7 @@
     </nav>
   </div>
 
-  <p class="hint">Maqueta de diseño. El acento y el modo se cambian arriba; la pantalla se dibuja desde datos, igual que la app.</p>
+  <p class="hint">Maqueta de diseño. Arriba: acento, modo y las 5 divisiones (Bronce · Plata · Oro · Diamante · Maestro). El icono se ve sobre la tarjeta, sin fondo.</p>
 
   <script>
     "use strict";
@@ -343,6 +364,15 @@
     // =======================================================================
     // 2. Datos — la misma forma que devuelve GET /api/ligas/me.
     // =======================================================================
+    const TIERS = [
+      { id: 1, name: "Bronce", src: "ligas/bronce.png" },
+      { id: 2, name: "Plata", src: "ligas/plata.png" },
+      { id: 3, name: "Oro", src: "ligas/oro.png" },
+      { id: 4, name: "Diamante", src: "ligas/diamante.png" },
+      { id: 5, name: "Maestro", src: "ligas/maestro.png" },
+    ];
+    const tierOf = (id) => TIERS.find((t) => t.id === id) ?? TIERS[0];
+
     const DATA = {
       global: {
         kind: "Liga global",
@@ -351,11 +381,11 @@
         mySeconds: 2 * 86400 + 14 * 3600 + 8 * 60 + 32,
         capLabel: "Grupo de 15",
         rows: [
-          { name: "Rival", seconds: 16 * 3600 + 2 * 60 },
-          { name: "Lila", seconds: 15 * 3600 + 10 * 60 },
+          { name: "Mateo", seconds: 16 * 3600 + 2 * 60 },
+          { name: "Valeria", seconds: 15 * 3600 + 10 * 60 },
           { name: "Vos", seconds: 14 * 3600 + 8 * 60 + 32, me: true },
-          { name: "Nico", seconds: 9 * 3600 + 12 * 60 },
-          { name: "Sol", seconds: 7 * 3600 + 40 * 60 },
+          { name: "Lucas", seconds: 9 * 3600 + 12 * 60 },
+          { name: "Sofía", seconds: 7 * 3600 + 40 * 60 },
         ],
       },
       privado: {
@@ -424,12 +454,16 @@
     }
 
     function StatsCard({ kind, name, seconds, aside = "", tier }) {
+      const t = tier ? tierOf(tier) : null;
       return `
         <article class="card">
           <div class="head">
-            <div>
-              <div class="eyebrow">${kind}</div>
-              <div class="liga">${name}</div>
+            <div class="title-row">
+              ${t ? `<img class="tier-icon" src="${t.src}" alt="${t.name}" />` : ""}
+              <div>
+                <div class="eyebrow">${kind}</div>
+                <div class="liga">${name}</div>
+              </div>
             </div>
             ${aside}
           </div>
@@ -496,13 +530,14 @@
 
       if (state.tab === "global") {
         const g = DATA.global;
+        const t = tierOf(g.tier);
         const myRank = g.rows.findIndex((r) => r.me) + 1;
         stack.innerHTML =
           StatsCard({
             kind: g.kind,
-            name: g.name,
+            name: t.name,
             seconds: g.mySeconds,
-            tier: g.tier,
+            tier: t.id,
             aside: `<div class="place"><b>${place(myRank)}</b><span>lugar</span></div>`,
           }) + RankList({ title: "Ranking", meta: g.capLabel, rows: g.rows, medals: true });
         return;
@@ -545,6 +580,22 @@
       swatches.querySelectorAll("[data-accent]").forEach((b) => {
         b.setAttribute("aria-pressed", String(b.dataset.accent === state.accent));
       });
+      render();
+    });
+
+    const tiers = document.getElementById("tiers");
+    tiers.innerHTML = TIERS.map(
+      (t) =>
+        `<button class="tier" type="button" title="${t.name}" data-tier="${t.id}" aria-pressed="${t.id === DATA.global.tier}"><img src="${t.src}" alt="${t.name}" /></button>`,
+    ).join("");
+    tiers.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-tier]");
+      if (!btn) return;
+      DATA.global.tier = Number(btn.dataset.tier);
+      tiers.querySelectorAll("[data-tier]").forEach((b) => {
+        b.setAttribute("aria-pressed", String(Number(b.dataset.tier) === DATA.global.tier));
+      });
+      state.tab = "global";
       render();
     });
 
