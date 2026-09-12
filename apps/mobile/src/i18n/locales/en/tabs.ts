@@ -119,6 +119,7 @@ export default {
       shareMsg: "Join my Recallyah group. Code: {{code}}",
       sinCodigo: "Create a group to get an invite code.",
       codigoInvalido: "Paste a 6-character code or an invite link.",
+      nombreIndebido: "That name isn't allowed. Try another one.",
       dias: "Days",
       horas: "Hours",
       minutos: "Minutes",

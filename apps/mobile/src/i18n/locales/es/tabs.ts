@@ -119,6 +119,7 @@ export default {
       shareMsg: "Unite a mi grupo en Recallyah. Código: {{code}}",
       sinCodigo: "Creá un grupo para obtener un código.",
       codigoInvalido: "Pegá un código de 6 caracteres o un link de invitación.",
+      nombreIndebido: "Ese nombre no está permitido. Probá con otro.",
       dias: "Días",
       horas: "Horas",
       minutos: "Minutos",

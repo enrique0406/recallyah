@@ -38,11 +38,11 @@ export const PREVIEW_GLOBAL: LigaBoard = {
     result: null,
   },
   nearby: [
-    { participantId: "p1", userId: "u1", isBot: false, recoveredSeconds: 260000, rank: 1 },
-    { participantId: "p2", userId: "u2", isBot: true, recoveredSeconds: 210000, rank: 2 },
+    { participantId: "p1", userId: "u1", isBot: true, recoveredSeconds: 260000, rank: 1, displayName: "Mateo" },
+    { participantId: "p2", userId: "u2", isBot: true, recoveredSeconds: 210000, rank: 2, displayName: "Valeria" },
     { participantId: ME, userId: "preview-user", isBot: false, recoveredSeconds: 191922, rank: 3 },
-    { participantId: "p4", userId: "u4", isBot: false, recoveredSeconds: 98000, rank: 4 },
-    { participantId: "p5", userId: "u5", isBot: true, recoveredSeconds: 54000, rank: 5 },
+    { participantId: "p4", userId: "u4", isBot: true, recoveredSeconds: 98000, rank: 4, displayName: "Lucas" },
+    { participantId: "p5", userId: "u5", isBot: true, recoveredSeconds: 54000, rank: 5, displayName: "Sofía" },
   ],
 };
 

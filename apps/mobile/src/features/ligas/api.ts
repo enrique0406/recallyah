@@ -40,6 +40,9 @@ export interface LigaRanked {
   isBot: boolean;
   recoveredSeconds: number;
   rank: number;
+  // Nombre a mostrar (bots y, cuando exista alias público, usuarios reales). El
+  // backend lo manda ya moderado; si no viene, la UI cae a una etiqueta genérica.
+  displayName?: string | null;
 }
 
 export interface LigaMe extends LigaRanked {
