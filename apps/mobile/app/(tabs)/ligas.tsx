@@ -29,7 +29,7 @@ import {
   splitRecoveredTime,
 } from "../../src/features/ligas/formatTime";
 import type { LigaBoard, LigaRanked } from "../../src/features/ligas/api";
-import { PREVIEW_FRIENDS, PREVIEW_GLOBAL } from "../../src/features/ligas/preview";
+import { PREVIEW_GLOBAL } from "../../src/features/ligas/preview";
 
 type TabKey = "global" | "amigos";
 type Tr = ReturnType<typeof useTranslation>["t"];
@@ -73,7 +73,10 @@ export default function LigasScreen() {
   // El diseño no espera al API: si todavía no hay respuesta (o falló), se
   // muestra el tablero de muestra. Cuando /ligas/me llega, reemplaza esto.
   const globalBoard = status?.global ?? PREVIEW_GLOBAL;
-  const privateBoard = status?.privates[0] ?? PREVIEW_FRIENDS;
+  // Amigos NO usa tablero de muestra: si no tenés una liga privada de verdad, se
+  // muestra el flujo real de crear/unirse (con su nombre), no una liga inventada
+  // como "Los de siempre" —que confundía, porque parecía una liga ya creada—.
+  const privateBoard = status?.privates[0] ?? null;
   const fromPreview = !status;
   const createdAGroup =
     !!user &&
@@ -170,7 +173,7 @@ export default function LigasScreen() {
         ) : (
           <AmigosTab
             board={privateBoard}
-            showCreate={!fromPreview && !createdAGroup && !status?.privates[0]}
+            showCreate={!createdAGroup}
             nombre={nombre}
             setNombre={setNombre}
             codigo={codigo}
@@ -558,8 +561,16 @@ const makeStyles = (t: Theme) =>
       borderRadius: t.radius.pill,
       alignItems: "center",
       justifyContent: "center",
+      // Labio inferior reservado (transparente): al activarse se pinta con el
+      // acento profundo y da la mini sombra "sticker" del resto de botones, sin
+      // mover la altura (RN es border-box: el borde ya cuenta dentro de los 40).
+      borderBottomWidth: 3,
+      borderBottomColor: "transparent",
     },
-    switchOn: { backgroundColor: t.colors.accent },
+    switchOn: {
+      backgroundColor: t.colors.accent,
+      borderBottomColor: t.colors.accentDeep,
+    },
     switchLabel: {
       fontSize: 15,
       fontFamily: brandFonts.h700,
@@ -611,6 +622,8 @@ const makeStyles = (t: Theme) =>
       borderRadius: t.radius.pill,
       paddingHorizontal: 12,
       paddingVertical: 7,
+      borderBottomWidth: 3,
+      borderBottomColor: t.colors.accentDeep,
     },
     inviteChipText: {
       fontSize: 13,
@@ -694,6 +707,8 @@ const makeStyles = (t: Theme) =>
       borderRadius: t.radius.pill,
       paddingHorizontal: 14,
       paddingVertical: 10,
+      borderBottomWidth: 3,
+      borderBottomColor: t.colors.accentDeep,
     },
     shareBtnText: {
       fontSize: 13,
