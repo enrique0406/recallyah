@@ -19,13 +19,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  Flame,
   Minus,
   Plus,
   X,
 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../theme/useTheme";
+import { FlameIcon } from "../../components/FlameIcon";
 import { BottomSheet } from "../../shell/BottomSheet";
 import { dialogError } from "../../shell/dialog";
 import { DayPicker } from "./DayPicker";
@@ -345,7 +345,7 @@ export function CreateSheet({
             return (
               <Pressable key={key} style={[styles.kindBox, on && styles.kindBoxOn]} onPress={() => setKind(key)}>
                 {icon === "flame" ? (
-                  <Flame size={14} color={on ? t.colors.accent : t.colors.streak} />
+                  <FlameIcon size={14} />
                 ) : icon === "cal" ? (
                   <CalendarDays size={14} color={on ? t.colors.accent : t.colors.textSoft} />
                 ) : null}

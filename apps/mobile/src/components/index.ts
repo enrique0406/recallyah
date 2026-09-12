@@ -5,3 +5,4 @@ export { Checkbox } from "./Checkbox";
 export { SegmentedTabs } from "./SegmentedTabs";
 export type { SegmentOption } from "./SegmentedTabs";
 export { Brand } from "./Brand";
+export { FlameIcon } from "./FlameIcon";

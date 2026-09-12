@@ -1,7 +1,8 @@
 import { memo, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import type { Item, Tag } from "@recallyah/schemas";
-import { Bell, CalendarDays, Clock, Flame, Lock } from "lucide-react-native";
+import { Bell, CalendarDays, Clock, Lock } from "lucide-react-native";
+import { FlameIcon } from "../../components/FlameIcon";
 import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { tagCardInk } from "../../theme/theme";
@@ -195,7 +196,7 @@ function ItemCardBase({
           })}
           {item.isHabit ? (
             <View style={styles.metaChip}>
-              <Flame size={13} color={t.colors.streak} />
+              <FlameIcon size={13} />
               <Text style={[styles.metaText, { color: t.colors.streak }]}>
                 {tr("routines.item.habito")}
               </Text>

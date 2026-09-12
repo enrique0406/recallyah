@@ -12,7 +12,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Flame } from "lucide-react-native";
+import { FlameIcon } from "../../src/components/FlameIcon";
+import { MedalIcon } from "../../src/features/ligas/components/MedalIcon";
 import { ApiError } from "@recallyah/api-client";
 import { Button, TextField } from "../../src/components";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
@@ -401,7 +402,6 @@ function LeagueStatsCard({
   styles: ReturnType<typeof makeStyles>;
   tr: Tr;
 }) {
-  const theme = useTheme();
   const parts = splitRecoveredTime(seconds);
   const bars: { key: string; label: string; value: string; fill: number }[] = [
     { key: "d", label: tr("tabs.ligas.dias"), value: String(parts.days), fill: parts.days ? 1 : 0 },
@@ -446,7 +446,7 @@ function LeagueStatsCard({
       </View>
       {multiplier ? (
         <View style={styles.mult}>
-          <Flame size={14} color={theme.colors.streak} strokeWidth={2.4} />
+          <FlameIcon size={14} />
           <Text style={styles.multText}>{multiplier}</Text>
         </View>
       ) : null}
@@ -477,11 +477,16 @@ function RankRow({
       : row.isBot
         ? tr("tabs.ligas.rival")
         : tr("tabs.ligas.participante");
-  const medal = medals ? MEDALS[displayRank] : undefined;
+  const podium =
+    medals && (displayRank === 1 || displayRank === 2 || displayRank === 3)
+      ? displayRank
+      : undefined;
   return (
     <View style={[styles.rankRow, isMe && styles.rankRowMe]}>
-      {medal ? (
-        <Text style={styles.medal}>{medal}</Text>
+      {podium ? (
+        <View style={styles.medal}>
+          <MedalIcon position={podium} size={36} />
+        </View>
       ) : (
         <>
           <Text style={styles.rankNum}>{displayRank}</Text>
@@ -499,8 +504,6 @@ function RankRow({
     </View>
   );
 }
-
-const MEDALS: Record<number, string> = { 1: "🥇", 2: "🥈", 3: "🥉" };
 
 function rankingOf(board: LigaBoard): LigaRanked[] {
   const nearby = board.nearby;
@@ -764,7 +767,7 @@ const makeStyles = (t: Theme) =>
       borderWidth: 1.5,
       borderColor: t.colors.accent,
     },
-    medal: { fontSize: 22, width: 36, textAlign: "center" },
+    medal: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
     rankNum: {
       width: 22,
       fontSize: 15,

@@ -13,7 +13,8 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-na
 import Svg, { Circle, Line, Path, Polyline } from "react-native-svg";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Calendar, Flame, Repeat, Target, Trophy, X } from "lucide-react-native";
+import { Calendar, Repeat, Target, Trophy, X } from "lucide-react-native";
+import { FlameIcon } from "../../components/FlameIcon";
 import * as SecureStore from "expo-secure-store";
 import type { Item } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
@@ -198,7 +199,7 @@ function RutinasPanel({
 
       {summary.rachaMasLarga > 0 ? (
         <View style={styles.metaRow}>
-          <Flame size={15} color={t.colors.streak} />
+          <FlameIcon size={15} />
           <Text style={styles.metaText}>
             {tr("weeklySummary.rutinas.racha")}{" "}
             <Text style={styles.metaStrong}>

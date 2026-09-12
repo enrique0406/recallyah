@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
-import { ChevronLeft, ChevronRight, Flame, LayoutGrid } from "lucide-react-native";
+import { ChevronLeft, ChevronRight, LayoutGrid } from "lucide-react-native";
+import { FlameIcon } from "../../components/FlameIcon";
 import { useTranslation } from "react-i18next";
 import type { GeckoType } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
@@ -259,7 +260,7 @@ export function PetZone() {
           </Text>
 
           <View style={styles.streak}>
-            <Flame size={16} color={t.colors.streak} />
+            <FlameIcon size={16} />
             <Text style={styles.streakText}>
               {tr("habits.petZone.diasEnRecallyah", { count: view.connStreak })}
             </Text>
