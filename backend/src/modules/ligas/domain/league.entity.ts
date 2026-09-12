@@ -32,6 +32,8 @@ export interface LeagueParticipantEntity {
   leagueGroupId: string;
   userId: string | null;
   isBot: boolean;
+  // Nombre a mostrar del bot. null en participantes reales.
+  botName?: string | null;
   recoveredSeconds: number;
   lastSyncAt: Date;
   result: LeagueResult | null;
@@ -43,6 +45,8 @@ export interface RankedParticipant {
   isBot: boolean;
   recoveredSeconds: number;
   rank: number;
+  // Nombre a mostrar (bots). El cliente cae a etiqueta genérica si viene null.
+  displayName?: string | null;
 }
 
 export interface LeagueBoard {

@@ -12,6 +12,7 @@ export function rankParticipants(members: LeagueParticipantEntity[]): RankedPart
     isBot: p.isBot,
     recoveredSeconds: p.recoveredSeconds,
     rank: i + 1,
+    displayName: p.botName ?? null,
   }));
 }
 

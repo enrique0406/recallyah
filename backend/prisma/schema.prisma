@@ -671,6 +671,7 @@ model LeagueParticipant {
   leagueGroupId     String
   userId            String? // null si isBot
   isBot             Boolean       @default(false)
+  botName           String? // nombre a mostrar del bot (null en participantes reales)
   recoveredSeconds  Int           @default(0)
   lastSyncAt        DateTime
   result            LeagueResult?
