@@ -166,6 +166,49 @@
     :root[data-scheme="dark"] .tier-icon {
       filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
     }
+    /* Brillo diagonal que recorre el OBJETO (se recorta a la silueta del PNG). */
+    .shine {
+      position: relative;
+      display: inline-grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    .shine::after {
+      content: "";
+      position: absolute;
+      inset: -30%;
+      background: linear-gradient(
+        125deg,
+        transparent 36%,
+        rgba(255, 255, 255, 0) 42%,
+        rgba(255, 255, 255, 0.92) 50%,
+        rgba(255, 255, 255, 0) 58%,
+        transparent 64%
+      );
+      pointer-events: none;
+      -webkit-mask-image: var(--icon);
+      mask-image: var(--icon);
+      -webkit-mask-size: contain;
+      mask-size: contain;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-position: center;
+      mask-position: center;
+      animation: shine-sweep 2.8s ease-in-out infinite;
+    }
+    .tier:nth-child(2) .shine::after { animation-delay: 0.35s; }
+    .tier:nth-child(3) .shine::after { animation-delay: 0.7s; }
+    .tier:nth-child(4) .shine::after { animation-delay: 1.05s; }
+    .tier:nth-child(5) .shine::after { animation-delay: 1.4s; }
+    @keyframes shine-sweep {
+      0%, 18% { transform: translate(-70%, -70%); opacity: 0; }
+      32% { opacity: 1; }
+      62% { transform: translate(70%, 70%); opacity: 0; }
+      100% { transform: translate(70%, 70%); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .shine::after { animation: none; }
+    }
     .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: var(--ink-faint); }
     .liga { margin-top: 1px; font-weight: 800; font-size: 23px; letter-spacing: -0.4px; }
 
@@ -459,7 +502,7 @@
         <article class="card">
           <div class="head">
             <div class="title-row">
-              ${t ? `<img class="tier-icon" src="${t.src}" alt="${t.name}" />` : ""}
+              ${t ? `<span class="shine" style="--icon:url('${t.src}')"><img class="tier-icon" src="${t.src}" alt="${t.name}" /></span>` : ""}
               <div>
                 <div class="eyebrow">${kind}</div>
                 <div class="liga">${name}</div>
@@ -586,7 +629,7 @@
     const tiers = document.getElementById("tiers");
     tiers.innerHTML = TIERS.map(
       (t) =>
-        `<button class="tier" type="button" title="${t.name}" data-tier="${t.id}" aria-pressed="${t.id === DATA.global.tier}"><img src="${t.src}" alt="${t.name}" /></button>`,
+        `<button class="tier" type="button" title="${t.name}" data-tier="${t.id}" aria-pressed="${t.id === DATA.global.tier}"><span class="shine" style="--icon:url('${t.src}')"><img src="${t.src}" alt="${t.name}" /></span></button>`,
     ).join("");
     tiers.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-tier]");
