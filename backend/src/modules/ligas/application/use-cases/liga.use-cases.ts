@@ -11,6 +11,7 @@ import type {
 } from '../../domain/league.entity';
 import { LEAGUE_REPOSITORY, type LeagueRepository } from '../../domain/league.repository.port';
 import { nearbyOf, rankParticipants } from '../../domain/ranking';
+import { isCleanName } from '../../domain/name-moderation';
 
 @Injectable()
 export class GetMyLeagueStatusUseCase {
@@ -97,6 +98,9 @@ export class CreatePrivateLeagueUseCase {
   async execute(userId: string, name: string) {
     const trimmed = name.trim();
     if (!trimmed) throw new BadRequestException('El nombre no puede estar vacío.');
+    // El usuario puede inventar el nombre, pero no uno indebido (sexual/insulto).
+    // El cliente valida igual; acá es la fuente de verdad.
+    if (!isCleanName(trimmed)) throw new BadRequestException('Ese nombre no está permitido.');
 
     let group = null;
     for (let i = 0; i < 8; i++) {
