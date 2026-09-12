@@ -44,6 +44,7 @@ function toItemDto(it: ItemEntity) {
     isHabit: it.isHabit,
     order: it.order,
     archived: it.archived,
+    frozen: it.frozen,
     createdAt: it.createdAt.toISOString(),
     target: it.target ?? undefined,
     repDurationMin: it.repDurationMin ?? undefined,
