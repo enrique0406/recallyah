@@ -328,11 +328,7 @@ export default function RutinasScreen() {
           ) : (
             <>
               <Text style={styles.tagHint}>{tr("tabs.rutinas.hintEtiquetas")}</Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.tagRow}
-              >
+              <View style={styles.tagGrid}>
                 {tagStats.map((s) => {
                   const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
                   // Skin equipado del tag (backend). Si hay, el cuadro lo renderiza
@@ -399,7 +395,7 @@ export default function RutinasScreen() {
                     </View>
                   );
                 })}
-              </ScrollView>
+              </View>
             </>
           )}
         </ScrollView>
@@ -504,12 +500,15 @@ function EmptyTemplates({
 }
 
 const makeStyles = (t: Theme, width = 390) => {
-  // ~32 dp en un teléfono de 390 de ancho (2 dp más que los 30 fijos de
-  // antes). En uno más angosto/ancho se achica o crece, con piso táctil.
-  const pillH = vw(width, 0.082, { min: 28, max: 36 });
-  const pillFs = vw(width, 0.033, { min: 11, max: 14 });
-  const pillPadX = vw(width, 0.026, { min: 8, max: 12 });
+  // ~37 dp en un teléfono de 390 de ancho: las lentes se sentían chicas, así que
+  // se agrandan (alto y tipografía) sin dejar de ser RELATIVAS al ancho del
+  // celular (vw), con piso/techo táctil para que no se disparen en tablets.
+  const pillH = vw(width, 0.095, { min: 33, max: 44 });
+  const pillFs = vw(width, 0.037, { min: 12, max: 16 });
+  const pillPadX = vw(width, 0.032, { min: 10, max: 15 });
   const pillTextPad = vw(width, 0.018, { min: 6, max: 8 });
+  // Respiro entre las lentes y la lista/eventos (antes iban pegados).
+  const pillGap = vw(width, 0.028, { min: 8, max: 14 });
 
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: t.colors.bg },
@@ -532,6 +531,7 @@ const makeStyles = (t: Theme, width = 390) => {
       height: pillH,
       flexGrow: 0,
       flexShrink: 0,
+      marginBottom: pillGap,
     },
     pillsRow: {
       flexGrow: 0,
@@ -607,9 +607,17 @@ const makeStyles = (t: Theme, width = 390) => {
       color: t.colors.textFaint,
       marginBottom: 10,
     },
-    tagRow: { flexDirection: "row", gap: 10, paddingRight: t.spacing.lg },
+    // #tags: rejilla de DOS columnas que crece hacia abajo (antes era una sola
+    // fila horizontal). `space-between` deja el aire entre columnas y `rowGap`
+    // separa las filas; cada cuadro ocupa ~48% para que entren dos por fila.
+    tagGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "space-between",
+      rowGap: 10,
+    },
     tagCard: {
-      width: 148,
+      flexBasis: "48%",
       minHeight: 104,
       borderRadius: t.radius.lg,
       overflow: "hidden",
