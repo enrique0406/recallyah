@@ -54,7 +54,7 @@ function SkCard({
             </View>
           )}
           {heat && (
-            <View style={[s.miniHeat, { borderColor: t.colors.border }]}>
+            <View style={s.miniHeat}>
               {Array.from({ length: 14 }).map((_, k) => (
                 <View key={k} style={[s.miniCell, { backgroundColor: t.heat[0] }]} />
               ))}
@@ -304,14 +304,15 @@ const makeStyles = (t: Theme) =>
     chip: { height: 13, borderRadius: t.radius.pill },
     miniHeat: {
       flexDirection: "row",
-      gap: 3,
+      gap: 4,
       alignSelf: "flex-start",
-      marginTop: 2,
-      padding: 4,
-      borderRadius: 7,
-      borderWidth: 1,
+      marginTop: 4,
+      paddingVertical: 5,
+      paddingHorizontal: 6,
+      borderRadius: 8,
+      backgroundColor: t.colors.surface2,
     },
-    miniCell: { width: 9, height: 9, borderRadius: 2 },
+    miniCell: { width: 11, height: 11, borderRadius: 3 },
 
     // -- Rutinas --
     daypart: { marginBottom: t.spacing.lg },

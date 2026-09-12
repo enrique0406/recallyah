@@ -1,5 +1,5 @@
 import { memo, useMemo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Lock } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
@@ -8,6 +8,8 @@ import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { tagInk } from "../../theme/theme";
 import { heatmapFrom, type CompletionIndex } from "../../domain/metrics";
+import { todayKey } from "../../domain/dates";
+import { vw } from "../../theme/scale";
 import { CountCheck } from "./CountCheck";
 import { useCompleteCheck } from "./useCompleteCheck";
 import { colorForTag, hexToRgb, stripTags } from "./tags";
@@ -34,7 +36,9 @@ interface Props {
 function HabitRowBase({ item, count, target, tags, index, onLongPress, dragging }: Props) {
   const t = useTheme();
   const { t: tr } = useTranslation();
-  const styles = useMemo(() => makeStyles(t), [t]);
+  const { width } = useWindowDimensions();
+  const styles = useMemo(() => makeStyles(t, width), [t, width]);
+  const today = todayKey();
   const router = useRouter();
   const completeCheck = useCompleteCheck();
   const { archiveItem } = useItemMutations();
@@ -102,20 +106,28 @@ function HabitRowBase({ item, count, target, tags, index, onLongPress, dragging 
           })}
         </View>
 
-        {/* Cuadritos sueltos, sin caja blanca detrás. */}
-        <View style={styles.miniHeat}>
-          {cells.map((c) => (
-            <View
-              key={c.day}
-              style={[
-                styles.miniCell,
-                c.level > 0
-                  ? { backgroundColor: t.heat[c.level], borderColor: t.heat[c.level] }
-                  : null,
-                !c.isTarget && styles.miniCellOff,
-              ]}
-            />
-          ))}
+        {/* Mini-heat: bandeja suave + celdas llenas (no recuadros vacíos).
+            El último es hoy: lleva el anillo de acento. */}
+        <View style={[styles.miniHeat, tinted && styles.miniHeatOnTint]}>
+          {cells.map((c) => {
+            const emptyOnTint = tinted && c.level === 0;
+            return (
+              <View
+                key={c.day}
+                style={[
+                  styles.miniCell,
+                  {
+                    backgroundColor: emptyOnTint
+                      ? "rgba(255,255,255,0.34)"
+                      : t.heat[c.level],
+                  },
+                  c.level >= 3 && styles.miniCellDone,
+                  c.day === today && styles.miniCellToday,
+                  !c.isTarget && styles.miniCellOff,
+                ]}
+              />
+            );
+          })}
         </View>
       </Pressable>
       </View>
@@ -125,8 +137,10 @@ function HabitRowBase({ item, count, target, tags, index, onLongPress, dragging 
 
 export const HabitRow = memo(HabitRowBase);
 
-const makeStyles = (t: Theme) =>
-  StyleSheet.create({
+const makeStyles = (t: Theme, width = 390) => {
+  const cell = vw(width, 0.028, { min: 10, max: 13 });
+  const gap = vw(width, 0.01, { min: 3, max: 5 });
+  return StyleSheet.create({
     card: {
       flexDirection: "row",
       alignItems: "center",
@@ -191,19 +205,33 @@ const makeStyles = (t: Theme) =>
     },
     miniHeat: {
       flexDirection: "row",
-      gap: 3,
+      gap,
       alignSelf: "flex-start",
-      marginTop: 2,
+      marginTop: 4,
+      paddingVertical: 5,
+      paddingHorizontal: 6,
+      backgroundColor: t.colors.surface2,
+      borderRadius: 8,
+    },
+    miniHeatOnTint: {
+      backgroundColor: "rgba(0,0,0,0.12)",
     },
     miniCell: {
-      width: 8,
-      height: 8,
-      borderRadius: 2,
-      borderWidth: 1,
-      borderColor: t.colors.border,
-      backgroundColor: "transparent",
+      width: cell,
+      height: cell,
+      borderRadius: Math.max(3, Math.round(cell * 0.28)),
+    },
+    // Labio "sticker" en los días cumplidos (mismo patrón que las cards).
+    miniCellDone: {
+      borderBottomWidth: 2,
+      borderBottomColor: "#15803d",
+    },
+    miniCellToday: {
+      borderWidth: 1.5,
+      borderColor: t.colors.accent,
     },
     miniCellOff: {
-      opacity: 0.4,
+      opacity: 0.38,
     },
   });
+};
