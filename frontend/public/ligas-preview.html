@@ -248,7 +248,25 @@
       background: var(--streak-soft); border-radius: var(--r-pill); padding: 7px 12px;
       color: var(--streak-ink); font-weight: 800; font-size: 13px;
     }
-    .mult svg { width: 15px; height: 15px; stroke: var(--streak); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .mult svg { width: 15px; height: 15px; }
+    .flame-icon__pulse {
+      transform-origin: 12px 23px;
+      animation: flame-pulse 1.5s ease-in-out infinite;
+    }
+    @keyframes flame-pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    .medal-slot { width: 36px; height: 36px; display: grid; place-items: center; flex-shrink: 0; }
+    .medal { width: 30px; height: 36px; display: block; }
+    .medal-shine { animation: medal-shine 2.6s ease-in-out infinite; }
+    @keyframes medal-shine {
+      from { transform: translateX(-50px); }
+      to { transform: translateX(140px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .flame-icon__pulse, .medal-shine { animation: none; }
+    }
 
     /* ---------------------------- ranking ---------------------------- */
     .section { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: var(--s-1); }
@@ -474,7 +492,37 @@
     // =======================================================================
     // 4. Componentes (string templates, un nodo cada uno).
     // =======================================================================
-    const FLAME = '<svg viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/></svg>';
+    const FLAME = '<svg class="flame-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="flame-icon__pulse"><path fill="#ff9600" d="M12,23c-4.4,0-8-3.6-8-8c0-3.2,2-5.8,4-8c0.5,2,1.5,3,2.5,3c-0.5-3,1-6,3.5-7.5c-0.5,2,0,4,1.5,5.5c2,2,4.5,4,4.5,7C20,19.4,16.4,23,12,23z"/><path fill="#e8720c" d="M12,21c-2.5,0-4.5-2-4.5-4.5c0-1.6,0.9-2.9,1.8-4c0.3,1.1,1,1.6,1.6,1.4c-0.5-1.6,0.2-3.1,1.5-3.9c-0.2,1,0.1,1.9,0.8,2.6c1,1,2.3,2,2.3,3.9C15.5,19,14,21,12,21z"/></g></svg>';
+
+    const MEDAL_PALETTE = {
+      1: { l: "#f0553e", r: "#d63c2b", o: "#f6b93b", i: "#fecd5a", s: "#e0902a" },
+      2: { l: "#5b8def", r: "#3f6fd1", o: "#c3c9d1", i: "#dde1e6", s: "#a8afb9" },
+      3: { l: "#4cad7a", r: "#369163", o: "#d68a4c", i: "#e6a877", s: "#b06a34" },
+    };
+    function medalSvg(pos) {
+      const p = MEDAL_PALETTE[pos];
+      const id = `medal-${pos}`;
+      return `<svg class="medal" viewBox="0 0 84 100" aria-hidden="true">
+        <defs>
+          <clipPath id="${id}-clip"><circle cx="42" cy="60" r="30"/></clipPath>
+          <linearGradient id="${id}-shine" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+            <stop offset="0.5" stop-color="#fff" stop-opacity="0.85"/>
+            <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path d="M32 4 C30 4 28 6 29 9 L38 40 L30 44 L20 10 C19 6 21 4 24 4 Z" fill="${p.l}"/>
+        <path d="M52 4 C54 4 56 6 55 9 L46 40 L54 44 L64 10 C65 6 63 4 60 4 Z" fill="${p.r}"/>
+        <circle cx="42" cy="60" r="30" fill="${p.o}"/>
+        <circle cx="42" cy="60" r="23" fill="${p.i}"/>
+        <path d="M42 49 L45.5 57 L54 57.5 L47.5 63 L49.5 71.5 L42 67 L34.5 71.5 L36.5 63 L30 57.5 L38.5 57 Z" fill="${p.s}"/>
+        <g clip-path="url(#${id}-clip)">
+          <g transform="rotate(45 42 60)">
+            <rect class="medal-shine" x="0" y="-40" width="14" height="180" fill="url(#${id}-shine)"/>
+          </g>
+        </g>
+      </svg>`;
+    }
 
     function Bars(seconds) {
       const t = split(seconds);
@@ -526,11 +574,12 @@
           ${rows
             .map((row, i) => {
               const pos = i + 1;
-              const posClass = medals && pos <= 3 ? ` pos--${pos}` : "";
+              const mark = medals && pos <= 3
+                ? `<div class="medal-slot">${medalSvg(pos)}</div>`
+                : `<div class="pos">${pos}</div><div class="av">${row.name.slice(0, 1).toUpperCase()}</div>`;
               return `
               <div class="row${row.me ? " row--me" : ""}">
-                <div class="pos${posClass}">${pos}</div>
-                <div class="av">${row.name.slice(0, 1).toUpperCase()}</div>
+                ${mark}
                 <div class="who"><b>${row.name}</b><span>${shortTime(row.seconds)}</span></div>
               </div>`;
             })

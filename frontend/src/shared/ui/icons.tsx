@@ -1,11 +1,13 @@
 // Íconos de la app = lucide-react (el set que usaba Recallyah).
 // Se re-exportan con los nombres que ya usa el resto del código, para no
 // tener que tocar cada import.
+export { FlameIcon as Flame } from './FlameIcon';
+export { FlameIcon } from './FlameIcon';
+
 export {
   Check,
   Plus,
   Minus,
-  Flame,
   Search,
   Pin,
   Clock,

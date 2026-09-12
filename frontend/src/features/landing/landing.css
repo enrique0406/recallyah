@@ -1692,6 +1692,18 @@ body.lpw-theme {
   width: 1.9rem;
   height: 1.9rem;
 }
+.lpw-racha-ico .flame-icon__pulse {
+  transform-origin: 12px 23px;
+  animation: flame-pulse 1.5s ease-in-out infinite;
+}
+@keyframes flame-pulse {
+  0%,
+  100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lpw-racha-ico .flame-icon__pulse { animation: none; }
+}
 .lpw-racha-ico--gold {
   color: var(--dorado);
 }

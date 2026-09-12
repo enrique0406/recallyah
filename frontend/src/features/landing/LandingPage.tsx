@@ -17,6 +17,7 @@ import step2 from '@/assets/landing/waitlist/step-2-cumple.png';
 import step3 from '@/assets/landing/waitlist/step-3-gana.png';
 import closerPeek from '@/assets/landing/waitlist/closer-peek.png';
 import closerSticker from '@/assets/landing/waitlist/closer-sticker.png';
+import { FlameIcon } from '@/shared/ui/FlameIcon';
 import './landing.css';
 
 // Los 4 pilares del producto (coinciden con la barra de la app real). Solo lo
@@ -135,12 +136,6 @@ function Spots() {
   );
 }
 
-// Íconos simples (sin emojis) para la racha.
-const FlameIcon = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M12 3c1 3-1 4-1 6a3 3 0 0 0 6 0c0-1 0-2-.5-3 2 2 3.5 4.5 3.5 7a7 7 0 1 1-14 0c0-4 3-6 6-10Z" />
-  </svg>
-);
 const StarIcon = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <path d="m12 2 2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.9 7.2 17l.9-5.4L4.2 7.7l5.4-.8L12 2Z" />
