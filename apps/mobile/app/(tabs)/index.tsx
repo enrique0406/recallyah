@@ -243,7 +243,12 @@ export default function RutinasScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <View style={styles.header}>
-        <Text style={styles.title}>
+        <Text
+          style={isSelectedToday ? styles.title : styles.titleDate}
+          numberOfLines={isSelectedToday ? undefined : 1}
+          adjustsFontSizeToFit={!isSelectedToday}
+          minimumFontScale={0.82}
+        >
           {isSelectedToday ? tr("common.hoy") : cap(formatToday(selectedDate))}
         </Text>
         {isSelectedToday ? <Text style={styles.sub}>{formatToday()}</Text> : null}
@@ -509,6 +514,9 @@ const makeStyles = (t: Theme, width = 390) => {
   const pillTextPad = vw(width, 0.018, { min: 6, max: 8 });
   // Respiro entre las lentes y la lista/eventos (antes iban pegados).
   const pillGap = vw(width, 0.028, { min: 8, max: 14 });
+  // "Domingo 13 de septiembre" en el mismo cuerpo que "Hoy" se parte en dos
+  // líneas. Más chico y relativo al ancho para que quepa en UNA fila.
+  const dateTitleFs = vw(width, 0.051, { min: 16, max: 20 });
 
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: t.colors.bg },
@@ -524,6 +532,14 @@ const makeStyles = (t: Theme, width = 390) => {
       lineHeight: Math.round(t.fontSize.title * 1.35),
       includeFontPadding: true,
       paddingVertical: 2,
+    },
+    titleDate: {
+      fontSize: dateTitleFs,
+      fontFamily: brandFonts.h800,
+      color: t.colors.text,
+      letterSpacing: t.letterSpacing.tight,
+      lineHeight: Math.round(dateTitleFs * 1.25),
+      includeFontPadding: true,
     },
     sub: { fontSize: t.fontSize.body, fontFamily: brandFonts.body, color: t.colors.textSoft, marginTop: 2, textTransform: "capitalize" },
 
