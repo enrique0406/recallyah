@@ -168,6 +168,24 @@ export default function PetZone() {
   const idleUrls = usePetFrames(idleLoaders, phase === 'born');
   const interUrls = usePetFrames(interLoaders, phase === 'born');
 
+  // usePetFrames devuelve [] mientras carga el set NUEVO. Retenemos sprite +
+  // clase de fase juntos para no aplicar el zoom de cría sobre un adulto (ni
+  // al revés) y para no parpadear al cambiar con ‹ ›.
+  const lockedView = viewPhase > viewedPhase;
+  const canInteract = phase === 'born' && !lockedView;
+  const showInter = canInteract && estado === 'inter' && interUrls.length > 0;
+  const liveFrames = showInter ? interUrls : idleUrls;
+  const [shownPet, setShownPet] = useState<{
+    phase: number;
+    frames: string[];
+    inter: boolean;
+  }>({ phase: viewPhase, frames: [], inter: false });
+  useEffect(() => {
+    if (liveFrames.length) {
+      setShownPet({ phase: viewPhase, frames: liveFrames, inter: showInter });
+    }
+  }, [liveFrames, viewPhase, showInter]);
+
   // Texto del encabezado (arriba): nombre del gecko, o "Incubando"/"¡Naciendo!".
   const header =
     phase === 'born' ? geckoName(viewType) : phase === 'hatching' ? '¡Naciendo!' : 'Incubando';
@@ -175,12 +193,10 @@ export default function PetZone() {
 
   // --------------------------------------------------------------- NACIDO
   if (phase === 'born' && pet.tipo) {
-    const lockedView = viewPhase > viewedPhase; // fase aún no desbloqueada → silueta
-    // Cualquier fase YA desbloqueada (la actual o una anterior) tiene idle e
-    // interacción; las bloqueadas solo muestran silueta.
-    const canInteract = !lockedView;
-    const showInter = canInteract && estado === 'inter' && interUrls.length > 0;
-    const frames = showInter ? interUrls : idleUrls;
+    // Fase del sprite en pantalla (puede rezagar un tick a viewPhase).
+    const spritePhase = shownPet.frames.length ? shownPet.phase : viewPhase;
+    const frames = shownPet.frames;
+    const playingInter = shownPet.inter;
     const siluetaClass = lockedView
       ? theme === 'dark'
         ? ' pet-sprite--silueta-dark'
@@ -215,13 +231,13 @@ export default function PetZone() {
             aria-label={canInteract ? 'Interactuar con tu gecko' : `Fase ${viewPhase}`}
           >
             <GeckoPlayer
-              key={`${theme}-${viewPhase}-${lockedView ? 'lock' : showInter ? 'inter' : 'idle'}`}
+              key={`${theme}-${spritePhase}-${lockedView ? 'lock' : playingInter ? 'inter' : 'idle'}`}
               frames={frames}
-              fps={showInter ? INTER_FPS : IDLE_FPS}
-              loop={!showInter}
-              onEnd={showInter ? () => setEstado('idle') : undefined}
+              fps={playingInter ? INTER_FPS : IDLE_FPS}
+              loop={!playingInter}
+              onEnd={playingInter ? () => setEstado('idle') : undefined}
               alt={lockedView ? `Fase ${viewPhase} bloqueada` : `Tu gecko ${viewType}`}
-              className={`pet-sprite pet-sprite--gecko pet-gecko-f${viewPhase}${siluetaClass}`}
+              className={`pet-sprite pet-sprite--gecko pet-gecko-f${spritePhase}${siluetaClass}`}
             />
           </button>
           <button

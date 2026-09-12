@@ -146,11 +146,42 @@ const StarIcon = () => (
 // fondo oscuro). Reusa el reproductor de la app: rAF, pausa fuera de pantalla y
 // respeta prefers-reduced-motion. `key={tipo-fase}` remonta el player al cambiar
 // de personaje o fase para que la animación arranque desde el frame 0.
-function EvoGecko({ tipo, fase, alt }: { tipo: GeckoType; fase: number; alt: string }) {
+function EvoGecko({
+  tipo,
+  fase,
+  alt,
+  onShownFase,
+}: {
+  tipo: GeckoType;
+  fase: number;
+  alt: string;
+  onShownFase?: (fase: number) => void;
+}) {
   const loaders = useMemo(() => geckoFrames(tipo, fase, 'idle', 'dark'), [tipo, fase]);
   const frames = usePetFrames(loaders, true);
+  // usePetFrames devuelve [] hasta resolver el set NUEVO. Retenemos el gecko
+  // anterior (y su escala de fase) para no pintar el adulto como "fase 1".
+  const [shown, setShown] = useState<{ fase: number; frames: string[] }>({
+    fase,
+    frames: [],
+  });
+  useEffect(() => {
+    if (frames.length) setShown({ fase, frames });
+  }, [fase, frames]);
+  useEffect(() => {
+    if (shown.frames.length) onShownFase?.(shown.fase);
+  }, [shown, onShownFase]);
+  if (!shown.frames.length) return null;
   return (
-    <GeckoPlayer key={`${tipo}-${fase}`} frames={frames} fps={7} className="lpw-evo3-gecko" alt={alt} />
+    <div className={`lpw-evo-scale${shown.fase === 1 ? ' is-f1' : ''}`}>
+      <GeckoPlayer
+        key={`${tipo}-${shown.fase}`}
+        frames={shown.frames}
+        fps={7}
+        className="lpw-evo3-gecko"
+        alt={alt}
+      />
+    </div>
   );
 }
 
@@ -161,6 +192,8 @@ export default function LandingPage() {
   const t = useMemo(() => getLandingCopy(lang), [lang]);
   // Sección 3: un solo gecko (ninja) que va pasando de fase 1 → 2 → 3.
   const [phase, setPhase] = useState(1);
+  // Label/dots siguen al gecko EN PANTALLA (los frames nuevos tardan un tick).
+  const [shownPhase, setShownPhase] = useState(1);
   // Acordeón de FAQ (primera abierta) + sección activa para el nav.
   const [faqOpen, setFaqOpen] = useState<number | null>(0);
   const [activeSec, setActiveSec] = useState('');
@@ -365,18 +398,23 @@ export default function LandingPage() {
                 <span className="lpw-racha-badge-ico"><FlameIcon /></span>
                 <b>12</b> {t.racha.diasBadge}
               </div>
-              <EvoGecko tipo="ninja" fase={phase} alt={t.racha.geckoAlt(phase)} />
+              <EvoGecko
+                tipo="ninja"
+                fase={phase}
+                alt={t.racha.geckoAlt(shownPhase)}
+                onShownFase={setShownPhase}
+              />
             </div>
             <div className="lpw-evo-phase">
-              <span className="lpw-evo-phase-label">{t.racha.fase(phase)}</span>
+              <span className="lpw-evo-phase-label">{t.racha.fase(shownPhase)}</span>
               <div className="lpw-evo-dots" role="tablist" aria-label={t.racha.faseTabsAria}>
                 {[1, 2, 3].map((n) => (
                   <button
                     key={n}
                     type="button"
                     role="tab"
-                    aria-selected={phase === n}
-                    className={`lpw-racha-dot ${phase === n ? 'is-on' : ''}`}
+                    aria-selected={shownPhase === n}
+                    className={`lpw-racha-dot ${shownPhase === n ? 'is-on' : ''}`}
                     onClick={() => setPhase(n)}
                     aria-label={t.racha.faseAria(n)}
                   />

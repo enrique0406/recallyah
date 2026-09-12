@@ -1848,6 +1848,18 @@ body.lpw-theme {
   filter: drop-shadow(0 1rem 1.25rem rgba(0, 0, 0, 0.45));
   animation: lpw-evo-fade 0.4s ease;
 }
+/* Fase 1: cría chica en un lienzo grande. Se agranda el wrapper (no el img)
+   para no pelear con el keyframe de fade. */
+.lpw-evo-scale.is-f1 {
+  /* Ninja cría: 45–77% del lienzo. 1.7 ancla cerca de los pies (76.9%) y
+     deja ~12% de aire sobre la cabeza. Mago (más alto) no se usa acá. */
+  transform: scale(1.7);
+  transform-origin: 50% 85%;
+}
+.lpw-evo-single .lpw-evo-scale.is-f1 .lpw-evo3-gecko {
+  object-fit: contain;
+  object-position: center 78%;
+}
 @keyframes lpw-evo-fade {
   from {
     opacity: 0;
