@@ -9,11 +9,17 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { OAuth2Client } from 'google-auth-library';
 import * as bcrypt from 'bcryptjs';
-import type { User } from '@prisma/client';
+import type { User, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { EmailService } from '../../../email/email.service';
 import { PlanService } from '../../billing/application/plan.service';
 import { LoginBackoffService } from './login-backoff.service';
+import {
+  parseOnboardingProfile,
+  type OnboardingProfile,
+} from './onboarding-profile';
+
+export type { OnboardingProfile } from './onboarding-profile';
 
 // Coste de bcrypt. 12 rondas es el mínimo recomendado para 2026 (más lento de
 // forzar por fuerza bruta sin penalizar de forma perceptible el login).
@@ -41,6 +47,8 @@ export interface PublicUser {
   isPro: boolean;
   aiConsent: boolean;
   locale: string;
+  onboardingProfile: OnboardingProfile | null;
+  onboardingCompletado: boolean;
 }
 
 export interface AuthResult {
@@ -302,13 +310,19 @@ export class AuthService {
   // que un consentimiento viejo no quede colgado como si siguiera vigente.
   async updateProfile(
     userId: string,
-    patch: { name?: string; aiConsent?: boolean; locale?: string },
+    patch: {
+      name?: string;
+      aiConsent?: boolean;
+      locale?: string;
+      onboardingProfile?: OnboardingProfile;
+    },
   ): Promise<PublicUser> {
     const data: {
       name?: string | null;
       aiConsent?: boolean;
       aiConsentAt?: Date | null;
       locale?: string;
+      onboardingProfile?: Prisma.InputJsonValue;
     } = {};
     if (patch.name !== undefined) data.name = patch.name.trim() || null;
     if (patch.aiConsent !== undefined) {
@@ -318,7 +332,15 @@ export class AuthService {
     // Ya validado contra SUPPORTED_LOCALES por el DTO (@IsIn) — acá solo se guarda.
     // Determina el idioma del push del gecko (ver notifications/domain/push-copy.ts).
     if (patch.locale !== undefined) data.locale = patch.locale;
-    const user = await this.prisma.user.update({ where: { id: userId }, data });
+    if (patch.onboardingProfile !== undefined) {
+      data.onboardingProfile = {
+        ...patch.onboardingProfile,
+      };
+    }
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: data as Prisma.UserUpdateInput,
+    });
     return this.toPublic(user);
   }
 
@@ -373,6 +395,8 @@ export class AuthService {
   }
 
   private toPublic(user: User): PublicUser {
+    const raw = (user as User & { onboardingProfile?: Prisma.JsonValue | null }).onboardingProfile;
+    const onboardingProfile = parseOnboardingProfile(raw ?? null);
     return {
       id: user.id,
       email: user.email,
@@ -381,6 +405,8 @@ export class AuthService {
       isPro: user.isPro,
       aiConsent: user.aiConsent,
       locale: user.locale,
+      onboardingProfile,
+      onboardingCompletado: onboardingProfile !== null,
     };
   }
 
