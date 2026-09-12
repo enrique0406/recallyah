@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ligas — preview Recallyah</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       Tokens. Los de acento (--accent*) los inyecta el JS desde el color
+       elegido, igual que `accentColorsFor()` en apps/mobile/src/theme/theme.ts.
+       Ningún componente escribe un color a mano: todo sale de estas variables.
+       ====================================================================== */
+    :root {
+      --bg: #faf0dd;
+      --surface: #fffbf3;
+      --surface-2: #efe3cf;
+      --ink: #2a1220;
+      --ink-soft: #6b4a56;
+      --ink-faint: #a08d97;
+      --line: rgba(42, 18, 32, 0.10);
+      --lip: rgba(42, 18, 32, 0.14);
+
+      --streak: #f59e42;
+      --streak-ink: #b4670f;
+      --streak-soft: rgba(245, 158, 66, 0.14);
+
+      --r-sm: 12px;
+      --r-md: 14px;
+      --r-lg: 20px;
+      --r-pill: 999px;
+
+      --s-1: 4px;
+      --s-2: 8px;
+      --s-3: 12px;
+      --s-4: 16px;
+      --s-5: 20px;
+
+      --avatar-bg: var(--surface-2);
+    }
+    :root[data-scheme="dark"] {
+      --bg: #18191c;
+      --surface: #232323;
+      --surface-2: #23272f;
+      --ink: #ffffff;
+      --ink-soft: #b9c0cc;
+      --ink-faint: #888c94;
+      --line: #3a3a3a;
+      --lip: #101013;
+      /* En oscuro `--surface-2` queda casi igual que la tarjeta: el avatar
+         necesita su propio relleno para no desaparecer. */
+      --avatar-bg: rgba(255, 255, 255, 0.10);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--s-4);
+      background: #e8dcc4;
+      font-family: "Bricolage Grotesque", system-ui, sans-serif;
+      color: var(--ink);
+      padding: 24px 12px 40px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ---------- panel de control (solo la maqueta, no es la app) ---------- */
+    .panel {
+      width: 390px;
+      background: #fffaf0;
+      border: 1px solid rgba(42, 18, 32, 0.12);
+      border-bottom: 3px solid rgba(42, 18, 32, 0.16);
+      border-radius: var(--r-lg);
+      padding: 14px 16px;
+      color: #2a1220;
+    }
+    .panel h3 { font-size: 11px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: #8a7480; }
+    .swatches { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .swatch {
+      width: 30px; height: 30px; border-radius: 50%;
+      border: 2px solid transparent; cursor: pointer; padding: 0;
+      box-shadow: inset 0 0 0 1.5px rgba(42, 18, 32, 0.12);
+    }
+    .swatch[aria-pressed="true"] { border-color: #2a1220; }
+    .panel-row { margin-top: 12px; display: flex; gap: 8px; }
+    .panel-row button {
+      flex: 1; height: 34px; border-radius: var(--r-pill);
+      border: 1px solid rgba(42, 18, 32, 0.14);
+      background: #fff; color: #2a1220;
+      font-family: inherit; font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .panel-row button[aria-pressed="true"] { background: #2a1220; color: #fff; border-color: #2a1220; }
+    .tiers { margin-top: 12px; display: flex; gap: 8px; }
+    .tier {
+      flex: 1; height: 52px; border-radius: 14px;
+      border: 1.5px solid rgba(42, 18, 32, 0.12);
+      background: #fff; cursor: pointer; padding: 4px;
+      display: grid; place-items: center;
+    }
+    .tier img { width: 36px; height: 36px; object-fit: contain; }
+    .tier[aria-pressed="true"] { border-color: #2a1220; background: #fff6e4; }
+
+    /* ---------------------------- teléfono ---------------------------- */
+    .phone {
+      width: 390px;
+      height: 844px;
+      background: var(--bg);
+      border-radius: 38px;
+      box-shadow: 0 24px 60px rgba(42, 18, 32, 0.18);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .screen { flex: 1; overflow: auto; padding: 0 var(--s-5) 116px; scrollbar-width: none; }
+    .screen::-webkit-scrollbar { display: none; }
+
+    /* ---------------------------- header ---------------------------- */
+    .top { padding: 56px 0 var(--s-3); }
+    h1 { font-weight: 800; font-size: 30px; letter-spacing: -0.6px; }
+    .sub { margin-top: 2px; font-size: 14px; font-weight: 400; color: var(--ink-soft); }
+    .switch {
+      margin-top: var(--s-4);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--s-1);
+      background: var(--surface-2);
+      border-radius: var(--r-pill);
+      padding: var(--s-1);
+    }
+    .switch button {
+      border: 0; background: transparent; height: 38px;
+      border-radius: var(--r-pill);
+      font-family: inherit; font-weight: 700; font-size: 15px;
+      color: var(--ink-soft); cursor: pointer;
+      transition: background .16s ease, color .16s ease;
+    }
+    .switch button[aria-selected="true"] {
+      background: var(--accent);
+      color: var(--on-accent);
+      box-shadow: 0 2px 0 var(--accent-deep);
+    }
+
+    /* ---------------------------- tarjeta ---------------------------- */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-bottom: 3px solid var(--lip);
+      border-radius: var(--r-lg);
+      padding: 18px;
+    }
+    .card + .card { margin-top: var(--s-3); }
+    .stack > .card:first-child { margin-top: var(--s-4); }
+
+    .head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+    .title-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .tier-icon {
+      width: 46px; height: 46px; flex: 0 0 46px;
+      object-fit: contain;
+      /* El PNG es transparente: se ve el ícono sobre la tarjeta, sin recuadro. */
+      filter: drop-shadow(0 2px 0 rgba(42, 18, 32, 0.12));
+    }
+    :root[data-scheme="dark"] .tier-icon {
+      filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
+    }
+    /* Brillo diagonal que recorre el OBJETO (se recorta a la silueta del PNG). */
+    .shine {
+      position: relative;
+      display: inline-grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    .shine::after {
+      content: "";
+      position: absolute;
+      inset: -30%;
+      background: linear-gradient(
+        125deg,
+        transparent 36%,
+        rgba(255, 255, 255, 0) 42%,
+        rgba(255, 255, 255, 0.92) 50%,
+        rgba(255, 255, 255, 0) 58%,
+        transparent 64%
+      );
+      pointer-events: none;
+      -webkit-mask-image: var(--icon);
+      mask-image: var(--icon);
+      -webkit-mask-size: contain;
+      mask-size: contain;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-position: center;
+      mask-position: center;
+      animation: shine-sweep 2.8s ease-in-out infinite;
+    }
+    .tier:nth-child(2) .shine::after { animation-delay: 0.35s; }
+    .tier:nth-child(3) .shine::after { animation-delay: 0.7s; }
+    .tier:nth-child(4) .shine::after { animation-delay: 1.05s; }
+    .tier:nth-child(5) .shine::after { animation-delay: 1.4s; }
+    @keyframes shine-sweep {
+      0%, 18% { transform: translate(-70%, -70%); opacity: 0; }
+      32% { opacity: 1; }
+      62% { transform: translate(70%, 70%); opacity: 0; }
+      100% { transform: translate(70%, 70%); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .shine::after { animation: none; }
+    }
+    .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: var(--ink-faint); }
+    .liga { margin-top: 1px; font-weight: 800; font-size: 23px; letter-spacing: -0.4px; }
+
+    .place {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-width: 52px; padding: 7px 10px;
+      background: var(--accent-soft); border-radius: var(--r-md);
+    }
+    .place b { font-size: 19px; font-weight: 800; color: var(--accent-text); line-height: 1; }
+    .place span { margin-top: 2px; font-size: 9px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--ink-soft); }
+
+    .btn {
+      font-family: inherit; font-weight: 700; cursor: pointer;
+      background: var(--accent); color: var(--on-accent);
+      border: 0; border-bottom: 3px solid var(--accent-deep);
+    }
+    .btn:active { transform: translateY(2px); border-bottom-width: 1px; }
+    .btn--chip { border-radius: var(--r-pill); padding: 9px 14px; font-size: 13px; }
+    .btn--block { width: 100%; height: 50px; border-radius: var(--r-md); font-size: 16px; border-bottom-width: 4px; margin-top: var(--s-3); }
+    .btn--ghost { background: var(--surface); color: var(--accent-text); border: 1px solid var(--line); border-bottom: 3px solid var(--lip); }
+
+    /* ------------------------ tiempo recuperado ------------------------ */
+    .stat { margin-top: var(--s-4); }
+    .stat-label { font-size: 11px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: var(--ink-faint); }
+    .stat-value { margin-top: var(--s-1); font-size: 34px; font-weight: 800; letter-spacing: -1px; line-height: 1; }
+    .stat-value em { font-style: normal; font-size: 19px; font-weight: 700; color: var(--ink-soft); }
+
+    .bars { margin-top: var(--s-4); display: flex; flex-direction: column; gap: 10px; }
+    .barline { display: grid; grid-template-columns: 62px 1fr 26px; align-items: center; gap: 10px; }
+    .barline > i { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--ink-faint); }
+    .track { height: 8px; border-radius: var(--r-pill); background: var(--surface-2); overflow: hidden; }
+    .track > span { display: block; height: 100%; border-radius: var(--r-pill); background: var(--accent); transition: width .3s ease; }
+    .barline > b { font-size: 14px; font-weight: 800; color: var(--accent-text); text-align: right; }
+
+    .mult {
+      margin-top: var(--s-4); display: inline-flex; align-items: center; gap: 6px;
+      background: var(--streak-soft); border-radius: var(--r-pill); padding: 7px 12px;
+      color: var(--streak-ink); font-weight: 800; font-size: 13px;
+    }
+    .mult svg { width: 15px; height: 15px; stroke: var(--streak); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ---------------------------- ranking ---------------------------- */
+    .section { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: var(--s-1); }
+    .section h2 { font-size: 12px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: var(--ink-faint); }
+    .section span { font-size: 11px; font-weight: 600; color: var(--ink-faint); }
+    .row {
+      display: flex; align-items: center; gap: var(--s-3);
+      padding: 11px 10px; border-radius: var(--r-md);
+      border-top: 1px solid var(--line);
+    }
+    .row:first-of-type, .row--me, .row--me + .row { border-top-color: transparent; }
+    .row--me { background: var(--accent-soft); }
+    .pos { width: 26px; text-align: center; font-size: 14px; font-weight: 800; color: var(--ink-faint); }
+    .pos--1 { color: #c9a227; }
+    .pos--2 { color: #9aa7b4; }
+    .pos--3 { color: #b0784a; }
+    .av {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: var(--avatar-bg); display: grid; place-items: center;
+      font-weight: 700; font-size: 13px; color: var(--ink-soft);
+    }
+    .row--me .av { background: var(--accent); color: var(--on-accent); }
+    .who { flex: 1; min-width: 0; }
+    .who b { display: block; font-size: 15px; font-weight: 700; }
+    .who span { font-size: 12px; font-weight: 500; color: var(--ink-soft); }
+
+    /* ---------------------------- amigos ---------------------------- */
+    .lead { font-size: 17px; font-weight: 800; letter-spacing: -0.2px; }
+    .lead-sub { margin-top: var(--s-1); font-size: 13px; font-weight: 400; color: var(--ink-soft); line-height: 1.45; }
+    .field { margin-top: var(--s-3); }
+    .field label { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 6px; }
+    .field input {
+      width: 100%; height: 48px; border: 1px solid var(--line); border-radius: var(--r-md);
+      background: var(--surface-2); padding: 0 14px;
+      font-family: inherit; font-size: 15px; font-weight: 600; color: var(--ink);
+    }
+    .field input::placeholder { color: var(--ink-faint); font-weight: 400; }
+    .field input:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+    .or {
+      display: flex; align-items: center; gap: var(--s-3); margin: var(--s-4) 0 var(--s-1);
+      color: var(--ink-faint); font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase;
+    }
+    .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+    /* ---------------------------- tab bar ---------------------------- */
+    .tabbar {
+      position: absolute; left: 14px; right: 14px; bottom: 14px; height: 62px;
+      border-radius: 22px; background: var(--surface);
+      border: 1px solid var(--line); border-bottom: 3px solid var(--lip);
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      align-items: center; font-size: 9px; font-weight: 600; color: var(--ink-faint); text-align: center;
+    }
+    .tabbar .on { color: var(--accent-text); font-weight: 700; }
+    .tabbar svg {
+      display: block; margin: 0 auto 3px; width: 18px; height: 18px;
+      stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    }
+
+    .hint { width: 390px; font-size: 12px; color: #5c4a42; text-align: center; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h3>Acento de la app</h3>
+    <div class="swatches" id="swatches"></div>
+    <div class="panel-row">
+      <button id="btnLight" type="button" aria-pressed="true">Claro</button>
+      <button id="btnDark" type="button" aria-pressed="false">Oscuro</button>
+      <button id="btnEmpty" type="button" aria-pressed="false">Sin grupo</button>
+    </div>
+    <h3 style="margin-top:14px">División (iconos)</h3>
+    <div class="tiers" id="tiers"></div>
+  </div>
+
+  <div class="phone">
+    <div class="screen">
+      <div class="top">
+        <h1>Ligas</h1>
+        <p class="sub">El tiempo que le ganaste al teléfono.</p>
+        <div class="switch" role="tablist">
+          <button type="button" role="tab" data-tab="global" aria-selected="true">Global</button>
+          <button type="button" role="tab" data-tab="amigos" aria-selected="false">Amigos</button>
+        </div>
+      </div>
+      <div class="stack" id="stack"></div>
+    </div>
+
+    <nav class="tabbar">
+      <div>
+        <svg viewBox="0 0 24 24"><path d="M7 20h10"/><path d="M12 20v-8"/><path d="M12 12c-3 0-5-2-5-5 3 0 5 2 5 5Z"/><path d="M12 12c3 0 5-2 5-5-3 0-5 2-5 5Z"/></svg>
+        Rutinas
+      </div>
+      <div>
+        <svg viewBox="0 0 24 24"><path d="M5 20V10"/><path d="M12 20V4"/><path d="M19 20v-6"/></svg>
+        Hábitos
+      </div>
+      <div>
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        Notas
+      </div>
+      <div class="on">
+        <svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        Ligas
+      </div>
+      <div>
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Ajustes
+      </div>
+    </nav>
+  </div>
+
+  <p class="hint">Maqueta de diseño. Arriba: acento, modo y las 5 divisiones (Bronce · Plata · Oro · Diamante · Maestro). El icono se ve sobre la tarjeta, sin fondo.</p>
+
+  <script>
+    "use strict";
+
+    // =======================================================================
+    // 1. Acentos — mismos valores y derivaciones que theme.ts del móvil.
+    // =======================================================================
+    const ACCENTS = [
+      { id: "dorado", name: "Dorado", value: "#f5b53f" },
+      { id: "ambar", name: "Ámbar", value: "#eab308" },
+      { id: "coral", name: "Coral", value: "#ef5a78" },
+      { id: "naranja", name: "Naranja", value: "#f59e42" },
+      { id: "verde", name: "Verde", value: "#22c55e" },
+      { id: "turquesa", name: "Turquesa", value: "#14b8a6" },
+      { id: "azul", name: "Azul", value: "#53c3f1" },
+      { id: "violeta", name: "Violeta", value: "#7c3aed" },
+      { id: "rosa", name: "Rosa", value: "#ec4899" },
+      { id: "navy", name: "Navy", value: "#22334a" },
+    ];
+    const ACCENT_INK = "#2a1220";
+
+    const rgb = (hex) => {
+      const h = hex.replace("#", "");
+      return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+    };
+    const hex = (r, g, b) =>
+      "#" + [r, g, b].map((n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0")).join("");
+    const darken = (c, amt) => { const [r, g, b] = rgb(c); return hex(r * (1 - amt), g * (1 - amt), b * (1 - amt)); };
+    const lighten = (c, amt) => { const [r, g, b] = rgb(c); return hex(r + (255 - r) * amt, g + (255 - g) * amt, b + (255 - b) * amt); };
+    const isLight = (c) => { const [r, g, b] = rgb(c); return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.65; };
+
+    function applyAccent(value, scheme) {
+      const [r, g, b] = rgb(value);
+      const light = isLight(value);
+      const dark = scheme === "dark";
+      const root = document.documentElement.style;
+      root.setProperty("--accent", value);
+      root.setProperty("--accent-deep", darken(value, 0.26));
+      root.setProperty("--on-accent", light ? ACCENT_INK : "#ffffff");
+      root.setProperty("--accent-text", dark ? lighten(value, 0.5) : darken(value, light ? 0.3 : 0.05));
+      root.setProperty("--accent-soft", `rgba(${r}, ${g}, ${b}, ${dark ? 0.22 : 0.16})`);
+    }
+
+    // =======================================================================
+    // 2. Datos — la misma forma que devuelve GET /api/ligas/me.
+    // =======================================================================
+    const TIERS = [
+      { id: 1, name: "Bronce", src: "ligas/bronce.png" },
+      { id: 2, name: "Plata", src: "ligas/plata.png" },
+      { id: 3, name: "Oro", src: "ligas/oro.png" },
+      { id: 4, name: "Diamante", src: "ligas/diamante.png" },
+      { id: 5, name: "Maestro", src: "ligas/maestro.png" },
+    ];
+    const tierOf = (id) => TIERS.find((t) => t.id === id) ?? TIERS[0];
+
+    const DATA = {
+      global: {
+        kind: "Liga global",
+        name: "Plata",
+        tier: 2,
+        mySeconds: 2 * 86400 + 14 * 3600 + 8 * 60 + 32,
+        capLabel: "Grupo de 15",
+        rows: [
+          { name: "Mateo", seconds: 16 * 3600 + 2 * 60 },
+          { name: "Valeria", seconds: 15 * 3600 + 10 * 60 },
+          { name: "Vos", seconds: 14 * 3600 + 8 * 60 + 32, me: true },
+          { name: "Lucas", seconds: 9 * 3600 + 12 * 60 },
+          { name: "Sofía", seconds: 7 * 3600 + 40 * 60 },
+        ],
+      },
+      privado: {
+        kind: "Grupo",
+        name: "Los geckos",
+        mySeconds: 2 * 86400 + 14 * 3600 + 8 * 60 + 32,
+        rows: [
+          { name: "Vos", seconds: 14 * 3600 + 8 * 60 + 32, me: true },
+          { name: "Rival", seconds: 12 * 3600 + 4 * 60 },
+          { name: "Lila", seconds: 11 * 3600 + 50 * 60 },
+          { name: "Nico", seconds: 9 * 3600 + 12 * 60 },
+        ],
+      },
+    };
+
+    const state = { tab: "global", accent: "dorado", scheme: "light", sinGrupo: false };
+
+    // =======================================================================
+    // 3. Formato.
+    // =======================================================================
+    const split = (total) => {
+      const s = Math.max(0, Math.trunc(total));
+      return { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
+    };
+    function bigTime(total) {
+      const t = split(total);
+      const parts = [];
+      if (t.d) parts.push(`${t.d}<em>d</em>`);
+      if (t.d || t.h) parts.push(`${t.h}<em>h</em>`);
+      if (t.d || t.h || t.m) parts.push(`${t.m}<em>m</em>`);
+      if (!parts.length) parts.push(`${t.s}<em>s</em>`);
+      return parts.join(" ");
+    }
+    function shortTime(total) {
+      const t = split(total);
+      if (t.d) return `${t.d}d ${t.h}h`;
+      if (t.h) return `${t.h}h ${t.m}m`;
+      return `${t.m}m ${t.s}s`;
+    }
+    const place = (n) => `${n}.º`;
+    const multiplier = (tier) => `x${(1 + ((tier ?? 1) - 1) * 0.1).toFixed(1)}`;
+
+    // =======================================================================
+    // 4. Componentes (string templates, un nodo cada uno).
+    // =======================================================================
+    const FLAME = '<svg viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/></svg>';
+
+    function Bars(seconds) {
+      const t = split(seconds);
+      const units = [
+        ["Días", t.d, t.d ? 1 : 0],
+        ["Horas", t.h, t.h / 24],
+        ["Minutos", t.m, t.m / 60],
+        ["Segundos", t.s, t.s / 60],
+      ];
+      return `<div class="bars">${units
+        .map(
+          ([label, value, fill]) => `
+          <div class="barline">
+            <i>${label}</i>
+            <div class="track"><span style="width:${Math.max(0, Math.min(1, fill)) * 100}%"></span></div>
+            <b>${value}</b>
+          </div>`,
+        )
+        .join("")}</div>`;
+    }
+
+    function StatsCard({ kind, name, seconds, aside = "", tier }) {
+      const t = tier ? tierOf(tier) : null;
+      return `
+        <article class="card">
+          <div class="head">
+            <div class="title-row">
+              ${t ? `<span class="shine" style="--icon:url('${t.src}')"><img class="tier-icon" src="${t.src}" alt="${t.name}" /></span>` : ""}
+              <div>
+                <div class="eyebrow">${kind}</div>
+                <div class="liga">${name}</div>
+              </div>
+            </div>
+            ${aside}
+          </div>
+          <div class="stat">
+            <div class="stat-label">Tiempo recuperado</div>
+            <div class="stat-value">${bigTime(seconds)}</div>
+          </div>
+          ${Bars(seconds)}
+          ${tier ? `<div class="mult">${FLAME} ${multiplier(tier)}</div>` : ""}
+        </article>`;
+    }
+
+    function RankList({ title, meta, rows, medals }) {
+      return `
+        <article class="card">
+          <div class="section"><h2>${title}</h2><span>${meta}</span></div>
+          ${rows
+            .map((row, i) => {
+              const pos = i + 1;
+              const posClass = medals && pos <= 3 ? ` pos--${pos}` : "";
+              return `
+              <div class="row${row.me ? " row--me" : ""}">
+                <div class="pos${posClass}">${pos}</div>
+                <div class="av">${row.name.slice(0, 1).toUpperCase()}</div>
+                <div class="who"><b>${row.name}</b><span>${shortTime(row.seconds)}</span></div>
+              </div>`;
+            })
+            .join("")}
+        </article>`;
+    }
+
+    function EmptyFriends() {
+      return `
+        ${StatsCard({ kind: "Grupo", name: "Todavía sin grupo", seconds: 0 })}
+        <article class="card">
+          <div class="lead">Competí con tus amigos</div>
+          <p class="lead-sub">Armá un grupo y comparen quién recupera más tiempo. Sin ascensos ni descensos: solo ustedes.</p>
+          <div class="field">
+            <label for="nombre">Nombre del grupo</label>
+            <input id="nombre" placeholder="Los geckos" />
+          </div>
+          <button class="btn btn--block" type="button">Crear grupo</button>
+          <div class="or">o</div>
+          <div class="field">
+            <label for="codigo">Código o link de invitación</label>
+            <input id="codigo" placeholder="ABC123" />
+          </div>
+          <button class="btn btn--block btn--ghost" type="button">Unirme</button>
+        </article>`;
+    }
+
+    // =======================================================================
+    // 5. Render.
+    // =======================================================================
+    const stack = document.getElementById("stack");
+
+    function render() {
+      document.documentElement.dataset.scheme = state.scheme;
+      applyAccent(ACCENTS.find((a) => a.id === state.accent).value, state.scheme);
+
+      document.querySelectorAll("[data-tab]").forEach((b) => {
+        b.setAttribute("aria-selected", String(b.dataset.tab === state.tab));
+      });
+
+      if (state.tab === "global") {
+        const g = DATA.global;
+        const t = tierOf(g.tier);
+        const myRank = g.rows.findIndex((r) => r.me) + 1;
+        stack.innerHTML =
+          StatsCard({
+            kind: g.kind,
+            name: t.name,
+            seconds: g.mySeconds,
+            tier: t.id,
+            aside: `<div class="place"><b>${place(myRank)}</b><span>lugar</span></div>`,
+          }) + RankList({ title: "Ranking", meta: g.capLabel, rows: g.rows, medals: true });
+        return;
+      }
+
+      if (state.sinGrupo) {
+        stack.innerHTML = EmptyFriends();
+        return;
+      }
+
+      const p = DATA.privado;
+      stack.innerHTML =
+        StatsCard({
+          kind: p.kind,
+          name: p.name,
+          seconds: p.mySeconds,
+          aside: '<button class="btn btn--chip" type="button">+ Invitar</button>',
+        }) +
+        RankList({
+          title: "Amigos",
+          meta: `${p.rows.length} en el grupo`,
+          rows: p.rows,
+          medals: false,
+        });
+    }
+
+    // =======================================================================
+    // 6. Controles.
+    // =======================================================================
+    const swatches = document.getElementById("swatches");
+    swatches.innerHTML = ACCENTS.map(
+      (a) =>
+        `<button class="swatch" type="button" title="${a.name}" data-accent="${a.id}" style="background:${a.value}" aria-pressed="${a.id === state.accent}"></button>`,
+    ).join("");
+
+    swatches.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-accent]");
+      if (!btn) return;
+      state.accent = btn.dataset.accent;
+      swatches.querySelectorAll("[data-accent]").forEach((b) => {
+        b.setAttribute("aria-pressed", String(b.dataset.accent === state.accent));
+      });
+      render();
+    });
+
+    const tiers = document.getElementById("tiers");
+    tiers.innerHTML = TIERS.map(
+      (t) =>
+        `<button class="tier" type="button" title="${t.name}" data-tier="${t.id}" aria-pressed="${t.id === DATA.global.tier}"><span class="shine" style="--icon:url('${t.src}')"><img src="${t.src}" alt="${t.name}" /></span></button>`,
+    ).join("");
+    tiers.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-tier]");
+      if (!btn) return;
+      DATA.global.tier = Number(btn.dataset.tier);
+      tiers.querySelectorAll("[data-tier]").forEach((b) => {
+        b.setAttribute("aria-pressed", String(Number(b.dataset.tier) === DATA.global.tier));
+      });
+      state.tab = "global";
+      render();
+    });
+
+    document.querySelectorAll("[data-tab]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.tab = b.dataset.tab;
+        render();
+      });
+    });
+
+    const btnLight = document.getElementById("btnLight");
+    const btnDark = document.getElementById("btnDark");
+    const btnEmpty = document.getElementById("btnEmpty");
+
+    function setScheme(scheme) {
+      state.scheme = scheme;
+      btnLight.setAttribute("aria-pressed", String(scheme === "light"));
+      btnDark.setAttribute("aria-pressed", String(scheme === "dark"));
+      render();
+    }
+    btnLight.onclick = () => setScheme("light");
+    btnDark.onclick = () => setScheme("dark");
+    btnEmpty.onclick = () => {
+      state.sinGrupo = !state.sinGrupo;
+      state.tab = "amigos";
+      btnEmpty.setAttribute("aria-pressed", String(state.sinGrupo));
+      render();
+    };
+
+    render();
+  </script>
+</body>
+</html>
