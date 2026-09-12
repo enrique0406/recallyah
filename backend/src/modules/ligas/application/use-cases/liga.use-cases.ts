@@ -12,6 +12,7 @@ import type {
 import { LEAGUE_REPOSITORY, type LeagueRepository } from '../../domain/league.repository.port';
 import { nearbyOf, rankParticipants } from '../../domain/ranking';
 import { isCleanName } from '../../domain/name-moderation';
+import { applyTierMultiplier, BRONZE_TIER } from '../../domain/league.constants';
 
 @Injectable()
 export class GetMyLeagueStatusUseCase {
@@ -73,19 +74,24 @@ export class SyncRecoveredTimeUseCase {
       this.repo.findGlobalParticipation(userId),
       this.repo.findPrivateParticipations(userId),
     ]);
-    const seats = [
-      ...(global ? [global.participant] : []),
-      ...privates.map((p) => p.participant),
-    ];
 
-    if (seats.length === 0) {
-      const created = await this.repo.ensureBronzeGlobalSeat(userId);
-      seats.push(created);
+    let globalSeat = global?.participant ?? null;
+    let globalTier = global?.league.tier ?? null;
+
+    // Sin asiento en ninguna liga: entra a Bronce (x1.0). Si ya tiene privadas
+    // y todavía no global, no inventamos Bronce: ese caso ya existía.
+    if (!globalSeat && privates.length === 0) {
+      globalSeat = await this.repo.ensureBronzeGlobalSeat(userId);
+      globalTier = BRONZE_TIER;
     }
 
     const updated = [];
-    for (const seat of seats) {
-      updated.push(await this.repo.addRecoveredSeconds(seat.id, delta));
+    if (globalSeat) {
+      const applied = applyTierMultiplier(delta, globalTier ?? BRONZE_TIER);
+      updated.push(await this.repo.addRecoveredSeconds(globalSeat.id, applied));
+    }
+    for (const seat of privates) {
+      updated.push(await this.repo.addRecoveredSeconds(seat.participant.id, delta));
     }
     return { updated: updated.length, participants: updated };
   }

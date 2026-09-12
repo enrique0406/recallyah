@@ -6,12 +6,24 @@ import type {
   LeagueSeasonEntity,
 } from '../../domain/league.entity';
 import type { LeagueRepository } from '../../domain/league.repository.port';
+import { applyTierMultiplier, tierMultiplier } from '../../domain/league.constants';
 import {
   CreatePrivateLeagueUseCase,
   GetMyLeagueStatusUseCase,
   JoinPrivateLeagueUseCase,
   SyncRecoveredTimeUseCase,
 } from './liga.use-cases';
+
+function league(partial: Partial<LeagueEntity> = {}): LeagueEntity {
+  return {
+    id: 'l1',
+    name: 'Bronce',
+    tier: 1,
+    allowsPromotion: true,
+    allowsDemotion: false,
+    ...partial,
+  };
+}
 
 function p(
   id: string,
@@ -146,9 +158,21 @@ describe('GetMyLeagueStatusUseCase', () => {
   });
 });
 
+describe('tierMultiplier / applyTierMultiplier', () => {
+  it('Bronce x1.0 … Maestro x1.4, redondea el delta aplicado', () => {
+    expect(tierMultiplier(1)).toBe(1);
+    expect(tierMultiplier(2)).toBeCloseTo(1.1);
+    expect(tierMultiplier(5)).toBeCloseTo(1.4);
+    expect(applyTierMultiplier(10, 1)).toBe(10);
+    expect(applyTierMultiplier(10, 2)).toBe(11);
+    expect(applyTierMultiplier(10, 5)).toBe(14);
+    expect(applyTierMultiplier(5, 2)).toBe(6);
+  });
+});
+
 describe('SyncRecoveredTimeUseCase', () => {
   it('suma el delta a la global y a cada privada, sin crear Bronce de más', async () => {
-    const ids: string[] = [];
+    const deltas: Record<string, number> = {};
     let ensured = false;
     const uc = new SyncRecoveredTimeUseCase(
       fakeRepo({
@@ -162,13 +186,7 @@ describe('SyncRecoveredTimeUseCase', () => {
             endsAt: new Date(),
             status: 'active',
           },
-          league: {
-            id: 'l1',
-            name: 'Bronce',
-            tier: 1,
-            allowsPromotion: true,
-            allowsDemotion: false,
-          },
+          league: league(),
         }),
         findPrivateParticipations: async () => [
           {
@@ -177,7 +195,7 @@ describe('SyncRecoveredTimeUseCase', () => {
           },
         ],
         addRecoveredSeconds: async (id, delta) => {
-          ids.push(id);
+          deltas[id] = delta;
           return p(id, 'u1', 4 + delta);
         },
         ensureBronzeGlobalSeat: async () => {
@@ -188,7 +206,43 @@ describe('SyncRecoveredTimeUseCase', () => {
     );
     const out = await uc.execute('u1', 10);
     expect(ensured).toBe(false);
-    expect(ids.sort()).toEqual(['glob', 'priv']);
+    expect(Object.keys(deltas).sort()).toEqual(['glob', 'priv']);
+    expect(deltas.glob).toBe(10);
+    expect(deltas.priv).toBe(10);
+    expect(out.updated).toBe(2);
+  });
+
+  it('aplica el multiplicador solo a la global (Plata 10 → 11 / privada 10)', async () => {
+    const deltas: Record<string, number> = {};
+    const uc = new SyncRecoveredTimeUseCase(
+      fakeRepo({
+        findGlobalParticipation: async () => ({
+          participant: p('glob', 'u1', 4),
+          group: group(),
+          season: {
+            id: 's1',
+            leagueId: 'l1',
+            startsAt: new Date(),
+            endsAt: new Date(),
+            status: 'active',
+          },
+          league: league({ name: 'Plata', tier: 2 }),
+        }),
+        findPrivateParticipations: async () => [
+          {
+            participant: p('priv', 'u1', 4),
+            group: group({ type: 'private', leagueSeasonId: null }),
+          },
+        ],
+        addRecoveredSeconds: async (id, delta) => {
+          deltas[id] = delta;
+          return p(id, 'u1', 4 + delta);
+        },
+      }),
+    );
+    const out = await uc.execute('u1', 10);
+    expect(deltas.glob).toBe(11);
+    expect(deltas.priv).toBe(10);
     expect(out.updated).toBe(2);
   });
 
