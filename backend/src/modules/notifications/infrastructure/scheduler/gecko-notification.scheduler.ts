@@ -4,6 +4,7 @@ import { NotificationsService } from '../../application/notifications.service';
 import {
   NOTIFICATION_REPOSITORY,
   type NotificationRepository,
+  type NotifUserMetaWithId,
 } from '../../domain/notification.repository.port';
 import { localNow, slotForHour, isQuietHour, type Slot } from '../../domain/tz';
 import { esInstanciaDeCron } from '../../../../core/domain/cluster';
@@ -49,7 +50,14 @@ export class GeckoNotificationScheduler {
     // recibiría el mismo push una vez por instancia. Solo la instancia 0 barre.
     if (!esInstanciaDeCron()) return;
 
-    const users = await this.repo.allUserMeta(); // 1 query, ya no 1 + N
+    let users: NotifUserMetaWithId[];
+    try {
+      users = await this.repo.allUserMeta(); // 1 query, ya no 1 + N
+    } catch (e) {
+      // Sin esto, un MySQL a medias tumba TODO el barrido (y el log no dice por qué).
+      this.logger.error(`Gecko batch: no pude leer usuarios: ${String(e)}`);
+      return;
+    }
 
     // Quién está en franja se decide con la zona horaria que ya tenemos en mano:
     // no hace falta volver a la base para descartar a nadie.

@@ -122,4 +122,8 @@ async function bootstrap(): Promise<void> {
   }
 }
 
-void bootstrap();
+void bootstrap().catch((err: unknown) => {
+  const detail = err instanceof Error ? (err.stack ?? err.message) : String(err);
+  new Logger('Bootstrap').error(`Arranque abortado: ${detail}`);
+  process.exit(1);
+});
