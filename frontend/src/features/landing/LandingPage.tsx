@@ -159,24 +159,25 @@ function EvoGecko({
 }) {
   const loaders = useMemo(() => geckoFrames(tipo, fase, 'idle', 'dark'), [tipo, fase]);
   const frames = usePetFrames(loaders, true);
-  // usePetFrames devuelve [] hasta resolver el set NUEVO. Retenemos el gecko
-  // anterior (y su escala de fase) para no pintar el adulto como "fase 1".
-  const [shown, setShown] = useState<{ fase: number; frames: string[] }>({
-    fase,
-    frames: [],
-  });
+  // usePetFrames no vacía el set viejo. Guardamos el último array NUEVO (cambio
+  // de referencia) para no montar el adulto como fase 1. Si todavía no hay
+  // hold, pintamos `frames` igual: si no, el primer paint queda en blanco.
+  const faseRef = useRef(fase);
+  faseRef.current = fase;
+  const [held, setHeld] = useState<{ fase: number; frames: string[] } | null>(null);
   useEffect(() => {
-    if (frames.length) setShown({ fase, frames });
-  }, [fase, frames]);
+    if (frames.length) setHeld({ fase: faseRef.current, frames });
+  }, [frames]);
+  const view = held ?? (frames.length ? { fase, frames } : null);
   useEffect(() => {
-    if (shown.frames.length) onShownFase?.(shown.fase);
-  }, [shown, onShownFase]);
-  if (!shown.frames.length) return null;
+    if (view) onShownFase?.(view.fase);
+  }, [view, onShownFase]);
+  if (!view) return null;
   return (
-    <div className={`lpw-evo-scale${shown.fase === 1 ? ' is-f1' : ''}`}>
+    <div className={`lpw-evo-scale${view.fase === 1 ? ' is-f1' : ''}`}>
       <GeckoPlayer
-        key={`${tipo}-${shown.fase}`}
-        frames={shown.frames}
+        key={`${tipo}-${view.fase}`}
+        frames={view.frames}
         fps={7}
         className="lpw-evo3-gecko"
         alt={alt}
