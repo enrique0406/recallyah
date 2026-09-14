@@ -1,5 +1,12 @@
 import { IS_NATIVE, getAuthToken } from './native';
 
+const ENV = import.meta.env as Record<string, string | undefined>;
+const WAITLIST_ONLY = ENV.VITE_WAITLIST_ONLY === 'true';
+
+// NestJS público. En el deploy waitlist de Vercel, /api relativo solo tiene
+// whitelist; los enlaces de correo (reset / verify) pegan al Nest.
+const DEFAULT_BACKEND_URL = 'https://api.recallyah.com/api';
+
 // Cliente HTTP del backend.
 //   - WEB: la sesión viaja en una cookie httpOnly del backend (`credentials: 'include'`).
 //   - MÓVIL (Capacitor): la cookie no viaja cross-origin desde el WebView, así que
@@ -7,19 +14,26 @@ import { IS_NATIVE, getAuthToken } from './native';
 //     definir VITE_API_URL con el backend público (ver CAPACITOR.md).
 //
 // Base del API, en orden de prioridad:
-//   1) VITE_API_URL (si se define al construir).
-//   2) localhost/127.0.0.1 → '/api' (proxy de Vite, mismo origen, sin CORS).
-//   3) Cualquier otro host (IP de la LAN) → http://<host>:8787/api, es decir el
+//   1) VITE_WAITLIST_ONLY: /auth/* → VITE_BACKEND_URL (o api.recallyah.com);
+//      el resto → '/api' (funciones serverless del mismo origen).
+//   2) VITE_API_URL (si se define al construir).
+//   3) localhost/127.0.0.1 → '/api' (proxy de Vite, mismo origen, sin CORS).
+//   4) Cualquier otro host (IP de la LAN) → http://<host>:8787/api, es decir el
 //      backend del MISMO equipo. Así funciona desde un dispositivo externo en la
 //      misma red (antes '/api' fijo solo servía en localhost).
-function resolveBase(): string {
-  // Deploy "solo waitlist" (Vercel): el endpoint /whitelist es una función
-  // serverless en el MISMO origen (/api). Forzamos base relativa para no apuntar
-  // a :8787 (que en Vercel no existe).
-  if ((import.meta.env as Record<string, string | undefined>).VITE_WAITLIST_ONLY === 'true') {
+function resolveBase(path: string): string {
+  if (WAITLIST_ONLY) {
+    // Reset / verify (y forgot) viven en Nest; whitelist sigue en Vercel.
+    if (path.startsWith('/auth/')) {
+      const fromEnv = ENV.VITE_BACKEND_URL?.trim();
+      return (fromEnv && fromEnv.length > 0 ? fromEnv : DEFAULT_BACKEND_URL).replace(
+        /\/+$/,
+        '',
+      );
+    }
     return '/api';
   }
-  const fromEnv = (import.meta.env as Record<string, string | undefined>).VITE_API_URL;
+  const fromEnv = ENV.VITE_API_URL;
   if (fromEnv && fromEnv.trim()) return fromEnv.trim().replace(/\/+$/, '');
   // En nativo el origen es https://localhost (WebView): sin VITE_API_URL no hay
   // a dónde pegarle. Avisamos fuerte en vez de fallar en silencio.
@@ -36,8 +50,6 @@ function resolveBase(): string {
   }
   return '/api';
 }
-
-const BASE = resolveBase();
 
 // El cliente dispara este evento ante un 401 para volver al login.
 export const UNAUTHORIZED_EVENT = 'recallyah:unauthorized';
@@ -93,7 +105,7 @@ export async function apiFetch<T>(path: string, options: Options = {}): Promise<
     if (token) headers.Authorization = `Bearer ${token}`;
   }
   if (options.turnstileToken) headers['cf-turnstile-response'] = options.turnstileToken;
-  const res = await fetch(BASE + path, {
+  const res = await fetch(resolveBase(path) + path, {
     method: options.method ?? 'GET',
     headers,
     credentials: 'include',
