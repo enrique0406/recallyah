@@ -85,6 +85,13 @@ export default defineConfig({
       // app en dispositivos de la LAN (cel) y sirva versiones viejas ("no se
       // actualiza"). El SW solo se genera en el build de producción.
       devOptions: { enabled: false },
+      // El landing (WAITLIST_ONLY) no debe instalar PWA: el NavigationRoute
+      // interceptaba /app-ads.txt y devolvía index.html en vez del texto IAB.
+      selfDestroying: process.env.VITE_WAITLIST_ONLY === 'true',
+      workbox: {
+        globIgnores: ['**/app-ads.txt', '**/ads.txt', '**/robots.txt', '**/sitemap.xml'],
+        navigateFallbackDenylist: [/\.[^/]+$/],
+      },
       includeAssets: ['favicon.svg', 'favicon.ico', 'logo.png', 'logo192.png', 'logo512.png'],
       manifest: {
         name: 'Recallyah',
