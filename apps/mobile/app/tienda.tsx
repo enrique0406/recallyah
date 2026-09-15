@@ -35,6 +35,7 @@ import { useAuth } from "../src/auth/AuthContext";
 import { showPro } from "../src/features/config/pro";
 import { AD_REWARD_GECKCOIN, AD_REWARD_SE_ACREDITA, useRewardedAds } from "../src/features/ads";
 import { previewCredit, useCoins } from "../src/features/coins/useCoins";
+import { claimAdReward, COINS_KEY } from "../src/features/coins/api";
 import { formatCoinsFull } from "../src/features/coins/formatCoins";
 import { useStoreCatalog } from "../src/features/store/useStoreCatalog";
 import { useDivisas } from "../src/features/divisas/useDivisas";
@@ -598,27 +599,22 @@ export default function TiendaScreen() {
     });
     if (!quiere) return;
 
-    const r = await ads.ver({
-      // ⚠️ ACÁ VA EL CRÉDITO DE GECKCOINS. Se dispara cuando el usuario completa
-      // el anuncio. Falta el endpoint del backend: `POST /coins/ad-reward` (que
-      // acredite AD_REWARD_GECKCOIN, idempotente por día y verificado con SSV de
-      // AdMob, igual que el ×2 de `/coins/ad-bonus`). Hasta que exista, en
-      // desarrollo se acredita local para ver el flujo completo y en release solo
-      // se avisa: no inventamos un saldo que el servidor no tiene.
-      onEarnedReward: () => {
-        if (__DEV__) previewCredit(qc, AD_REWARD_GECKCOIN);
-      },
-    });
+    const r = await ads.ver();
 
     if (r.earned) {
-      void dialogPremio({
-        title: tr("store.verAnuncio.graciasTitulo"),
-        coins: AD_REWARD_GECKCOIN,
-        message: AD_REWARD_SE_ACREDITA
-          ? tr("store.verAnuncio.yaEnSaldo")
-          : tr("store.verAnuncio.creditoProximaActualizacion"),
-        confirmText: tr("store.verAnuncio.genial"),
-      });
+      try {
+        const s = await claimAdReward();
+        qc.setQueryData(COINS_KEY, s);
+        void dialogPremio({
+          title: tr("store.verAnuncio.graciasTitulo"),
+          coins: AD_REWARD_GECKCOIN,
+          message: tr("store.verAnuncio.yaEnSaldo"),
+          confirmText: tr("store.verAnuncio.genial"),
+        });
+      } catch {
+        if (__DEV__) previewCredit(qc, AD_REWARD_GECKCOIN);
+        void dialogError(tr("common.ups"), tr("store.verAnuncio.errorCargaMensaje"));
+      }
       return;
     }
     if (r.error === "unavailable") {
@@ -772,11 +768,7 @@ export default function TiendaScreen() {
                   : tr("store.seccionDivisasSub")}
               </Text>
 
-              {/* La tarjeta del anuncio SOLO existe si el servidor sabe acreditar
-                  el premio. Mientras falte `POST /coins/ad-reward`, mostrarla
-                  sería cobrarle al usuario un minuto de su tiempo (y a nosotros
-                  pagarnos el impression) por monedas que nunca le llegan.
-                  Se enciende sola al poner `AD_REWARD_SE_ACREDITA = true`. */}
+              {/* Rewarded de la tienda: el backend acredita POST /coins/ad-reward. */}
               {AD_REWARD_SE_ACREDITA ? (
                 <AdCard
                   reward={AD_REWARD_GECKCOIN}

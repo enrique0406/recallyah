@@ -105,9 +105,10 @@ export default {
     proximamenteMensaje: "{{que}} está quase pronto — estamos terminando de conectar.",
     laRecargaDeGcoin: "A recarga de gcoin",
     gcoinIap: {
-      hechaTitulo: "Compra registrada",
-      hechaMensaje:
-        "O pagamento foi aprovado. Seus gcoin são creditados assim que o servidor terminar de sincronizar a compra.",
+      hechaTitulo: "Pronto!",
+      hechaMensaje: "{{amount}} gcoin foram creditados no seu saldo.",
+      pendienteMensaje:
+        "A Apple já processou o pagamento. Se o saldo não mudar, feche e abra a loja de novo.",
     },
     recargarGcoin: "Recarregar gcoin",
     cambiarGcoinPorGeckcoin: "Trocar gcoin por geckcoin",

@@ -57,3 +57,17 @@ export function convertPack(packId: string, clientKey: string): Promise<ConvertR
     body: { packId, clientKey },
   });
 }
+
+export interface BuyGcoinResult {
+  balances: CoinBalances;
+  pack: IapGcoinPack;
+}
+
+// Pull de una compra de gcoin ya hecha en RevenueCat. El servidor verifica el
+// subscriber y acredita (idempotente por transactionId). Mismo libro que el webhook.
+export function buyGcoin(platform: "ios" | "android", receipt: string): Promise<BuyGcoinResult> {
+  return api.request<BuyGcoinResult>("/divisas/buy-gcoin", {
+    method: "POST",
+    body: { platform, receipt },
+  });
+}

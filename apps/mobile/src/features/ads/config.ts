@@ -6,11 +6,15 @@ import { Platform } from "react-native";
 // El App ID no se usa desde JS: va en `app.json` (plugin de
 // react-native-google-mobile-ads) y de ahí al AndroidManifest / Info.plist.
 //   Android App ID: ca-app-pub-8879912967464787~1680954736
-//   iOS App ID:     el de PRUEBA de Google (~1458002511) — ver abajo
+//   iOS App ID:     ca-app-pub-8879912967464787~7897658506
 
-// Ad unit REAL (la que paga). Android es lo único publicado hoy.
+// Ad unit REAL (la que paga), propia de cada plataforma.
 const REWARDED_REAL: string | null =
-  Platform.OS === "android" ? "ca-app-pub-8879912967464787/9459106473" : null;
+  Platform.OS === "ios"
+    ? "ca-app-pub-8879912967464787/2954277416"
+    : Platform.OS === "android"
+      ? "ca-app-pub-8879912967464787/9459106473"
+      : null;
 
 // Unidades de PRUEBA OFICIALES de Google: siempre devuelven anuncio y no
 // generan ingresos ni tráfico inválido. Están copiadas a mano (son constantes
@@ -32,17 +36,9 @@ const FORZAR_REALES = process.env.EXPO_PUBLIC_ADS_REAL === "1";
 
 export const USANDO_ADS_DE_PRUEBA = __DEV__ && !FORZAR_REALES;
 
-// iOS queda afuera a propósito: todavía no existe la app en AdMob, así que no hay
-// ad unit real que pedir. Acá NO se pide ni un anuncio en iOS.
-//
-// OJO con el App ID: el SDK de Google CRASHEA AL ARRANCAR (no al inicializar) si
-// el binario lo trae linkeado y falta `GADApplicationIdentifier` en el Info.plist
-// — pasa aunque nunca llamemos `initialize()`. Por eso `app.json` lleva el App ID
-// de PRUEBA de Google en `iosAppId`: satisface al SDK sin pedir nada.
-//
-// Cuando exista la app de iOS en AdMob: cambiar `iosAppId` por el REAL, poner la
-// ad unit en `REWARDED_REAL` y borrar esta bandera.
-export const ADS_SOPORTADO = Platform.OS === "android";
+// Los dos clientes nativos usan el mismo flujo de consentimiento, precarga y
+// rewarded. Otras plataformas quedan fuera porque no tienen unidad configurada.
+export const ADS_SOPORTADO = Platform.OS === "ios" || Platform.OS === "android";
 
 /** La unidad que se pide de verdad. `null` = no hay anuncios en esta plataforma. */
 export const REWARDED_AD_UNIT_ID: string | null = USANDO_ADS_DE_PRUEBA
@@ -54,17 +50,14 @@ export const REWARDED_AD_UNIT_ID: string | null = USANDO_ADS_DE_PRUEBA
  * tarjeta de la tienda, el opt-in y el diálogo del premio lo leen de acá, así
  * que cambiándolo acá cambian los tres.
  *
- * Cuando exista `POST /coins/ad-reward`, este número tiene que quedar igual al
- * del servidor (que es el que manda de verdad) o la app va a prometer un monto
- * y el saldo va a subir otro.
+ * Tiene que coincidir con `AD_REWARD_GECKCOIN` del backend
+ * (`POST /coins/ad-reward`).
  */
 export const AD_REWARD_GECKCOIN = 5;
 
-// ¿El servidor ya sabe acreditar el premio del anuncio de la tienda? Hoy NO:
-// falta `POST /coins/ad-reward` (con verificación server-side de AdMob). Solo
-// cambia el texto que ve el usuario al terminar el anuncio — no le prometemos un
-// crédito que no va a llegar. Poner en `true` junto con el endpoint.
-export const AD_REWARD_SE_ACREDITA = false;
+// La tarjeta de la tienda y el crédito van juntos: el backend ya tiene
+// `POST /coins/ad-reward`.
+export const AD_REWARD_SE_ACREDITA = true;
 
 // Anuncios NO PERSONALIZADOS, siempre. No es una preferencia: es lo que ya
 // declaran la política de privacidad, los términos y `DATA-SAFETY.md`

@@ -105,9 +105,10 @@ export default {
     proximamenteMensaje: "{{que}} is almost ready — it's being connected.",
     laRecargaDeGcoin: "The gcoin top-up",
     gcoinIap: {
-      hechaTitulo: "Purchase recorded",
-      hechaMensaje:
-        "Payment went through. Your gcoin are credited as soon as the server finishes syncing the purchase.",
+      hechaTitulo: "Done!",
+      hechaMensaje: "{{amount}} gcoin were added to your balance.",
+      pendienteMensaje:
+        "Apple already took the payment. If the balance doesn't move in a few seconds, close and reopen the shop.",
     },
     recargarGcoin: "Top up gcoin",
     cambiarGcoinPorGeckcoin: "Exchange gcoin for geckcoin",

@@ -105,9 +105,10 @@ export default {
     proximamenteMensaje: "{{que}} ist fast fertig — die Anbindung wird gerade abgeschlossen.",
     laRecargaDeGcoin: "Das Aufladen von Gcoin",
     gcoinIap: {
-      hechaTitulo: "Kauf registriert",
-      hechaMensaje:
-        "Zahlung erfolgreich. Deine Gcoin werden gutgeschrieben, sobald der Server den Kauf synchronisiert hat.",
+      hechaTitulo: "Fertig!",
+      hechaMensaje: "{{amount}} Gcoin wurden deinem Guthaben gutgeschrieben.",
+      pendienteMensaje:
+        "Apple hat die Zahlung bereits abgebucht. Wenn sich das Guthaben nicht bewegt, Shop schließen und wieder öffnen.",
     },
     recargarGcoin: "Gcoin aufladen",
     cambiarGcoinPorGeckcoin: "Gcoin in Geckcoin umtauschen",

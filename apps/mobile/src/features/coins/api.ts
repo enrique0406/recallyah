@@ -74,3 +74,9 @@ export function claimDaily(): Promise<CoinsState> {
 export function claimAdBonus(): Promise<CoinsState> {
   return api.request<CoinsState>("/coins/ad-bonus", { method: "POST" });
 }
+
+// Rewarded de la tienda: +AD_REWARD_GECKCOIN, una vez por día. El anuncio ya se
+// vio completo cuando se llama.
+export function claimAdReward(): Promise<CoinsState> {
+  return api.request<CoinsState>("/coins/ad-reward", { method: "POST" });
+}
