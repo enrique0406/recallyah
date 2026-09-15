@@ -147,9 +147,11 @@ export default function OnboardingScreen() {
         startTime: rango?.startTime,
         endTime: rango?.endTime,
         days: diasRespaldo(rec.diasSugeridos),
+        kind: "habit",
+        daysPerWeek: rec.diasSugeridos,
       });
     } else {
-      setSheetDefaults({ tags: [name] });
+      setSheetDefaults({ tags: [name], kind: "habit", daysPerWeek: diasPorSemana });
     }
     setSheetOpen(true);
   };

@@ -75,8 +75,12 @@ export function claimAdBonus(): Promise<CoinsState> {
   return api.request<CoinsState>("/coins/ad-bonus", { method: "POST" });
 }
 
-// Rewarded de la tienda: +AD_REWARD_GECKCOIN, una vez por día. El anuncio ya se
-// vio completo cuando se llama.
-export function claimAdReward(): Promise<CoinsState> {
-  return api.request<CoinsState>("/coins/ad-reward", { method: "POST" });
+// Rewarded de la tienda: +AD_REWARD_GECKCOIN por cada anuncio visto completo.
+// `watchId` es la clave de idempotencia de ESE visionado: un reintento del mismo
+// anuncio no acredita dos veces; el siguiente anuncio manda otro id.
+export function claimAdReward(watchId: string): Promise<CoinsState> {
+  return api.request<CoinsState>("/coins/ad-reward", {
+    method: "POST",
+    body: { watchId },
+  });
 }

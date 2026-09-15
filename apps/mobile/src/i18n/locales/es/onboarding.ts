@@ -37,7 +37,7 @@ export default {
       subtituloExistente: "Los que ya tenés se quedan. Podés agregar estos, crear el tuyo o seguir.",
       agregar: "+ Agregar hábito",
       agregado: "Agregado",
-      crearMia: "+ Crear la mía",
+      crearMia: "+ Agregar a hábitos",
       empezar: "Empezar en Recallyah",
       horario: "{{rango}}",
       sinHorario: "Sin horario fijo",

@@ -603,7 +603,10 @@ export default function TiendaScreen() {
 
     if (r.earned) {
       try {
-        const s = await claimAdReward();
+        const watchId =
+          globalThis.crypto?.randomUUID?.() ??
+          `ad-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+        const s = await claimAdReward(watchId);
         qc.setQueryData(COINS_KEY, s);
         void dialogPremio({
           title: tr("store.verAnuncio.graciasTitulo"),

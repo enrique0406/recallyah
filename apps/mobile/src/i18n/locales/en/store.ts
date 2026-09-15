@@ -118,7 +118,7 @@ export default {
     seccionSkinsSub: "Designs for tags: they show on the events that use them. Equip them from the tag's style picker.",
     seccionDivisas: "Currencies",
     seccionDivisasSub: "Exchange gcoin for geckcoin or top up gcoin.",
-    seccionDivisasSubConAnuncio: "Exchange gcoin for geckcoin, top up gcoin, or watch an ad.",
+    seccionDivisasSubConAnuncio: "Exchange gcoin for geckcoin, top up gcoin, or watch ads for geckcoin. You can watch them back to back.",
     letrero: "Shop",
     wallet: {
       geckcoinDesc: "Used for tag colors and event skins",
@@ -146,7 +146,7 @@ export default {
       mensaje:
         "Ads are what keeps Recallyah running: they pay for the server where routines and progress live, and that's why the app is free. They're optional — you'll never see one without asking for it, and no feature is ever locked behind watching them.\n\nIt lasts under a minute and has to be watched in full to get the coins. If it's closed early, it doesn't count.",
       graciasTitulo: "Thanks for watching!",
-      yaEnSaldo: "They're already in the balance.",
+      yaEnSaldo: "They're already in the balance. You can watch another ad whenever you want.",
       creditoProximaActualizacion: "Automatic crediting turns on in the next update.",
       genial: "Great",
       sinAnunciosTitulo: "No ads right now",

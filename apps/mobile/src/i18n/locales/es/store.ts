@@ -118,7 +118,8 @@ export default {
     seccionSkinsSub: "Diseños para las etiquetas: se ven en los eventos que las usan. Se equipan desde el picker de estilo de la etiqueta.",
     seccionDivisas: "Divisas",
     seccionDivisasSub: "Cambiar gcoin por geckcoin o recargar gcoin.",
-    seccionDivisasSubConAnuncio: "Cambiar gcoin por geckcoin, recargar gcoin, o ver un anuncio.",
+    seccionDivisasSubConAnuncio:
+      "Cambiar gcoin por geckcoin, recargar gcoin, o ver anuncios para ganar geckcoin. Se pueden mirar de seguido.",
     letrero: "Tienda",
     wallet: {
       geckcoinDesc: "Sirve para colores de etiqueta y skins de evento",
@@ -146,7 +147,7 @@ export default {
       mensaje:
         "Los anuncios son lo que mantiene Recallyah en pie: pagan el servidor donde viven las rutinas y el progreso, y por eso la app es gratis. Son opcionales — nunca se ve uno sin haberlo pedido, y ninguna función se bloquea por no mirarlos.\n\nDura menos de un minuto y hay que verlo completo para llevarse las monedas. Si se cierra antes, no cuenta.",
       graciasTitulo: "¡Gracias por mirarlo!",
-      yaEnSaldo: "Ya están en el saldo.",
+      yaEnSaldo: "Ya están en el saldo. Podés mirar otro anuncio cuando quieras.",
       creditoProximaActualizacion: "El crédito automático se activa en la próxima actualización.",
       genial: "Genial",
       sinAnunciosTitulo: "Sin anuncios por ahora",
