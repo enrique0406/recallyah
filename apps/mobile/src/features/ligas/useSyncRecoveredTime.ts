@@ -1,6 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { LIGA_STATUS_KEY, syncRecoveredTime } from "./api";
-import { readRecoveredDeltaSeconds } from "./recoveredTime";
+import {
+  commitAndroidRecoveredTimeSync,
+  commitIosRecoveredTimeSync,
+  readRecoveredDeltaSeconds,
+} from "./recoveredTime";
 
 export function useSyncRecoveredTime() {
   const qc = useQueryClient();
@@ -9,7 +13,11 @@ export function useSyncRecoveredTime() {
     // iOS: Screen Time (0 si no hay Family Controls + apps elegidas).
     mutationFn: async () => {
       const delta = await readRecoveredDeltaSeconds();
-      return syncRecoveredTime(delta);
+      const result = await syncRecoveredTime(delta);
+      // lastUsageSyncMs solo después de 200. Si el POST falla, el hueco se reintenta.
+      await commitIosRecoveredTimeSync();
+      await commitAndroidRecoveredTimeSync();
+      return result;
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: LIGA_STATUS_KEY });

@@ -12,4 +12,5 @@ Pod::Spec.new do |s|
   s.dependency 'ExpoModulesCore'
   s.source_files = '*.{h,m,mm,swift}'
   s.frameworks = 'FamilyControls', 'DeviceActivity', 'ManagedSettings', 'SwiftUI'
+  s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES' }
 end
