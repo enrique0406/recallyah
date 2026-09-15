@@ -273,6 +273,26 @@ function closeUc(repo: MemoryLeagueRepo, coins = fakeCoins()) {
   };
 }
 
+function seasonWithBots(botUserIds: string[]) {
+  const { repo, seasonId } = buildNinePlayerSeason({
+    league: league({
+      id: 'bronce',
+      name: 'Bronce',
+      tier: 1,
+      allowsPromotion: true,
+      allowsDemotion: false,
+    }),
+  });
+  for (const userId of botUserIds) {
+    const row = repo.participants.find((p) => p.userId === userId);
+    if (!row) throw new Error(`no está ${userId}`);
+    row.userId = null;
+    row.isBot = true;
+  }
+  const coins = fakeCoins();
+  return { repo, seasonId, coins };
+}
+
 describe('CloseLeagueSeasonUseCase', () => {
   it('caso normal: 3 promoted, 3 demoted, 3 stayed, reseat a 0 segundos', async () => {
     const { repo, seasonId } = buildNinePlayerSeason({
@@ -399,28 +419,53 @@ describe('CloseLeagueSeasonUseCase', () => {
     );
   });
 
-  it('un bot en el podio no cobra; el humano detrás cobra su puesto real', async () => {
-    const { repo, seasonId } = buildNinePlayerSeason({
-      league: league({
-        id: 'bronce',
-        name: 'Bronce',
-        tier: 1,
-        allowsPromotion: true,
-        allowsDemotion: false,
-      }),
-    });
-    const first = repo.participants.find((p) => p.userId === 'u1')!;
-    first.userId = null;
-    first.isBot = true;
-    const { uc, coins } = closeUc(repo);
-    await uc.execute(seasonId);
+  it('bot en 1º: ese puesto no paga; 2º y 3º reales cobran su propio premio', async () => {
+    const { repo, seasonId, coins } = seasonWithBots(['u1']);
+    await closeUc(repo, coins).uc.execute(seasonId);
 
-    expect(coins.movimientos.filter((m) => m.userId === 'u1')).toHaveLength(0);
+    expect(coins.movimientos.some((m) => m.currency === Currency.gcoin)).toBe(false);
     expect(coins.movimientos).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ userId: 'u2', currency: Currency.geckcoin, delta: 25 }),
+        expect.objectContaining({ userId: 'u3', currency: Currency.geckcoin, delta: 10 }),
       ]),
     );
-    expect(coins.movimientos.some((m) => m.userId === 'u2' && m.currency === Currency.gcoin)).toBe(false);
+    expect(coins.movimientos.some((m) => m.userId === 'u2' && m.delta === 10)).toBe(false);
+  });
+
+  it('bot en 2º: ese puesto no paga; 1º y 3º reales cobran', async () => {
+    const { repo, seasonId, coins } = seasonWithBots(['u2']);
+    await closeUc(repo, coins).uc.execute(seasonId);
+
+    expect(coins.movimientos).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ userId: 'u1', currency: Currency.geckcoin, delta: 10 }),
+        expect.objectContaining({ userId: 'u1', currency: Currency.gcoin, delta: 10 }),
+        expect.objectContaining({ userId: 'u3', currency: Currency.geckcoin, delta: 10 }),
+      ]),
+    );
+    expect(coins.movimientos.some((m) => m.delta === 25)).toBe(false);
+    expect(coins.movimientos.some((m) => m.userId === 'u2')).toBe(false);
+  });
+
+  it('bot en 3º: ese puesto no paga; 1º y 2º reales cobran', async () => {
+    const { repo, seasonId, coins } = seasonWithBots(['u3']);
+    await closeUc(repo, coins).uc.execute(seasonId);
+
+    expect(coins.movimientos).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ userId: 'u1', currency: Currency.geckcoin, delta: 10 }),
+        expect.objectContaining({ userId: 'u1', currency: Currency.gcoin, delta: 10 }),
+        expect.objectContaining({ userId: 'u2', currency: Currency.geckcoin, delta: 25 }),
+      ]),
+    );
+    expect(coins.movimientos.some((m) => m.userId === 'u3')).toBe(false);
+    expect(coins.movimientos.filter((m) => m.currency === Currency.geckcoin && m.delta === 10)).toHaveLength(1);
+  });
+
+  it('bots en 1º, 2º y 3º: el podio no entrega nada', async () => {
+    const { repo, seasonId, coins } = seasonWithBots(['u1', 'u2', 'u3']);
+    await closeUc(repo, coins).uc.execute(seasonId);
+    expect(coins.movimientos).toEqual([]);
   });
 });

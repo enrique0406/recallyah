@@ -51,3 +51,11 @@ export function globalPodiumTable(tier: number): PodiumPayout[] {
 export function leaguePodiumKey(seasonId: string, userId: string, currency: 'geckcoin' | 'gcoin'): string {
   return `league-podium:${seasonId}:${userId}:${currency}`;
 }
+
+/** Un puesto del podio solo paga si lo ocupa una persona real. Un bot lo anula. */
+export function isPayablePodiumSeat(row: {
+  userId: string | null;
+  isBot: boolean;
+} | null | undefined): row is { userId: string; isBot: false } {
+  return !!row && !row.isBot && typeof row.userId === 'string' && row.userId.length > 0;
+}

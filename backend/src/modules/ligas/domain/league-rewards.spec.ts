@@ -1,4 +1,10 @@
-import { extraForTier, globalPodiumTable, leaguePodiumKey, podiumPayout } from './league-rewards';
+import {
+  extraForTier,
+  globalPodiumTable,
+  isPayablePodiumSeat,
+  leaguePodiumKey,
+  podiumPayout,
+} from './league-rewards';
 
 describe('podio de ligas globales', () => {
   it('Bronce: 1º 10+10, 2º 25, 3º 10', () => {
@@ -22,5 +28,13 @@ describe('podio de ligas globales', () => {
   it('la clave de idempotencia separa temporada, usuario y moneda', () => {
     expect(leaguePodiumKey('s1', 'u1', 'geckcoin')).toBe('league-podium:s1:u1:geckcoin');
     expect(leaguePodiumKey('s1', 'u1', 'gcoin')).toBe('league-podium:s1:u1:gcoin');
+  });
+
+  it('un puesto del podio solo paga si es una persona real', () => {
+    expect(isPayablePodiumSeat({ userId: 'u1', isBot: false })).toBe(true);
+    expect(isPayablePodiumSeat({ userId: null, isBot: true })).toBe(false);
+    expect(isPayablePodiumSeat({ userId: 'u1', isBot: true })).toBe(false);
+    expect(isPayablePodiumSeat({ userId: '', isBot: false })).toBe(false);
+    expect(isPayablePodiumSeat(undefined)).toBe(false);
   });
 });

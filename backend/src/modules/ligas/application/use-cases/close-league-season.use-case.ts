@@ -6,6 +6,7 @@ import { LEAGUE_REPOSITORY, type LeagueRepository, type SeasonCloseSnapshot } fr
 import { assignGroupResults, chunkIds, destinationTier } from '../../domain/season-results';
 import { rankParticipants } from '../../domain/ranking';
 import {
+  isPayablePodiumSeat,
   leaguePodiumKey,
   podiumPayout,
   REASON_LEAGUE_PODIUM,
@@ -105,9 +106,10 @@ export class CloseLeagueSeasonUseCase {
   }
 
   /**
-   * Paga el podio de CADA grupo global de la temporada. Solo usuarios reales:
-   * un bot en 1º no cobra, y el humano en 2º cobra como 2º. Los grupos
-   * privados no entran en el snapshot de cierre.
+   * Paga el podio de CADA grupo global de la temporada.
+   * Cada puesto (1º / 2º / 3º) se mira solo: si lo ocupa un bot, ESE puesto
+   * no entrega nada. El premio no se recorre al de atrás. Solo cobra un
+   * usuario real sentado en ese lugar. Grupos privados no pagan.
    */
   private async payoutGlobalPodium(snapshot: SeasonCloseSnapshot): Promise<void> {
     const tier = snapshot.league.tier;
@@ -116,7 +118,7 @@ export class CloseLeagueSeasonUseCase {
       const ranked = rankParticipants(members);
       for (const place of [1, 2, 3] as const) {
         const row = ranked[place - 1];
-        if (!row?.userId || row.isBot) continue;
+        if (!isPayablePodiumSeat(row)) continue;
         await this.creditPodium(row.userId, seasonId, tier, place);
       }
     }
