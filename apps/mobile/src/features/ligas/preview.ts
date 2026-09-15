@@ -33,7 +33,7 @@ function fullRanking(size: number, meRank: number, meSeconds: number): LigaRanke
       isBot: !isMe,
       recoveredSeconds: isMe ? meSeconds : (size + 1 - rank) * 18000,
       rank,
-      displayName: isMe ? null : RIVAL_NAMES[i] ?? `Rival ${rank}`,
+      displayName: isMe ? null : RIVAL_NAMES[i] ?? `P${rank}`,
     };
   });
 }

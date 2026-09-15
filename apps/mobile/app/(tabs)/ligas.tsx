@@ -30,11 +30,14 @@ import {
   parseInviteInput,
   splitRecoveredTime,
 } from "../../src/features/ligas/formatTime";
-import type { LigaBoard, LigaRanked } from "../../src/features/ligas/api";
+import type { LigaBoard, LigaRanked, LigaStatus } from "../../src/features/ligas/api";
 import { PREVIEW_GLOBAL, PREVIEW_LIFETIME_SECONDS } from "../../src/features/ligas/preview";
 import { globalPodiumTable } from "../../src/features/ligas/rewards";
 import { tierIcon } from "../../src/features/ligas/tierIcon";
 import { isNameAllowed } from "../../src/features/ligas/nameFilter";
+
+const GECKCOIN = require("../../assets/coins/geckcoin.png");
+const GCOIN = require("../../assets/coins/gcoin.png");
 
 type TabKey = "global" | "amigos";
 type Tr = ReturnType<typeof useTranslation>["t"];
@@ -82,7 +85,7 @@ export default function LigasScreen() {
   // muestra el flujo real de crear/unirse (con su nombre), no una liga inventada
   // como "Los de siempre" —que confundía, porque parecía una liga ya creada—.
   const privateBoard = status?.privates[0] ?? null;
-  const lifetime = status ? (status.lifetimeRecoveredSeconds ?? 0) : PREVIEW_LIFETIME_SECONDS;
+  const lifetime = lifetimeSeconds(status);
   const createdAGroup =
     !!user &&
     (status?.privates.some((b) => b.group.createdByUserId === user.id) ?? false);
@@ -229,7 +232,6 @@ function GlobalTab({
         <LeagueStatsCard
           title={tr("tabs.ligas.tiempoSalvado")}
           seconds={lifetime}
-          hint={tr("tabs.ligas.salvadoHint")}
           styles={styles}
           tr={tr}
         />
@@ -244,10 +246,8 @@ function GlobalTab({
   return (
     <>
       <LeagueStatsCard
-        title={title}
-        kicker={tr("tabs.ligas.tiempoSalvado")}
+        title={tr("tabs.ligas.tiempoSalvado")}
         seconds={lifetime}
-        hint={tr("tabs.ligas.salvadoHint")}
         badge={
           board.me?.rank != null ? (
             <View style={styles.badge}>
@@ -258,35 +258,18 @@ function GlobalTab({
           ) : null
         }
         tier={board.league?.tier ?? null}
+        leagueName={title}
         styles={styles}
         tr={tr}
       />
-      <View style={styles.card}>
-        <Text style={styles.sectionLabel}>{tr("tabs.ligas.ranking")}</Text>
-        <Text style={styles.rankingSub}>{tr("tabs.ligas.rankingSubGlobal")}</Text>
-        {board.league?.tier != null ? (
-          <View style={styles.mult}>
-            <FlameIcon size={14} />
-            <Text style={styles.multText}>{formatMultiplier(board.league.tier)}</Text>
-          </View>
-        ) : null}
-        {rows.length === 0 ? (
-          <Text style={styles.muted}>{tr("tabs.ligas.sinRanking")}</Text>
-        ) : (
-          rows.map((row) => (
-            <RankRow
-              key={row.participantId}
-              row={row}
-              displayRank={row.rank}
-              isMe={row.participantId === board.me?.participantId}
-              medals
-              styles={styles}
-              tr={tr}
-            />
-          ))
-        )}
-      </View>
-      <PayoutsCard board={board} styles={styles} tr={tr} />
+      <PayoutsCard board={board} styles={styles} />
+      <RankingCard
+        rows={rows}
+        meId={board.me?.participantId}
+        multiplier={board.league?.tier != null ? formatMultiplier(board.league.tier) : undefined}
+        styles={styles}
+        tr={tr}
+      />
     </>
   );
 }
@@ -328,10 +311,9 @@ function AmigosTab({
     return (
       <>
         <LeagueStatsCard
-          title={title}
-          kicker={tr("tabs.ligas.tiempoSalvado")}
+          title={tr("tabs.ligas.tiempoSalvado")}
           seconds={lifetime}
-          hint={tr("tabs.ligas.salvadoHint")}
+          leagueName={title}
           badge={
             <Pressable
               onPress={() => onShare(board.group.inviteCode)}
@@ -343,25 +325,12 @@ function AmigosTab({
           styles={styles}
           tr={tr}
         />
-        <View style={styles.card}>
-          <Text style={styles.sectionLabel}>{tr("tabs.ligas.ranking")}</Text>
-          <Text style={styles.rankingSub}>{tr("tabs.ligas.rankingSubAmigos")}</Text>
-          {rows.length === 0 ? (
-            <Text style={styles.muted}>{tr("tabs.ligas.sinRanking")}</Text>
-          ) : (
-            rows.map((row) => (
-              <RankRow
-                key={row.participantId}
-                row={row}
-                displayRank={row.rank}
-                isMe={row.participantId === board.me?.participantId}
-                medals
-                styles={styles}
-                tr={tr}
-              />
-            ))
-          )}
-        </View>
+        <RankingCard
+          rows={rows}
+          meId={board.me?.participantId}
+          styles={styles}
+          tr={tr}
+        />
       </>
     );
   }
@@ -371,7 +340,6 @@ function AmigosTab({
       <LeagueStatsCard
         title={tr("tabs.ligas.tiempoSalvado")}
         seconds={lifetime}
-        hint={tr("tabs.ligas.salvadoHint")}
         styles={styles}
         tr={tr}
       />
@@ -426,11 +394,9 @@ function AmigosTab({
 function PayoutsCard({
   board,
   styles,
-  tr,
 }: {
   board: LigaBoard;
   styles: ReturnType<typeof makeStyles>;
-  tr: Tr;
 }) {
   const payouts =
     board.payouts && board.payouts.length > 0
@@ -440,41 +406,94 @@ function PayoutsCard({
         : [];
   if (payouts.length === 0) return null;
   return (
-    <View style={styles.card}>
-      <Text style={styles.sectionLabel}>{tr("tabs.ligas.recompensas")}</Text>
-      <Text style={styles.payoutLead}>{tr("tabs.ligas.recompensasSub")}</Text>
+    <View style={styles.payoutCard}>
       {payouts.map((p) => (
-        <View key={p.place} style={styles.payoutRow}>
-          <MedalIcon position={p.place} size={36} />
-          <Text style={styles.payoutText}>
-            {p.gcoin > 0
-              ? tr("tabs.ligas.recompensaConGcoin", { geckcoin: p.geckcoin, gcoin: p.gcoin })
-              : tr("tabs.ligas.recompensaGeck", { geckcoin: p.geckcoin })}
-          </Text>
+        <View key={p.place} style={styles.payoutCol}>
+          <MedalIcon position={p.place} size={28} />
+          <Text style={styles.payoutPlace}>{p.place}º</Text>
+          <View style={styles.payoutCoinRow}>
+            <Image source={GECKCOIN} style={styles.payoutCoin} />
+            <Text style={styles.payoutAmt}>{p.geckcoin}</Text>
+          </View>
+          {p.gcoin > 0 ? (
+            <View style={styles.payoutCoinRow}>
+              <Image source={GCOIN} style={styles.payoutCoin} />
+              <Text style={styles.payoutAmt}>{p.gcoin}</Text>
+            </View>
+          ) : (
+            <View style={styles.payoutCoinRow} />
+          )}
         </View>
       ))}
     </View>
   );
 }
 
+function RankingCard({
+  rows,
+  meId,
+  multiplier,
+  styles,
+  tr,
+}: {
+  rows: LigaRanked[];
+  meId?: string;
+  multiplier?: string;
+  styles: ReturnType<typeof makeStyles>;
+  tr: Tr;
+}) {
+  return (
+    <View style={styles.card}>
+      <View style={styles.rankHead}>
+        <Text style={styles.sectionLabel}>{tr("tabs.ligas.ranking")}</Text>
+        {multiplier ? (
+          <View style={styles.mult}>
+            <FlameIcon size={14} />
+            <Text style={styles.multText}>{multiplier}</Text>
+          </View>
+        ) : null}
+      </View>
+      {rows.length === 0 ? (
+        <Text style={styles.muted}>{tr("tabs.ligas.sinRanking")}</Text>
+      ) : (
+        <ScrollView
+          nestedScrollEnabled
+          style={styles.rankScroll}
+          contentContainerStyle={styles.rankScrollContent}
+          showsVerticalScrollIndicator
+          persistentScrollbar
+        >
+          {rows.map((row) => (
+            <RankRow
+              key={row.participantId}
+              row={row}
+              displayRank={row.rank}
+              isMe={row.participantId === meId}
+              medals
+              styles={styles}
+              tr={tr}
+            />
+          ))}
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
 function LeagueStatsCard({
   title,
-  kicker,
   seconds,
   badge,
-  multiplier,
+  leagueName,
   tier,
-  hint,
   styles,
   tr,
 }: {
   title: string;
-  kicker?: string;
   seconds: number;
   badge?: ReactNode;
-  multiplier?: string;
+  leagueName?: string;
   tier?: number | null;
-  hint?: string;
   styles: ReturnType<typeof makeStyles>;
   tr: Tr;
 }) {
@@ -502,12 +521,14 @@ function LeagueStatsCard({
   ];
   return (
     <View style={styles.card}>
-      {kicker ? <Text style={styles.sectionLabel}>{kicker}</Text> : null}
       <View style={styles.cardHead}>
         {tier != null ? (
           <Image source={tierIcon(tier)} style={styles.tierIcon} resizeMode="contain" />
         ) : null}
-        <Text style={styles.leagueName}>{title}</Text>
+        <View style={styles.cardTitles}>
+          <Text style={styles.sectionLabel}>{title}</Text>
+          {leagueName ? <Text style={styles.leagueName}>{leagueName}</Text> : null}
+        </View>
         {badge}
       </View>
       <View style={styles.bars}>
@@ -521,13 +542,6 @@ function LeagueStatsCard({
           </View>
         ))}
       </View>
-      {multiplier ? (
-        <View style={styles.mult}>
-          <FlameIcon size={14} />
-          <Text style={styles.multText}>{multiplier}</Text>
-        </View>
-      ) : null}
-      {hint ? <Text style={styles.hoursHint}>{hint}</Text> : null}
       <Text style={styles.salvadoFrase}>
         {tr("tabs.ligas.salvadoFrase", {
           days: parts.days,
@@ -556,13 +570,7 @@ function RankRow({
   tr: Tr;
 }) {
   const named = row.displayName?.trim();
-  const label = isMe
-    ? tr("tabs.ligas.vos")
-    : named
-      ? named
-      : row.isBot
-        ? tr("tabs.ligas.rival")
-        : tr("tabs.ligas.participante");
+  const label = isMe ? tr("tabs.ligas.vos") : named ? named : tr("tabs.ligas.participante");
   const podium =
     medals && (displayRank === 1 || displayRank === 2 || displayRank === 3)
       ? displayRank
@@ -597,6 +605,15 @@ function rankingOf(board: LigaBoard): LigaRanked[] {
   const list = [...rows];
   if (me && !list.some((r) => r.participantId === me.participantId)) list.push(me);
   return list.sort((a, b) => a.rank - b.rank);
+}
+
+function lifetimeSeconds(status: LigaStatus | undefined): number {
+  if (!status) return PREVIEW_LIFETIME_SECONDS;
+  const boards = [status.global, ...status.privates].filter(Boolean) as LigaBoard[];
+  const fromMe = Math.max(0, ...boards.map((b) => b.me?.recoveredSeconds ?? 0));
+  const saved = status.lifetimeRecoveredSeconds;
+  if (typeof saved === "number" && saved > 0) return saved;
+  return fromMe;
 }
 
 function formatLeagueName(name: string | null | undefined, fallback: string): string {
@@ -687,14 +704,22 @@ const makeStyles = (t: Theme) =>
       justifyContent: "space-between",
       gap: 12,
     },
+    cardTitles: { flex: 1, minWidth: 0, gap: 2 },
     tierIcon: { width: 46, height: 46 },
     leagueName: {
-      flex: 1,
-      fontSize: 22,
+      fontSize: 20,
       fontFamily: brandFonts.h800,
       color: t.colors.text,
       letterSpacing: -0.3,
     },
+    rankHead: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+    },
+    rankScroll: { height: 340 },
+    rankScrollContent: { gap: 2, paddingBottom: 8 },
     badge: {
       backgroundColor: t.colors.accentSoft,
       borderRadius: t.radius.pill,
@@ -775,41 +800,46 @@ const makeStyles = (t: Theme) =>
       textTransform: "uppercase",
       color: t.colors.textSoft,
     },
-    hoursHint: {
-      marginTop: 8,
-      fontSize: 13,
-      lineHeight: 18,
-      fontFamily: brandFonts.body,
-      color: t.colors.textSoft,
-    },
     salvadoFrase: {
-      marginTop: 10,
+      marginTop: 4,
       fontSize: 15,
       lineHeight: 21,
       fontFamily: brandFonts.body600,
       color: t.colors.text,
     },
-    rankingSub: {
-      fontSize: 13,
-      lineHeight: 18,
-      fontFamily: brandFonts.body,
+    payoutCard: {
+      flexDirection: "row",
+      alignItems: "stretch",
+      gap: 6,
+      backgroundColor: t.colors.surface,
+      borderWidth: 1.5,
+      borderColor: t.colors.border,
+      borderBottomWidth: 4,
+      borderBottomColor: t.colors.cardLip,
+      borderRadius: 16,
+      paddingVertical: 10,
+      paddingHorizontal: 8,
+    },
+    payoutCol: {
+      flex: 1,
+      alignItems: "center",
+      gap: 4,
+    },
+    payoutPlace: {
+      fontSize: 12,
+      fontFamily: brandFonts.h700,
       color: t.colors.textSoft,
     },
-    payoutLead: {
-      fontSize: 13,
-      lineHeight: 18,
-      fontFamily: brandFonts.body,
-      color: t.colors.textSoft,
-    },
-    payoutRow: {
+    payoutCoinRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
+      gap: 4,
+      minHeight: 18,
     },
-    payoutText: {
-      flex: 1,
-      fontSize: 15,
-      fontFamily: brandFonts.body600,
+    payoutCoin: { width: 16, height: 16 },
+    payoutAmt: {
+      fontSize: 13,
+      fontFamily: brandFonts.h800,
       color: t.colors.text,
     },
     friendsLead: {
