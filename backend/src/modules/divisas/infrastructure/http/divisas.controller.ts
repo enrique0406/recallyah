@@ -40,8 +40,10 @@ export class DivisasController {
     return this.convertUC.execute(user.userId, dto.packId, dto.clientKey);
   }
 
-  // POST /divisas/buy-gcoin → acredita gcoin tras verificar el recibo de IAP.
-  // Detrás de IAP_GCOIN_ENABLED (off por defecto → 403) hasta que RevenueCat esté.
+  // POST /divisas/buy-gcoin → acredita gcoin verificando la compra en RevenueCat.
+  // Camino de pull: el cliente lo llama apenas Apple/Play confirma el pago, para
+  // no depender solo del webhook (que en sandbox de TestFlight llegaba y se
+  // descartaba). Si hay REVENUECAT_SECRET_KEY, está prendido.
   @Post('buy-gcoin')
   @Throttle({ default: { ttl: 60000, limit: 10 } })
   @HttpCode(200)

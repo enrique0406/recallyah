@@ -9,10 +9,12 @@
 //   5. Acreditar gcoin, que se compra con plata real.
 //   6. Que el x2 del anuncio funcione con la bandera apagada = regalar monedas.
 import {
+  ClaimAdRewardUseCase,
   ClaimDailyUseCase,
   DoubleWithAdUseCase,
   GetCoinsUseCase,
   adKey,
+  adRewardKey,
   dailyKey,
 } from './coins.use-cases';
 import type { ItemEntity } from '../../items/domain/item.entity';
@@ -91,6 +93,7 @@ const armar = (opts: {
     get,
     claim: new ClaimDailyUseCase(repo as never, get),
     ad: new DoubleWithAdUseCase(repo as never, get),
+    adReward: new ClaimAdRewardUseCase(repo as never, get),
   };
 };
 
@@ -368,5 +371,33 @@ describe('x2 del anuncio', () => {
     await expect(ad.execute('u1')).rejects.toThrow();
 
     expect(repo.credit).not.toHaveBeenCalled();
+  });
+});
+
+describe('rewarded de la tienda (ad-reward)', () => {
+  it('con la bandera APAGADA no acredita', async () => {
+    ahora();
+    const { adReward, repo } = armar({ items: [], completions: [], ads: false });
+    await expect(adReward.execute('u1')).rejects.toThrow();
+    expect(repo.credit).not.toHaveBeenCalled();
+  });
+
+  it('acredita 5 geckcoin una vez por día local', async () => {
+    ahora();
+    const { adReward, repo } = armar({ items: [], completions: [], ads: true });
+
+    const primero = await adReward.execute('u1');
+    const segundo = await adReward.execute('u1');
+
+    expect(primero.balances.geckcoin).toBe(5);
+    expect(segundo.balances.geckcoin).toBe(5);
+    expect(repo.movimientos.filter((m) => m.reason === 'ad_reward')).toHaveLength(1);
+    expect(repo.movimientos[0].key).toBe(adRewardKey(HOY));
+  });
+
+  it('con anuncios prendidos, adsHabilitados es true aunque no haya día pendiente', async () => {
+    ahora();
+    const { get } = armar({ items: [], completions: [], ads: true });
+    expect((await get.execute('u1')).pending.adsHabilitados).toBe(true);
   });
 });

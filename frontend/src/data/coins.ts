@@ -17,6 +17,7 @@ export interface PendingDay {
   cobrable: number;
   cobrado: boolean;
   puedeDuplicar: boolean;
+  adsHabilitados?: boolean;
 }
 
 export interface CoinsState {
@@ -51,4 +52,8 @@ export function claimDaily(): Promise<CoinsState> {
 // apagado en el backend, que es el estado normal por ahora.
 export function claimAdBonus(): Promise<CoinsState> {
   return apiFetch<CoinsState>('/coins/ad-bonus', { method: 'POST' });
+}
+
+export function claimAdReward(): Promise<CoinsState> {
+  return apiFetch<CoinsState>('/coins/ad-reward', { method: 'POST' });
 }

@@ -7,7 +7,7 @@ import type { CoinBalances } from '../domain/coins.repository.port';
 import { ListItemsUseCase } from '../../items/application/use-cases/item.use-cases';
 import { ListCompletionsUseCase } from '../../completions/application/use-cases/completion.use-cases';
 import { localNow } from '../../../core/domain/tz';
-import { claimableFor, dailyCapFor } from '../../../core/domain/coins';
+import { AD_REWARD_GECKCOIN, claimableFor, dailyCapFor } from '../../../core/domain/coins';
 import { prevDayKey, scheduleFor } from '../../../core/domain/day-schedule';
 
 // Estado del día PENDIENTE de cobro. Siempre un día CERRADO: nunca el de hoy.
@@ -42,6 +42,7 @@ export interface CoinsState {
 // que se va a filtrar el día que haya que auditar de dónde salió el saldo de alguien.
 export const REASON_DAILY_CLAIM = 'daily_claim';
 export const REASON_AD_BONUS = 'ad_bonus';
+export const REASON_AD_REWARD = 'ad_reward';
 
 const SIN_PENDIENTE: PendingDay = {
   day: null,
@@ -102,7 +103,12 @@ export class GetCoinsUseCase {
     // Sin nada programado ayer no hay tarjeta que mostrar. Ojo: "cumplidos 0 con
     // programados > 0" SÍ se muestra — es un día fallado, y verlo en cero es parte
     // del mensaje. Lo que no tiene sentido es una tarjeta de un día vacío.
-    if (programados === 0) return { ...SIN_PENDIENTE };
+    if (programados === 0) {
+      // SIN_PENDIENTE hardcodea adsHabilitados=false. Si no lo pisamos, un
+      // usuario sin tarjeta de ayer "apaga" los anuncios en el cliente aunque
+      // ADS_ENABLED esté prendido en el VPS.
+      return { ...SIN_PENDIENTE, adsHabilitados: this.adsEnabled() };
+    }
 
     const [cobrado, duplicado] = await Promise.all([
       this.repo.hasEntry(userId, dailyKey(ayer)),
@@ -130,6 +136,15 @@ export class GetCoinsUseCase {
   adsEnabled(): boolean {
     const raw = (this.config.get<string>('ADS_ENABLED') ?? '').trim().toLowerCase();
     return raw === 'true' || raw === '1';
+  }
+
+  /** Día LOCAL de hoy del usuario (YYYY-MM-DD). El rewarded de la tienda es por este día. */
+  async localDay(userId: string): Promise<string> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { timezone: true },
+    });
+    return localNow(user?.timezone ?? 'UTC').day;
   }
 }
 
@@ -223,4 +238,38 @@ export function dailyKey(day: string): string {
 }
 export function adKey(day: string): string {
   return `ad:${day}`;
+}
+
+export function adRewardKey(day: string): string {
+  return `ad-reward:${day}`;
+}
+
+// Rewarded de la tienda: +AD_REWARD_GECKCOIN geckcoin, una vez por día local.
+// Distinto del ×2 (`ad-bonus`): no exige haber cobrado el día. Confía en el
+// cliente igual que el ×2 (falta SSV de AdMob); la defensa es la bandera
+// ADS_ENABLED + idempotencia por día.
+@Injectable()
+export class ClaimAdRewardUseCase {
+  constructor(
+    @Inject(COINS_REPOSITORY) private readonly repo: CoinsRepository,
+    private readonly getCoins: GetCoinsUseCase,
+  ) {}
+
+  async execute(userId: string): Promise<CoinsState> {
+    if (!this.getCoins.adsEnabled()) {
+      throw new ForbiddenException('Los anuncios no están habilitados.');
+    }
+
+    const day = await this.getCoins.localDay(userId);
+    const { balances } = await this.repo.credit({
+      userId,
+      currency: Currency.geckcoin,
+      delta: AD_REWARD_GECKCOIN,
+      reason: REASON_AD_REWARD,
+      idempotencyKey: adRewardKey(day),
+      meta: { day, amount: AD_REWARD_GECKCOIN },
+    });
+    const pending = await this.getCoins.pending(userId);
+    return { balances, pending };
+  }
 }

@@ -66,10 +66,13 @@ export class ConvertUseCase {
   }
 }
 
-// Compra de gcoin por plata real (IAP consumible). DOBLE barrera antes de tocar
-// saldo: (1) el flag IAP_GCOIN_ENABLED, off por defecto → 403 mientras RevenueCat
-// no esté; (2) el verificador de recibo, que hoy lanza. Recién con ambas cosas
-// verdes se acredita, y siempre idempotente por `purchase:<txId>`.
+// Compra de gcoin por plata real (IAP consumible). El webhook de RevenueCat es
+// el camino principal; este pull (`POST /divisas/buy-gcoin`) es el respaldo
+// cuando el cliente acaba de pagar y no quiere esperar el webhook (sandbox de
+// Apple incluido).
+//
+// Barrera: hace falta IAP_GCOIN_ENABLED=true/1 O una REVENUECAT_SECRET_KEY.
+// Sin secret el verificador igual lanza. Off total solo si no hay ni flag ni key.
 @Injectable()
 export class BuyGcoinUseCase {
   constructor(
@@ -78,7 +81,9 @@ export class BuyGcoinUseCase {
   ) {}
 
   private get enabled(): boolean {
-    return process.env.IAP_GCOIN_ENABLED === '1' || process.env.IAP_GCOIN_ENABLED === 'true';
+    const flag = (process.env.IAP_GCOIN_ENABLED ?? '').trim().toLowerCase();
+    if (flag === '1' || flag === 'true') return true;
+    return Boolean(process.env.REVENUECAT_SECRET_KEY?.trim());
   }
 
   async execute(userId: string, receipt: GcoinIapReceipt) {

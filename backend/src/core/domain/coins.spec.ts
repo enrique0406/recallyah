@@ -8,6 +8,7 @@
 //   3. Que el parcial redondee HACIA ABAJO.
 //   4. Que un día sin nada programado no divida por cero.
 import {
+  AD_REWARD_GECKCOIN,
   GCOIN_TO_GECKCOIN,
   GECKCOIN_DAILY_CAP,
   claimableFor,
@@ -129,5 +130,11 @@ describe('conversión gcoin → geckcoin', () => {
     const mod: Record<string, unknown> = await import('./coins');
     const inversas = Object.keys(mod).filter((k) => /geckcoinToGcoin|toGcoin/i.test(k));
     expect(inversas).toEqual([]);
+  });
+});
+
+describe('rewarded de la tienda', () => {
+  it('paga 5 geckcoin', () => {
+    expect(AD_REWARD_GECKCOIN).toBe(5);
   });
 });

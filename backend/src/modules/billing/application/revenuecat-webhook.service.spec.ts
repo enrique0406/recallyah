@@ -645,26 +645,29 @@ describe('RevenueCatWebhookService — REFUND_REVERSED de GCoins', () => {
 });
 
 describe('RevenueCatWebhookService — SANDBOX y TEST', () => {
-  it('evento SANDBOX en producción → se registra pero NO aplica nada', async () => {
+  it('evento SANDBOX en producción → SÍ acredita (TestFlight / Apple Sandbox)', async () => {
     const prev = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';
     try {
-      const { service, billing, coins, prisma } = armar();
-      const spy = jest.spyOn(billing, 'applySubscription');
+      const { service, coins } = armar();
       await service.handle(
         body({
           id: 'sb',
-          type: 'INITIAL_PURCHASE',
+          type: 'NON_RENEWING_PURCHASE',
           app_user_id: 'u1',
-          entitlement_ids: ['pro'],
+          product_id: 'com.recallyah.gcoins.100',
           store: 'APP_STORE',
           environment: 'SANDBOX',
-          transaction_id: 't',
+          transaction_id: 't-sandbox',
         }),
       );
-      expect(prisma.webhookEvent.create).toHaveBeenCalled();
-      expect(spy).not.toHaveBeenCalled();
-      expect(coins.credit).not.toHaveBeenCalled();
+      expect(coins.credit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'u1',
+          delta: 100,
+          idempotencyKey: 'purchase:t-sandbox',
+        }),
+      );
     } finally {
       process.env.NODE_ENV = prev;
     }

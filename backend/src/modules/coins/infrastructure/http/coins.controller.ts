@@ -4,6 +4,7 @@ import { JwtAuthGuard } from '../../../../shared/auth/jwt-auth.guard';
 import { CurrentUser } from '../../../../shared/auth/current-user.decorator';
 import type { AuthUser } from '../../../../shared/auth/jwt-auth.guard';
 import {
+  ClaimAdRewardUseCase,
   ClaimDailyUseCase,
   DoubleWithAdUseCase,
   GetCoinsUseCase,
@@ -22,6 +23,7 @@ export class CoinsController {
     private readonly getUC: GetCoinsUseCase,
     private readonly claimUC: ClaimDailyUseCase,
     private readonly adUC: DoubleWithAdUseCase,
+    private readonly adRewardUC: ClaimAdRewardUseCase,
   ) {}
 
   // GET /coins → saldos + el día CERRADO pendiente de cobro (si lo hay).
@@ -52,5 +54,14 @@ export class CoinsController {
   @HttpCode(200)
   adBonus(@CurrentUser() user: AuthUser) {
     return this.adUC.execute(user.userId);
+  }
+
+  // POST /coins/ad-reward → acredita el rewarded de la tienda (AD_REWARD_GECKCOIN).
+  // Idempotente por día local. Detrás de ADS_ENABLED, igual que el ×2.
+  @Post('ad-reward')
+  @Throttle({ default: { ttl: 60000, limit: 5 } })
+  @HttpCode(200)
+  adReward(@CurrentUser() user: AuthUser) {
+    return this.adRewardUC.execute(user.userId);
   }
 }
