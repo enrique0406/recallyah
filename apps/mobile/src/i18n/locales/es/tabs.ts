@@ -130,6 +130,12 @@ export default {
       salvadoHint: "Ahorrado de las redes. Se acumula para siempre.",
       salvadoFrase:
         "{{days}} días, {{hours}} h, {{minutes}} min y {{seconds}} s salvados del scroll.",
+      usoPantalla: {
+        titulo: "Medir el tiempo salvado",
+        mensaje:
+          "Para que el tiempo salvado sume de verdad cuando dejás las redes, Recallyah necesita ver el uso de apps. Se abre Ajustes → Uso de datos de apps. Activá Recallyah. No se comparte con nadie.",
+        banner: "Activá el acceso al uso de apps para acumular tiempo real. Tocá acá.",
+      },
       rankingSubGlobal: "Los segundos de esta semana. El 1º se ve aunque estés último.",
       rankingSubAmigos: "Los segundos de este grupo. El 1º se ve aunque estés último.",
       recompensas: "Recompensas",

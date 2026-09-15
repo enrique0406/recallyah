@@ -130,6 +130,12 @@ export default {
       salvadoHint: "Von den sozialen Netzen gespart. Zählt für immer.",
       salvadoFrase:
         "{{days}} Tage, {{hours}} Std., {{minutes}} Min. und {{seconds}} Sek. vor dem Scrollen gerettet.",
+      usoPantalla: {
+        titulo: "Gesparte Zeit messen",
+        mensaje:
+          "Damit die gesparte Zeit wirklich zählt, wenn du Social Media lässt, braucht Recallyah Zugriff auf die App-Nutzung. Es öffnen sich die Einstellungen — Recallyah unter Nutzungszugriff aktivieren. Es wird nichts geteilt.",
+        banner: "Nutzungszugriff aktivieren, um echte Zeit zu sammeln. Hier tippen.",
+      },
       rankingSubGlobal: "Die Sekunden dieser Woche. Platz 1 bleibt sichtbar, auch wenn du letzter bist.",
       rankingSubAmigos: "Die Sekunden dieser Gruppe. Platz 1 bleibt sichtbar, auch wenn du letzter bist.",
       recompensas: "Belohnungen",

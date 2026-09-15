@@ -1,9 +1,15 @@
-# Tiempo de pantalla para Ligas — listo, sin activar
+# Tiempo de pantalla para Ligas — Android activado
 
-La medición real está **armada y apagada**. `SCREEN_TIME_LIVE` en
-`recoveredTime.ts` es `false`: el sync sigue mandando el delta de prueba
-(`PLACEHOLDER_SECONDS_DELTA = 60`). Cuando Oscar pida activarla, se cambia
-ese flag a `true` y se hace un **development build** (no Expo Go).
+`SCREEN_TIME_LIVE` en `recoveredTime.ts` es **`true`**. En un build nativo de
+Android (no Expo Go) el sync manda el tiempo real: transcurrido menos redes /
+juegos / entretenimiento. Sin el permiso de Uso de apps el delta es **0** (ya
+no se inventan 60 s de prueba).
+
+iOS sigue en el placeholder de 60 s: Apple todavía no asignó Family Controls,
+y el módulo nativo no está linkeado (rompería el signing de TestFlight).
+
+Hace falta un **development / EAS / Play build** para Android. Expo Go no
+incluye el módulo Kotlin.
 
 ---
 
@@ -72,7 +78,7 @@ No tocar el resto de la app. Solo:
 3. Development build (`expo-dev-client` ya está). **No corre en Expo Go**.
 4. Módulo nativo iOS (Swift) todavía no está linkeado a propósito. El
    provider `ios-screentime` sigue en `isAvailable() = false`.
-5. Poner `SCREEN_TIME_LIVE = true` cuando iOS y Android estén validados.
+5. Android ya está en `SCREEN_TIME_LIVE = true`. iOS no, hasta este entitlement.
 
 ### Límite real de la API de Apple
 
@@ -126,14 +132,10 @@ al publicar (permiso sensible).
 
 ### Fallback
 
-Si `SCREEN_TIME_LIVE` es false, o el módulo no está (Expo Go / dev client
-viejo), o el usuario no activó el acceso → se manda el **placeholder de
-siempre**. Ligas no se rompe.
+- **Android con módulo y sin permiso** → delta 0 + diálogo/banner para ir a Ajustes.
+- **Expo Go / dev client viejo / iOS** → placeholder de 60 s. Ligas no se rompe.
 
-### Para activar de verdad
+### Qué queda afuera
 
-1. `SCREEN_TIME_LIVE = true`
-2. Development / EAS build (el módulo Kotlin no existe en Expo Go)
-3. Pedir el permiso en UI (Ajustes o la primera vez en Ligas) con
-   `provider.requestPermission()`
-4. En Play Console, el formulario de permisos sensibles
+iOS Screen Time (Family Controls). Play Console: declarar “Usage data access”
+al publicar.
