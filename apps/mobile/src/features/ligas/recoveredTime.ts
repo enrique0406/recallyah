@@ -108,6 +108,56 @@ function todayKey(ms = Date.now()): string {
   return `${y}-${m}-${day}`;
 }
 
+export function startOfLocalDayMs(ms: number): number {
+  const d = new Date(ms);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+// iOS: Device Activity solo da el piso de minutos distractores DESDE LAS 00:00.
+// elapsed tiene que usar esa misma ventana. El `now - 1h` inicial restaba un
+// día entero de redes a 60 min de reloj y dejaba ~0–15 min salvados.
+export function iosElapsedWindow(
+  nowMs: number,
+  lastSyncMs: number | null,
+): { windowStartMs: number; elapsedSeconds: number; day: string } {
+  const day = todayKey(nowMs);
+  const startOfToday = startOfLocalDayMs(nowMs);
+  const windowStartMs =
+    lastSyncMs != null && Number.isFinite(lastSyncMs) && lastSyncMs >= startOfToday
+      ? lastSyncMs
+      : startOfToday;
+  const elapsedSeconds = Math.max(0, Math.round((nowMs - windowStartMs) / 1000));
+  return { windowStartMs, elapsedSeconds, day };
+}
+
+type PendingIosCommit = {
+  at: number;
+  day: string;
+  distractSeconds: number;
+};
+
+let pendingIosCommit: PendingIosCommit | null = null;
+
+/** Persiste el cursor iOS solo después de un POST /ligas/sync 200. */
+export async function commitIosRecoveredTimeSync(): Promise<void> {
+  const pending = pendingIosCommit;
+  pendingIosCommit = null;
+  if (!pending) return;
+  await writeLastUsageSyncMs(pending.at);
+  await writeLastDistractSnapshot(pending.day, pending.distractSeconds);
+}
+
+let pendingAndroidCommitAt: number | null = null;
+
+/** Persiste lastUsageSyncMs de Android solo después de un POST /ligas/sync 200. */
+export async function commitAndroidRecoveredTimeSync(): Promise<void> {
+  const at = pendingAndroidCommitAt;
+  pendingAndroidCommitAt = null;
+  if (at == null) return;
+  await writeLastUsageSyncMs(at);
+}
+
 const iosScreenTimeProvider: RecoveredTimeProvider = {
   id: "ios-screentime",
   async isAvailable() {
@@ -117,19 +167,18 @@ const iosScreenTimeProvider: RecoveredTimeProvider = {
     return requestScreenTimeAccess();
   },
   async getDeltaSeconds() {
+    pendingIosCommit = null;
     if (!hasScreenTimeAccess()) return 0;
 
     const now = Date.now();
-    const last = (await readLastUsageSyncMs()) ?? now - 60 * 60 * 1000;
-    const elapsed = Math.max(0, Math.round((now - last) / 1000));
+    const last = await readLastUsageSyncMs();
+    const { elapsedSeconds, day } = iosElapsedWindow(now, last);
     const distractNow = Math.max(0, distractingMinutesToday()) * 60;
     const snap = await readLastDistractSnapshot();
-    const day = todayKey(now);
     const distractThen = snap && snap.day === day ? snap.seconds : 0;
     const distractDelta = Math.max(0, distractNow - distractThen);
-    await writeLastUsageSyncMs(now);
-    await writeLastDistractSnapshot(day, distractNow);
-    return computeRecoveredSeconds(elapsed, { social: distractDelta });
+    pendingIosCommit = { at: now, day, distractSeconds: distractNow };
+    return computeRecoveredSeconds(elapsedSeconds, { social: distractDelta });
   },
 };
 
@@ -147,18 +196,24 @@ const androidUsageStatsProvider: RecoveredTimeProvider = {
   async getDeltaSeconds() {
     // Sin permiso: 0. No inventamos los 60s de prueba — eso inflaba el
     // acumulador de por vida sin haber dejado las redes.
+    pendingAndroidCommitAt = null;
     if (!hasUsageAccess()) return 0;
 
     const now = Date.now();
-    const last = (await readLastUsageSyncMs()) ?? now - 60 * 60 * 1000;
-    const rows = queryUsage(last, now);
+    const last = await readLastUsageSyncMs();
+    const startOfToday = startOfLocalDayMs(now);
+    // Misma ventana para elapsed y queryUsage. Sin last de hoy → desde las 00:00
+    // (UsageStats suele devolver el bucket del día; el tope de 1h lo desalineaba).
+    const windowStart =
+      last != null && Number.isFinite(last) && last >= startOfToday ? last : startOfToday;
+    const rows = queryUsage(windowStart, now);
     const byCat: UsageByCategory = {};
     for (const row of rows) {
       const cat = categoryOfPackage(row.packageName);
       byCat[cat] = (byCat[cat] ?? 0) + row.seconds;
     }
-    const elapsed = Math.max(0, Math.round((now - last) / 1000));
-    await writeLastUsageSyncMs(now);
+    const elapsed = Math.max(0, Math.round((now - windowStart) / 1000));
+    pendingAndroidCommitAt = now;
     return computeRecoveredSeconds(elapsed, byCat);
   },
 };
