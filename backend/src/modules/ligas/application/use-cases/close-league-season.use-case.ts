@@ -1,8 +1,18 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { Currency } from '@prisma/client';
 import { LEAGUE_GROUP_CAP, WEEK_MS } from '../../domain/league.constants';
 import type { LeagueEntity, LeagueResult } from '../../domain/league.entity';
-import { LEAGUE_REPOSITORY, type LeagueRepository } from '../../domain/league.repository.port';
+import { LEAGUE_REPOSITORY, type LeagueRepository, type SeasonCloseSnapshot } from '../../domain/league.repository.port';
 import { assignGroupResults, chunkIds, destinationTier } from '../../domain/season-results';
+import { rankParticipants } from '../../domain/ranking';
+import {
+  isPayablePodiumSeat,
+  leaguePodiumKey,
+  podiumPayout,
+  REASON_LEAGUE_PODIUM,
+  type PodiumPlace,
+} from '../../domain/league-rewards';
+import { COINS_REPOSITORY, type CoinsRepository } from '../../../coins/domain/coins.repository.port';
 import { FillLeagueGroupsWithBotsUseCase } from './fill-league-groups-with-bots.use-case';
 
 export interface CloseLeagueSeasonReport {
@@ -19,6 +29,7 @@ export class CloseLeagueSeasonUseCase {
   constructor(
     @Inject(LEAGUE_REPOSITORY) private readonly repo: LeagueRepository,
     private readonly fillBots: FillLeagueGroupsWithBotsUseCase,
+    @Inject(COINS_REPOSITORY) private readonly coins: CoinsRepository,
   ) {}
 
   async closeDue(now = new Date()): Promise<CloseLeagueSeasonReport[]> {
@@ -32,8 +43,15 @@ export class CloseLeagueSeasonUseCase {
 
   async execute(leagueSeasonId: string): Promise<CloseLeagueSeasonReport> {
     const snapshot = await this.repo.findSeasonCloseSnapshot(leagueSeasonId);
-    if (!snapshot || snapshot.season.status === 'closed') {
-      return emptyReport(leagueSeasonId, snapshot?.league.name ?? '', true);
+    if (!snapshot) {
+      return emptyReport(leagueSeasonId, '', true);
+    }
+
+    // Si ya cerró, igual intentamos el podio: las claves de idempotencia cubren
+    // el reintento (cierre OK + crash antes de acreditar).
+    if (snapshot.season.status === 'closed') {
+      await this.payoutGlobalPodium(snapshot);
+      return emptyReport(snapshot.season.id, snapshot.league.name, true);
     }
 
     const participantResults: { id: string; result: LeagueResult }[] = [];
@@ -65,8 +83,11 @@ export class CloseLeagueSeasonUseCase {
       transitions,
     });
     if (applied === 'already_closed') {
+      await this.payoutGlobalPodium(snapshot);
       return emptyReport(snapshot.season.id, snapshot.league.name, true);
     }
+
+    await this.payoutGlobalPodium(snapshot);
 
     const leftover = (await this.repo.listExpiredActiveSeasons(snapshot.season.endsAt)).filter(
       (s) => s.id !== snapshot.season.id,
@@ -82,6 +103,54 @@ export class CloseLeagueSeasonUseCase {
       noop: false,
       ...counts,
     };
+  }
+
+  /**
+   * Paga el podio de CADA grupo global de la temporada.
+   * Cada puesto (1º / 2º / 3º) se mira solo: si lo ocupa un bot, ESE puesto
+   * no entrega nada. El premio no se recorre al de atrás. Solo cobra un
+   * usuario real sentado en ese lugar. Grupos privados no pagan.
+   */
+  private async payoutGlobalPodium(snapshot: SeasonCloseSnapshot): Promise<void> {
+    const tier = snapshot.league.tier;
+    const seasonId = snapshot.season.id;
+    for (const { members } of snapshot.groups) {
+      const ranked = rankParticipants(members);
+      for (const place of [1, 2, 3] as const) {
+        const row = ranked[place - 1];
+        if (!isPayablePodiumSeat(row)) continue;
+        await this.creditPodium(row.userId, seasonId, tier, place);
+      }
+    }
+  }
+
+  private async creditPodium(
+    userId: string,
+    seasonId: string,
+    tier: number,
+    place: PodiumPlace,
+  ): Promise<void> {
+    const payout = podiumPayout(tier, place);
+    if (payout.geckcoin > 0) {
+      await this.coins.credit({
+        userId,
+        currency: Currency.geckcoin,
+        delta: payout.geckcoin,
+        reason: REASON_LEAGUE_PODIUM,
+        idempotencyKey: leaguePodiumKey(seasonId, userId, 'geckcoin'),
+        meta: { seasonId, place, tier, currency: 'geckcoin' },
+      });
+    }
+    if (payout.gcoin > 0) {
+      await this.coins.credit({
+        userId,
+        currency: Currency.gcoin,
+        delta: payout.gcoin,
+        reason: REASON_LEAGUE_PODIUM,
+        idempotencyKey: leaguePodiumKey(seasonId, userId, 'gcoin'),
+        meta: { seasonId, place, tier, currency: 'gcoin' },
+      });
+    }
   }
 
   private async reseatFromLatestClosed(): Promise<void> {

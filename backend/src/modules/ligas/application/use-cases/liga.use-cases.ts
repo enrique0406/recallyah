@@ -10,18 +10,21 @@ import type {
   MyLeagueStatus,
 } from '../../domain/league.entity';
 import { LEAGUE_REPOSITORY, type LeagueRepository } from '../../domain/league.repository.port';
-import { nearbyOf, rankParticipants } from '../../domain/ranking';
+import { rankParticipants } from '../../domain/ranking';
 import { isCleanName } from '../../domain/name-moderation';
 import { applyTierMultiplier, BRONZE_TIER } from '../../domain/league.constants';
+import { globalPodiumTable } from '../../domain/league-rewards';
+import type { LeaguePodiumPayout } from '../../domain/league.entity';
 
 @Injectable()
 export class GetMyLeagueStatusUseCase {
   constructor(@Inject(LEAGUE_REPOSITORY) private readonly repo: LeagueRepository) {}
 
   async execute(userId: string): Promise<MyLeagueStatus> {
-    const [globalSeat, privates] = await Promise.all([
+    const [globalSeat, privates, lifetimeRecoveredSeconds] = await Promise.all([
       this.repo.findGlobalParticipation(userId),
       this.repo.findPrivateParticipations(userId),
+      this.repo.getLifetimeRecoveredSeconds(userId),
     ]);
 
     const global = globalSeat
@@ -39,7 +42,7 @@ export class GetMyLeagueStatusUseCase {
       privateBoards.push(await this.board(userId, seat.participant, seat.group, null, null));
     }
 
-    return { global, privates: privateBoards };
+    return { lifetimeRecoveredSeconds, global, privates: privateBoards };
   }
 
   private async board(
@@ -51,12 +54,17 @@ export class GetMyLeagueStatusUseCase {
   ): Promise<LeagueBoard> {
     const ranked = rankParticipants(await this.repo.listMembers(group.id));
     const me = ranked.find((p) => p.userId === userId) ?? null;
+    const isGlobal = group.type === 'global' && league != null;
+    const payouts: LeaguePodiumPayout[] = isGlobal ? globalPodiumTable(league.tier) : [];
     return {
       group,
       league,
       season,
       me: me ? { ...me, lastSyncAt: participant.lastSyncAt, result: participant.result } : null,
-      nearby: nearbyOf(ranked, userId),
+      ranking: ranked,
+      nearby: ranked,
+      payouts,
+      hoursReset: isGlobal ? 'weekly' : 'never',
     };
   }
 }
@@ -70,6 +78,9 @@ export class SyncRecoveredTimeUseCase {
       throw new BadRequestException('secondsDelta debe ser un entero ≥ 0.');
     }
     const delta = Math.trunc(secondsDelta);
+    if (delta > 0) {
+      await this.repo.addLifetimeRecoveredSeconds(userId, delta);
+    }
     const [global, privates] = await Promise.all([
       this.repo.findGlobalParticipation(userId),
       this.repo.findPrivateParticipations(userId),

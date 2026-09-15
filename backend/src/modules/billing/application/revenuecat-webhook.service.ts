@@ -50,10 +50,14 @@ export class RevenueCatWebhookService {
    * Procesa un evento del webhook. Idempotente por `event.id`.
    *
    * Los casos "no hay nada que hacer" (usuario no encontrado, evento sin mapeo,
-   * SANDBOX en prod, tienda no soportada) LOGUEAN y devuelven — el controller
-   * responde 200 y RevenueCat no reintenta. Solo un fallo REAL (DB caída) se
-   * propaga: ahí sí queremos que RevenueCat reintente, y la marca de dedupe se
-   * suelta para que el reintento procese limpio.
+   * tienda no soportada) LOGUEAN y devuelven — el controller responde 200 y
+   * RevenueCat no reintenta. Solo un fallo REAL (DB caída) se propaga: ahí sí
+   * queremos que RevenueCat reintente, y la marca de dedupe se suelta para que
+   * el reintento procese limpio.
+   *
+   * SANDBOX se procesa también en producción: TestFlight / Apple Sandbox mandan
+   * environment=SANDBOX contra este mismo API. Ignorarlos deja el pago de Apple
+   * hecho y las gcoin sin acreditar.
    */
   async handle(body: RevenueCatWebhookBody | undefined): Promise<void> {
     const ev = body?.event;
@@ -108,9 +112,8 @@ export class RevenueCatWebhookService {
       return null;
     }
 
-    if (ev.environment === 'SANDBOX' && process.env.NODE_ENV === 'production') {
-      this.log.warn(`evento SANDBOX ignorado en producción: ${ev.type} (${ev.id})`);
-      return null;
+    if (ev.environment === 'SANDBOX') {
+      this.log.log(`evento SANDBOX ${ev.type} (${ev.id}) — se acredita (TestFlight / sandbox)`);
     }
 
     const userId = await this.resolveUserId(ev);

@@ -85,6 +85,24 @@ export class PrismaLeagueRepository implements LeagueRepository {
     return toParticipant(row);
   }
 
+  async getLifetimeRecoveredSeconds(userId: string): Promise<number> {
+    const row = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { lifetimeRecoveredSeconds: true },
+    });
+    return row?.lifetimeRecoveredSeconds ?? 0;
+  }
+
+  async addLifetimeRecoveredSeconds(userId: string, secondsDelta: number): Promise<number> {
+    if (secondsDelta <= 0) return this.getLifetimeRecoveredSeconds(userId);
+    const row = await this.prisma.user.update({
+      where: { id: userId },
+      data: { lifetimeRecoveredSeconds: { increment: secondsDelta } },
+      select: { lifetimeRecoveredSeconds: true },
+    });
+    return row.lifetimeRecoveredSeconds;
+  }
+
   async ensureBronzeGlobalSeat(userId: string): Promise<LeagueParticipantEntity> {
     const existing = await this.findGlobalParticipation(userId);
     if (existing) return existing.participant;
@@ -124,6 +142,9 @@ export class PrismaLeagueRepository implements LeagueRepository {
   }
 
   async addMember(groupId: string, userId: string): Promise<LeagueParticipantEntity> {
+    // recoveredSeconds arranca en 0 para ESTE miembro. En grupos privados ese
+    // contador no se vuelve a poner en cero: acumula para siempre. En globales
+    // el reset ocurre al reseat de temporada (createGlobalGroupWithMembers).
     const row = await this.prisma.leagueParticipant.create({
       data: {
         leagueGroupId: groupId,

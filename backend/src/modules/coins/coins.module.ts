@@ -3,6 +3,7 @@ import { CoinsController } from './infrastructure/http/coins.controller';
 import { PrismaCoinsRepository } from './infrastructure/persistence/prisma-coins.repository';
 import { COINS_REPOSITORY } from './domain/coins.repository.port';
 import {
+  ClaimAdRewardUseCase,
   ClaimDailyUseCase,
   DoubleWithAdUseCase,
   GetCoinsUseCase,
@@ -17,7 +18,7 @@ const repoProvider = { provide: COINS_REPOSITORY, useClass: PrismaCoinsRepositor
   // historial completo de completions. Los dos módulos ya exportan esos casos de uso.
   imports: [ItemsModule, CompletionsModule],
   controllers: [CoinsController],
-  providers: [repoProvider, GetCoinsUseCase, ClaimDailyUseCase, DoubleWithAdUseCase],
+  providers: [repoProvider, GetCoinsUseCase, ClaimDailyUseCase, DoubleWithAdUseCase, ClaimAdRewardUseCase],
   exports: [repoProvider],
 })
 export class CoinsModule {}

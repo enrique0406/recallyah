@@ -13,10 +13,12 @@ import {
 } from './application/use-cases/liga.use-cases';
 import { LeagueBotsScheduler } from './infrastructure/scheduler/league-bots.scheduler';
 import { LeagueSeasonScheduler } from './infrastructure/scheduler/league-season.scheduler';
+import { CoinsModule } from '../coins/coins.module';
 
 const repoProvider = { provide: LEAGUE_REPOSITORY, useClass: PrismaLeagueRepository };
 
 @Module({
+  imports: [CoinsModule],
   controllers: [LigasController],
   providers: [
     repoProvider,

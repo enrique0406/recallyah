@@ -36,6 +36,11 @@ export const GECKCOIN_DAILY_CAP = 12;
 // (divisas-catalog.ts) usan exactamente esta tasa: geckcoinOut = gcoinCost * 2.
 export const GCOIN_TO_GECKCOIN = 2;
 
+// Geckcoin que paga un rewarded de la tienda (POST /coins/ad-reward). Fuente
+// única del monto: el cliente tiene que leer el mismo número o promete una
+// cantidad y el saldo sube otra.
+export const AD_REWARD_GECKCOIN = 5;
+
 // Techo de geckcoin del día según los eventos programados.
 export function dailyCapFor(eventosProgramados: number): number {
   if (eventosProgramados <= 0) return 0;
