@@ -134,6 +134,9 @@ export default {
         titulo: "Gesparte Zeit messen",
         mensaje:
           "Damit die gesparte Zeit wirklich zählt, wenn du Social Media lässt, braucht Recallyah Zugriff auf die App-Nutzung. Es öffnen sich die Einstellungen — Recallyah unter Nutzungszugriff aktivieren. Es wird nichts geteilt.",
+        mensajeIOS:
+          "Recallyah fragt nach Screen Time, um soziale Netze, Spiele und Videos von der gesparten Zeit abzuziehen. Face ID, dann diese Apps wählen. Musik und Produktivität zählen nicht. Es wird nichts geteilt.",
+        continuar: "Weiter",
         banner: "Nutzungszugriff aktivieren, um echte Zeit zu sammeln. Hier tippen.",
       },
       rankingSubGlobal: "Die Sekunden dieser Woche. Platz 1 bleibt sichtbar, auch wenn du letzter bist.",
