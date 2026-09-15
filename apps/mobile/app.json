@@ -2,7 +2,7 @@
   "expo": {
     "name": "Recallyah",
     "slug": "recallyah",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "orientation": "portrait",
     "scheme": "recallyah",
     "userInterfaceStyle": "automatic",
@@ -10,6 +10,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.recallyah.app",
+      "appleTeamId": "P89SU79ZX7",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSSpeechRecognitionUsageDescription": "Recallyah transcribe lo que dictás para crear tus hábitos y rutinas.",
@@ -124,6 +125,8 @@
       "./plugins/withAndroidWorkManagerFix",
       "./plugins/withHabitTimerService",
       "./plugins/withUsageStats",
+      "./plugins/withFamilyControls",
+      "@bacons/apple-targets",
       "expo-router",
       [
         "expo-splash-screen",

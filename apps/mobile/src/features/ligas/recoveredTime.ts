@@ -7,7 +7,18 @@ import {
   usageStatsSupported,
 } from "../../../modules/usage-stats";
 import { categoryOfPackage } from "./packageCategories";
-import { readLastUsageSyncMs, writeLastUsageSyncMs } from "./lastSync";
+import {
+  readLastDistractSnapshot,
+  readLastUsageSyncMs,
+  writeLastDistractSnapshot,
+  writeLastUsageSyncMs,
+} from "./lastSync";
+import {
+  distractingMinutesToday,
+  hasScreenTimeAccess,
+  requestScreenTimeAccess,
+  screenTimeSupported,
+} from "../../../modules/screen-time";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Fuente del "tiempo recuperado" que suma en las ligas.
@@ -21,10 +32,7 @@ import { readLastUsageSyncMs, writeLastUsageSyncMs } from "./lastSync";
 // donde "apps que distraen" son solo las categorías marcadas abajo. Música y
 // productividad NO restan.
 //
-// Hoy la app manda un delta fijo de prueba (PLACEHOLDER) porque falta la
-// integración nativa con Screen Time (iOS) / UsageStats (Android). El resto de
-// este archivo deja la arquitectura lista para enchufar esos módulos sin tocar
-// el resto de la app: `useSyncRecoveredTime` ya pide el delta al provider.
+// Android: UsageStats. iOS: Family Controls + Device Activity (umbral en minutos).
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type AppCategory =
@@ -90,23 +98,87 @@ const placeholderProvider: RecoveredTimeProvider = {
   },
 };
 
-// Apagado a propósito: el flujo nativo está ARMADO pero no se usa en sync
-// hasta que Oscar pida activarlo (Apple aprueba Family Controls + se valida
-// UsageStats). Mientras sea false, Ligas sigue mandando el delta de prueba.
-export const SCREEN_TIME_LIVE = false;
+export const SCREEN_TIME_LIVE = true;
 
-// iOS: el entitlement de distribución NO está en el proyecto (rompería el
-// signing de TestFlight). Ver SCREEN-TIME.md. isAvailable queda false.
+function todayKey(ms = Date.now()): string {
+  const d = new Date(ms);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export function startOfLocalDayMs(ms: number): number {
+  const d = new Date(ms);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+// iOS: Device Activity solo da el piso de minutos distractores DESDE LAS 00:00.
+// elapsed tiene que usar esa misma ventana. El `now - 1h` inicial restaba un
+// día entero de redes a 60 min de reloj y dejaba ~0–15 min salvados.
+export function iosElapsedWindow(
+  nowMs: number,
+  lastSyncMs: number | null,
+): { windowStartMs: number; elapsedSeconds: number; day: string } {
+  const day = todayKey(nowMs);
+  const startOfToday = startOfLocalDayMs(nowMs);
+  const windowStartMs =
+    lastSyncMs != null && Number.isFinite(lastSyncMs) && lastSyncMs >= startOfToday
+      ? lastSyncMs
+      : startOfToday;
+  const elapsedSeconds = Math.max(0, Math.round((nowMs - windowStartMs) / 1000));
+  return { windowStartMs, elapsedSeconds, day };
+}
+
+type PendingIosCommit = {
+  at: number;
+  day: string;
+  distractSeconds: number;
+};
+
+let pendingIosCommit: PendingIosCommit | null = null;
+
+/** Persiste el cursor iOS solo después de un POST /ligas/sync 200. */
+export async function commitIosRecoveredTimeSync(): Promise<void> {
+  const pending = pendingIosCommit;
+  pendingIosCommit = null;
+  if (!pending) return;
+  await writeLastUsageSyncMs(pending.at);
+  await writeLastDistractSnapshot(pending.day, pending.distractSeconds);
+}
+
+let pendingAndroidCommitAt: number | null = null;
+
+/** Persiste lastUsageSyncMs de Android solo después de un POST /ligas/sync 200. */
+export async function commitAndroidRecoveredTimeSync(): Promise<void> {
+  const at = pendingAndroidCommitAt;
+  pendingAndroidCommitAt = null;
+  if (at == null) return;
+  await writeLastUsageSyncMs(at);
+}
+
 const iosScreenTimeProvider: RecoveredTimeProvider = {
   id: "ios-screentime",
   async isAvailable() {
-    return false;
+    return screenTimeSupported;
   },
   async requestPermission() {
-    return false;
+    return requestScreenTimeAccess();
   },
   async getDeltaSeconds() {
-    return 0;
+    pendingIosCommit = null;
+    if (!hasScreenTimeAccess()) return 0;
+
+    const now = Date.now();
+    const last = await readLastUsageSyncMs();
+    const { elapsedSeconds, day } = iosElapsedWindow(now, last);
+    const distractNow = Math.max(0, distractingMinutesToday()) * 60;
+    const snap = await readLastDistractSnapshot();
+    const distractThen = snap && snap.day === day ? snap.seconds : 0;
+    const distractDelta = Math.max(0, distractNow - distractThen);
+    pendingIosCommit = { at: now, day, distractSeconds: distractNow };
+    return computeRecoveredSeconds(elapsedSeconds, { social: distractDelta });
   },
 };
 
@@ -122,29 +194,39 @@ const androidUsageStatsProvider: RecoveredTimeProvider = {
     return hasUsageAccess();
   },
   async getDeltaSeconds() {
-    // Sin permiso o con el flag apagado: mismo fallback de siempre.
-    if (!SCREEN_TIME_LIVE || !hasUsageAccess()) return PLACEHOLDER_SECONDS_DELTA;
+    // Sin permiso: 0. No inventamos los 60s de prueba — eso inflaba el
+    // acumulador de por vida sin haber dejado las redes.
+    pendingAndroidCommitAt = null;
+    if (!hasUsageAccess()) return 0;
 
     const now = Date.now();
-    const last = (await readLastUsageSyncMs()) ?? now - 60 * 60 * 1000;
-    const rows = queryUsage(last, now);
+    const last = await readLastUsageSyncMs();
+    const startOfToday = startOfLocalDayMs(now);
+    // Misma ventana para elapsed y queryUsage. Sin last de hoy → desde las 00:00
+    // (UsageStats suele devolver el bucket del día; el tope de 1h lo desalineaba).
+    const windowStart =
+      last != null && Number.isFinite(last) && last >= startOfToday ? last : startOfToday;
+    const rows = queryUsage(windowStart, now);
     const byCat: UsageByCategory = {};
     for (const row of rows) {
       const cat = categoryOfPackage(row.packageName);
       byCat[cat] = (byCat[cat] ?? 0) + row.seconds;
     }
-    const elapsed = Math.max(0, Math.round((now - last) / 1000));
-    await writeLastUsageSyncMs(now);
+    const elapsed = Math.max(0, Math.round((now - windowStart) / 1000));
+    pendingAndroidCommitAt = now;
     return computeRecoveredSeconds(elapsed, byCat);
   },
 };
 
-// Elige el nativo SOLO si el flag está ON y el módulo existe. Si el usuario no
-// concedió Usage Access, getDeltaSeconds sigue devolviendo el placeholder.
+// Android → UsageStats. iOS nativo → Screen Time. Expo Go / sin módulo → placeholder.
 export async function getRecoveredTimeProvider(): Promise<RecoveredTimeProvider> {
   if (!SCREEN_TIME_LIVE) return placeholderProvider;
-  const native = Platform.OS === "ios" ? iosScreenTimeProvider : androidUsageStatsProvider;
-  if (await native.isAvailable()) return native;
+  if (Platform.OS === "android" && (await androidUsageStatsProvider.isAvailable())) {
+    return androidUsageStatsProvider;
+  }
+  if (Platform.OS === "ios" && (await iosScreenTimeProvider.isAvailable())) {
+    return iosScreenTimeProvider;
+  }
   return placeholderProvider;
 }
 

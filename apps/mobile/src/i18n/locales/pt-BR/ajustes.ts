@@ -56,6 +56,10 @@ export default {
         titulo: "Lembretes no horário exato",
         hint: "Sem essa permissão, os lembretes podem chegar atrasados. Toque para ativar.",
       },
+      usoPantalla: {
+        titulo: "Tempo salvo das redes",
+        hint: "Sem essa permissão, as ligas não medem o tempo longe das redes. Toque para ativar.",
+      },
     },
     congelados: {
       titulo: "ITENS CONGELADOS",
