@@ -1,10 +1,47 @@
-import type { LigaBoard, LigaStatus } from "./api";
+import type { LigaBoard, LigaRanked, LigaStatus } from "./api";
 import { globalPodiumTable } from "./rewards";
 
 // Tablero de muestra para revisar el diseño sin el API. Cuando /ligas/me
 // responda de verdad, la pantalla usa esos datos y esto no se ve.
 
 const ME = "preview-me";
+const RIVAL_NAMES = [
+  "Mateo",
+  "Valeria",
+  "Lucas",
+  "Sofía",
+  "Diego",
+  "Camila",
+  "Andrés",
+  "Mariana",
+  "Nicolás",
+  "Elena",
+  "Pablo",
+  "Lucía",
+  "Tomás",
+  "Renata",
+  "Iker",
+];
+
+function fullRanking(size: number, meRank: number, meSeconds: number): LigaRanked[] {
+  return Array.from({ length: size }, (_, i) => {
+    const rank = i + 1;
+    const isMe = rank === meRank;
+    return {
+      participantId: isMe ? ME : `p${rank}`,
+      userId: isMe ? "preview-user" : `u${rank}`,
+      isBot: !isMe,
+      recoveredSeconds: isMe ? meSeconds : (size + 1 - rank) * 18000,
+      rank,
+      displayName: isMe ? null : RIVAL_NAMES[i] ?? `Rival ${rank}`,
+    };
+  });
+}
+
+const GLOBAL_RANKING = fullRanking(15, 15, 6400);
+const FRIENDS_RANKING = fullRanking(8, 6, 42000);
+
+export const PREVIEW_LIFETIME_SECONDS = 637730; // 7d 9h 8min 50s
 
 export const PREVIEW_GLOBAL: LigaBoard = {
   group: {
@@ -30,21 +67,12 @@ export const PREVIEW_GLOBAL: LigaBoard = {
     status: "active",
   },
   me: {
-    participantId: ME,
-    userId: "preview-user",
-    isBot: false,
-    recoveredSeconds: 191922,
-    rank: 3,
+    ...(GLOBAL_RANKING.find((r) => r.participantId === ME) as LigaRanked),
     lastSyncAt: "2026-09-11T00:00:00.000Z",
     result: null,
   },
-  nearby: [
-    { participantId: "p1", userId: "u1", isBot: true, recoveredSeconds: 260000, rank: 1, displayName: "Mateo" },
-    { participantId: "p2", userId: "u2", isBot: true, recoveredSeconds: 210000, rank: 2, displayName: "Valeria" },
-    { participantId: ME, userId: "preview-user", isBot: false, recoveredSeconds: 191922, rank: 3 },
-    { participantId: "p4", userId: "u4", isBot: true, recoveredSeconds: 98000, rank: 4, displayName: "Lucas" },
-    { participantId: "p5", userId: "u5", isBot: true, recoveredSeconds: 54000, rank: 5, displayName: "Sofía" },
-  ],
+  nearby: GLOBAL_RANKING,
+  ranking: GLOBAL_RANKING,
   payouts: globalPodiumTable(2),
   hoursReset: "weekly",
 };
@@ -61,25 +89,18 @@ export const PREVIEW_FRIENDS: LigaBoard = {
   league: null,
   season: null,
   me: {
-    participantId: ME,
-    userId: "preview-user",
-    isBot: false,
-    recoveredSeconds: 191922,
-    rank: 2,
+    ...(FRIENDS_RANKING.find((r) => r.participantId === ME) as LigaRanked),
     lastSyncAt: "2026-09-11T00:00:00.000Z",
     result: null,
   },
-  nearby: [
-    { participantId: "f1", userId: "u1", isBot: false, recoveredSeconds: 240000, rank: 1 },
-    { participantId: ME, userId: "preview-user", isBot: false, recoveredSeconds: 191922, rank: 2 },
-    { participantId: "f3", userId: "u3", isBot: false, recoveredSeconds: 88000, rank: 3 },
-    { participantId: "f4", userId: "u4", isBot: false, recoveredSeconds: 12000, rank: 4 },
-  ],
+  nearby: FRIENDS_RANKING,
+  ranking: FRIENDS_RANKING,
   payouts: [],
   hoursReset: "never",
 };
 
 export const PREVIEW_STATUS: LigaStatus = {
+  lifetimeRecoveredSeconds: PREVIEW_LIFETIME_SECONDS,
   global: PREVIEW_GLOBAL,
   privates: [PREVIEW_FRIENDS],
 };

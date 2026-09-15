@@ -31,7 +31,7 @@ import {
   splitRecoveredTime,
 } from "../../src/features/ligas/formatTime";
 import type { LigaBoard, LigaRanked } from "../../src/features/ligas/api";
-import { PREVIEW_GLOBAL } from "../../src/features/ligas/preview";
+import { PREVIEW_GLOBAL, PREVIEW_LIFETIME_SECONDS } from "../../src/features/ligas/preview";
 import { globalPodiumTable } from "../../src/features/ligas/rewards";
 import { tierIcon } from "../../src/features/ligas/tierIcon";
 import { isNameAllowed } from "../../src/features/ligas/nameFilter";
@@ -82,7 +82,7 @@ export default function LigasScreen() {
   // muestra el flujo real de crear/unirse (con su nombre), no una liga inventada
   // como "Los de siempre" —que confundía, porque parecía una liga ya creada—.
   const privateBoard = status?.privates[0] ?? null;
-  const fromPreview = !status;
+  const lifetime = status ? (status.lifetimeRecoveredSeconds ?? 0) : PREVIEW_LIFETIME_SECONDS;
   const createdAGroup =
     !!user &&
     (status?.privates.some((b) => b.group.createdByUserId === user.id) ?? false);
@@ -180,10 +180,17 @@ export default function LigasScreen() {
           </Pressable>
         ) : null}
         {tab === "global" ? (
-          <GlobalTab board={globalBoard} styles={styles} tr={tr} lang={i18n.language} />
+          <GlobalTab
+            board={globalBoard}
+            lifetime={lifetime}
+            styles={styles}
+            tr={tr}
+            lang={i18n.language}
+          />
         ) : (
           <AmigosTab
             board={privateBoard}
+            lifetime={lifetime}
             showCreate={!createdAGroup}
             nombre={nombre}
             setNombre={setNombre}
@@ -205,31 +212,42 @@ export default function LigasScreen() {
 
 function GlobalTab({
   board,
+  lifetime,
   styles,
   tr,
   lang,
 }: {
   board: LigaBoard | null;
+  lifetime: number;
   styles: ReturnType<typeof makeStyles>;
   tr: Tr;
   lang: string;
 }) {
   if (!board) {
     return (
-      <View style={styles.card}>
-        <Text style={styles.muted}>{tr("tabs.ligas.sinLiga")}</Text>
-      </View>
+      <>
+        <LeagueStatsCard
+          title={tr("tabs.ligas.tiempoSalvado")}
+          seconds={lifetime}
+          hint={tr("tabs.ligas.salvadoHint")}
+          styles={styles}
+          tr={tr}
+        />
+        <View style={styles.card}>
+          <Text style={styles.muted}>{tr("tabs.ligas.sinLiga")}</Text>
+        </View>
+      </>
     );
   }
   const title = formatLeagueName(board.league?.name, tr("tabs.ligas.ligaGlobal"));
-  const seconds = board.me?.recoveredSeconds ?? 0;
   const rows = rankingOf(board);
   return (
     <>
       <LeagueStatsCard
         title={title}
-        seconds={seconds}
-        hint={tr("tabs.ligas.horasResetGlobal")}
+        kicker={tr("tabs.ligas.tiempoSalvado")}
+        seconds={lifetime}
+        hint={tr("tabs.ligas.salvadoHint")}
         badge={
           board.me?.rank != null ? (
             <View style={styles.badge}>
@@ -239,13 +257,19 @@ function GlobalTab({
             </View>
           ) : null
         }
-        multiplier={formatMultiplier(board.league?.tier)}
         tier={board.league?.tier ?? null}
         styles={styles}
         tr={tr}
       />
       <View style={styles.card}>
         <Text style={styles.sectionLabel}>{tr("tabs.ligas.ranking")}</Text>
+        <Text style={styles.rankingSub}>{tr("tabs.ligas.rankingSubGlobal")}</Text>
+        {board.league?.tier != null ? (
+          <View style={styles.mult}>
+            <FlameIcon size={14} />
+            <Text style={styles.multText}>{formatMultiplier(board.league.tier)}</Text>
+          </View>
+        ) : null}
         {rows.length === 0 ? (
           <Text style={styles.muted}>{tr("tabs.ligas.sinRanking")}</Text>
         ) : (
@@ -269,6 +293,7 @@ function GlobalTab({
 
 function AmigosTab({
   board,
+  lifetime,
   showCreate,
   nombre,
   setNombre,
@@ -283,6 +308,7 @@ function AmigosTab({
   tr,
 }: {
   board: LigaBoard | null;
+  lifetime: number;
   showCreate: boolean;
   nombre: string;
   setNombre: (v: string) => void;
@@ -298,14 +324,14 @@ function AmigosTab({
 }) {
   if (board) {
     const title = board.group.name ?? tr("tabs.ligas.privada");
-    const seconds = board.me?.recoveredSeconds ?? 0;
-    const rows = friendsList(board);
+    const rows = rankingOf(board);
     return (
       <>
         <LeagueStatsCard
           title={title}
-          seconds={seconds}
-          hint={tr("tabs.ligas.horasResetGrupo")}
+          kicker={tr("tabs.ligas.tiempoSalvado")}
+          seconds={lifetime}
+          hint={tr("tabs.ligas.salvadoHint")}
           badge={
             <Pressable
               onPress={() => onShare(board.group.inviteCode)}
@@ -318,16 +344,18 @@ function AmigosTab({
           tr={tr}
         />
         <View style={styles.card}>
+          <Text style={styles.sectionLabel}>{tr("tabs.ligas.ranking")}</Text>
+          <Text style={styles.rankingSub}>{tr("tabs.ligas.rankingSubAmigos")}</Text>
           {rows.length === 0 ? (
             <Text style={styles.muted}>{tr("tabs.ligas.sinRanking")}</Text>
           ) : (
-            rows.map((row, i) => (
+            rows.map((row) => (
               <RankRow
                 key={row.participantId}
                 row={row}
-                displayRank={i + 1}
+                displayRank={row.rank}
                 isMe={row.participantId === board.me?.participantId}
-                medals={false}
+                medals
                 styles={styles}
                 tr={tr}
               />
@@ -340,7 +368,13 @@ function AmigosTab({
 
   return (
     <>
-      <LeagueStatsCard title={tr("tabs.ligas.privada")} seconds={0} styles={styles} tr={tr} />
+      <LeagueStatsCard
+        title={tr("tabs.ligas.tiempoSalvado")}
+        seconds={lifetime}
+        hint={tr("tabs.ligas.salvadoHint")}
+        styles={styles}
+        tr={tr}
+      />
       {showCreate ? (
         <View style={styles.card}>
           <TextField
@@ -425,6 +459,7 @@ function PayoutsCard({
 
 function LeagueStatsCard({
   title,
+  kicker,
   seconds,
   badge,
   multiplier,
@@ -434,6 +469,7 @@ function LeagueStatsCard({
   tr,
 }: {
   title: string;
+  kicker?: string;
   seconds: number;
   badge?: ReactNode;
   multiplier?: string;
@@ -466,6 +502,7 @@ function LeagueStatsCard({
   ];
   return (
     <View style={styles.card}>
+      {kicker ? <Text style={styles.sectionLabel}>{kicker}</Text> : null}
       <View style={styles.cardHead}>
         {tier != null ? (
           <Image source={tierIcon(tier)} style={styles.tierIcon} resizeMode="contain" />
@@ -491,6 +528,14 @@ function LeagueStatsCard({
         </View>
       ) : null}
       {hint ? <Text style={styles.hoursHint}>{hint}</Text> : null}
+      <Text style={styles.salvadoFrase}>
+        {tr("tabs.ligas.salvadoFrase", {
+          days: parts.days,
+          hours: parts.hours,
+          minutes: parts.minutes,
+          seconds: parts.seconds,
+        })}
+      </Text>
     </View>
   );
 }
@@ -547,30 +592,11 @@ function RankRow({
 }
 
 function rankingOf(board: LigaBoard): LigaRanked[] {
-  const nearby = board.nearby;
+  const rows = board.ranking && board.ranking.length > 0 ? board.ranking : board.nearby;
   const me = board.me;
-  if (!me) return [...nearby].sort((a, b) => a.rank - b.rank);
-  if (nearby.some((r) => r.participantId === me.participantId)) {
-    return [...nearby].sort((a, b) => a.rank - b.rank);
-  }
-  return [...nearby, me].sort((a, b) => a.rank - b.rank);
-}
-
-function friendsList(board: LigaBoard): LigaRanked[] {
-  const me = board.me;
-  const list = me
-    ? nearbyIncludesMe(board)
-      ? [...board.nearby]
-      : [...board.nearby, me]
-    : [...board.nearby];
-  return list.sort((a, b) => {
-    if (b.recoveredSeconds !== a.recoveredSeconds) return b.recoveredSeconds - a.recoveredSeconds;
-    return a.participantId.localeCompare(b.participantId);
-  });
-}
-
-function nearbyIncludesMe(board: LigaBoard): boolean {
-  return !!board.me && board.nearby.some((r) => r.participantId === board.me?.participantId);
+  const list = [...rows];
+  if (me && !list.some((r) => r.participantId === me.participantId)) list.push(me);
+  return list.sort((a, b) => a.rank - b.rank);
 }
 
 function formatLeagueName(name: string | null | undefined, fallback: string): string {
@@ -751,6 +777,19 @@ const makeStyles = (t: Theme) =>
     },
     hoursHint: {
       marginTop: 8,
+      fontSize: 13,
+      lineHeight: 18,
+      fontFamily: brandFonts.body,
+      color: t.colors.textSoft,
+    },
+    salvadoFrase: {
+      marginTop: 10,
+      fontSize: 15,
+      lineHeight: 21,
+      fontFamily: brandFonts.body600,
+      color: t.colors.text,
+    },
+    rankingSub: {
       fontSize: 13,
       lineHeight: 18,
       fontFamily: brandFonts.body,
