@@ -133,7 +133,8 @@ export default {
       rankingSubGlobal: "This week's seconds. 1st place stays visible even if you're last.",
       rankingSubAmigos: "This group's seconds. 1st place stays visible even if you're last.",
       recompensas: "Rewards",
-      recompensasSub: "Global league only. The podium is paid when the week closes.",
+      recompensasSub:
+        "Global league only. A podium place pays only if a real person sits there. If a bot takes it, that place pays nothing.",
       recompensaConGcoin: "{{geckcoin}} geckcoin + {{gcoin}} gcoin",
       recompensaGeck: "{{geckcoin}} geckcoin",
       tiempo: {

@@ -133,7 +133,8 @@ export default {
       rankingSubGlobal: "Os segundos desta semana. O 1º aparece mesmo se você estiver por último.",
       rankingSubAmigos: "Os segundos deste grupo. O 1º aparece mesmo se você estiver por último.",
       recompensas: "Recompensas",
-      recompensasSub: "Só na liga global. O pódio recebe ao fechar a semana.",
+      recompensasSub:
+        "Só na liga global. Um lugar do pódio só paga se for uma pessoa de verdade. Se ficar um bot, esse lugar não entrega nada.",
       recompensaConGcoin: "{{geckcoin}} geckcoin + {{gcoin}} gcoin",
       recompensaGeck: "{{geckcoin}} geckcoin",
       tiempo: {

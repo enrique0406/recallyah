@@ -133,7 +133,8 @@ export default {
       rankingSubGlobal: "Die Sekunden dieser Woche. Platz 1 bleibt sichtbar, auch wenn du letzter bist.",
       rankingSubAmigos: "Die Sekunden dieser Gruppe. Platz 1 bleibt sichtbar, auch wenn du letzter bist.",
       recompensas: "Belohnungen",
-      recompensasSub: "Nur in der globalen Liga. Das Podium wird am Wochenende ausgezahlt.",
+      recompensasSub:
+        "Nur in der globalen Liga. Ein Podiumsplatz zahlt nur, wenn eine echte Person dort sitzt. Sitzt ein Bot dort, zahlt dieser Platz nichts.",
       recompensaConGcoin: "{{geckcoin}} Geckcoin + {{gcoin}} Gcoin",
       recompensaGeck: "{{geckcoin}} Geckcoin",
       tiempo: {
