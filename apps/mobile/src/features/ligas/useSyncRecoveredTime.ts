@@ -6,7 +6,7 @@ export function useSyncRecoveredTime() {
   const qc = useQueryClient();
   const mutation = useMutation({
     // Android: delta real de UsageStats (0 si no hay permiso).
-    // iOS / Expo Go: placeholder hasta Screen Time.
+    // iOS: Screen Time (0 si no hay Family Controls + apps elegidas).
     mutationFn: async () => {
       const delta = await readRecoveredDeltaSeconds();
       return syncRecoveredTime(delta);

@@ -134,6 +134,9 @@ export default {
         titulo: "Medir el tiempo salvado",
         mensaje:
           "Para que el tiempo salvado sume de verdad cuando dejás las redes, Recallyah necesita ver el uso de apps. Se abre Ajustes → Uso de datos de apps. Activá Recallyah. No se comparte con nadie.",
+        mensajeIOS:
+          "Recallyah pide Screen Time para restar redes, juegos y videos del tiempo salvado. Face ID y después elegís esas apps. Música y productividad no cuentan. No se comparte con nadie.",
+        continuar: "Continuar",
         banner: "Activá el acceso al uso de apps para acumular tiempo real. Tocá acá.",
       },
       rankingSubGlobal: "Los segundos de esta semana. El 1º se ve aunque estés último.",

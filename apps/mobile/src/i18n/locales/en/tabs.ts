@@ -134,6 +134,9 @@ export default {
         titulo: "Measure time saved",
         mensaje:
           "For time saved to add up when you stay off socials, Recallyah needs app-usage access. Settings will open — turn Recallyah on under Usage access. Nothing is shared.",
+        mensajeIOS:
+          "Recallyah asks for Screen Time so it can subtract socials, games, and videos from time saved. Face ID, then pick those apps. Music and productivity don’t count. Nothing is shared.",
+        continuar: "Continue",
         banner: "Turn on app-usage access to accumulate real time. Tap here.",
       },
       rankingSubGlobal: "This week's seconds. 1st place stays visible even if you're last.",

@@ -2,8 +2,7 @@ import { api } from "../../lib/api";
 
 export const LIGA_STATUS_KEY = ["ligas", "me"] as const;
 
-// Fallback cuando no hay medición nativa (iOS / Expo Go / Android sin módulo).
-// En Android con UsageStats el sync ya manda el delta real.
+// Fallback cuando no hay medición nativa (Expo Go / simulador / build viejo).
 export const PLACEHOLDER_SECONDS_DELTA = 60;
 
 export type LeagueGroupType = "global" | "private";

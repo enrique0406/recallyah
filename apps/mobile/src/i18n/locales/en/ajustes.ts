@@ -58,7 +58,7 @@ export default {
       },
       usoPantalla: {
         titulo: "Time saved from socials",
-        hint: "Without this permission, Leagues can't measure time off socials. Tap to enable it.",
+        hint: "Without this permission, Leagues can't measure time off socials. Tap to enable Screen Time (iPhone) or usage access (Android).",
       },
     },
     congelados: {

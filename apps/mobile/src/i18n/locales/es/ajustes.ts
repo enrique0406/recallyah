@@ -58,7 +58,7 @@ export default {
       },
       usoPantalla: {
         titulo: "Tiempo salvado de redes",
-        hint: "Sin este permiso, Ligas no puede medir lo que dejás de scrollear. Tocar para activarlo.",
+        hint: "Sin este permiso, Ligas no mide el scroll. Tocar para activarlo (Screen Time en iPhone, uso de apps en Android).",
       },
     },
     congelados: {

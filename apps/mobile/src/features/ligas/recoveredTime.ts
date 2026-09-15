@@ -7,7 +7,18 @@ import {
   usageStatsSupported,
 } from "../../../modules/usage-stats";
 import { categoryOfPackage } from "./packageCategories";
-import { readLastUsageSyncMs, writeLastUsageSyncMs } from "./lastSync";
+import {
+  readLastDistractSnapshot,
+  readLastUsageSyncMs,
+  writeLastDistractSnapshot,
+  writeLastUsageSyncMs,
+} from "./lastSync";
+import {
+  distractingMinutesToday,
+  hasScreenTimeAccess,
+  requestScreenTimeAccess,
+  screenTimeSupported,
+} from "../../../modules/screen-time";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Fuente del "tiempo recuperado" que suma en las ligas.
@@ -21,8 +32,7 @@ import { readLastUsageSyncMs, writeLastUsageSyncMs } from "./lastSync";
 // donde "apps que distraen" son solo las categorías marcadas abajo. Música y
 // productividad NO restan.
 //
-// Android: medición LIVE (UsageStats). iOS sigue en placeholder hasta que Apple
-// asigne Family Controls — el módulo nativo de iOS no está linkeado a propósito.
+// Android: UsageStats. iOS: Family Controls + Device Activity (umbral en minutos).
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type AppCategory =
@@ -88,22 +98,38 @@ const placeholderProvider: RecoveredTimeProvider = {
   },
 };
 
-// Android ON: el sync usa UsageStats de verdad. iOS sigue en el provider
-// placeholder (Screen Time no está linkeado; ver SCREEN-TIME.md).
 export const SCREEN_TIME_LIVE = true;
 
-// iOS: el entitlement de distribución NO está en el proyecto (rompería el
-// signing de TestFlight). Ver SCREEN-TIME.md. isAvailable queda false.
+function todayKey(ms = Date.now()): string {
+  const d = new Date(ms);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 const iosScreenTimeProvider: RecoveredTimeProvider = {
   id: "ios-screentime",
   async isAvailable() {
-    return false;
+    return screenTimeSupported;
   },
   async requestPermission() {
-    return false;
+    return requestScreenTimeAccess();
   },
   async getDeltaSeconds() {
-    return 0;
+    if (!hasScreenTimeAccess()) return 0;
+
+    const now = Date.now();
+    const last = (await readLastUsageSyncMs()) ?? now - 60 * 60 * 1000;
+    const elapsed = Math.max(0, Math.round((now - last) / 1000));
+    const distractNow = Math.max(0, distractingMinutesToday()) * 60;
+    const snap = await readLastDistractSnapshot();
+    const day = todayKey(now);
+    const distractThen = snap && snap.day === day ? snap.seconds : 0;
+    const distractDelta = Math.max(0, distractNow - distractThen);
+    await writeLastUsageSyncMs(now);
+    await writeLastDistractSnapshot(day, distractNow);
+    return computeRecoveredSeconds(elapsed, { social: distractDelta });
   },
 };
 
@@ -137,8 +163,7 @@ const androidUsageStatsProvider: RecoveredTimeProvider = {
   },
 };
 
-// Android con módulo nativo → UsageStats (0 si todavía no hay permiso).
-// iOS / Expo Go / dev client viejo → placeholder, para no matar Ligas.
+// Android → UsageStats. iOS nativo → Screen Time. Expo Go / sin módulo → placeholder.
 export async function getRecoveredTimeProvider(): Promise<RecoveredTimeProvider> {
   if (!SCREEN_TIME_LIVE) return placeholderProvider;
   if (Platform.OS === "android" && (await androidUsageStatsProvider.isAvailable())) {

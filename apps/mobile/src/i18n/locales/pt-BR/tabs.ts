@@ -134,6 +134,9 @@ export default {
         titulo: "Medir o tempo salvo",
         mensaje:
           "Para o tempo salvo somar de verdade quando você larga as redes, o Recallyah precisa ver o uso dos apps. Os Ajustes abrem — ative o Recallyah em Acesso ao uso. Nada é compartilhado.",
+        mensajeIOS:
+          "O Recallyah pede Screen Time para descontar redes, jogos e vídeos do tempo salvo. Face ID e depois você escolhe esses apps. Música e produtividade não contam. Nada é compartilhado.",
+        continuar: "Continuar",
         banner: "Ative o acesso ao uso dos apps para acumular tempo real. Toque aqui.",
       },
       rankingSubGlobal: "Os segundos desta semana. O 1º aparece mesmo se você estiver por último.",
