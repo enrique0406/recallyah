@@ -21,10 +21,8 @@ import { readLastUsageSyncMs, writeLastUsageSyncMs } from "./lastSync";
 // donde "apps que distraen" son solo las categorías marcadas abajo. Música y
 // productividad NO restan.
 //
-// Hoy la app manda un delta fijo de prueba (PLACEHOLDER) porque falta la
-// integración nativa con Screen Time (iOS) / UsageStats (Android). El resto de
-// este archivo deja la arquitectura lista para enchufar esos módulos sin tocar
-// el resto de la app: `useSyncRecoveredTime` ya pide el delta al provider.
+// Android: medición LIVE (UsageStats). iOS sigue en placeholder hasta que Apple
+// asigne Family Controls — el módulo nativo de iOS no está linkeado a propósito.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type AppCategory =
@@ -90,10 +88,9 @@ const placeholderProvider: RecoveredTimeProvider = {
   },
 };
 
-// Apagado a propósito: el flujo nativo está ARMADO pero no se usa en sync
-// hasta que Oscar pida activarlo (Apple aprueba Family Controls + se valida
-// UsageStats). Mientras sea false, Ligas sigue mandando el delta de prueba.
-export const SCREEN_TIME_LIVE = false;
+// Android ON: el sync usa UsageStats de verdad. iOS sigue en el provider
+// placeholder (Screen Time no está linkeado; ver SCREEN-TIME.md).
+export const SCREEN_TIME_LIVE = true;
 
 // iOS: el entitlement de distribución NO está en el proyecto (rompería el
 // signing de TestFlight). Ver SCREEN-TIME.md. isAvailable queda false.
@@ -122,8 +119,9 @@ const androidUsageStatsProvider: RecoveredTimeProvider = {
     return hasUsageAccess();
   },
   async getDeltaSeconds() {
-    // Sin permiso o con el flag apagado: mismo fallback de siempre.
-    if (!SCREEN_TIME_LIVE || !hasUsageAccess()) return PLACEHOLDER_SECONDS_DELTA;
+    // Sin permiso: 0. No inventamos los 60s de prueba — eso inflaba el
+    // acumulador de por vida sin haber dejado las redes.
+    if (!hasUsageAccess()) return 0;
 
     const now = Date.now();
     const last = (await readLastUsageSyncMs()) ?? now - 60 * 60 * 1000;
@@ -139,12 +137,16 @@ const androidUsageStatsProvider: RecoveredTimeProvider = {
   },
 };
 
-// Elige el nativo SOLO si el flag está ON y el módulo existe. Si el usuario no
-// concedió Usage Access, getDeltaSeconds sigue devolviendo el placeholder.
+// Android con módulo nativo → UsageStats (0 si todavía no hay permiso).
+// iOS / Expo Go / dev client viejo → placeholder, para no matar Ligas.
 export async function getRecoveredTimeProvider(): Promise<RecoveredTimeProvider> {
   if (!SCREEN_TIME_LIVE) return placeholderProvider;
-  const native = Platform.OS === "ios" ? iosScreenTimeProvider : androidUsageStatsProvider;
-  if (await native.isAvailable()) return native;
+  if (Platform.OS === "android" && (await androidUsageStatsProvider.isAvailable())) {
+    return androidUsageStatsProvider;
+  }
+  if (Platform.OS === "ios" && (await iosScreenTimeProvider.isAvailable())) {
+    return iosScreenTimeProvider;
+  }
   return placeholderProvider;
 }
 

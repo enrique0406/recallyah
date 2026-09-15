@@ -23,6 +23,7 @@ import { dialogError, dialogInfo } from "../../src/shell/dialog";
 import { useAuth } from "../../src/auth/AuthContext";
 import { useLigaStatus } from "../../src/features/ligas/useLigaStatus";
 import { useSyncRecoveredTime } from "../../src/features/ligas/useSyncRecoveredTime";
+import { usePromptUsageAccess } from "../../src/features/ligas/useUsageAccess";
 import { useCrearLigaPrivada } from "../../src/features/ligas/useCrearLigaPrivada";
 import { useUnirseLigaPrivada } from "../../src/features/ligas/useUnirseLigaPrivada";
 import {
@@ -49,6 +50,7 @@ export default function LigasScreen() {
   const styles = useMemo(() => makeStyles(t), [t]);
   const { status, isError, refetch } = useLigaStatus();
   const { sync } = useSyncRecoveredTime();
+  const usageAccess = usePromptUsageAccess();
   const { crear, isPending: creating } = useCrearLigaPrivada();
   const { unirse, isPending: joining } = useUnirseLigaPrivada();
   const [tab, setTab] = useState<TabKey>("global");
@@ -180,6 +182,15 @@ export default function LigasScreen() {
         {isError && !status ? (
           <Pressable style={styles.retryBanner} onPress={refetch}>
             <Text style={styles.retryBannerText}>{tr("tabs.ligas.errorCarga")}</Text>
+          </Pressable>
+        ) : null}
+        {usageAccess.needsPermission ? (
+          <Pressable
+            style={styles.retryBanner}
+            onPress={() => void usageAccess.openSettings()}
+            accessibilityRole="button"
+          >
+            <Text style={styles.retryBannerText}>{tr("tabs.ligas.usoPantalla.banner")}</Text>
           </Pressable>
         ) : null}
         {tab === "global" ? (

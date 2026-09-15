@@ -56,6 +56,10 @@ export default {
         titulo: "Exact-time reminders",
         hint: "Without this permission, reminders may arrive late. Tap to enable it.",
       },
+      usoPantalla: {
+        titulo: "Time saved from socials",
+        hint: "Without this permission, Leagues can't measure time off socials. Tap to enable it.",
+      },
     },
     congelados: {
       titulo: "FROZEN ITEMS",

@@ -19,6 +19,7 @@ import {
   Bell,
   Check,
   ChevronRight,
+  Timer,
   FileText,
   KeyRound,
   Languages,
@@ -54,6 +55,7 @@ import { useArchivedCount } from "../../src/features/config/ArchivedItems";
 import { useFrozenCount } from "../../src/features/config/useSnapshotItems";
 import { FREE_LIMITS, MAX_TAGS_PRO, PRO_AI_DAILY, showPro } from "../../src/features/config/pro";
 import { useExactAlarm } from "../../src/features/reminders/useExactAlarm";
+import { useUsageAccess } from "../../src/features/ligas/useUsageAccess";
 import { showWidgetTutorial } from "../../src/features/widgets/tutorialStore";
 import { HabitWidgetPickerSheet } from "../../src/features/widgets/HabitWidgetPickerSheet";
 import { WIDGETS_ENABLED } from "../../src/widgets/enabled";
@@ -93,6 +95,7 @@ export default function AjustesScreen() {
   // Se reconsulta al volver a la app: el permiso se concede en Ajustes del SISTEMA,
   // así que cuando cambia, Recallyah está en segundo plano.
   const exactAlarm = useExactAlarm();
+  const usageAccess = useUsageAccess();
   const [revoking, setRevoking] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [resending, setResending] = useState(false);
@@ -600,6 +603,25 @@ export default function AjustesScreen() {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.rowLabel}>{tr("ajustes.preferencias.alarmaExacta.titulo")}</Text>
                   <Text style={styles.rowHint}>{tr("ajustes.preferencias.alarmaExacta.hint")}</Text>
+                </View>
+              </View>
+              <ChevronRight size={18} color={t.colors.textFaint} />
+            </Pressable>
+          )}
+
+          {/* Uso de apps: igual que la alarma. Si tocó "Ahora no" en Ligas, esta
+              es la única forma de activar el tiempo salvado de verdad. */}
+          {usageAccess.needsPermission && (
+            <Pressable
+              style={styles.actionRow}
+              onPress={() => void usageAccess.openSettings()}
+              accessibilityRole="button"
+            >
+              <View style={styles.rowLead}>
+                <Timer size={19} color={t.colors.streak} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.rowLabel}>{tr("ajustes.preferencias.usoPantalla.titulo")}</Text>
+                  <Text style={styles.rowHint}>{tr("ajustes.preferencias.usoPantalla.hint")}</Text>
                 </View>
               </View>
               <ChevronRight size={18} color={t.colors.textFaint} />

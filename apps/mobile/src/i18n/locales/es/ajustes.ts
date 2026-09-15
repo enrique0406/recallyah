@@ -56,6 +56,10 @@ export default {
         titulo: "Recordatorios a la hora exacta",
         hint: "Sin este permiso, pueden llegar tarde. Tocar para activarlo.",
       },
+      usoPantalla: {
+        titulo: "Tiempo salvado de redes",
+        hint: "Sin este permiso, Ligas no puede medir lo que dejás de scrollear. Tocar para activarlo.",
+      },
     },
     congelados: {
       titulo: "ELEMENTOS CONGELADOS",

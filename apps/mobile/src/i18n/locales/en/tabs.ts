@@ -130,6 +130,12 @@ export default {
       salvadoHint: "Saved from socials. It adds up forever.",
       salvadoFrase:
         "{{days}} days, {{hours}} h, {{minutes}} min and {{seconds}} s saved from scrolling.",
+      usoPantalla: {
+        titulo: "Measure time saved",
+        mensaje:
+          "For time saved to add up when you stay off socials, Recallyah needs app-usage access. Settings will open — turn Recallyah on under Usage access. Nothing is shared.",
+        banner: "Turn on app-usage access to accumulate real time. Tap here.",
+      },
       rankingSubGlobal: "This week's seconds. 1st place stays visible even if you're last.",
       rankingSubAmigos: "This group's seconds. 1st place stays visible even if you're last.",
       recompensas: "Rewards",

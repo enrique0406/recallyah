@@ -5,8 +5,8 @@ import { readRecoveredDeltaSeconds } from "./recoveredTime";
 export function useSyncRecoveredTime() {
   const qc = useQueryClient();
   const mutation = useMutation({
-    // El delta sale del provider de tiempo recuperado (hoy placeholder; mañana
-    // Screen Time / UsageStats sin tocar este hook).
+    // Android: delta real de UsageStats (0 si no hay permiso).
+    // iOS / Expo Go: placeholder hasta Screen Time.
     mutationFn: async () => {
       const delta = await readRecoveredDeltaSeconds();
       return syncRecoveredTime(delta);
