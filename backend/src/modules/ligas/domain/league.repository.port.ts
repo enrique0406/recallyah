@@ -33,6 +33,10 @@ export interface LeagueRepository {
 
   addRecoveredSeconds(participantId: string, secondsDelta: number): Promise<LeagueParticipantEntity>;
 
+  getLifetimeRecoveredSeconds(userId: string): Promise<number>;
+
+  addLifetimeRecoveredSeconds(userId: string, secondsDelta: number): Promise<number>;
+
   // Crea (si hace falta) Bronce + temporada activa + grupo con cupo, y sienta al usuario.
   ensureBronzeGlobalSeat(userId: string): Promise<LeagueParticipantEntity>;
 

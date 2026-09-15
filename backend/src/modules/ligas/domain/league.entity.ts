@@ -60,17 +60,22 @@ export interface LeagueBoard {
   league: LeagueEntity | null;
   season: LeagueSeasonEntity | null;
   me: (RankedParticipant & { lastSyncAt: Date; result: LeagueResult | null }) | null;
+  /** Ranking COMPLETO del grupo (1º … último), estilo Duolingo. */
+  ranking: RankedParticipant[];
+  /** Alias de `ranking` para clientes viejos que leían `nearby`. */
   nearby: RankedParticipant[];
   /**
    * Premios del podio. Solo en ligas GLOBALES; grupos privados van vacíos.
-   * Las horas de un grupo privado NO se reinician; las de la global sí,
-   * al cerrar la temporada (semana).
+   * El ranking global de la temporada SÍ se reinicia al cerrar la semana.
+   * El acumulador de por vida (MyLeagueStatus.lifetimeRecoveredSeconds) no.
    */
   payouts: LeaguePodiumPayout[];
   hoursReset: 'weekly' | 'never';
 }
 
 export interface MyLeagueStatus {
+  /** Tiempo salvado de redes, para siempre. Misma cifra en Global y Amigos. */
+  lifetimeRecoveredSeconds: number;
   global: LeagueBoard | null;
   privates: LeagueBoard[];
 }

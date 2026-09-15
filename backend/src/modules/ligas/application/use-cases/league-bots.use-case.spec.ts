@@ -28,6 +28,8 @@ class BotMemoryRepo implements LeagueRepository {
   findGroupByInviteCode = unused;
   isMember = unused;
   addRecoveredSeconds = unused;
+  getLifetimeRecoveredSeconds = unused;
+  addLifetimeRecoveredSeconds = unused;
   ensureBronzeGlobalSeat = unused;
   createPrivateGroup = unused;
   addMember = unused;

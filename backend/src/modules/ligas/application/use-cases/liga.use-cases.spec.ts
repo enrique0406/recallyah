@@ -77,6 +77,8 @@ function fakeRepo(overrides: Partial<LeagueRepository> = {}): LeagueRepository {
     findGroupByInviteCode: async () => null,
     isMember: async () => false,
     addRecoveredSeconds: async (id, delta) => p(id, 'u1', delta),
+    getLifetimeRecoveredSeconds: async () => 0,
+    addLifetimeRecoveredSeconds: async (_u, delta) => delta,
     ensureBronzeGlobalSeat: async () => p('new', 'u1', 0),
     createPrivateGroup: async () =>
       group({ type: 'private', leagueSeasonId: null, name: 'Amigos', inviteCode: 'ABC234' }),
@@ -151,7 +153,9 @@ describe('GetMyLeagueStatusUseCase', () => {
     const status = await uc.execute('u4');
     expect(status.global?.league?.name).toBe('Bronce');
     expect(status.global?.me?.rank).toBe(3);
-    expect(status.global?.nearby.map((n) => n.userId)).toEqual(['u2', 'u3', 'u1', 'u5']);
+    expect(status.lifetimeRecoveredSeconds).toBe(0);
+    expect(status.global?.ranking.map((n) => n.userId)).toEqual(['u2', 'u3', 'u4', 'u1', 'u5']);
+    expect(status.global?.nearby.map((n) => n.userId)).toEqual(['u2', 'u3', 'u4', 'u1', 'u5']);
     expect(status.privates).toHaveLength(1);
     expect(status.privates[0].group.name).toBe('Los geckos');
     expect(status.privates[0].league).toBeNull();
@@ -181,6 +185,7 @@ describe('tierMultiplier / applyTierMultiplier', () => {
 describe('SyncRecoveredTimeUseCase', () => {
   it('suma el delta a la global y a cada privada, sin crear Bronce de más', async () => {
     const deltas: Record<string, number> = {};
+    let lifetime = 0;
     let ensured = false;
     const uc = new SyncRecoveredTimeUseCase(
       fakeRepo({
@@ -206,6 +211,10 @@ describe('SyncRecoveredTimeUseCase', () => {
           deltas[id] = delta;
           return p(id, 'u1', 4 + delta);
         },
+        addLifetimeRecoveredSeconds: async (_u, delta) => {
+          lifetime += delta;
+          return lifetime;
+        },
         ensureBronzeGlobalSeat: async () => {
           ensured = true;
           return p('new', 'u1', 0);
@@ -214,6 +223,7 @@ describe('SyncRecoveredTimeUseCase', () => {
     );
     const out = await uc.execute('u1', 10);
     expect(ensured).toBe(false);
+    expect(lifetime).toBe(10);
     expect(Object.keys(deltas).sort()).toEqual(['glob', 'priv']);
     expect(deltas.glob).toBe(10);
     expect(deltas.priv).toBe(10);
@@ -246,6 +256,7 @@ describe('SyncRecoveredTimeUseCase', () => {
           deltas[id] = delta;
           return p(id, 'u1', 4 + delta);
         },
+        addLifetimeRecoveredSeconds: async (_u, delta) => delta,
       }),
     );
     const out = await uc.execute('u1', 10);

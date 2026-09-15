@@ -126,6 +126,10 @@ model User {
   leagueGroupsCreated  LeagueGroup[]        @relation("LeagueGroupCreator")
   leagueParticipations LeagueParticipant[]
   leagueTransitions    LeagueTransition[]
+  // Tiempo salvado del scroll / redes. Se incrementa en cada sync con el delta
+  // CRUDO (sin el multiplicador de liga). NUNCA se reinicia: es el acumulador
+  // de por vida que muestra la tabla de arriba en Global y Amigos.
+  lifetimeRecoveredSeconds Int @default(0)
 
   @@map("users")
 }
