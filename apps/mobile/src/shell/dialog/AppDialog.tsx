@@ -24,6 +24,7 @@ import { Button } from "../../components/Button";
 import {
   getDialogActual,
   responderDialog,
+  setDialogSurfaceOpen,
   subscribeDialog,
   type DialogTone,
 } from "./dialogStore";
@@ -50,12 +51,16 @@ export function AppDialog() {
   useEffect(() => {
     if (actual) {
       setSaliente(actual);
+      setDialogSurfaceOpen(true);
       // Spring corto y firme: el diálogo interrumpe al usuario, así que aparece
       // rápido; sin rebote, que en un cuadro de confirmación se lee como juguete.
       progress.value = withSpring(1, { damping: 26, stiffness: 320, mass: 0.7 });
     } else {
       progress.value = withTiming(0, { duration: 160 }, (terminada) => {
-        if (terminada) runOnJS(setSaliente)(null);
+        if (terminada) {
+          runOnJS(setSaliente)(null);
+          runOnJS(setDialogSurfaceOpen)(false);
+        }
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1,3 +1,4 @@
+import { whenDialogSurfaceIdle } from "../../shell/dialog/dialogStore";
 import {
   ADS_SOPORTADO,
   AD_EDAD_MAXIMA_MS,
@@ -107,7 +108,16 @@ async function arrancar(): Promise<boolean> {
     if (USANDO_ADS_DE_PRUEBA || __DEV__) {
       sdk.MobileAds().setRequestConfiguration({ testDeviceIdentifiers: ["EMULATOR"] });
     }
-    await sdk.MobileAds().initialize();
+    const listo = await conTecho(
+      sdk.MobileAds().initialize().then(() => true),
+      8_000,
+      false,
+    );
+    if (!listo) {
+      adLog("initialize() tardó demasiado");
+      setStatus("unavailable");
+      return false;
+    }
     adLog(`SDK inicializado (unidades ${USANDO_ADS_DE_PRUEBA ? "de PRUEBA" : "REALES"})`);
     return true;
   } catch (e) {
@@ -123,14 +133,19 @@ async function arrancar(): Promise<boolean> {
 // falta es una violación de política, no un detalle.
 async function resolverConsentimiento(sdk: AdsSdk): Promise<boolean> {
   try {
-    const info = await sdk.AdsConsent.gatherConsent();
+    const info = await conTecho(sdk.AdsConsent.gatherConsent(), 6_000, null);
+    if (!info) {
+      adLog("el consentimiento tardó demasiado; sigo con lo guardado");
+      try {
+        return (await sdk.AdsConsent.getConsentInfo()).canRequestAds;
+      } catch {
+        return true;
+      }
+    }
     adLog(`consentimiento: status=${info.status} canRequestAds=${info.canRequestAds}`);
     return info.canRequestAds;
   } catch (e) {
     adLog("falló el formulario de consentimiento; leo el estado guardado", e);
-    // Un fallo del formulario (red caída, por ejemplo) no debería apagar los
-    // anuncios para siempre: si ya había un consentimiento válido guardado,
-    // alcanza. Si tampoco se puede leer, no pedimos nada.
     try {
       return (await sdk.AdsConsent.getConsentInfo()).canRequestAds;
     } catch {
@@ -270,13 +285,18 @@ export async function showRewardedAd(
 ): Promise<RewardedResult> {
   if (status === "showing") return { earned: false, reward: null, error: "busy" };
 
+  // AdMob no puede presentarse encima de un <Modal> de RN: en iOS el video no
+  // abre y la UI se queda congelada. Esperamos a que el diálogo de opt-in
+  // termine de salir.
+  await whenDialogSurfaceIdle();
+  await new Promise((r) => setTimeout(r, 80));
+
   // Si el usuario tocó antes de que el precargado esté listo, lo esperamos con
   // techo: mejor un aviso a los 12s que un botón girando para siempre.
   const cargado = await conTecho(asegurarCargado(), AD_ESPERA_MAXIMA_MS, false);
   const actual = slot;
   if (!cargado || !actual) {
     const error: AdErrorKind = status === "unavailable" ? "unavailable" : "load-failed";
-    // Deja pedido otro para el próximo intento (suele ser un bache de red).
     if (error === "load-failed") preloadRewardedAd();
     return { earned: false, reward: null, error };
   }
@@ -284,10 +304,13 @@ export async function showRewardedAd(
   setStatus("showing");
   onPremioActual = opciones.onEarnedReward ?? null;
 
-  try {
-    actual.ad.show();
-  } catch (e) {
-    adLog("falló show()", e);
+  const mostro = await conTecho(
+    Promise.resolve(actual.ad.show()).then(() => true),
+    5_000,
+    false,
+  );
+  if (!mostro) {
+    adLog("show() no arrancó a tiempo");
     onPremioActual = null;
     descartarSlot();
     setStatus("idle");
@@ -295,13 +318,11 @@ export async function showRewardedAd(
     return { earned: false, reward: null, error: "show-failed" };
   }
 
-  await actual.cerrada;
+  await conTecho(actual.cerrada.then(() => true), 180_000, false);
   const premio = actual.estado.premio;
   onPremioActual = null;
   descartarSlot();
   setStatus("idle");
-  // Requisito del ciclo: la instancia usada se tira y el siguiente ya queda
-  // pedido, así el segundo anuncio no hace esperar al usuario.
   preloadRewardedAd();
 
   return { earned: !!premio, reward: premio, error: null };
@@ -314,9 +335,15 @@ function conTecho<T>(promesa: Promise<T>, ms: number, respaldo: T): Promise<T> {
       adLog(`se venció la espera de ${ms}ms`);
       resolver(respaldo);
     }, ms);
-    void promesa.then((valor) => {
-      clearTimeout(reloj);
-      resolver(valor);
-    });
+    void promesa.then(
+      (valor) => {
+        clearTimeout(reloj);
+        resolver(valor);
+      },
+      () => {
+        clearTimeout(reloj);
+        resolver(respaldo);
+      },
+    );
   });
 }
