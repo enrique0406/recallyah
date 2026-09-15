@@ -32,6 +32,7 @@ import {
 } from "../../src/features/ligas/formatTime";
 import type { LigaBoard, LigaRanked } from "../../src/features/ligas/api";
 import { PREVIEW_GLOBAL } from "../../src/features/ligas/preview";
+import { globalPodiumTable } from "../../src/features/ligas/rewards";
 import { tierIcon } from "../../src/features/ligas/tierIcon";
 import { isNameAllowed } from "../../src/features/ligas/nameFilter";
 
@@ -228,6 +229,7 @@ function GlobalTab({
       <LeagueStatsCard
         title={title}
         seconds={seconds}
+        hint={tr("tabs.ligas.horasResetGlobal")}
         badge={
           board.me?.rank != null ? (
             <View style={styles.badge}>
@@ -260,6 +262,7 @@ function GlobalTab({
           ))
         )}
       </View>
+      <PayoutsCard board={board} styles={styles} tr={tr} />
     </>
   );
 }
@@ -302,6 +305,7 @@ function AmigosTab({
         <LeagueStatsCard
           title={title}
           seconds={seconds}
+          hint={tr("tabs.ligas.horasResetGrupo")}
           badge={
             <Pressable
               onPress={() => onShare(board.group.inviteCode)}
@@ -385,12 +389,47 @@ function AmigosTab({
   );
 }
 
+function PayoutsCard({
+  board,
+  styles,
+  tr,
+}: {
+  board: LigaBoard;
+  styles: ReturnType<typeof makeStyles>;
+  tr: Tr;
+}) {
+  const payouts =
+    board.payouts && board.payouts.length > 0
+      ? board.payouts
+      : board.league
+        ? globalPodiumTable(board.league.tier)
+        : [];
+  if (payouts.length === 0) return null;
+  return (
+    <View style={styles.card}>
+      <Text style={styles.sectionLabel}>{tr("tabs.ligas.recompensas")}</Text>
+      <Text style={styles.payoutLead}>{tr("tabs.ligas.recompensasSub")}</Text>
+      {payouts.map((p) => (
+        <View key={p.place} style={styles.payoutRow}>
+          <MedalIcon position={p.place} size={36} />
+          <Text style={styles.payoutText}>
+            {p.gcoin > 0
+              ? tr("tabs.ligas.recompensaConGcoin", { geckcoin: p.geckcoin, gcoin: p.gcoin })
+              : tr("tabs.ligas.recompensaGeck", { geckcoin: p.geckcoin })}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function LeagueStatsCard({
   title,
   seconds,
   badge,
   multiplier,
   tier,
+  hint,
   styles,
   tr,
 }: {
@@ -399,6 +438,7 @@ function LeagueStatsCard({
   badge?: ReactNode;
   multiplier?: string;
   tier?: number | null;
+  hint?: string;
   styles: ReturnType<typeof makeStyles>;
   tr: Tr;
 }) {
@@ -450,6 +490,7 @@ function LeagueStatsCard({
           <Text style={styles.multText}>{multiplier}</Text>
         </View>
       ) : null}
+      {hint ? <Text style={styles.hoursHint}>{hint}</Text> : null}
     </View>
   );
 }
@@ -707,6 +748,30 @@ const makeStyles = (t: Theme) =>
       letterSpacing: 0.5,
       textTransform: "uppercase",
       color: t.colors.textSoft,
+    },
+    hoursHint: {
+      marginTop: 8,
+      fontSize: 13,
+      lineHeight: 18,
+      fontFamily: brandFonts.body,
+      color: t.colors.textSoft,
+    },
+    payoutLead: {
+      fontSize: 13,
+      lineHeight: 18,
+      fontFamily: brandFonts.body,
+      color: t.colors.textSoft,
+    },
+    payoutRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    payoutText: {
+      flex: 1,
+      fontSize: 15,
+      fontFamily: brandFonts.body600,
+      color: t.colors.text,
     },
     friendsLead: {
       fontSize: 16,

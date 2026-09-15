@@ -124,6 +124,12 @@ export default {
       horas: "Hours",
       minutos: "Minutes",
       segundos: "Seconds",
+      horasResetGlobal: "Hours for this season. They reset every week when the league closes.",
+      horasResetGrupo: "This group's hours never reset. They add up forever.",
+      recompensas: "Rewards",
+      recompensasSub: "Global league only. The podium is paid when the week closes.",
+      recompensaConGcoin: "{{geckcoin}} geckcoin + {{gcoin}} gcoin",
+      recompensaGeck: "{{geckcoin}} geckcoin",
       tiempo: {
         d: "{{count}}d",
         h: "{{count}}h",

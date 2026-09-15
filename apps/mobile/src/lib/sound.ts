@@ -54,6 +54,7 @@ export function warmUpSound(): void {
     ensureAudioMode();
     getPlayer("check");
     getPlayer("uncheck");
+    getTapPlayer();
   } catch {
     // sin sonido si el nativo no está: no es motivo para romper el arranque
   }
@@ -122,4 +123,29 @@ export function playRemove() {
 }
 export function playToggle(checked: boolean) {
   fire(checked ? "check" : "uncheck");
+}
+
+// Toque corto de UI (onboarding y botones). Distinto del check de completar:
+// es un clic suave, no un "listo".
+let tapPlayer: AudioPlayer | null = null;
+
+function getTapPlayer(): AudioPlayer | null {
+  try {
+    return (tapPlayer ??= createAudioPlayer(require("../../assets/sounds/tap.wav")));
+  } catch {
+    return null;
+  }
+}
+
+export function playTap(): void {
+  if (muted) return;
+  try {
+    ensureAudioMode();
+    const p = getTapPlayer();
+    if (!p) return;
+    p.seekTo(0);
+    p.play();
+  } catch {
+    // sin sonido si el nativo no está disponible
+  }
 }

@@ -56,6 +56,10 @@ export interface LigaBoard {
   season: LigaSeason | null;
   me: LigaMe | null;
   nearby: LigaRanked[];
+  /** Premios del podio. Solo ligas globales; grupos privados llegan []. */
+  payouts?: { place: 1 | 2 | 3; geckcoin: number; gcoin: number }[];
+  /** weekly = temporada global (se reinicia). never = grupo de amigos (para siempre). */
+  hoursReset?: "weekly" | "never";
 }
 
 export interface LigaStatus {

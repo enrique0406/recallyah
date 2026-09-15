@@ -124,6 +124,12 @@ export default {
       horas: "Horas",
       minutos: "Minutos",
       segundos: "Segundos",
+      horasResetGlobal: "Las horas de esta temporada. Se reinician cada semana al cerrar la liga.",
+      horasResetGrupo: "Las horas de este grupo no se reinician. Se acumulan para siempre.",
+      recompensas: "Recompensas",
+      recompensasSub: "Solo en la liga global. El podio cobra al cerrar la semana.",
+      recompensaConGcoin: "{{geckcoin}} geckcoin + {{gcoin}} gcoin",
+      recompensaGeck: "{{geckcoin}} geckcoin",
       tiempo: {
         d: "{{count}}d",
         h: "{{count}}h",

@@ -1,4 +1,5 @@
 import type { LigaBoard, LigaStatus } from "./api";
+import { globalPodiumTable } from "./rewards";
 
 // Tablero de muestra para revisar el diseño sin el API. Cuando /ligas/me
 // responda de verdad, la pantalla usa esos datos y esto no se ve.
@@ -44,6 +45,8 @@ export const PREVIEW_GLOBAL: LigaBoard = {
     { participantId: "p4", userId: "u4", isBot: true, recoveredSeconds: 98000, rank: 4, displayName: "Lucas" },
     { participantId: "p5", userId: "u5", isBot: true, recoveredSeconds: 54000, rank: 5, displayName: "Sofía" },
   ],
+  payouts: globalPodiumTable(2),
+  hoursReset: "weekly",
 };
 
 export const PREVIEW_FRIENDS: LigaBoard = {
@@ -72,6 +75,8 @@ export const PREVIEW_FRIENDS: LigaBoard = {
     { participantId: "f3", userId: "u3", isBot: false, recoveredSeconds: 88000, rank: 3 },
     { participantId: "f4", userId: "u4", isBot: false, recoveredSeconds: 12000, rank: 4 },
   ],
+  payouts: [],
+  hoursReset: "never",
 };
 
 export const PREVIEW_STATUS: LigaStatus = {
