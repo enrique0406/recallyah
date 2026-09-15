@@ -85,6 +85,31 @@ export function responderDialog(confirmado: boolean): void {
   // Resolvemos DESPUÉS de avisar: si el callback abre otro diálogo (pasa, por
   // ejemplo con "borrar" → "no se pudo borrar"), la cola ya está consistente.
   actual.responder(confirmado);
+  if (cola.length === 0 && !superficieAbierta) flushIdle();
+}
+
+let superficieAbierta = false;
+const esperandoIdle: Array<() => void> = [];
+
+function flushIdle(): void {
+  const waiters = esperandoIdle.splice(0);
+  waiters.forEach((w) => w());
+}
+
+/** Lo llama `<AppDialog />` cuando el Modal nativo ya se fue. */
+export function setDialogSurfaceOpen(open: boolean): void {
+  superficieAbierta = open;
+  if (!open && cola.length === 0) flushIdle();
+}
+
+/**
+ * Espera a que no quede ningún diálogo en pantalla. Hay que usarlo ANTES de
+ * presentar un anuncio: si AdMob abre encima de un `<Modal>` de RN, iOS no
+ * muestra el video y la app se queda pegada.
+ */
+export function whenDialogSurfaceIdle(): Promise<void> {
+  if (!superficieAbierta && cola.length === 0) return Promise.resolve();
+  return new Promise((resolve) => esperandoIdle.push(resolve));
 }
 
 function encolar(spec: DialogSpec): Promise<boolean> {
@@ -150,5 +175,7 @@ export function dialogPremio(spec: {
 /** Solo para tests: vacía la cola sin contestar. */
 export function resetDialogs(): void {
   cola = [];
+  superficieAbierta = false;
+  flushIdle();
   avisar();
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { InteractionManager, View } from "react-native";
 import { Stack } from "expo-router";
 // Efecto de módulo: inicializa i18next (detecta idioma del SO) ANTES de que
 // se monte cualquier pantalla, así el primer render ya sale en el idioma
@@ -168,16 +168,20 @@ export default function RootLayout() {
   // espera a `authed` (ver arriba el porqué).
   useEffect(() => {
     warmUpSound(); // construye el AudioPlayer nativo ahora, no en el primer palomeo
-    // Mobile Ads (AdMob): resuelve consentimiento (UMP) + inicializa el SDK una
-    // sola vez. No precarga ningún anuncio: eso lo hace la pantalla que tiene el
-    // botón. Idempotente y a prueba de binarios sin el módulo nativo, así que no
-    // puede trabar el arranque.
-    void initAds();
+    // Mobile Ads (AdMob): después del primer frame. En el arranque, UMP +
+    // initialize() pueden pegar el hilo nativo y se siente como que la app se
+    // congeló. El anuncio se precarga igual al entrar a la tienda.
+    const tarea = InteractionManager.runAfterInteractions(() => {
+      setTimeout(() => {
+        void initAds();
+      }, 400);
+    });
     // RevenueCat: configura el SDK una sola vez, anónimo (el appUserID real lo
     // asocia <RevenueCatSync/> apenas la sesión resuelve). Sin paywall ni
     // compras visibles todavía — solo deja el SDK listo. Idempotente y a
     // prueba de binarios sin el módulo nativo o sin API key.
     void initRevenueCat();
+    return () => tarea.cancel();
   }, []);
 
   useEffect(() => {

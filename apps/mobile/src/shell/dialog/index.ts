@@ -15,5 +15,6 @@ export {
   dialogExito,
   dialogInfo,
   dialogPremio,
+  whenDialogSurfaceIdle,
   type DialogTone,
 } from "./dialogStore";

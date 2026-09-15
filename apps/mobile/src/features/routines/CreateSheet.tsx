@@ -70,6 +70,10 @@ export interface CreateSheetDefaults {
   startTime?: string;
   endTime?: string;
   days?: Weekday[];
+  /** Tipo inicial al crear. El onboarding abre en hábito, no en rutina. */
+  kind?: Kind;
+  /** Días por semana del hábito (1–6 → days_per_week; 7 → diario). */
+  daysPerWeek?: number;
 }
 
 const DURATION_MINS = [10, 15, 20, 30, 45, 60] as const;
@@ -118,6 +122,7 @@ export function CreateSheet({
   const [days, setDays] = useState<Weekday[]>([]);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [perDay, setPerDay] = useState(1);
+  const [weekCount, setWeekCount] = useState<number | undefined>(undefined);
   const [durationMin, setDurationMin] = useState(0);
   const [moreOpen, setMoreOpen] = useState(false);
   const [styleTag, setStyleTag] = useState<Tag | null>(null);
@@ -150,6 +155,7 @@ export function CreateSheet({
       setEventDate(item.date ?? todayKey());
       const tg = item.target;
       setPerDay(tg?.type === "daily" ? tg.count ?? 1 : 1);
+      setWeekCount(tg?.type === "days_per_week" ? tg.count : undefined);
       setDurationMin(
         item.date
           ? durationBetween(item.startTime, item.endTime) || item.repDurationMin || 0
@@ -183,9 +189,14 @@ export function CreateSheet({
       }
       setDays(defaults?.days ?? []);
       setSelectedTags((defaults?.tags ?? []).map(normalizeTagName).filter(Boolean));
-      setKind(defaultDate ? "event" : "routine");
+      setKind(defaultDate ? "event" : (defaults?.kind ?? "routine"));
       setEventDate(defaultDate ?? todayKey());
       setPerDay(1);
+      setWeekCount(
+        typeof defaults?.daysPerWeek === "number" && defaults.daysPerWeek >= 1 && defaults.daysPerWeek < 7
+          ? Math.round(defaults.daysPerWeek)
+          : undefined,
+      );
       setDurationMin(0);
       setMoreOpen(!!defaults?.endTime);
       setStyleTag(null);
@@ -230,6 +241,9 @@ export function CreateSheet({
   const resolvedEnd = isEvent ? eventEnd : validEnd;
   const buildTarget = (): HabitTarget | undefined => {
     if (kind !== "habit") return undefined;
+    if (weekCount != null && weekCount >= 1 && weekCount < 7) {
+      return { type: "days_per_week", count: weekCount };
+    }
     return { type: "daily", count: perDay };
   };
 
@@ -401,26 +415,49 @@ export function CreateSheet({
 
         {isHabit ? (
           <View style={styles.field}>
-            <View style={styles.perDayRow}>
-              <Text style={styles.perDayLabel}>{tr("habits.detalle.vecesPorDia")}</Text>
-              <View style={styles.stepper}>
-                <Pressable
-                  style={styles.stepBtn}
-                  onPress={() => setPerDay((n) => Math.max(1, n - 1))}
-                  disabled={perDay <= 1}
-                >
-                  <Minus size={16} color={t.colors.text} />
-                </Pressable>
-                <Text style={styles.stepValue}>{perDay}</Text>
-                <Pressable
-                  style={styles.stepBtn}
-                  onPress={() => setPerDay((n) => Math.min(10, n + 1))}
-                  disabled={perDay >= 10}
-                >
-                  <Plus size={16} color={t.colors.text} />
-                </Pressable>
+            {weekCount != null ? (
+              <View style={styles.perDayRow}>
+                <Text style={styles.perDayLabel}>{tr("habits.detalle.objetivoTipo.days_per_week")}</Text>
+                <View style={styles.stepper}>
+                  <Pressable
+                    style={styles.stepBtn}
+                    onPress={() => setWeekCount((n) => Math.max(1, (n ?? 1) - 1))}
+                    disabled={(weekCount ?? 1) <= 1}
+                  >
+                    <Minus size={16} color={t.colors.text} />
+                  </Pressable>
+                  <Text style={styles.stepValue}>{weekCount}</Text>
+                  <Pressable
+                    style={styles.stepBtn}
+                    onPress={() => setWeekCount((n) => Math.min(6, (n ?? 1) + 1))}
+                    disabled={(weekCount ?? 1) >= 6}
+                  >
+                    <Plus size={16} color={t.colors.text} />
+                  </Pressable>
+                </View>
               </View>
-            </View>
+            ) : (
+              <View style={styles.perDayRow}>
+                <Text style={styles.perDayLabel}>{tr("habits.detalle.vecesPorDia")}</Text>
+                <View style={styles.stepper}>
+                  <Pressable
+                    style={styles.stepBtn}
+                    onPress={() => setPerDay((n) => Math.max(1, n - 1))}
+                    disabled={perDay <= 1}
+                  >
+                    <Minus size={16} color={t.colors.text} />
+                  </Pressable>
+                  <Text style={styles.stepValue}>{perDay}</Text>
+                  <Pressable
+                    style={styles.stepBtn}
+                    onPress={() => setPerDay((n) => Math.min(10, n + 1))}
+                    disabled={perDay >= 10}
+                  >
+                    <Plus size={16} color={t.colors.text} />
+                  </Pressable>
+                </View>
+              </View>
+            )}
           </View>
         ) : null}
 

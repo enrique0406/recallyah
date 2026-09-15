@@ -100,7 +100,7 @@ export default {
       lugar: "{{place}} lugar",
       puesto: "Puesto {{rank}}",
       sinPuesto: "El ranking aparece al sincronizar",
-      sinRanking: "Todavía no hay rivales cerca.",
+      sinRanking: "Todavía no hay ranking.",
       vos: "Vos",
       rival: "Rival",
       participante: "Participante",
@@ -124,6 +124,19 @@ export default {
       horas: "Horas",
       minutos: "Minutos",
       segundos: "Segundos",
+      horasResetGlobal: "Las horas de esta temporada. Se reinician cada semana al cerrar la liga.",
+      horasResetGrupo: "Las horas de este grupo no se reinician. Se acumulan para siempre.",
+      tiempoSalvado: "Tiempo salvado",
+      salvadoHint: "Ahorrado de las redes. Se acumula para siempre.",
+      salvadoFrase:
+        "{{days}} días, {{hours}} h, {{minutes}} min y {{seconds}} s salvados del scroll.",
+      rankingSubGlobal: "Los segundos de esta semana. El 1º se ve aunque estés último.",
+      rankingSubAmigos: "Los segundos de este grupo. El 1º se ve aunque estés último.",
+      recompensas: "Recompensas",
+      recompensasSub:
+        "Solo en la liga global. Un puesto del podio solo paga si lo ocupa una persona real. Si queda un bot, ese puesto no entrega nada.",
+      recompensaConGcoin: "{{geckcoin}} geckcoin + {{gcoin}} gcoin",
+      recompensaGeck: "{{geckcoin}} geckcoin",
       tiempo: {
         d: "{{count}}d",
         h: "{{count}}h",

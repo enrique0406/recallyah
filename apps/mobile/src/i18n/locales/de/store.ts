@@ -105,9 +105,10 @@ export default {
     proximamenteMensaje: "{{que}} ist fast fertig — die Anbindung wird gerade abgeschlossen.",
     laRecargaDeGcoin: "Das Aufladen von Gcoin",
     gcoinIap: {
-      hechaTitulo: "Kauf registriert",
-      hechaMensaje:
-        "Zahlung erfolgreich. Deine Gcoin werden gutgeschrieben, sobald der Server den Kauf synchronisiert hat.",
+      hechaTitulo: "Fertig!",
+      hechaMensaje: "{{amount}} Gcoin wurden deinem Guthaben gutgeschrieben.",
+      pendienteMensaje:
+        "Apple hat die Zahlung bereits abgebucht. Wenn sich das Guthaben nicht bewegt, Shop schließen und wieder öffnen.",
     },
     recargarGcoin: "Gcoin aufladen",
     cambiarGcoinPorGeckcoin: "Gcoin in Geckcoin umtauschen",
@@ -117,7 +118,8 @@ export default {
     seccionSkinsSub: "Designs für Tags: sie erscheinen bei den Ereignissen, die sie verwenden. Über die Stilauswahl des Tags ausrüsten.",
     seccionDivisas: "Währungen",
     seccionDivisasSub: "Gcoin in Geckcoin umtauschen oder Gcoin aufladen.",
-    seccionDivisasSubConAnuncio: "Gcoin in Geckcoin umtauschen, Gcoin aufladen oder eine Anzeige ansehen.",
+    seccionDivisasSubConAnuncio:
+      "Gcoin in Geckcoin umtauschen, Gcoin aufladen oder Anzeigen ansehen, um Geckcoin zu verdienen. Man kann sie hintereinander ansehen.",
     letrero: "Shop",
     wallet: {
       geckcoinDesc: "Für Tag-Farben und Ereignis-Skins",
@@ -145,7 +147,7 @@ export default {
       mensaje:
         "Anzeigen halten Recallyah am Laufen: Sie finanzieren den Server, auf dem Routinen und Fortschritt liegen, und deshalb ist die App kostenlos. Sie sind optional — es wird nie eine ohne Aufforderung angezeigt, und keine Funktion wird gesperrt, wenn sie nicht angesehen werden.\n\nSie dauert weniger als eine Minute und muss vollständig angesehen werden, um die Münzen zu erhalten. Wird sie vorher geschlossen, zählt es nicht.",
       graciasTitulo: "Danke fürs Ansehen!",
-      yaEnSaldo: "Sie sind bereits im Guthaben.",
+      yaEnSaldo: "Sie sind bereits im Guthaben. Du kannst dir jederzeit eine weitere Anzeige ansehen.",
       creditoProximaActualizacion: "Die automatische Gutschrift wird im nächsten Update aktiviert.",
       genial: "Klasse",
       sinAnunciosTitulo: "Momentan keine Anzeigen",

@@ -105,9 +105,10 @@ export default {
     proximamenteMensaje: "{{que}} est presque prêt — la connexion est en cours de finalisation.",
     laRecargaDeGcoin: "La recharge de gcoin",
     gcoinIap: {
-      hechaTitulo: "Achat enregistré",
-      hechaMensaje:
-        "Le paiement est passé. Tes gcoin sont crédités dès que le serveur a fini de synchroniser l'achat.",
+      hechaTitulo: "C'est bon !",
+      hechaMensaje: "{{amount}} gcoin ont été ajoutés à ton solde.",
+      pendienteMensaje:
+        "Apple a déjà pris le paiement. Si le solde ne bouge pas, ferme et rouvre la boutique.",
     },
     recargarGcoin: "Recharger le gcoin",
     cambiarGcoinPorGeckcoin: "Échanger du gcoin contre du geckcoin",
@@ -117,7 +118,8 @@ export default {
     seccionSkinsSub: "Des designs pour les étiquettes : ils apparaissent sur les événements qui les utilisent. À équiper depuis le sélecteur de style de l'étiquette.",
     seccionDivisas: "Devises",
     seccionDivisasSub: "Échanger du gcoin contre du geckcoin ou recharger du gcoin.",
-    seccionDivisasSubConAnuncio: "Échanger du gcoin contre du geckcoin, recharger du gcoin, ou regarder une pub.",
+    seccionDivisasSubConAnuncio:
+      "Échanger du gcoin contre du geckcoin, recharger du gcoin, ou regarder des pubs pour gagner du geckcoin. On peut les enchaîner.",
     letrero: "Boutique",
     wallet: {
       geckcoinDesc: "Sert pour les couleurs d'étiquette et les skins d'événement",
@@ -145,7 +147,7 @@ export default {
       mensaje:
         "Les publicités sont ce qui permet à Recallyah de fonctionner : elles financent le serveur où vivent les routines et la progression, et c'est pourquoi l'appli est gratuite. Elles sont facultatives — vous n'en verrez jamais une sans l'avoir demandé, et aucune fonctionnalité n'est bloquée si vous ne les regardez pas.\n\nElle dure moins d'une minute et doit être regardée en entier pour recevoir les pièces. Si elle est fermée avant la fin, cela ne compte pas.",
       graciasTitulo: "Merci de l'avoir regardée !",
-      yaEnSaldo: "Elles sont déjà dans le solde.",
+      yaEnSaldo: "Elles sont déjà dans le solde. Tu peux regarder une autre pub quand tu veux.",
       creditoProximaActualizacion: "Le crédit automatique s'active dans la prochaine mise à jour.",
       genial: "Génial",
       sinAnunciosTitulo: "Pas de pub pour le moment",

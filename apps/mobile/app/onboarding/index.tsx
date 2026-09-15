@@ -40,6 +40,7 @@ import {
 } from "../../src/features/onboarding/rules";
 import { sameHabitText, step6Copy } from "../../src/features/onboarding/status";
 import { writeLocalOnboarding } from "../../src/features/onboarding/localProfile";
+import { playTap } from "../../src/lib/sound";
 import type { OnboardingProfile } from "@recallyah/schemas";
 
 const STEPS = 6;
@@ -147,9 +148,11 @@ export default function OnboardingScreen() {
         startTime: rango?.startTime,
         endTime: rango?.endTime,
         days: diasRespaldo(rec.diasSugeridos),
+        kind: "habit",
+        daysPerWeek: rec.diasSugeridos,
       });
     } else {
-      setSheetDefaults({ tags: [name] });
+      setSheetDefaults({ tags: [name], kind: "habit", daysPerWeek: diasPorSemana });
     }
     setSheetOpen(true);
   };
@@ -205,7 +208,10 @@ export default function OnboardingScreen() {
       <View style={styles.top}>
         {step > 1 ? (
           <Pressable
-            onPress={() => setStep((s) => s - 1)}
+            onPress={() => {
+              playTap();
+              setStep((s) => s - 1);
+            }}
             hitSlop={10}
             accessibilityRole="button"
             accessibilityLabel={tr("common.volver")}
@@ -324,7 +330,10 @@ export default function OnboardingScreen() {
                   <Pressable
                     key={n}
                     style={[styles.chip, on && styles.chipOn]}
-                    onPress={() => setDiasPorSemana(n)}
+                    onPress={() => {
+                      playTap();
+                      setDiasPorSemana(n);
+                    }}
                     accessibilityRole="button"
                     accessibilityState={{ selected: on }}
                     accessibilityLabel={tr("onboarding.ritmo.diasN", { n })}
@@ -374,7 +383,10 @@ export default function OnboardingScreen() {
                         pressed && styles.addBtnPressed,
                         !createEnabled && styles.addBtnDisabled,
                       ]}
-                      onPress={() => openCreate(rec)}
+                      onPress={() => {
+                        playTap();
+                        openCreate(rec);
+                      }}
                       disabled={!createEnabled}
                       accessibilityRole="button"
                     >
@@ -390,7 +402,10 @@ export default function OnboardingScreen() {
                 pressed && styles.mineBtnPressed,
                 !createEnabled && styles.addBtnDisabled,
               ]}
-              onPress={openCreateMine}
+              onPress={() => {
+                playTap();
+                openCreateMine();
+              }}
               disabled={!createEnabled}
               accessibilityRole="button"
             >
@@ -448,7 +463,10 @@ function OptionCard({
 }) {
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => {
+        playTap();
+        onPress();
+      }}
       style={[styles.option, selected && styles.optionOn]}
       accessibilityRole="button"
       accessibilityState={{ selected }}

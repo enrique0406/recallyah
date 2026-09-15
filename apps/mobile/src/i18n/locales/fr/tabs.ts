@@ -100,7 +100,7 @@ export default {
       lugar: "{{place}} place",
       puesto: "Place {{rank}}",
       sinPuesto: "Le classement apparaît après la synchro",
-      sinRanking: "Pas encore de rivaux proches.",
+      sinRanking: "Pas encore de classement.",
       vos: "Vous",
       rival: "Rival",
       participante: "Participant",
@@ -124,6 +124,19 @@ export default {
       horas: "Heures",
       minutos: "Minutes",
       segundos: "Secondes",
+      horasResetGlobal: "Heures de cette saison. Elles se réinitialisent chaque semaine à la clôture.",
+      horasResetGrupo: "Les heures de ce groupe ne se réinitialisent jamais. Elles s'accumulent pour toujours.",
+      tiempoSalvado: "Temps sauvé",
+      salvadoHint: "Économisé des réseaux. Ça s'accumule pour toujours.",
+      salvadoFrase:
+        "{{days}} jours, {{hours}} h, {{minutes}} min et {{seconds}} s sauvés du scroll.",
+      rankingSubGlobal: "Les secondes de cette semaine. La 1re place reste visible même si tu es dernier.",
+      rankingSubAmigos: "Les secondes de ce groupe. La 1re place reste visible même si tu es dernier.",
+      recompensas: "Récompenses",
+      recompensasSub:
+        "Uniquement en ligue globale. Une place du podium ne paie que si une vraie personne l'occupe. Si c'est un bot, cette place ne verse rien.",
+      recompensaConGcoin: "{{geckcoin}} geckcoin + {{gcoin}} gcoin",
+      recompensaGeck: "{{geckcoin}} geckcoin",
       tiempo: {
         d: "{{count}}j",
         h: "{{count}}h",

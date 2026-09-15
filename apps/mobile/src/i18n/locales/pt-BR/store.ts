@@ -105,9 +105,10 @@ export default {
     proximamenteMensaje: "{{que}} está quase pronto — estamos terminando de conectar.",
     laRecargaDeGcoin: "A recarga de gcoin",
     gcoinIap: {
-      hechaTitulo: "Compra registrada",
-      hechaMensaje:
-        "O pagamento foi aprovado. Seus gcoin são creditados assim que o servidor terminar de sincronizar a compra.",
+      hechaTitulo: "Pronto!",
+      hechaMensaje: "{{amount}} gcoin foram creditados no seu saldo.",
+      pendienteMensaje:
+        "A Apple já processou o pagamento. Se o saldo não mudar, feche e abra a loja de novo.",
     },
     recargarGcoin: "Recarregar gcoin",
     cambiarGcoinPorGeckcoin: "Trocar gcoin por geckcoin",
@@ -117,7 +118,8 @@ export default {
     seccionSkinsSub: "Designs para as etiquetas: aparecem nos eventos que as usam. Equipe-os pelo seletor de estilo da etiqueta.",
     seccionDivisas: "Moedas",
     seccionDivisasSub: "Trocar gcoin por geckcoin ou recarregar gcoin.",
-    seccionDivisasSubConAnuncio: "Trocar gcoin por geckcoin, recarregar gcoin, ou assistir a um anúncio.",
+    seccionDivisasSubConAnuncio:
+      "Trocar gcoin por geckcoin, recarregar gcoin, ou assistir a anúncios para ganhar geckcoin. Dá para assistir um atrás do outro.",
     letrero: "Loja",
     wallet: {
       geckcoinDesc: "Usado para cores de etiqueta e skins de evento",
@@ -145,7 +147,7 @@ export default {
       mensaje:
         "Os anúncios são o que mantém o Recallyah funcionando: pagam o servidor onde vivem as rotinas e o progresso, e por isso o app é gratuito. São opcionais — você nunca verá um sem ter pedido, e nenhuma função fica bloqueada por não assisti-los.\n\nDura menos de um minuto e é preciso assistir por completo para receber as moedas. Se fechar antes, não conta.",
       graciasTitulo: "Obrigado por assistir!",
-      yaEnSaldo: "Já estão no saldo.",
+      yaEnSaldo: "Já estão no saldo. Você pode assistir a outro anúncio quando quiser.",
       creditoProximaActualizacion: "O crédito automático é ativado na próxima atualização.",
       genial: "Ótimo",
       sinAnunciosTitulo: "Sem anúncios por enquanto",

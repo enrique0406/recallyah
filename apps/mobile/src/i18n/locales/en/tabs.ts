@@ -100,7 +100,7 @@ export default {
       lugar: "{{place}} place",
       puesto: "Rank {{rank}}",
       sinPuesto: "Ranking shows up after syncing",
-      sinRanking: "No nearby rivals yet.",
+      sinRanking: "No ranking yet.",
       vos: "You",
       rival: "Rival",
       participante: "Participant",
@@ -124,6 +124,19 @@ export default {
       horas: "Hours",
       minutos: "Minutes",
       segundos: "Seconds",
+      horasResetGlobal: "Hours for this season. They reset every week when the league closes.",
+      horasResetGrupo: "This group's hours never reset. They add up forever.",
+      tiempoSalvado: "Time saved",
+      salvadoHint: "Saved from socials. It adds up forever.",
+      salvadoFrase:
+        "{{days}} days, {{hours}} h, {{minutes}} min and {{seconds}} s saved from scrolling.",
+      rankingSubGlobal: "This week's seconds. 1st place stays visible even if you're last.",
+      rankingSubAmigos: "This group's seconds. 1st place stays visible even if you're last.",
+      recompensas: "Rewards",
+      recompensasSub:
+        "Global league only. A podium place pays only if a real person sits there. If a bot takes it, that place pays nothing.",
+      recompensaConGcoin: "{{geckcoin}} geckcoin + {{gcoin}} gcoin",
+      recompensaGeck: "{{geckcoin}} geckcoin",
       tiempo: {
         d: "{{count}}d",
         h: "{{count}}h",
