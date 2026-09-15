@@ -138,7 +138,7 @@ export class GetCoinsUseCase {
     return raw === 'true' || raw === '1';
   }
 
-  /** Día LOCAL de hoy del usuario (YYYY-MM-DD). El rewarded de la tienda es por este día. */
+  /** Día LOCAL de hoy del usuario (YYYY-MM-DD). Va en el meta del rewarded para auditar. */
   async localDay(userId: string): Promise<string> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -240,14 +240,25 @@ export function adKey(day: string): string {
   return `ad:${day}`;
 }
 
-export function adRewardKey(day: string): string {
-  return `ad-reward:${day}`;
+// UUID o token corto del cliente. Un visionado = una clave; el reintento del
+// MISMO anuncio no acredita dos veces. Sin id válido el servidor genera uno
+// (cada POST cuenta como anuncio nuevo).
+const WATCH_ID_RE = /^[A-Za-z0-9_-]{8,80}$/;
+
+export function adRewardKey(watchId: string): string {
+  return `ad-reward:${watchId}`;
 }
 
-// Rewarded de la tienda: +AD_REWARD_GECKCOIN geckcoin, una vez por día local.
-// Distinto del ×2 (`ad-bonus`): no exige haber cobrado el día. Confía en el
-// cliente igual que el ×2 (falta SSV de AdMob); la defensa es la bandera
-// ADS_ENABLED + idempotencia por día.
+export function resolveAdWatchId(raw?: string): string {
+  if (typeof raw === 'string' && WATCH_ID_RE.test(raw)) return raw;
+  return crypto.randomUUID();
+}
+
+// Rewarded de la tienda: +AD_REWARD_GECKCOIN geckcoin por CADA anuncio visto.
+// Sin tope diario: la gente puede farmear viendo uno detrás de otro. Distinto
+// del ×2 (`ad-bonus`), que sigue siendo una vez por día cerrado. Confía en el
+// cliente igual que el ×2 (falta SSV de AdMob); la defensa es ADS_ENABLED +
+// idempotencia por visionado (`watchId`).
 @Injectable()
 export class ClaimAdRewardUseCase {
   constructor(
@@ -255,19 +266,20 @@ export class ClaimAdRewardUseCase {
     private readonly getCoins: GetCoinsUseCase,
   ) {}
 
-  async execute(userId: string): Promise<CoinsState> {
+  async execute(userId: string, watchId?: string): Promise<CoinsState> {
     if (!this.getCoins.adsEnabled()) {
       throw new ForbiddenException('Los anuncios no están habilitados.');
     }
 
     const day = await this.getCoins.localDay(userId);
+    const id = resolveAdWatchId(watchId);
     const { balances } = await this.repo.credit({
       userId,
       currency: Currency.geckcoin,
       delta: AD_REWARD_GECKCOIN,
       reason: REASON_AD_REWARD,
-      idempotencyKey: adRewardKey(day),
-      meta: { day, amount: AD_REWARD_GECKCOIN },
+      idempotencyKey: adRewardKey(id),
+      meta: { day, amount: AD_REWARD_GECKCOIN, watchId: id },
     });
     const pending = await this.getCoins.pending(userId);
     return { balances, pending };

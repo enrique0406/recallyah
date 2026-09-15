@@ -1,4 +1,4 @@
-import { Controller, Get, HttpCode, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../../../../shared/auth/jwt-auth.guard';
 import { CurrentUser } from '../../../../shared/auth/current-user.decorator';
@@ -9,6 +9,7 @@ import {
   DoubleWithAdUseCase,
   GetCoinsUseCase,
 } from '../../application/coins.use-cases';
+import { AdRewardDto } from './dto/coins.dto';
 
 // Economía de monedas.
 //
@@ -56,12 +57,14 @@ export class CoinsController {
     return this.adUC.execute(user.userId);
   }
 
-  // POST /coins/ad-reward → acredita el rewarded de la tienda (AD_REWARD_GECKCOIN).
-  // Idempotente por día local. Detrás de ADS_ENABLED, igual que el ×2.
+  // POST /coins/ad-reward → +AD_REWARD_GECKCOIN por cada anuncio visto.
+  // Sin tope diario. `watchId` hace idempotente ESE visionado (reintento ≠
+  // anuncio nuevo). Detrás de ADS_ENABLED. El throttle deja farmear viendo
+  // anuncios seguidos (~30s) sin abrir la puerta a un martillo de API.
   @Post('ad-reward')
-  @Throttle({ default: { ttl: 60000, limit: 5 } })
+  @Throttle({ default: { ttl: 60000, limit: 30 } })
   @HttpCode(200)
-  adReward(@CurrentUser() user: AuthUser) {
-    return this.adRewardUC.execute(user.userId);
+  adReward(@CurrentUser() user: AuthUser, @Body() dto?: AdRewardDto) {
+    return this.adRewardUC.execute(user.userId, dto?.watchId);
   }
 }

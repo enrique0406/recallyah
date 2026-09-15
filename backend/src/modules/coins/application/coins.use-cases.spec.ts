@@ -382,17 +382,40 @@ describe('rewarded de la tienda (ad-reward)', () => {
     expect(repo.credit).not.toHaveBeenCalled();
   });
 
-  it('acredita 5 geckcoin una vez por día local', async () => {
+  it('acredita 5 geckcoin en cada visionado, sin tope diario', async () => {
     ahora();
     const { adReward, repo } = armar({ items: [], completions: [], ads: true });
 
-    const primero = await adReward.execute('u1');
-    const segundo = await adReward.execute('u1');
+    const primero = await adReward.execute('u1', 'watch-aaaa');
+    const segundo = await adReward.execute('u1', 'watch-bbbb');
 
     expect(primero.balances.geckcoin).toBe(5);
-    expect(segundo.balances.geckcoin).toBe(5);
+    expect(segundo.balances.geckcoin).toBe(10);
+    expect(repo.movimientos.filter((m) => m.reason === 'ad_reward')).toHaveLength(2);
+    expect(repo.movimientos[0].key).toBe(adRewardKey('watch-aaaa'));
+    expect(repo.movimientos[1].key).toBe(adRewardKey('watch-bbbb'));
+  });
+
+  it('el mismo watchId no acredita dos veces', async () => {
+    ahora();
+    const { adReward, repo } = armar({ items: [], completions: [], ads: true });
+
+    await adReward.execute('u1', 'watch-same1');
+    const repetido = await adReward.execute('u1', 'watch-same1');
+
+    expect(repetido.balances.geckcoin).toBe(5);
     expect(repo.movimientos.filter((m) => m.reason === 'ad_reward')).toHaveLength(1);
-    expect(repo.movimientos[0].key).toBe(adRewardKey(HOY));
+  });
+
+  it('sin watchId cada POST acredita (el servidor genera uno)', async () => {
+    ahora();
+    const { adReward, repo } = armar({ items: [], completions: [], ads: true });
+
+    await adReward.execute('u1');
+    await adReward.execute('u1');
+
+    expect(repo.movimientos.filter((m) => m.reason === 'ad_reward')).toHaveLength(2);
+    expect(repo.movimientos[0].key).not.toBe(repo.movimientos[1].key);
   });
 
   it('con anuncios prendidos, adsHabilitados es true aunque no haya día pendiente', async () => {

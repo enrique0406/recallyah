@@ -54,6 +54,9 @@ export function claimAdBonus(): Promise<CoinsState> {
   return apiFetch<CoinsState>('/coins/ad-bonus', { method: 'POST' });
 }
 
-export function claimAdReward(): Promise<CoinsState> {
-  return apiFetch<CoinsState>('/coins/ad-reward', { method: 'POST' });
+export function claimAdReward(watchId?: string): Promise<CoinsState> {
+  return apiFetch<CoinsState>('/coins/ad-reward', {
+    method: 'POST',
+    body: watchId ? { watchId } : {},
+  });
 }
