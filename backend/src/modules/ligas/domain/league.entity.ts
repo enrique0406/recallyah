@@ -49,12 +49,25 @@ export interface RankedParticipant {
   displayName?: string | null;
 }
 
+export interface LeaguePodiumPayout {
+  place: 1 | 2 | 3;
+  geckcoin: number;
+  gcoin: number;
+}
+
 export interface LeagueBoard {
   group: LeagueGroupEntity;
   league: LeagueEntity | null;
   season: LeagueSeasonEntity | null;
   me: (RankedParticipant & { lastSyncAt: Date; result: LeagueResult | null }) | null;
   nearby: RankedParticipant[];
+  /**
+   * Premios del podio. Solo en ligas GLOBALES; grupos privados van vacíos.
+   * Las horas de un grupo privado NO se reinician; las de la global sí,
+   * al cerrar la temporada (semana).
+   */
+  payouts: LeaguePodiumPayout[];
+  hoursReset: 'weekly' | 'never';
 }
 
 export interface MyLeagueStatus {

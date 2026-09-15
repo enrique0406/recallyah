@@ -13,6 +13,8 @@ import { LEAGUE_REPOSITORY, type LeagueRepository } from '../../domain/league.re
 import { nearbyOf, rankParticipants } from '../../domain/ranking';
 import { isCleanName } from '../../domain/name-moderation';
 import { applyTierMultiplier, BRONZE_TIER } from '../../domain/league.constants';
+import { globalPodiumTable } from '../../domain/league-rewards';
+import type { LeaguePodiumPayout } from '../../domain/league.entity';
 
 @Injectable()
 export class GetMyLeagueStatusUseCase {
@@ -51,12 +53,16 @@ export class GetMyLeagueStatusUseCase {
   ): Promise<LeagueBoard> {
     const ranked = rankParticipants(await this.repo.listMembers(group.id));
     const me = ranked.find((p) => p.userId === userId) ?? null;
+    const isGlobal = group.type === 'global' && league != null;
+    const payouts: LeaguePodiumPayout[] = isGlobal ? globalPodiumTable(league.tier) : [];
     return {
       group,
       league,
       season,
       me: me ? { ...me, lastSyncAt: participant.lastSyncAt, result: participant.result } : null,
       nearby: nearbyOf(ranked, userId),
+      payouts,
+      hoursReset: isGlobal ? 'weekly' : 'never',
     };
   }
 }

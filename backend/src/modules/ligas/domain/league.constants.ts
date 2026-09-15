@@ -25,3 +25,8 @@ export function applyTierMultiplier(seconds: number, tier: number): number {
 // Cupos de ascenso / descenso por grupo.
 export const LEAGUE_MOVE_SLOTS = 3;
 export const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+// Horas recuperadas:
+//   global  → se reinician al cerrar la temporada (se reasienta con 0).
+//   private → NUNCA se reinician. Cada miembro acumula recoveredSeconds
+//             desde que se unió a ese grupo, para siempre.

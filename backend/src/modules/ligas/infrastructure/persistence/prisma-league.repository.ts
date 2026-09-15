@@ -124,6 +124,9 @@ export class PrismaLeagueRepository implements LeagueRepository {
   }
 
   async addMember(groupId: string, userId: string): Promise<LeagueParticipantEntity> {
+    // recoveredSeconds arranca en 0 para ESTE miembro. En grupos privados ese
+    // contador no se vuelve a poner en cero: acumula para siempre. En globales
+    // el reset ocurre al reseat de temporada (createGlobalGroupWithMembers).
     const row = await this.prisma.leagueParticipant.create({
       data: {
         leagueGroupId: groupId,

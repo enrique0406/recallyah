@@ -155,6 +155,14 @@ describe('GetMyLeagueStatusUseCase', () => {
     expect(status.privates).toHaveLength(1);
     expect(status.privates[0].group.name).toBe('Los geckos');
     expect(status.privates[0].league).toBeNull();
+    expect(status.global?.hoursReset).toBe('weekly');
+    expect(status.global?.payouts).toEqual([
+      { place: 1, geckcoin: 10, gcoin: 10 },
+      { place: 2, geckcoin: 25, gcoin: 0 },
+      { place: 3, geckcoin: 10, gcoin: 0 },
+    ]);
+    expect(status.privates[0].hoursReset).toBe('never');
+    expect(status.privates[0].payouts).toEqual([]);
   });
 });
 
