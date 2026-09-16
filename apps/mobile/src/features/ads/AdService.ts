@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { whenDialogSurfaceIdle } from "../../shell/dialog/dialogStore";
 import {
   ADS_SOPORTADO,
@@ -160,6 +161,8 @@ interface Slot {
   ad: RewardedInstance;
   /** Resuelve `true` cuando cargó, `false` si falló. Se puede esperar N veces. */
   cargada: Promise<boolean>;
+  /** Resuelve `true` cuando el anuncio nativo ya está en pantalla. */
+  abierta: Promise<boolean>;
   /** Resuelve cuando el anuncio se cerró (o falló al mostrarse). */
   cerrada: Promise<void>;
   /** Mutable: lo llena el evento EARNED_REWARD. */
@@ -194,6 +197,11 @@ function crearSlot(sdk: AdsSdk, unitId: string): Slot {
     );
   });
 
+  const abierta = new Promise<boolean>((resolver) => {
+    bajas.push(ad.addAdEventListener(AdEventType.OPENED, () => resolver(true)));
+    bajas.push(ad.addAdEventListener(AdEventType.ERROR, () => resolver(false)));
+  });
+
   let cerrar!: () => void;
   const cerrada = new Promise<void>((resolver) => {
     cerrar = resolver;
@@ -214,6 +222,7 @@ function crearSlot(sdk: AdsSdk, unitId: string): Slot {
   return {
     ad,
     cargada,
+    abierta,
     cerrada,
     estado,
     nacida: Date.now(),
@@ -286,10 +295,13 @@ export async function showRewardedAd(
   if (status === "showing") return { earned: false, reward: null, error: "busy" };
 
   // AdMob no puede presentarse encima de un <Modal> de RN: en iOS el video no
-  // abre y la UI se queda congelada. Esperamos a que el diálogo de opt-in
-  // termine de salir.
+  // abre (o abre detrás) y la UI se queda congelada. Esperamos a que el
+  // diálogo de opt-in y cualquier otro Modal nativo hayan cerrado de verdad
+  // (`onDismiss` en iOS), no solo a que JS haya puesto visible=false.
   await whenDialogSurfaceIdle();
-  await new Promise((r) => setTimeout(r, 80));
+  // Un frame extra después del onDismiss nativo: iOS a veces presenta AdMob
+  // sobre el VC que todavía se está yendo.
+  await new Promise((r) => setTimeout(r, Platform.OS === "ios" ? 280 : 50));
 
   // Si el usuario tocó antes de que el precargado esté listo, lo esperamos con
   // techo: mejor un aviso a los 12s que un botón girando para siempre.
@@ -304,13 +316,16 @@ export async function showRewardedAd(
   setStatus("showing");
   onPremioActual = opciones.onEarnedReward ?? null;
 
-  const mostro = await conTecho(
-    Promise.resolve(actual.ad.show()).then(() => true),
-    5_000,
-    false,
+  // No esperamos el Promise de show(): en iOS a veces no resuelve hasta que
+  // el anuncio se cierra, y un techo corto abre el diálogo de error ENCIMA
+  // del video. OPENED es el momento en que el VC nativo ya está al frente.
+  void Promise.resolve(actual.ad.show()).then(
+    () => undefined,
+    (e) => adLog("show() rechazó", e),
   );
+  const mostro = await conTecho(actual.abierta, 8_000, false);
   if (!mostro) {
-    adLog("show() no arrancó a tiempo");
+    adLog("el anuncio no llegó a abrirse");
     onPremioActual = null;
     descartarSlot();
     setStatus("idle");

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -14,7 +14,7 @@ import { useTranslation } from "react-i18next";
 import { flyCoins } from "./coinFlight";
 import { playCoinBurst } from "../../lib/sound";
 import { useRewardedAds } from "../ads";
-import { dialogConfirm, dialogError } from "../../shell/dialog";
+import { dialogConfirm, dialogError, AdSafeModal, whenDialogSurfaceIdle } from "../../shell/dialog";
 import { useTheme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
 import { useVw } from "../../theme/scale";
@@ -73,6 +73,9 @@ export function DailyRewardCard() {
   // no alcanza: entre las dos mutaciones hay un instante en que ninguna está en
   // vuelo y el botón volvería a estar tocable.
   const [duplicando, setDuplicando] = useState(false);
+  // iOS: AdMob no puede presentarse encima de este <Modal>. Lo escondemos
+  // ANTES de lanzar el video y lo volvemos a mostrar si el anuncio no pagó.
+  const [esconderParaAnuncio, setEsconderParaAnuncio] = useState(false);
 
   const coin = useVw(0.22, { min: 64, max: 120 });
   const styles = useMemo(() => makeStyles(t, coin), [t, coin]);
@@ -184,6 +187,12 @@ export function DailyRewardCard() {
     // El monto se congela ACÁ: apenas el cobro entra, el servidor devuelve
     // `cobrable: 0` y leerlo después daría cero en el vuelo y en los textos.
     const base = pending.cobrable;
+    // Medir y bajar ESTE Modal antes del opt-in: en iOS un <Modal> de RN encima
+    // de otro (y encima de AdMob) tapa el video y pega la app.
+    const origen = await medirOrigen();
+    setEsconderParaAnuncio(true);
+    await whenDialogSurfaceIdle();
+
     // Opt-in antes de lanzar el video. La política de anuncios recompensados de
     // Google pide que el usuario elija verlo sabiendo qué gana y pudiendo decir
     // que no; el botón solo no alcanza.
@@ -193,23 +202,31 @@ export function DailyRewardCard() {
       confirmText: tr("store.recompensaDiaria.verAnuncio"),
       cancelText: tr("store.recompensaDiaria.ahoraNo"),
     });
-    if (!quiere) return;
+    if (!quiere) {
+      setEsconderParaAnuncio(false);
+      return;
+    }
 
     const r = await ads.ver();
 
-    if (r.error === "load-failed" || r.error === "show-failed") {
-      void dialogError(
-        tr("store.recompensaDiaria.errorMostrarTitulo"),
-        tr("store.recompensaDiaria.errorMostrarMensaje"),
-      );
+    if (r.error === "load-failed" || r.error === "show-failed" || r.error === "unavailable") {
+      setEsconderParaAnuncio(false);
+      if (r.error === "unavailable") {
+        void dialogError(tr("store.verAnuncio.sinAnunciosTitulo"), tr("store.verAnuncio.sinAnunciosMensaje"));
+      } else {
+        void dialogError(
+          tr("store.recompensaDiaria.errorMostrarTitulo"),
+          tr("store.recompensaDiaria.errorMostrarMensaje"),
+        );
+      }
       return;
     }
     // Lo cerró antes de terminar: no hay premio y no hace falta decirle nada —
     // la tarjeta sigue ahí para cobrar normal.
-    if (!r.earned) return;
-
-    // Medir antes de cobrar: después la tarjeta ya no está (ver `medirOrigen`).
-    const origen = await medirOrigen();
+    if (!r.earned) {
+      setEsconderParaAnuncio(false);
+      return;
+    }
 
     setDuplicando(true);
     const doble = await coins.cobrarYDuplicar();
@@ -231,7 +248,12 @@ export function DailyRewardCard() {
   if (!visible) return null;
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={() => setCerrada(true)}>
+    <AdSafeModal
+      visible={!esconderParaAnuncio}
+      transparent
+      animationType="fade"
+      onRequestClose={() => setCerrada(true)}
+    >
       <View style={styles.backdrop}>
         <View style={styles.card} accessibilityLabel={tr("store.recompensaDiaria.monedasDelDia")}>
           {/* LA FIRMA: la moneda ROMPE el borde superior, igual que en la cápsula
@@ -323,7 +345,7 @@ export function DailyRewardCard() {
           </Pressable>
         </View>
       </View>
-    </Modal>
+    </AdSafeModal>
   );
 }
 
