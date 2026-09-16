@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Image, StyleSheet, Text, useWindowDimensions } from "react-native";
+import { Image, StyleSheet } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import Animated, {
@@ -14,12 +14,10 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { brand } from "../../theme/theme";
-import { brandFonts } from "../../theme/fonts";
 import { bootMark } from "../../lib/boottrace";
 
-// Un solo logo de arranque: el pequeño (logo.png + “recallyah”), centrado.
-// El nativo ya no trae la R grande (splash-icon.png); esta vista es la única
-// marca visible. BootGate maneja cuándo salir.
+// Un solo logo: splash-lockup.png (R pequeña + “recallyah”). El nativo usa
+// la misma imagen. No hay splash-icon.png (R grande) en este flujo.
 const EASE = Easing.bezier(0.4, 0, 0.2, 1);
 
 function hideNativeSplash() {
@@ -30,14 +28,12 @@ function hideNativeSplash() {
 export function BootSplash({
   leaving,
   onExited,
-  fontsReady,
 }: {
   leaving: boolean;
   onExited: () => void;
-  fontsReady: boolean;
+  fontsReady?: boolean;
 }) {
   const reduce = useReducedMotion();
-  const { width: screenW } = useWindowDimensions();
   const nativeHidden = useRef(false);
 
   const breathe = useSharedValue(1);
@@ -51,13 +47,13 @@ export function BootSplash({
   };
 
   useEffect(() => {
-    bootMark("splash visible (ícono + título)");
+    bootMark("splash visible (lockup)");
     if (reduce) return;
     breathe.value = withDelay(
       400,
       withRepeat(
         withSequence(
-          withTiming(1.035, { duration: 1700, easing: Easing.inOut(Easing.ease) }),
+          withTiming(1.02, { duration: 1700, easing: Easing.inOut(Easing.ease) }),
           withTiming(1, { duration: 1700, easing: Easing.inOut(Easing.ease) }),
         ),
         -1,
@@ -70,7 +66,7 @@ export function BootSplash({
   useEffect(() => {
     if (!leaving) return;
     const dur = reduce ? 160 : 500;
-    if (!reduce) stageScale.value = withTiming(1.09, { duration: dur, easing: EASE });
+    if (!reduce) stageScale.value = withTiming(1.06, { duration: dur, easing: EASE });
     rootOpacity.value = withTiming(0, { duration: dur, easing: EASE }, (finished) => {
       if (finished) runOnJS(onExited)();
     });
@@ -90,18 +86,12 @@ export function BootSplash({
       onLayout={onPainted}
     >
       <StatusBar style="dark" />
-      <Animated.View style={[styles.stage, stageStyle]}>
+      <Animated.View style={stageStyle}>
         <Image
-          source={require("../../../assets/logo.png")}
-          style={styles.icon}
+          source={require("../../../assets/splash-lockup.png")}
+          style={styles.lockup}
           resizeMode="contain"
         />
-        <Text
-          key={fontsReady ? "brand" : "sys"}
-          style={[styles.word, { width: screenW }]}
-        >
-          recall<Text style={styles.wordAccent}>yah</Text>
-        </Text>
       </Animated.View>
     </Animated.View>
   );
@@ -120,14 +110,6 @@ const styles = StyleSheet.create({
     zIndex: 100,
     elevation: 24,
   },
-  stage: { alignItems: "center", gap: 16 },
-  icon: { width: 72, height: 72 },
-  word: {
-    fontFamily: brandFonts.h800,
-    fontSize: 26,
-    color: brand.tinta,
-    textAlign: "center",
-    paddingHorizontal: 24,
-  },
-  wordAccent: { color: brand.coral, fontFamily: brandFonts.h800 },
+  // Mismo ancho que el splash nativo (imageWidth 240) para que no haya salto.
+  lockup: { width: 240, height: 240 },
 });

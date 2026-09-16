@@ -131,7 +131,10 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#fff1dc"
+          "backgroundColor": "#fff1dc",
+          "image": "./assets/splash-lockup.png",
+          "imageWidth": 240,
+          "resizeMode": "contain"
         }
       ],
       [
