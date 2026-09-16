@@ -1,9 +1,7 @@
 import type { AuthUser } from "@recallyah/schemas";
 
-// Sin perfil (null o ausente) hay que mostrar el cuestionario. El backend de
-// producción todavía no manda el campo: si lo tratamos como “ya listo”, TestFlight
-// nunca ve el flujo. Si el usuario ya lo completó en este teléfono, AuthContext
-// hidrata el perfil desde SecureStore y acá no entra.
+// El cuestionario es por cuenta. Sin perfil en el usuario (null o ausente)
+// hay que mostrarlo. Completarlo exige que el servidor lo haya guardado.
 export function needsOnboarding(user: AuthUser | null): boolean {
   if (!user) return false;
   if (user.onboardingCompletado === true) return false;

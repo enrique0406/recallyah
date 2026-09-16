@@ -1,9 +1,9 @@
 import * as SecureStore from "expo-secure-store";
 import type { AuthUser, OnboardingProfile } from "@recallyah/schemas";
+import { api } from "../../lib/api";
 
 const keyOf = (userId: string) => `recallyah.onboarding-profile.${userId}`;
 
-/** Si la API de producción todavía no guarda el perfil, lo dejamos en el teléfono. */
 export async function readLocalOnboarding(
   userId: string,
 ): Promise<OnboardingProfile | null> {
@@ -23,13 +23,34 @@ export async function writeLocalOnboarding(
   try {
     await SecureStore.setItemAsync(keyOf(userId), JSON.stringify(profile));
   } catch {
-    // Sin llavero igual se puede seguir: el user en memoria ya trae el perfil.
+    // Cache local opcional: la fuente de verdad es la cuenta en el servidor.
   }
 }
 
+/**
+ * El cuestionario es de la CUENTA, no del teléfono.
+ * Si /auth/me trae el perfil, listo. Si el server dice null y este teléfono
+ * todavía tiene una copia local (el fallback viejo), se sube una vez.
+ */
 export async function hydrateOnboarding(user: AuthUser): Promise<AuthUser> {
-  if (user.onboardingProfile || user.onboardingCompletado === true) return user;
+  if (user.onboardingProfile) {
+    await writeLocalOnboarding(user.id, user.onboardingProfile);
+    return { ...user, onboardingCompletado: true };
+  }
+  if (user.onboardingCompletado === true) return user;
+
   const local = await readLocalOnboarding(user.id);
   if (!local) return user;
-  return { ...user, onboardingProfile: local, onboardingCompletado: true };
+
+  try {
+    const updated = await api.updateProfile({ onboardingProfile: local });
+    if (updated.onboardingProfile) {
+      await writeLocalOnboarding(user.id, updated.onboardingProfile);
+      return { ...updated, onboardingCompletado: true };
+    }
+  } catch {
+    // Sin columna / sin red: no fingimos que la cuenta ya está lista.
+  }
+
+  return user;
 }

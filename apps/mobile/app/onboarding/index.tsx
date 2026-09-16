@@ -49,7 +49,7 @@ export default function OnboardingScreen() {
   const t = useTheme();
   const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
-  const { user, setUser } = useAuth();
+  const { setUser } = useAuth();
   const { active, tags, isLoading } = useRoutines();
   const { canAddItems } = usePlan();
 
@@ -118,18 +118,17 @@ export default function OnboardingScreen() {
     };
     try {
       const updated = await api.updateProfile({ onboardingProfile: profile });
-      if (updated.id) await writeLocalOnboarding(updated.id, profile);
-      setUser({ ...updated, onboardingProfile: updated.onboardingProfile ?? profile });
-    } catch {
-      // api.recallyah.com todavía no tiene la columna: igual cerramos el
-      // cuestionario y guardamos el perfil en el teléfono.
-      if (user) {
-        await writeLocalOnboarding(user.id, profile);
-        setUser({ ...user, onboardingProfile: profile, onboardingCompletado: true });
-      } else {
-        setSaving(false);
+      const saved = updated.onboardingProfile;
+      if (!saved) {
         dialogError(tr("common.ups"), tr("onboarding.errorGuardar"));
+        return;
       }
+      if (updated.id) await writeLocalOnboarding(updated.id, saved);
+      setUser({ ...updated, onboardingProfile: saved, onboardingCompletado: true });
+    } catch {
+      dialogError(tr("common.ups"), tr("onboarding.errorGuardar"));
+    } finally {
+      setSaving(false);
     }
   };
 
