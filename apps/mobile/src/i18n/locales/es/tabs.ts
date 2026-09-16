@@ -88,6 +88,13 @@ export default {
       tabGlobal: "Global",
       tabAmigos: "Amigos",
       ligaGlobal: "Liga global",
+      tiers: {
+        bronce: "Liga Bronce",
+        plata: "Liga Plata",
+        oro: "Liga Oro",
+        diamante: "Liga Diamante",
+        maestro: "Liga Maestro",
+      },
       tiempoRecuperado: "Tiempo recuperado",
       ranking: "Ranking",
       privadas: "Liga privada",
