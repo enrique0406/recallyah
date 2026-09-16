@@ -18,3 +18,4 @@ export {
   whenDialogSurfaceIdle,
   type DialogTone,
 } from "./dialogStore";
+export { AdSafeModal } from "./AdSafeModal";

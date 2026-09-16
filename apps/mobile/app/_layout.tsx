@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { InteractionManager, View } from "react-native";
+import { View } from "react-native";
 import { Stack } from "expo-router";
 // Efecto de módulo: inicializa i18next (detecta idioma del SO) ANTES de que
 // se monte cualquier pantalla, así el primer render ya sale en el idioma
@@ -89,6 +89,10 @@ function BootGate({ children, fontsLoaded }: { children: ReactNode; fontsLoaded:
             bootMark("splash desmontado → ARMAZÓN VISIBLE");
             setPhase("done");
             startSkeletonWindow();
+            // UMP puede mostrar un formulario nativo. Si arranca debajo del
+            // splash el usuario no lo toca, el consentimiento queda en false y
+            // los anuncios se apagan hasta matar la app.
+            void initAds();
           }}
         />
       )}
@@ -168,20 +172,12 @@ export default function RootLayout() {
   // espera a `authed` (ver arriba el porqué).
   useEffect(() => {
     warmUpSound(); // construye el AudioPlayer nativo ahora, no en el primer palomeo
-    // Mobile Ads (AdMob): después del primer frame. En el arranque, UMP +
-    // initialize() pueden pegar el hilo nativo y se siente como que la app se
-    // congeló. El anuncio se precarga igual al entrar a la tienda.
-    const tarea = InteractionManager.runAfterInteractions(() => {
-      setTimeout(() => {
-        void initAds();
-      }, 400);
-    });
     // RevenueCat: configura el SDK una sola vez, anónimo (el appUserID real lo
     // asocia <RevenueCatSync/> apenas la sesión resuelve). Sin paywall ni
     // compras visibles todavía — solo deja el SDK listo. Idempotente y a
     // prueba de binarios sin el módulo nativo o sin API key.
     void initRevenueCat();
-    return () => tarea.cancel();
+    // Mobile Ads arranca cuando el splash se va (ver BootGate.onExited).
   }, []);
 
   useEffect(() => {
