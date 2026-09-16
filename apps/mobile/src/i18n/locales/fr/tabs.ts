@@ -14,6 +14,7 @@ export default {
         semana: "Semaine",
         horario: "Programmé",
         libre: "Libre",
+        tags: "#tags (filtrer)",
       },
       errorCarga: "Impossible de charger les routines.",
       sinEtiquetas: "Aucune étiquette pour le moment.",

@@ -14,6 +14,7 @@ export default {
         semana: "Week",
         horario: "Scheduled",
         libre: "Free",
+        tags: "#tags (filter)",
       },
       errorCarga: "Couldn't load your routines.",
       sinEtiquetas: "No tags yet.",

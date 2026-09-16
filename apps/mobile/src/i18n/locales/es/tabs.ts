@@ -14,6 +14,7 @@ export default {
         semana: "Semana",
         horario: "Horario",
         libre: "Libre",
+        tags: "#tags (filtrar)",
       },
       errorCarga: "No se pudieron cargar las rutinas.",
       sinEtiquetas: "Todavía no hay etiquetas.",

@@ -14,6 +14,7 @@ export default {
         semana: "Woche",
         horario: "Geplant",
         libre: "Frei",
+        tags: "#tags (filtern)",
       },
       errorCarga: "Die Routinen konnten nicht geladen werden.",
       sinEtiquetas: "Noch keine Tags.",
