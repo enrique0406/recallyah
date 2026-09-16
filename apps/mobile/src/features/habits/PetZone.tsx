@@ -18,30 +18,7 @@ import { useGeckos } from "../geckos/useGeckos";
 const IDLE_FPS = 7;
 const INTER_FPS = 11;
 const EGG_FPS = 9;
-
-// Alto del escenario = `size` (cuadrado). Antes era 0.82× y recortaba FX que
-// usan el tope del lienzo 1182×1794: anillo del mago fase 2, shuriken/agua
-// del ninja, y los pies del salto en ninja fase 3. Misma altura en las 3
-// fases para que ‹ › no salte el layout.
-//
-// Fase 1 (cría): el personaje ocupa ~32-43% del lienzo vs ~65-68% en
-// adultos, pies más arriba (76.9% vs ~86.6%). Se agranda el sprite y se
-// empuja hacia abajo para recortar piso transparente, no la cabeza. El
-// ninja cría no puede ir a 1.5×: su shuriken llega a y=0, y 1.3× llena
-// justo el cuadrado (bbox 0–1380).
-function geckoSpriteLayout(
-  type: GeckoType | null,
-  phase: number,
-  size: number,
-): { spriteSize: number; spriteShiftY: number } {
-  if (phase !== 1) return { spriteSize: size, spriteShiftY: 0 };
-  if (type === "ninja") {
-    const spriteSize = Math.round(size * 1.3);
-    return { spriteSize, spriteShiftY: spriteSize - size };
-  }
-  const spriteSize = Math.round(size * 1.5);
-  return { spriteSize, spriteShiftY: Math.round(spriteSize * 0.2) };
-}
+const STAGE_CROP = 0.82;
 
 // Zona protagonista de la mascota (PetZone del web), arriba de Hábitos. Anima
 // por frames: el gecko en idle (loop); tocalo para la animación de interacción;
@@ -119,7 +96,24 @@ export function PetZone() {
   const lockedView = viewPhase > viewedPhase; // fase aún no desbloqueada
   const canInteract = !lockedView;
 
-  const { spriteSize, spriteShiftY } = geckoSpriteLayout(activeType, viewPhase, size);
+  // El gecko de fase 1 es una cría: en el arte ocupa una porción mucho menor
+  // de su lienzo que el adulto (personaje: ~32-43% del alto según el tipo,
+  // contra ~65-68% en fases 2/3 — medido sobre los frames reales de los 3
+  // tipos) y encima trae más "piso" transparente bajo los pies (pies al 76.9%
+  // del lienzo, contra ~86.6% en fases 2/3). Sin corregir, se ve chico. Se
+  // compensa en dos pasos, sin tocar el alto del contenedor (así no salta el
+  // layout al cambiar de fase con ‹ ›):
+  //   1) se agranda el sprite (spriteSize);
+  //   2) se lo empuja hacia abajo (spriteShiftY) para recortar ESE piso extra
+  //      por abajo en vez de la cabeza por arriba — así se "gana" ventana para
+  //      mostrar más cabeza en vez de desperdiciarla en aire transparente.
+  // Calibrado contra el arte real (mago/ninja/princesa, fase 1, idle +
+  // interacción): ningún tipo clipea la cabeza, con margen de sobra.
+  const spriteSize = Math.round(size * (viewPhase === 1 ? 1.5 : 1));
+  const spriteShiftY = viewPhase === 1 ? Math.round(spriteSize * 0.2) : 0;
+  // El recorte 0.82 corta el anillo mágico del mago fase 2. Solo el mago usa
+  // el cuadrado entero; ninja y princesa se quedan en 0.82.
+  const stageHeight = Math.round(size * (activeType === "mago" ? 1 : STAGE_CROP));
 
   // Progreso de la fase MIRADA: anteriores = completas, actual = parcial,
   // bloqueadas = 0.
@@ -223,11 +217,11 @@ export function PetZone() {
                   ? tr("habits.petZone.interactuar", { name: geckoName(activeType) })
                   : tr("habits.petZone.faseBloqueada", { fase: viewPhase })
               }
-              // overflow hidden recorta el piso extra de la cría (1.3×/1.5×).
-              // Alto = size para no cortar FX del tope del lienzo.
+              // Recorta el aire transparente del sprite. El mago usa el
+              // cuadrado entero para no cortar el anillo de la interacción.
               style={{
                 width: size,
-                height: size,
+                height: stageHeight,
                 overflow: "hidden",
                 alignItems: "center",
                 justifyContent: "flex-end",

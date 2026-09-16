@@ -115,8 +115,8 @@ export function HabitsSkeleton() {
   const s = useMemo(() => makeStyles(t), [t]);
   const card = useSkCardStyle();
   const { width } = useWindowDimensions();
-  // Mismo cálculo que PetZone: el gecko ocupa 66% del ancho (acotado) en un
-  // escenario cuadrado (antes 0.82× de alto, recortaba las animaciones).
+  // Mismo cálculo que PetZone: el gecko ocupa 66% del ancho de pantalla (acotado).
+  // Relativo al viewport, no un número fijo.
   const petSize = Math.round(Math.min(300, Math.max(210, width * 0.66)));
 
   const ROWS: DimensionValue[] = ["64%", "52%", "70%"];
@@ -129,7 +129,7 @@ export function HabitsSkeleton() {
         <SkRise i={0}>
           <View style={[s.petZone, card]}>
             <Sk style={s.petLabel} />
-            <Sk style={[s.petStage, { width: petSize, height: petSize }]} />
+            <Sk style={[s.petStage, { width: petSize, height: Math.round(petSize * 0.82) }]} />
             <Sk style={s.petPhase} />
             <Sk style={s.petTrack} />
           </View>
