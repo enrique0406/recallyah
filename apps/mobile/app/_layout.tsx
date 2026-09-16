@@ -43,6 +43,11 @@ import { initAds } from "../src/features/ads";
 import { initRevenueCat, RevenueCatSync } from "../src/features/revenuecat";
 import { AppDialog } from "../src/shell/dialog";
 
+// Sin esto, expo-router oculta el splash NATIVO apenas el navegador está listo
+// y después el BootSplash JS anima el logo otra vez: dos pantallas de inicio.
+// El nativo se esconde desde BootSplash, cuando ya cubre la misma composición.
+void SplashScreen.preventAutoHideAsync();
+
 // Puerta de arranque (portada del BootGate del web): muestra el BootSplash
 // animado ENCIMA de la app hasta que (a) pasó un mínimo de marca (~1.1s) y
 // (b) el AuthProvider resolvió la sesión. Ahí dispara el "bloom" de salida y,
@@ -160,12 +165,8 @@ export default function RootLayout() {
   // en vez de quedar trabados en el splash.
   const fontsReady = fontsLoaded || !!fontError;
 
-  // expo-splash-screen mantiene el splash NATIVO bloqueando el primer draw hasta
-  // que se lo oculta explícitamente. Lo ocultamos apenas monta el layout (ya está
-  // el BootSplash JS por encima), para que el handoff nativo→JS sea sin cortes.
-  useEffect(() => {
-    SplashScreen.hideAsync().catch(() => {});
-  }, []);
+  // El splash nativo lo baja BootSplash.onLayout, no acá: si se oculta al montar
+  // el layout, el logo JS vuelve a entrar y se ven dos pantallas de inicio.
 
   // El snapshot ya no se pide acá: este efecto corre fuera del AuthProvider y no
   // puede saber si hay sesión. Lo pide <SnapshotPrefetch/>, que sí está adentro y

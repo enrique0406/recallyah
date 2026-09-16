@@ -1,6 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Image, StyleSheet, Text, useWindowDimensions } from "react-native";
 import { StatusBar } from "expo-status-bar";
+import * as SplashScreen from "expo-splash-screen";
 import Animated, {
   Easing,
   runOnJS,
@@ -16,14 +17,17 @@ import { brand } from "../../theme/theme";
 import { brandFonts } from "../../theme/fonts";
 import { bootMark } from "../../lib/boottrace";
 
-// Splash de arranque, portado del web (SplashScreen + keyframes de index.css):
-// el logo entra (escala 0.84→1 + fade), respira (1↔1.035 en loop), la palabra
-// "recall·yah" sube, y al estar lista la app hace un "bloom" (zoom 1.09 + fade)
-// que revela la app detrás. Fondo crema de la marca (no blanco). Respeta
-// reduce-motion. El montaje/tiempos los maneja BootGate; este componente pinta
-// y reacciona a `leaving`.
+// Una sola pantalla de inicio: el primer frame replica el splash NATIVO (crema +
+// logo 180 centrado, mismo asset que app.json). Recién cuando esto ya cubre se
+// baja el nativo. El logo no vuelve a entrar: si no, se veían dos logos.
+// Después: palabra, respiración, bloom de salida. BootGate maneja los tiempos.
 const EASE = Easing.bezier(0.4, 0, 0.2, 1); // salida (bloom)
-const EASE_IN = Easing.bezier(0.2, 0.8, 0.2, 1); // entrada del logo
+const NATIVE_ICON = 180; // imageWidth del plugin expo-splash-screen en app.json
+
+function hideNativeSplash() {
+  SplashScreen.setOptions({ duration: 0, fade: false });
+  SplashScreen.hideAsync().catch(() => {});
+}
 
 export function BootSplash({
   leaving,
@@ -38,22 +42,30 @@ export function BootSplash({
   fontsReady: boolean;
 }) {
   const reduce = useReducedMotion();
-  const { width: screenW } = useWindowDimensions();
+  const { width: screenW, height: screenH } = useWindowDimensions();
+  const nativeHidden = useRef(false);
 
-  const iconScale = useSharedValue(reduce ? 1 : 0.84);
-  const iconOpacity = useSharedValue(reduce ? 1 : 0);
+  const iconTop = (screenH - NATIVE_ICON) / 2;
+  const iconLeft = (screenW - NATIVE_ICON) / 2;
+
+  const iconScale = useSharedValue(1);
+  const iconOpacity = useSharedValue(1);
   const breathe = useSharedValue(1);
   const wordOpacity = useSharedValue(reduce ? 1 : 0);
   const wordY = useSharedValue(reduce ? 0 : 8);
   const stageScale = useSharedValue(1);
   const rootOpacity = useSharedValue(1);
 
-  // Entrada (una vez).
+  const onPainted = () => {
+    if (nativeHidden.current) return;
+    nativeHidden.current = true;
+    hideNativeSplash();
+  };
+
+  // Palabra y respiración (una vez). El logo ya está: no se reanima la entrada.
   useEffect(() => {
     bootMark("splash visible (ícono + título)");
     if (reduce) return;
-    iconOpacity.value = withTiming(1, { duration: 620, easing: EASE_IN });
-    iconScale.value = withTiming(1, { duration: 620, easing: EASE_IN });
     wordOpacity.value = withDelay(260, withTiming(1, { duration: 550 }));
     wordY.value = withDelay(260, withTiming(0, { duration: 550 }));
     breathe.value = withDelay(
@@ -97,12 +109,19 @@ export function BootSplash({
       style={[styles.root, rootStyle]}
       pointerEvents={leaving ? "none" : "auto"}
       accessibilityLabel="Abriendo Recallyah"
+      onLayout={onPainted}
     >
       <StatusBar style="dark" />
-      <Animated.View style={[styles.stage, stageStyle]}>
-        <Animated.View style={[styles.icon, iconStyle]}>
+      <Animated.View style={[styles.stage, { width: screenW, height: screenH }, stageStyle]}>
+        <Animated.View
+          style={[
+            styles.icon,
+            { top: iconTop, left: iconLeft, width: NATIVE_ICON, height: NATIVE_ICON },
+            iconStyle,
+          ]}
+        >
           <Image
-            source={require("../../../assets/logo.png")}
+            source={require("../../../assets/splash-icon.png")}
             style={styles.iconImg}
             resizeMode="contain"
           />
@@ -115,7 +134,11 @@ export function BootSplash({
           // Ancho = TODA la pantalla + textAlign center: la caja queda muchísimo más
           // ancha que la palabra, así la "h" (saliente derecho del ExtraBold) nunca
           // topa el borde. No dependemos del ancho intrínseco (que Android mide corto).
-          style={[styles.word, { width: screenW }, wordStyle]}
+          style={[
+            styles.word,
+            { top: iconTop + NATIVE_ICON + 22, width: screenW },
+            wordStyle,
+          ]}
         >
           recall<Text style={styles.wordAccent}>yah</Text>
         </Animated.Text>
@@ -132,21 +155,17 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     backgroundColor: brand.crema,
-    alignItems: "center",
-    justifyContent: "center",
     zIndex: 100,
     elevation: 24,
   },
-  stage: { alignItems: "center", gap: 22 },
-  icon: { width: 128, height: 128 },
+  stage: { width: "100%", height: "100%" },
+  icon: { position: "absolute" },
   iconImg: { width: "100%", height: "100%" },
   word: {
+    position: "absolute",
     fontFamily: brandFonts.h800,
     fontSize: 26,
     color: brand.tinta,
-    // El `stage` (alignItems:"center") mide la palabra a su ancho intrínseco y en
-    // Android clipa el último glifo de Bricolage (recallya→recallyah). textAlign
-    // center + padding holgado le dan aire de sobra manteniéndola centrada.
     textAlign: "center",
     paddingHorizontal: 24,
   },
