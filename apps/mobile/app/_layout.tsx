@@ -43,9 +43,8 @@ import { initAds } from "../src/features/ads";
 import { initRevenueCat, RevenueCatSync } from "../src/features/revenuecat";
 import { AppDialog } from "../src/shell/dialog";
 
-// Sin esto, expo-router oculta el splash NATIVO apenas el navegador está listo
-// y después el BootSplash JS anima el logo otra vez: dos pantallas de inicio.
-// El nativo se esconde desde BootSplash, cuando ya cubre la misma composición.
+// El nativo es solo el fondo crema (sin la R grande). preventAutoHide evita que
+// expo-router lo baje antes de que BootSplash pinte el logo pequeño + recallyah.
 void SplashScreen.preventAutoHideAsync();
 
 // Puerta de arranque (portada del BootGate del web): muestra el BootSplash
@@ -165,8 +164,8 @@ export default function RootLayout() {
   // en vez de quedar trabados en el splash.
   const fontsReady = fontsLoaded || !!fontError;
 
-  // El splash nativo lo baja BootSplash.onLayout, no acá: si se oculta al montar
-  // el layout, el logo JS vuelve a entrar y se ven dos pantallas de inicio.
+  // El splash nativo (solo crema) lo baja BootSplash.onLayout, cuando ya está
+  // el logo pequeño + recallyah.
 
   // El snapshot ya no se pide acá: este efecto corre fuera del AuthProvider y no
   // puede saber si hay sesión. Lo pide <SnapshotPrefetch/>, que sí está adentro y
