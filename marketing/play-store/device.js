@@ -173,14 +173,17 @@
     return `
       <div class="${extraClass} device device--${device}">
         ${btns[device]}
+        ${device === 'ipad' ? '<div class="device__body">' : ''}
         <div class="device__shell">
-          ${device === 'ipad' ? chrome.ipad : ''}
+          ${device === 'ipad' ? '<span class="device__cam"></span>' : ''}
           <div class="device__screen">
-            <div class="shot-mask"></div>
-            ${device !== 'ipad' ? chrome[device] : ''}
             <img src="${shot}" alt="">
+            ${device === 'iphone' ? '<div class="island"><i></i></div><div class="home-ind"></div>' : ''}
+            ${device === 'android' ? '<div class="camerabar"><i></i><i></i></div><div class="navpill"></div>' : ''}
+            ${device === 'ipad' ? '<div class="home-ind"></div>' : ''}
           </div>
         </div>
+        ${device === 'ipad' ? '</div>' : ''}
       </div>`;
   }
 
