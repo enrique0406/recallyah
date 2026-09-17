@@ -10,6 +10,24 @@
   document.body.dataset.device = device;
   document.body.dataset.lang = lang;
 
+  const IPHONE_SIZES = {
+    '1284x2778': [1284, 2778],
+    '1242x2688': [1242, 2688],
+  };
+  let slideW = 1080;
+  let slideH = 1920;
+  if (device === 'iphone') {
+    const pair = IPHONE_SIZES[params.get('size')] || IPHONE_SIZES['1284x2778'];
+    slideW = pair[0];
+    slideH = pair[1];
+  } else if (device === 'ipad') {
+    slideW = 2048;
+    slideH = 2732;
+  }
+  document.body.style.setProperty('--slide-w', slideW + 'px');
+  document.body.style.setProperty('--slide-h', slideH + 'px');
+  document.body.style.setProperty('--slide-scale', String(slideW / 1080));
+
   const COPY = {
     hoy: {
       es: { kicker: 'Agenda', headline: 'Tu día,<br>en <b>orden</b>' },

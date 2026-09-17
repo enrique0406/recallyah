@@ -196,13 +196,16 @@ body[data-device="ipad"] .brand img{height:70px;}
 body[data-device="ipad"] .brand span{font-size:42px;}
 body[data-device="ipad"] .thread svg{width:2048px;height:2732px;}
 
-/* iPhone canvas: 1320×2868 — scale the 1080 composition and keep extra cream */
-body[data-device="iphone"] .slide{width:1320px;height:2868px;}
+/* iPhone canvas — App Store 6.7" 1284×2778 or 6.5" 1242×2688 */
+body[data-device="iphone"] .slide{
+  width: var(--slide-w, 1284px);
+  height: var(--slide-h, 2778px);
+}
 body[data-device="iphone"] .comp{
   position:absolute;left:50%;top:50%;
   width:1080px;height:1920px;
   margin:-960px 0 0 -540px;
-  transform:scale(1.222);
+  transform:scale(var(--slide-scale, 1.18889));
   transform-origin:center center;
 }
 body[data-device="android"] .slide{width:1080px;height:1920px;}
