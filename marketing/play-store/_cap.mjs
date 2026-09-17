@@ -1,0 +1,12 @@
+import { chromium } from 'playwright';
+import path from 'path';
+import { fileURLToPath } from 'url';
+const dir = path.dirname(fileURLToPath(import.meta.url));
+const url = 'file://' + path.join(dir,'template.html').replace(/\\/g,'/');
+const b = await chromium.launch();
+const p = await b.newPage({ viewport:{width:1180,height:1500}, deviceScaleFactor:1 });
+await p.goto(url,{waitUntil:'load'});
+await p.waitForTimeout(3500);
+await p.screenshot({ path: path.join(dir,'out','_vista-conjunta.png'), fullPage:true });
+await b.close();
+console.log('ok');

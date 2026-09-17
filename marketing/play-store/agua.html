@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Recallyah · agua</title>
+<link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./mockups.css">
+<style>
+  [data-key="agua"] .phone{margin-top:20px;transform:rotate(-5deg);}
+  [data-key="agua"] .h-agua{left:28px;  top:640px;}
+  [data-key="agua"] .h-plus{left:48px;  top:920px;}
+</style>
+</head>
+<body>
+  <section class="slide crema" data-key="agua">
+    <div class="comp">
+      <div class="deco">
+        <div class="blob" style="width:820px;height:820px;right:-280px;bottom:-220px;background:rgba(232,163,61,.13);"></div>
+        <div class="blob" style="width:380px;height:380px;left:-170px;top:380px;background:rgba(239,90,120,.08);"></div>
+      </div>
+      <div class="thread" aria-hidden="true">
+        <svg viewBox="0 0 1080 1920" preserveAspectRatio="none" fill="none">
+          <path d="M -30 1150 C 120 1150 180 1000 300 1000 C 400 1000 440 1430 540 1430 C 640 1430 680 1000 780 1000 C 900 1000 960 1150 1110 1150"/>
+          <circle cx="300" cy="1000" r="13"/>
+          <circle cx="780" cy="1000" r="13"/>
+          <circle cx="0" cy="1150" r="12"/>
+          <circle cx="1080" cy="1150" r="12"/>
+        </svg>
+      </div>
+      <div class="copywrap">
+        <div class="kicker"><span class="kdot"></span><span data-copy="kicker">Hábitos</span></div>
+        <div class="headline" data-copy="headline">Seguí cada hábito,<br><b>vaso por vaso</b></div>
+      </div>
+      <div class="stage">
+        <div class="phone" data-shot="agua"></div>
+        <div class="chip h-agua" data-chip="agua">
+          <span class="ib" style="background:rgba(58,160,220,.18);color:#3aa0dc">
+            <svg viewBox="0 0 24 24"><path d="M12 3.5s6 6.8 6 10.5a6 6 0 0 1-12 0c0-3.7 6-10.5 6-10.5z" fill="currentColor"/></svg>
+          </span>
+          <span class="ct">Tomar agua<span class="cs">Hábito · hoy</span></span>
+        </div>
+        <div class="chip pill h-plus coral" data-chip="plus">
+          <span class="ib" style="background:rgba(255,255,255,.22);color:var(--creamText)">
+            <svg viewBox="0 0 24 24"><path d="M13 2c.5 3.5-2.5 4.5-2.5 7.5A2.5 2.5 0 0 0 13 12c.3-1 .3-1.5 0-2.5 2 1.5 4 3.2 4 6.2A5.5 5.5 0 0 1 6 15.7c0-2.4 1.2-3.7 2.5-5.2C10.5 8 13 6 13 2z" fill="currentColor"/></svg>
+          </span>
+          <span class="chip-label">¡Día marcado! +1</span>
+        </div>
+        <img class="gecko" style="width:192px;left:24px;bottom:20px;transform:rotate(-3deg);" src="./assets/masco-habitos.png" alt="">
+      </div>
+      <div class="brand"><img src="./assets/logo-nuevo.png" alt=""><span>Recallyah</span></div>
+    </div>
+  </section>
+  <script src="./device.js"></script>
+</body>
+</html>

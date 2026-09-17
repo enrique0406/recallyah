@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Recallyah · notas</title>
+<link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./mockups.css">
+<style>
+  [data-key="notas"] .phone{margin-top:40px;transform:rotate(3deg);}
+  [data-key="notas"] .n1{left:-52px; top:120px; transform:rotate(-5deg);}
+  [data-key="notas"] .n2{left:-16px; top:360px; transform:rotate(3deg);}
+  [data-key="notas"] .n3{left:-52px; top:600px; transform:rotate(-3deg);}
+</style>
+</head>
+<body>
+  <section class="slide dorado" data-key="notas">
+    <div class="comp">
+      <div class="deco">
+        <div class="blob" style="width:880px;height:880px;left:-300px;bottom:-260px;background:rgba(253,247,236,.16);"></div>
+        <div class="blob" style="width:340px;height:340px;right:-110px;top:340px;background:rgba(239,90,120,.12);"></div>
+      </div>
+      <div class="thread" aria-hidden="true">
+        <svg viewBox="0 0 1080 1920" preserveAspectRatio="none" fill="none">
+          <path d="M -30 1150 C 120 1150 180 1000 300 1000 C 400 1000 440 1430 540 1430 C 640 1430 680 1000 780 1000 C 900 1000 960 1150 1110 1150"/>
+          <circle cx="300" cy="1000" r="13"/>
+          <circle cx="780" cy="1000" r="13"/>
+          <circle cx="0" cy="1150" r="12"/>
+          <circle cx="1080" cy="1150" r="12"/>
+        </svg>
+      </div>
+      <div class="copywrap">
+        <div class="kicker"><span class="kdot"></span><span data-copy="kicker">Notas rápidas</span></div>
+        <div class="headline" data-copy="headline">Tus ideas,<br><b>siempre a mano</b></div>
+      </div>
+      <div class="stage">
+        <div class="phone" data-shot="notas"></div>
+        <div class="card n1">
+          <span class="pin">📌</span>
+          <div class="c-row"><span class="c-dot" style="background:var(--dorado)"></span><span class="c-t" data-chip="n1t">Meta del mes</span></div>
+          <div class="c-s" data-chip="n1s">Correr 5k</div>
+        </div>
+        <div class="card n2">
+          <div class="c-row"><span class="c-dot" style="background:var(--navy)"></span><span class="c-t" data-chip="n2t">Lista del súper</span></div>
+          <div class="c-s" data-chip="n2s">Frutas, avena…</div>
+        </div>
+        <div class="card n3">
+          <div class="c-row"><span class="c-dot" style="background:var(--coral)"></span><span class="c-t" data-chip="n3t">Ideas del finde</span></div>
+          <div class="c-s" data-chip="n3s">hace 3 h</div>
+        </div>
+        <img class="gecko leyendo" src="./assets/gecko-leyendo.png" alt="">
+      </div>
+      <div class="brand"><img src="./assets/logo-nuevo.png" alt=""><span>Recallyah</span></div>
+    </div>
+  </section>
+  <script src="./device.js"></script>
+</body>
+</html>
