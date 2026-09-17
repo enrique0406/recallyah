@@ -14,6 +14,10 @@
     '1284x2778': [1284, 2778],
     '1242x2688': [1242, 2688],
   };
+  const IPAD_SIZES = {
+    '2048x2732': [2048, 2732],
+    '2064x2752': [2064, 2752],
+  };
   let slideW = 1080;
   let slideH = 1920;
   if (device === 'iphone') {
@@ -21,12 +25,15 @@
     slideW = pair[0];
     slideH = pair[1];
   } else if (device === 'ipad') {
-    slideW = 2048;
-    slideH = 2732;
+    const pair = IPAD_SIZES[params.get('size')] || IPAD_SIZES['2048x2732'];
+    slideW = pair[0];
+    slideH = pair[1];
   }
   document.body.style.setProperty('--slide-w', slideW + 'px');
   document.body.style.setProperty('--slide-h', slideH + 'px');
   document.body.style.setProperty('--slide-scale', String(slideW / 1080));
+  document.body.style.setProperty('--ipad-scale-x', String(slideW / 2048));
+  document.body.style.setProperty('--ipad-scale-y', String(slideH / 2732));
 
   const COPY = {
     hoy: {

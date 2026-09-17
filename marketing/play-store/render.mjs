@@ -11,15 +11,18 @@ const JOBS = [
   { device: 'android', w: 1080, h: 1920, folder: 'google-play' },
   { device: 'iphone', w: 1284, h: 2778, folder: 'app-store-iphone-1284x2778', size: '1284x2778' },
   { device: 'iphone', w: 1242, h: 2688, folder: 'app-store-iphone-1242x2688', size: '1242x2688' },
-  { device: 'ipad', w: 2048, h: 2732, folder: 'app-store-ipad' },
+  { device: 'ipad', w: 2048, h: 2732, folder: 'app-store-ipad-2048x2732', size: '2048x2732' },
+  { device: 'ipad', w: 2064, h: 2752, folder: 'app-store-ipad-2064x2752', size: '2064x2752' },
 ];
+const FILTER = process.argv[2];
+const ACTIVE = JOBS.filter((j) => !FILTER || j.device === FILTER);
 
 const OUT_ROOT = path.join(__dirname, 'out', 'store-2026');
 
 const browser = await chromium.launch();
 
 for (const lang of LANGS) {
-  for (const spec of JOBS) {
+  for (const spec of ACTIVE) {
     const dir = path.join(OUT_ROOT, lang, spec.folder);
     fs.mkdirSync(dir, { recursive: true });
     const page = await browser.newPage({
@@ -57,10 +60,11 @@ es/ y en/
   google-play/                   1080×1920   Play Store · Android
   app-store-iphone-1284x2778/    1284×2778   App Store iPhone 6.7"
   app-store-iphone-1242x2688/    1242×2688   App Store iPhone 6.5"
-  app-store-ipad/                2048×2732   App Store iPad 12.9"
+  app-store-ipad-2048x2732/      2048×2732   App Store iPad 12.9"
+  app-store-ipad-2064x2752/      2064×2752   App Store iPad 13"
 
 Las de Android se arman con las capturas de iPhone y mockup Pixel.
-Apple acepta 1242×2688 o 1284×2778 (o las versiones landscape).
+iPhone: 1242×2688 o 1284×2778. iPad 12.9"/13": 2048×2732 o 2064×2752.
 `;
 fs.writeFileSync(path.join(OUT_ROOT, 'README.txt'), readme);
 console.log('DONE', OUT_ROOT);

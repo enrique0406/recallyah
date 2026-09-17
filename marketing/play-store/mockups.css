@@ -165,9 +165,18 @@
   isolation:isolate;
 }
 
-/* iPad canvas: native 2048×2732, no 1080-scale */
-body[data-device="ipad"] .slide{width:2048px;height:2732px;}
-body[data-device="ipad"] .comp{width:2048px;height:2732px;}
+/* iPad canvas — App Store 12.9" 2048×2732 or 13" 2064×2752 */
+body[data-device="ipad"] .slide{
+  width: var(--slide-w, 2048px);
+  height: var(--slide-h, 2732px);
+}
+body[data-device="ipad"] .comp{
+  position:absolute;left:50%;top:50%;
+  width:2048px;height:2732px;
+  margin:-1366px 0 0 -1024px;
+  transform:scale(var(--ipad-scale-x, 1), var(--ipad-scale-y, 1));
+  transform-origin:center center;
+}
 body[data-device="ipad"] .copywrap{padding:110px 140px 0;}
 body[data-device="ipad"] .kicker{font-size:32px;margin-bottom:22px;}
 body[data-device="ipad"] .headline{font-size:92px;letter-spacing:-2px;}
