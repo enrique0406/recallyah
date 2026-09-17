@@ -7,7 +7,7 @@ Las de iPad 12.9"/13" salen en 2048×2732 o 2064×2752.
 
 ## Salida lista
 
-`out/Recallyah-capturas-tienda.zip` y `out/store-2026/`
+`out/Recallyah-capturas-ipad.zip` (solo iPad), `out/Recallyah-capturas-tienda.zip` y `out/store-2026/`
 
 ```
 es|en/
