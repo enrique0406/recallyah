@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Recallyah · asistente</title>
+<link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./mockups.css">
+<style>
+  [data-key="asistente"] .phone{margin-top:60px;}
+  [data-key="asistente"] .vcmd  {left:2px;  top:30px;}
+  [data-key="asistente"] .result{right:60px; bottom:150px;}
+</style>
+</head>
+<body>
+  <section class="slide coral" data-key="asistente">
+    <div class="comp">
+      <div class="deco">
+        <div class="blob" style="width:880px;height:880px;right:-300px;top:-260px;background:rgba(253,247,236,.11);"></div>
+        <div class="blob" style="width:440px;height:440px;left:-190px;bottom:-140px;background:rgba(142,47,75,.22);"></div>
+      </div>
+      <div class="badge" data-copy="badge">★ Asistente IA</div>
+      <div class="thread" aria-hidden="true">
+        <svg viewBox="0 0 1080 1920" preserveAspectRatio="none" fill="none">
+          <path d="M -30 1150 C 120 1150 180 1000 300 1000 C 400 1000 440 1430 540 1430 C 640 1430 680 1000 780 1000 C 900 1000 960 1150 1110 1150"/>
+          <circle cx="300" cy="1000" r="13"/>
+          <circle cx="780" cy="1000" r="13"/>
+          <circle cx="0" cy="1150" r="12"/>
+          <circle cx="1080" cy="1150" r="12"/>
+        </svg>
+      </div>
+      <div class="copywrap">
+        <div class="kicker"><span class="kdot"></span><span data-copy="kicker">Solo hablá</span></div>
+        <div class="headline" data-copy="headline">Decilo.<br>La <b>IA</b> lo crea.</div>
+      </div>
+      <div class="stage">
+        <div class="phone tilt-r" data-shot="asistente"></div>
+        <div class="chip pill vcmd" data-chip="vcmd">
+          <span class="ib" style="background:rgba(239,90,120,.16);color:var(--coral)">
+            <svg viewBox="0 0 24 24" fill="none"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          </span>
+          <span class="ct"><span class="cs">Dijiste</span>tomar agua a las 8</span>
+        </div>
+        <div class="chip result" data-chip="result">
+          <span class="ib" style="background:rgba(46,160,110,.18);color:#2ea06e">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="ct">Listo<span class="cs">Hábito en tu agenda</span></span>
+        </div>
+        <img class="gecko" style="width:346px;left:8px;bottom:150px;transform:rotate(-5deg);" src="./assets/masco-coral.png" alt="">
+      </div>
+      <div class="brand"><img src="./assets/logo-nuevo-cream.png" alt=""><span>Recallyah</span></div>
+    </div>
+  </section>
+  <script src="./device.js"></script>
+</body>
+</html>

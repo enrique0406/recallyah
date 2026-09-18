@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Recallyah · feature graphic</title>
+<link rel="stylesheet" href="./fonts/fredoka.css">
+<style>
+:root{
+  --crema:#F5EDDD;
+  --dorado:#E8A33D;
+  --coral:#ef5a78;
+  --navy:#2B2438;
+  --creamText:#FDF7EC;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{background:#17131e;}
+body{
+  font-family:'Fredoka',system-ui,sans-serif;
+  display:flex;flex-direction:column;align-items:center;gap:36px;padding:40px;
+}
+
+.banner{
+  position:relative;width:1024px;height:500px;overflow:hidden;
+  isolation:isolate;
+  display:flex;align-items:center;justify-content:center;
+}
+.banner.crema{background:var(--crema);}
+.banner.coral{background:var(--coral);}
+.banner.navy{background:var(--navy);}
+.banner.dorado{background:var(--dorado);}
+
+.deco{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+.blob{position:absolute;border-radius:50%;}
+
+.lockup{
+  position:relative;z-index:2;
+  display:flex;align-items:center;gap:22px;
+}
+.lockup img{height:78px;width:auto;display:block;}
+.lockup span{
+  font-weight:600;font-size:84px;letter-spacing:-1.4px;line-height:1;
+}
+.crema .lockup span,.dorado .lockup span{color:var(--navy);}
+.coral .lockup span,.navy .lockup span{color:var(--creamText);}
+
+.thread{position:absolute;inset:0;z-index:1;pointer-events:none;}
+.thread svg{width:100%;height:100%;display:block;}
+.thread path{
+  fill:none;stroke:currentColor;stroke-width:6;
+  stroke-linecap:round;stroke-dasharray:0.1 20;opacity:.7;
+}
+.thread circle{fill:currentColor;}
+.crema .thread,.dorado .thread{color:var(--dorado);}
+.coral .thread{color:rgba(253,247,236,.55);}
+.navy .thread{color:var(--dorado);}
+
+.cap{
+  font-family:system-ui,sans-serif;font-size:13px;color:#c9c2d4;letter-spacing:.4px;
+}
+</style>
+</head>
+<body>
+
+  <p class="cap">A · crema</p>
+  <section class="banner crema" data-opt="a-crema">
+    <div class="deco">
+      <div class="blob" style="width:520px;height:520px;right:-180px;bottom:-220px;background:rgba(232,163,61,.14);"></div>
+      <div class="blob" style="width:340px;height:340px;left:-140px;top:-80px;background:rgba(239,90,120,.10);"></div>
+    </div>
+    <div class="lockup">
+      <img src="./assets/logo-nuevo.png" alt="">
+      <span>Recallyah</span>
+    </div>
+  </section>
+
+  <p class="cap">B · coral</p>
+  <section class="banner coral" data-opt="b-coral">
+    <div class="deco">
+      <div class="blob" style="width:480px;height:480px;right:-160px;top:-180px;background:rgba(253,247,236,.14);"></div>
+      <div class="blob" style="width:300px;height:300px;left:-100px;bottom:-120px;background:rgba(43,36,56,.10);"></div>
+    </div>
+    <div class="lockup">
+      <img src="./assets/logo-nuevo-cream.png" alt="">
+      <span>Recallyah</span>
+    </div>
+  </section>
+
+  <p class="cap">C · navy</p>
+  <section class="banner navy" data-opt="c-navy">
+    <div class="deco">
+      <div class="blob" style="width:560px;height:560px;right:-200px;bottom:-240px;background:rgba(232,163,61,.16);"></div>
+      <div class="blob" style="width:380px;height:380px;left:-140px;top:-120px;background:rgba(239,90,120,.12);"></div>
+    </div>
+    <div class="lockup">
+      <img src="./assets/logo-nuevo-cream.png" alt="">
+      <span>Recallyah</span>
+    </div>
+  </section>
+
+  <p class="cap">D · crema + hilo</p>
+  <section class="banner crema" data-opt="d-hilo">
+    <div class="deco">
+      <div class="blob" style="width:420px;height:420px;right:-140px;top:-160px;background:rgba(239,90,120,.09);"></div>
+    </div>
+    <div class="thread" aria-hidden="true">
+      <svg viewBox="0 0 1024 500" preserveAspectRatio="none">
+        <path d="M -20 390 C 160 390 220 300 390 300 C 540 300 600 400 760 400 C 880 400 940 330 1044 330"/>
+        <circle cx="390" cy="300" r="7"/>
+        <circle cx="760" cy="400" r="7"/>
+      </svg>
+    </div>
+    <div class="lockup">
+      <img src="./assets/logo-nuevo.png" alt="">
+      <span>Recallyah</span>
+    </div>
+  </section>
+
+</body>
+</html>

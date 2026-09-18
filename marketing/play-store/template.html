@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Recallyah · store screenshots</title>
+<style>
+  :root{ --s:0.18; }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;background:#241d30;padding:40px 36px 80px;
+    font-family:'Fredoka',system-ui,sans-serif;color:#FDF7EC;
+  }
+  h1{font-size:28px;font-weight:600;margin:0 0 8px;}
+  p.sub{margin:0 0 28px;font-size:16px;opacity:.6;}
+  h2{font-size:20px;margin:36px 0 16px;font-weight:600;}
+  .row{display:flex;flex-wrap:wrap;gap:28px 22px;}
+  .frame{
+    width:calc(1080px * var(--s));
+    height:calc(1920px * var(--s));
+    overflow:hidden;border-radius:18px;
+    box-shadow:0 18px 40px -12px rgba(0,0,0,.55);
+  }
+  .frame.iphone{width:calc(1320px * var(--s));height:calc(2868px * var(--s));}
+  .frame.ipad{width:calc(2048px * var(--s));height:calc(2732px * var(--s)); --s:0.12;}
+  .frame iframe{border:0;background:#3a3340;transform-origin:top left;}
+  .frame.android iframe{width:1160px;height:2000px;transform:scale(0.18);margin-left:calc(-40px * 0.18);margin-top:calc(-40px * 0.18);}
+  .frame.iphone iframe{width:1400px;height:2950px;transform:scale(0.18);}
+  .frame.ipad iframe{width:2128px;height:2812px;transform:scale(0.12);}
+  .cap{margin-top:10px;font-size:13px;opacity:.7;}
+</style>
+</head>
+<body>
+  <h1>Recallyah · 36 capturas</h1>
+  <p class="sub">6 pantallas × iPhone / Android / iPad × ES / EN</p>
+  <div id="app"></div>
+<script>
+const SLIDES = ['hoy','asistente','gecko','agua','ligas','notas'];
+const app = document.getElementById('app');
+for (const lang of ['es','en']) {
+  for (const device of ['android','iphone','ipad']) {
+    const h = document.createElement('h2');
+    h.textContent = `${lang.toUpperCase()} · ${device}`;
+    app.appendChild(h);
+    const row = document.createElement('div'); row.className = 'row';
+    for (const key of SLIDES) {
+      const item = document.createElement('div');
+      item.innerHTML = `
+        <div class="frame ${device}"><iframe src="./${key}.html?device=${device}&lang=${lang}" scrolling="no" loading="lazy"></iframe></div>
+        <div class="cap">${key}</div>`;
+      row.appendChild(item);
+    }
+    app.appendChild(row);
+  }
+}
+</script>
+</body>
+</html>
