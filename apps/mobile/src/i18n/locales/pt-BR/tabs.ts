@@ -14,6 +14,7 @@ export default {
         semana: "Semana",
         horario: "Horário",
         libre: "Livre",
+        tags: "#tags (filtrar)",
       },
       errorCarga: "Não foi possível carregar as rotinas.",
       sinEtiquetas: "Ainda não há etiquetas.",
@@ -88,6 +89,13 @@ export default {
       tabGlobal: "Global",
       tabAmigos: "Amigos",
       ligaGlobal: "Liga global",
+      tiers: {
+        bronce: "Liga Bronze",
+        plata: "Liga Prata",
+        oro: "Liga Ouro",
+        diamante: "Liga Diamante",
+        maestro: "Liga Mestre",
+      },
       tiempoRecuperado: "Tempo recuperado",
       ranking: "Ranking",
       privadas: "Liga privada",
@@ -130,6 +138,15 @@ export default {
       salvadoHint: "Economizado das redes. Acumula para sempre.",
       salvadoFrase:
         "{{days}} dias, {{hours}} h, {{minutes}} min e {{seconds}} s salvos do scroll.",
+      usoPantalla: {
+        titulo: "Medir o tempo salvo",
+        mensaje:
+          "Para o tempo salvo somar de verdade quando você larga as redes, o Recallyah precisa ver o uso dos apps. Os Ajustes abrem — ative o Recallyah em Acesso ao uso. Nada é compartilhado.",
+        mensajeIOS:
+          "O Recallyah pede Screen Time para descontar redes, jogos e vídeos do tempo salvo. Face ID e depois você escolhe esses apps. Música e produtividade não contam. Nada é compartilhado.",
+        continuar: "Continuar",
+        banner: "Ative o acesso ao uso dos apps para acumular tempo real. Toque aqui.",
+      },
       rankingSubGlobal: "Os segundos desta semana. O 1º aparece mesmo se você estiver por último.",
       rankingSubAmigos: "Os segundos deste grupo. O 1º aparece mesmo se você estiver por último.",
       recompensas: "Recompensas",

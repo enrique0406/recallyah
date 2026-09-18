@@ -43,6 +43,12 @@ module.exports = function withUserScriptSandboxingFix(config) {
       undefined,
       "ExpoWidgetsTarget",
     );
+    xcodeProject.updateBuildProperty(
+      "ENABLE_USER_SCRIPT_SANDBOXING",
+      "NO",
+      undefined,
+      "DeviceActivityMonitor",
+    );
     return config;
   });
 };

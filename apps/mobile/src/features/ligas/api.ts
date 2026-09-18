@@ -2,9 +2,7 @@ import { api } from "../../lib/api";
 
 export const LIGA_STATUS_KEY = ["ligas", "me"] as const;
 
-// TEMPORAL: todavía no hay Screen Time (iOS) ni UsageStatsManager (Android).
-// Hasta esa integración, cada sync manda este delta fijo para ejercitar el
-// backend. Reemplazar por el tiempo real recuperado y borrar esta constante.
+// Fallback cuando no hay medición nativa (Expo Go / simulador / build viejo).
 export const PLACEHOLDER_SECONDS_DELTA = 60;
 
 export type LeagueGroupType = "global" | "private";

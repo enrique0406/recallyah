@@ -47,15 +47,7 @@ type Lens = RoutineFilter | "tags";
 
 // Fila de la lista virtualizada: o una cabecera de franja, o una tarjeta.
 type Row = { kind: "head"; label: string } | { kind: "card"; item: Item };
-// "tags" queda como "#tags" en TODOS los idiomas: es la misma sintaxis que
-// usan las etiquetas en el resto de la app (#salud, #foco…), no una palabra.
-const FILTERS: { key: Lens; label: string | null }[] = [
-  { key: "hoy", label: null },
-  { key: "semana", label: null },
-  { key: "horario", label: null },
-  { key: "libre", label: null },
-  { key: "tags", label: "#tags" },
-];
+const FILTERS: Lens[] = ["hoy", "semana", "horario", "libre", "tags"];
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -274,15 +266,15 @@ export default function RutinasScreen() {
           style={styles.pillsRow}
           contentContainerStyle={styles.pills}
         >
-          {FILTERS.map((f) => {
-            const on = filter === f.key;
-            const label = f.label ?? tr(`tabs.rutinas.filtros.${f.key}`);
+          {FILTERS.map((key) => {
+            const on = filter === key;
+            const label = tr(`tabs.rutinas.filtros.${key}`);
             return (
               <Pressable
-                key={f.key}
+                key={key}
                 style={[styles.pill, on && styles.pillOn]}
                 onPress={() => {
-                  setFilter(f.key);
+                  setFilter(key);
                   setTagFilter(null);
                 }}
               >

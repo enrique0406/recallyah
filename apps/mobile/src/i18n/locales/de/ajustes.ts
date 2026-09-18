@@ -56,6 +56,10 @@ export default {
         titulo: "Erinnerungen zur genauen Uhrzeit",
         hint: "Ohne diese Berechtigung können Erinnerungen zu spät kommen. Zum Aktivieren tippen.",
       },
+      usoPantalla: {
+        titulo: "Von sozialen Netzen gesparte Zeit",
+        hint: "Ohne diese Berechtigung kann die Liga nicht messen, was du nicht scrollst. Zum Aktivieren tippen.",
+      },
     },
     congelados: {
       titulo: "EINGEFRORENE ELEMENTE",

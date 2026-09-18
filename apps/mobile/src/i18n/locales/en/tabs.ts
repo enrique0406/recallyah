@@ -14,6 +14,7 @@ export default {
         semana: "Week",
         horario: "Scheduled",
         libre: "Free",
+        tags: "#tags (filter)",
       },
       errorCarga: "Couldn't load your routines.",
       sinEtiquetas: "No tags yet.",
@@ -88,6 +89,13 @@ export default {
       tabGlobal: "Global",
       tabAmigos: "Friends",
       ligaGlobal: "Global league",
+      tiers: {
+        bronce: "Bronze League",
+        plata: "Silver League",
+        oro: "Gold League",
+        diamante: "Diamond League",
+        maestro: "Master League",
+      },
       tiempoRecuperado: "Recovered time",
       ranking: "Ranking",
       privadas: "Private league",
@@ -130,6 +138,15 @@ export default {
       salvadoHint: "Saved from socials. It adds up forever.",
       salvadoFrase:
         "{{days}} days, {{hours}} h, {{minutes}} min and {{seconds}} s saved from scrolling.",
+      usoPantalla: {
+        titulo: "Measure time saved",
+        mensaje:
+          "For time saved to add up when you stay off socials, Recallyah needs app-usage access. Settings will open — turn Recallyah on under Usage access. Nothing is shared.",
+        mensajeIOS:
+          "Recallyah asks for Screen Time so it can subtract socials, games, and videos from time saved. Face ID, then pick those apps. Music and productivity don’t count. Nothing is shared.",
+        continuar: "Continue",
+        banner: "Turn on app-usage access to accumulate real time. Tap here.",
+      },
       rankingSubGlobal: "This week's seconds. 1st place stays visible even if you're last.",
       rankingSubAmigos: "This group's seconds. 1st place stays visible even if you're last.",
       recompensas: "Rewards",

@@ -23,6 +23,7 @@ import { dialogError, dialogInfo } from "../../src/shell/dialog";
 import { useAuth } from "../../src/auth/AuthContext";
 import { useLigaStatus } from "../../src/features/ligas/useLigaStatus";
 import { useSyncRecoveredTime } from "../../src/features/ligas/useSyncRecoveredTime";
+import { usePromptUsageAccess } from "../../src/features/ligas/useUsageAccess";
 import { useCrearLigaPrivada } from "../../src/features/ligas/useCrearLigaPrivada";
 import { useUnirseLigaPrivada } from "../../src/features/ligas/useUnirseLigaPrivada";
 import {
@@ -49,6 +50,7 @@ export default function LigasScreen() {
   const styles = useMemo(() => makeStyles(t), [t]);
   const { status, isError, refetch } = useLigaStatus();
   const { sync } = useSyncRecoveredTime();
+  const usageAccess = usePromptUsageAccess();
   const { crear, isPending: creating } = useCrearLigaPrivada();
   const { unirse, isPending: joining } = useUnirseLigaPrivada();
   const [tab, setTab] = useState<TabKey>("global");
@@ -182,6 +184,15 @@ export default function LigasScreen() {
             <Text style={styles.retryBannerText}>{tr("tabs.ligas.errorCarga")}</Text>
           </Pressable>
         ) : null}
+        {usageAccess.needsPermission ? (
+          <Pressable
+            style={styles.retryBanner}
+            onPress={() => void usageAccess.openSettings()}
+            accessibilityRole="button"
+          >
+            <Text style={styles.retryBannerText}>{tr("tabs.ligas.usoPantalla.banner")}</Text>
+          </Pressable>
+        ) : null}
         {tab === "global" ? (
           <GlobalTab
             board={globalBoard}
@@ -241,7 +252,7 @@ function GlobalTab({
       </>
     );
   }
-  const title = formatLeagueName(board.league?.name, tr("tabs.ligas.ligaGlobal"));
+  const title = formatLeagueName(board.league, tr);
   const rows = rankingOf(board);
   return (
     <>
@@ -262,7 +273,7 @@ function GlobalTab({
         styles={styles}
         tr={tr}
       />
-      <PayoutsCard board={board} styles={styles} />
+      <PayoutsCard board={board} styles={styles} lang={lang} />
       <RankingCard
         rows={rows}
         meId={board.me?.participantId}
@@ -394,9 +405,11 @@ function AmigosTab({
 function PayoutsCard({
   board,
   styles,
+  lang,
 }: {
   board: LigaBoard;
   styles: ReturnType<typeof makeStyles>;
+  lang: string;
 }) {
   const payouts =
     board.payouts && board.payouts.length > 0
@@ -410,7 +423,7 @@ function PayoutsCard({
       {payouts.map((p) => (
         <View key={p.place} style={styles.payoutCol}>
           <MedalIcon position={p.place} size={28} />
-          <Text style={styles.payoutPlace}>{p.place}º</Text>
+          <Text style={styles.payoutPlace}>{formatPlace(p.place, lang)}</Text>
           <View style={styles.payoutCoinRow}>
             <Image source={GECKCOIN} style={styles.payoutCoin} />
             <Text style={styles.payoutAmt}>{p.geckcoin}</Text>
@@ -616,9 +629,44 @@ function lifetimeSeconds(status: LigaStatus | undefined): number {
   return fromMe;
 }
 
-function formatLeagueName(name: string | null | undefined, fallback: string): string {
-  if (!name) return fallback;
-  return /^liga\b/i.test(name) ? name : `Liga ${name}`;
+const LEAGUE_TIER_SLUGS = ["bronce", "plata", "oro", "diamante", "maestro"] as const;
+
+const LEAGUE_NAME_SLUGS: Record<string, (typeof LEAGUE_TIER_SLUGS)[number]> = {
+  bronce: "bronce",
+  bronze: "bronce",
+  plata: "plata",
+  silver: "plata",
+  oro: "oro",
+  gold: "oro",
+  diamante: "diamante",
+  diamond: "diamante",
+  maestro: "maestro",
+  master: "maestro",
+};
+
+function leagueNameSlug(name: string): (typeof LEAGUE_TIER_SLUGS)[number] | null {
+  const n = name
+    .trim()
+    .toLowerCase()
+    .replace(/^liga\s+/, "")
+    .replace(/\s+league$/, "");
+  return LEAGUE_NAME_SLUGS[n] ?? null;
+}
+
+function formatLeagueName(
+  league: { name?: string | null; tier?: number | null } | null | undefined,
+  tr: Tr,
+): string {
+  const fallback = tr("tabs.ligas.ligaGlobal");
+  if (!league) return fallback;
+  const fromTier =
+    league.tier != null && league.tier >= 1 && league.tier <= 5
+      ? LEAGUE_TIER_SLUGS[league.tier - 1]
+      : null;
+  const fromName = league.name ? leagueNameSlug(league.name) : null;
+  const slug = fromTier ?? fromName;
+  if (slug) return tr(`tabs.ligas.tiers.${slug}`);
+  return league.name?.trim() || fallback;
 }
 
 function formatMultiplier(tier: number | undefined): string {

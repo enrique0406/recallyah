@@ -14,6 +14,7 @@ export default {
         semana: "Woche",
         horario: "Geplant",
         libre: "Frei",
+        tags: "#tags (filtern)",
       },
       errorCarga: "Die Routinen konnten nicht geladen werden.",
       sinEtiquetas: "Noch keine Tags.",
@@ -88,6 +89,13 @@ export default {
       tabGlobal: "Global",
       tabAmigos: "Freunde",
       ligaGlobal: "Globale Liga",
+      tiers: {
+        bronce: "Bronze-Liga",
+        plata: "Silber-Liga",
+        oro: "Gold-Liga",
+        diamante: "Diamant-Liga",
+        maestro: "Meister-Liga",
+      },
       tiempoRecuperado: "Zurückgewonnene Zeit",
       ranking: "Ranking",
       privadas: "Private Liga",
@@ -130,6 +138,15 @@ export default {
       salvadoHint: "Von den sozialen Netzen gespart. Zählt für immer.",
       salvadoFrase:
         "{{days}} Tage, {{hours}} Std., {{minutes}} Min. und {{seconds}} Sek. vor dem Scrollen gerettet.",
+      usoPantalla: {
+        titulo: "Gesparte Zeit messen",
+        mensaje:
+          "Damit die gesparte Zeit wirklich zählt, wenn du Social Media lässt, braucht Recallyah Zugriff auf die App-Nutzung. Es öffnen sich die Einstellungen — Recallyah unter Nutzungszugriff aktivieren. Es wird nichts geteilt.",
+        mensajeIOS:
+          "Recallyah fragt nach Screen Time, um soziale Netze, Spiele und Videos von der gesparten Zeit abzuziehen. Face ID, dann diese Apps wählen. Musik und Produktivität zählen nicht. Es wird nichts geteilt.",
+        continuar: "Weiter",
+        banner: "Nutzungszugriff aktivieren, um echte Zeit zu sammeln. Hier tippen.",
+      },
       rankingSubGlobal: "Die Sekunden dieser Woche. Platz 1 bleibt sichtbar, auch wenn du letzter bist.",
       rankingSubAmigos: "Die Sekunden dieser Gruppe. Platz 1 bleibt sichtbar, auch wenn du letzter bist.",
       recompensas: "Belohnungen",
