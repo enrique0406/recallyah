@@ -23,6 +23,9 @@ Orden: `01-hoy` `02-asistente` `03-gecko` `04-agua` `05-ligas` `06-notas`
 Arrastrá iPhone o iPad en el drop zone de App Store Connect (hasta 10 capturas, 3 vistas previas).
 Android se arma con las capturas de iPhone + mockup Pixel. `node render.mjs ipad` regenera solo iPad.
 
+Feature graphic (banner 1024×500): `out/google-play/feature-graphic-1024x500.png`.
+Opciones extra en `out/google-play/banner-opciones/`. `node render-banner.mjs` las regenera.
+
 ## Regenerar
 
 ```bash

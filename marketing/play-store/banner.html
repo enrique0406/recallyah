@@ -9,199 +9,111 @@
   --crema:#F5EDDD;
   --dorado:#E8A33D;
   --coral:#ef5a78;
-  --coralDeep:#8e2f4b;
   --navy:#2B2438;
   --creamText:#FDF7EC;
 }
 *{margin:0;padding:0;box-sizing:border-box;}
 html,body{background:#17131e;}
-body{font-family:'Fredoka',system-ui,sans-serif;display:flex;justify-content:center;padding:40px;}
+body{
+  font-family:'Fredoka',system-ui,sans-serif;
+  display:flex;flex-direction:column;align-items:center;gap:36px;padding:40px;
+}
 
-/* lienzo exacto de Google Play */
 .banner{
   position:relative;width:1024px;height:500px;overflow:hidden;
   isolation:isolate;
-  /* base navy con leve deriva a ciruela hacia la derecha */
-  background:linear-gradient(105deg,#241E30 0%,#2B2438 46%,#3A2E4C 100%);
-}
-
-/* ---- atmósfera ---- */
-.deco{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
-.glow{position:absolute;border-radius:50%;}
-/* halo cálido detrás de la mascota: liga el oro de la medalla con el fondo */
-.glow.oro{
-  width:600px;height:600px;right:-110px;top:-40px;
-  background:radial-gradient(circle,rgba(232,163,61,.52) 0%,rgba(232,163,61,.2) 40%,rgba(232,163,61,0) 68%);
-}
-.glow.coral{
-  width:520px;height:520px;right:150px;bottom:-260px;
-  background:radial-gradient(circle,rgba(239,90,120,.34) 0%,rgba(239,90,120,0) 66%);
-}
-.glow.violeta{
-  width:420px;height:420px;left:-150px;bottom:-170px;
-  background:radial-gradient(circle,rgba(124,70,192,.30) 0%,rgba(124,70,192,0) 68%);
-}
-/* viñeta: hunde las esquinas y empuja la mirada al centro */
-.vignette{
-  position:absolute;inset:0;z-index:3;pointer-events:none;
-  background:radial-gradient(120% 90% at 42% 50%,rgba(0,0,0,0) 42%,rgba(15,11,20,.42) 100%);
-}
-/* grano sutil: le saca el plano digital al degradado */
-.grain{
-  position:absolute;inset:0;z-index:4;pointer-events:none;opacity:.5;mix-blend-mode:overlay;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E");
-}
-
-/* estrellitas de constancia */
-.spark{position:absolute;z-index:2;color:var(--dorado);opacity:.9;}
-.spark svg{display:block;width:100%;height:auto;}
-
-/* hilo de constancia: mismo recurso que cose las 6 capturas */
-.thread{position:absolute;inset:0;z-index:2;pointer-events:none;color:var(--dorado);}
-.thread svg{width:100%;height:100%;display:block;overflow:visible;}
-.thread path{
-  fill:none;stroke:currentColor;stroke-width:6;
-  stroke-linecap:round;stroke-dasharray:0.1 21;opacity:.75;
-}
-.thread circle{fill:currentColor;}
-
-/* ---- marca + copy (izquierda) ---- */
-.copy{position:absolute;z-index:6;left:70px;top:0;height:100%;
-  display:flex;flex-direction:column;justify-content:center;gap:22px;}
-
-.lockup{display:flex;align-items:center;gap:15px;}
-.lockup img{height:58px;width:auto;display:block;}
-.lockup span{font-weight:600;font-size:38px;letter-spacing:.3px;color:var(--creamText);}
-
-.kicker{
-  display:inline-flex;align-items:center;gap:12px;
-  font-weight:600;font-size:18px;letter-spacing:4.2px;text-transform:uppercase;
-  color:var(--crema);opacity:.72;
-}
-.kicker .kdot{width:10px;height:10px;border-radius:50%;background:var(--coral);flex:none;}
-
-.headline{
-  font-weight:600;font-size:70px;line-height:1.08;letter-spacing:-1.6px;color:var(--creamText);
-  text-shadow:0 12px 30px rgba(10,7,14,.45);
-}
-.headline b{font-weight:700;color:var(--dorado);}
-
-/* subrayado dibujado a mano bajo la palabra de acento */
-.uline{position:relative;display:inline-block;}
-.uline svg{position:absolute;left:-3px;right:-3px;bottom:-7px;width:calc(100% + 6px);height:10px;overflow:visible;}
-.uline path{fill:none;stroke:var(--coral);stroke-width:6;stroke-linecap:round;}
-
-/* ---- teléfono real ---- */
-.phone{
-  position:absolute;z-index:5;width:262px;background:#191320;
-  padding:6px;border-radius:30px;
-  box-shadow:0 40px 70px -18px rgba(8,5,12,.75),0 10px 24px rgba(8,5,12,.5);
-}
-.phone .screen{
-  position:relative;border-radius:25px;overflow:hidden;background:var(--crema);
-  display:flex;flex-direction:column;
-}
-.statusbar{
-  position:relative;height:21px;display:flex;align-items:center;
-  padding:0 14px;background:var(--crema);color:var(--navy);
-  font-weight:600;font-size:10px;
-}
-.statusbar .cam{
-  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  width:7px;height:7px;border-radius:50%;background:#191320;
-}
-.statusbar .sb-r{margin-left:auto;display:flex;align-items:center;gap:4px;}
-.statusbar .sb-r svg{display:block;}
-.phone img{display:block;width:100%;}
-/* brillo de pantalla */
-.phone .glare{
-  position:absolute;inset:0;z-index:2;pointer-events:none;
-  background:linear-gradient(115deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 38%);
-}
-
-/* ---- piezas flotantes ---- */
-.chip{
-  position:absolute;z-index:7;display:inline-flex;align-items:center;gap:11px;
-  background:var(--creamText);color:var(--navy);
-  font-weight:600;font-size:19px;padding:10px 20px 10px 11px;border-radius:16px;
-  box-shadow:0 20px 38px -10px rgba(8,5,12,.7);white-space:nowrap;
-}
-.chip.pill{border-radius:100px;}
-.chip.coral{background:var(--coral);color:var(--creamText);}
-.chip .ib{
-  width:36px;height:36px;border-radius:50%;flex:none;
   display:flex;align-items:center;justify-content:center;
 }
-.chip .ib svg{width:20px;height:20px;display:block;}
-.chip .ct{display:flex;flex-direction:column;line-height:1.15;}
-.chip .cs{font-weight:500;font-size:14px;opacity:.55;}
-.chip.coral .cs{opacity:.85;}
+.banner.crema{background:var(--crema);}
+.banner.coral{background:var(--coral);}
+.banner.navy{background:var(--navy);}
+.banner.dorado{background:var(--dorado);}
 
-/* mascota campeona */
-.masco{position:absolute;z-index:6;filter:drop-shadow(0 26px 34px rgba(8,5,12,.6));}
+.deco{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+.blob{position:absolute;border-radius:50%;}
+
+.lockup{
+  position:relative;z-index:2;
+  display:flex;align-items:center;gap:22px;
+}
+.lockup img{height:78px;width:auto;display:block;}
+.lockup span{
+  font-weight:600;font-size:84px;letter-spacing:-1.4px;line-height:1;
+}
+.crema .lockup span,.dorado .lockup span{color:var(--navy);}
+.coral .lockup span,.navy .lockup span{color:var(--creamText);}
+
+.thread{position:absolute;inset:0;z-index:1;pointer-events:none;}
+.thread svg{width:100%;height:100%;display:block;}
+.thread path{
+  fill:none;stroke:currentColor;stroke-width:6;
+  stroke-linecap:round;stroke-dasharray:0.1 20;opacity:.7;
+}
+.thread circle{fill:currentColor;}
+.crema .thread,.dorado .thread{color:var(--dorado);}
+.coral .thread{color:rgba(253,247,236,.55);}
+.navy .thread{color:var(--dorado);}
+
+.cap{
+  font-family:system-ui,sans-serif;font-size:13px;color:#c9c2d4;letter-spacing:.4px;
+}
 </style>
 </head>
 <body>
-  <!-- Feature graphic Google Play · 1024x500 · sin transparencia -->
-  <section class="banner">
 
+  <p class="cap">A · crema</p>
+  <section class="banner crema" data-opt="a-crema">
     <div class="deco">
-      <div class="glow oro"></div>
-      <div class="glow coral"></div>
-      <div class="glow violeta"></div>
+      <div class="blob" style="width:520px;height:520px;right:-180px;bottom:-220px;background:rgba(232,163,61,.14);"></div>
+      <div class="blob" style="width:340px;height:340px;left:-140px;top:-80px;background:rgba(239,90,120,.10);"></div>
     </div>
+    <div class="lockup">
+      <img src="./assets/logo-nuevo.png" alt="">
+      <span>Recallyah</span>
+    </div>
+  </section>
 
-    <!-- el hilo entra por la izquierda y sube hasta la mascota -->
+  <p class="cap">B · coral</p>
+  <section class="banner coral" data-opt="b-coral">
+    <div class="deco">
+      <div class="blob" style="width:480px;height:480px;right:-160px;top:-180px;background:rgba(253,247,236,.14);"></div>
+      <div class="blob" style="width:300px;height:300px;left:-100px;bottom:-120px;background:rgba(43,36,56,.10);"></div>
+    </div>
+    <div class="lockup">
+      <img src="./assets/logo-nuevo-cream.png" alt="">
+      <span>Recallyah</span>
+    </div>
+  </section>
+
+  <p class="cap">C · navy</p>
+  <section class="banner navy" data-opt="c-navy">
+    <div class="deco">
+      <div class="blob" style="width:560px;height:560px;right:-200px;bottom:-240px;background:rgba(232,163,61,.16);"></div>
+      <div class="blob" style="width:380px;height:380px;left:-140px;top:-120px;background:rgba(239,90,120,.12);"></div>
+    </div>
+    <div class="lockup">
+      <img src="./assets/logo-nuevo-cream.png" alt="">
+      <span>Recallyah</span>
+    </div>
+  </section>
+
+  <p class="cap">D · crema + hilo</p>
+  <section class="banner crema" data-opt="d-hilo">
+    <div class="deco">
+      <div class="blob" style="width:420px;height:420px;right:-140px;top:-160px;background:rgba(239,90,120,.09);"></div>
+    </div>
     <div class="thread" aria-hidden="true">
-      <svg viewBox="0 0 1024 500" preserveAspectRatio="none" fill="none">
-        <path d="M -30 476 C 140 476 190 430 330 430 C 470 430 520 372 640 372 C 740 372 770 336 856 336"/>
-        <circle cx="330" cy="430" r="7"/>
-        <circle cx="640" cy="372" r="7"/>
+      <svg viewBox="0 0 1024 500" preserveAspectRatio="none">
+        <path d="M -20 390 C 160 390 220 300 390 300 C 540 300 600 400 760 400 C 880 400 940 330 1044 330"/>
+        <circle cx="390" cy="300" r="7"/>
+        <circle cx="760" cy="400" r="7"/>
       </svg>
     </div>
-
-    <!-- destellos -->
-    <div class="spark" style="width:34px;left:600px;top:64px;transform:rotate(-12deg);opacity:.85;">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.6 8.2L23 12l-8.4 3.8L12 24l-2.6-8.2L1 12l8.4-3.8z"/></svg>
+    <div class="lockup">
+      <img src="./assets/logo-nuevo.png" alt="">
+      <span>Recallyah</span>
     </div>
-    <div class="spark" style="width:20px;left:944px;top:196px;transform:rotate(8deg);opacity:.7;">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.6 8.2L23 12l-8.4 3.8L12 24l-2.6-8.2L1 12l8.4-3.8z"/></svg>
-    </div>
-    <div class="spark" style="width:15px;left:566px;top:158px;opacity:.55;">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.6 8.2L23 12l-8.4 3.8L12 24l-2.6-8.2L1 12l8.4-3.8z"/></svg>
-    </div>
-
-    <div class="copy">
-      <div class="lockup">
-        <img src="./assets/logo-nuevo-cream.png" alt="">
-        <span>Recallyah</span>
-      </div>
-      <div>
-        <div class="kicker"><span class="kdot"></span>Rutinas · Hábitos · Notas</div>
-        <div class="headline" style="margin-top:15px;">
-          Solo hablá.<br>La <span class="uline"><b>IA</b>
-            <svg viewBox="0 0 60 14" preserveAspectRatio="none"><path d="M3 9 C 16 2, 44 2, 57 8"/></svg>
-          </span> hace<br>el resto.
-        </div>
-      </div>
-    </div>
-
-    <!-- lo que dice el usuario: arranca la historia -->
-    <div class="chip coral pill" style="left:486px;top:74px;transform:rotate(-5deg);">
-      <span class="ib" style="background:rgba(253,247,236,.24);">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/>
-        </svg>
-      </span>
-      «Recordame tomar agua a las 6»
-    </div>
-
-    <!-- la coral que pide (izquierda) y la coral que ya lo logró (derecha) -->
-    <img class="masco" style="width:214px;right:296px;bottom:-18px;z-index:5;transform:rotate(-4deg);" src="./assets/masco-coral.png" alt="">
-    <img class="masco" style="width:326px;right:-6px;bottom:-24px;z-index:6;transform:rotate(3deg);" src="./assets/gecko-medalla.png" alt="">
-
-    <div class="vignette"></div>
-    <div class="grain"></div>
   </section>
+
 </body>
 </html>
