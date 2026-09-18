@@ -48,5 +48,6 @@ print(p, im.size)
 }
 
 const official = path.join(OUT, 'feature-graphic-1024x500.png');
-fs.copyFileSync(names[0], official);
+const pick = names.find((p) => path.basename(p) === 'b-coral.png') || names[0];
+fs.copyFileSync(pick, official);
 console.log('DONE', official);
