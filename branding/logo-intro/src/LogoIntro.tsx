@@ -31,7 +31,7 @@ export const LogoIntro: React.FC = () => {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const logoZoom = interpolate(logoLocal, [0, DURATION - LOGO_AT], [1.045, 1], {
+  const logoZoom = interpolate(logoLocal, [0, DURATION - LOGO_AT], [1.14, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.out(Easing.cubic),
