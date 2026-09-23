@@ -1,6 +1,7 @@
 import { BarChartBig, CalendarRange, Files, Sprout, type LucideIcon } from "lucide-react";
 import {
   AbsoluteFill,
+  Easing,
   Img,
   interpolate,
   spring,
@@ -11,26 +12,25 @@ import {
 
 const APP_ICONS: LucideIcon[] = [Sprout, BarChartBig, Files, CalendarRange];
 
-/** Un solo zoom de grande a chico. Cada icono es una capa que se cruza en el camino. */
-const ZOOM_END = 102;
-const DEPTH = 3.4;
-const ICON_SIZE = 88;
+const ZOOM_END = 96;
+const ICON_SIZE = 86;
 
 export const LogoIntro: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  // Un solo zoom, de grande a chico. La primera capa es la más cercana.
-  const zoom = interpolate(frame, [0, ZOOM_END], [DEPTH ** APP_ICONS.length, 1], {
+  // Un único zoom para todo el grupo: de grande a chico, juntos.
+  const zoom = interpolate(frame, [0, ZOOM_END], [3.6, 0.85], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
+    easing: Easing.inOut(Easing.cubic),
   });
 
   const toBlack = interpolate(frame, [ZOOM_END, ZOOM_END + 16], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const background = `rgb(${Math.round(255 * (1 - toBlack))}, ${Math.round(255 * (1 - toBlack))}, ${Math.round(255 * (1 - toBlack))})`;
+  const shade = Math.round(255 * (1 - toBlack));
 
   const logoIn = spring({
     frame: frame - (ZOOM_END + 10),
@@ -46,39 +46,29 @@ export const LogoIntro: React.FC = () => {
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: background,
+        backgroundColor: `rgb(${shade}, ${shade}, ${shade})`,
         alignItems: "center",
         justifyContent: "center",
       }}
     >
-      {APP_ICONS.map((Icon, i) => {
-        const depth = DEPTH ** (APP_ICONS.length - 1 - i);
-        const scale = zoom / depth;
-        const opacity =
-          toBlack > 0
-            ? 0
-            : interpolate(scale, [0.32, 0.7, 1.7, 2.6], [0, 1, 1, 0], {
-                extrapolateLeft: "clamp",
-                extrapolateRight: "clamp",
-              });
-        if (opacity <= 0.01) return null;
-        return (
-          <Icon
-            key={i}
-            size={ICON_SIZE}
-            color="#000000"
-            strokeWidth={2}
-            style={{
-              position: "absolute",
-              opacity,
-              transform: `scale(${scale})`,
-            }}
-          />
-        );
-      })}
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 150,
+          opacity: 1 - toBlack,
+          transform: `scale(${zoom})`,
+        }}
+      >
+        {APP_ICONS.map((Icon, i) => (
+          <Icon key={i} size={ICON_SIZE} color="#000000" strokeWidth={2} />
+        ))}
+      </div>
 
       <div
         style={{
+          position: "absolute",
           width: 260,
           height: 260,
           borderRadius: 58,
