@@ -9,59 +9,35 @@ import {
   useVideoConfig,
 } from "remotion";
 
-const SLOT = 26;
-const ICON_SIZE = 92;
-
 const APP_ICONS: LucideIcon[] = [Sprout, BarChartBig, Files, CalendarRange];
 
-/** Entra grande y se achica (zoom out) hasta el tamaño chico. */
-const ZoomIcon: React.FC<{ Icon: LucideIcon; start: number }> = ({ Icon, start }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const local = frame - start;
-  if (local < -2 || local > SLOT + 6) return null;
-
-  const settle = spring({
-    frame: local,
-    fps,
-    config: { damping: 16, stiffness: 90, mass: 0.7 },
-  });
-  const scale = interpolate(settle, [0, 1], [2.6, 1]);
-  const leave = interpolate(local, [SLOT - 6, SLOT + 4], [1, 0.35], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-  const opacity = interpolate(local, [0, 4, SLOT - 5, SLOT + 3], [0, 1, 1, 0], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-
-  return (
-    <Icon
-      size={ICON_SIZE}
-      color="#000000"
-      strokeWidth={2}
-      style={{
-        position: "absolute",
-        opacity,
-        transform: `scale(${scale * leave})`,
-      }}
-    />
-  );
-};
+/** Un solo zoom. Cada icono vive en una capa más profunda y se cruza en el camino. */
+const ZOOM_END = 102;
+const DEPTH = 3.4;
+const ICON_SIZE = 88;
 
 export const LogoIntro: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const logoStart = APP_ICONS.length * SLOT;
 
-  const settle = spring({
-    frame: frame - logoStart,
-    fps,
-    config: { damping: 16, stiffness: 80, mass: 0.75 },
+  const zoom = interpolate(frame, [0, ZOOM_END], [1, DEPTH ** APP_ICONS.length], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
   });
-  const scale = interpolate(settle, [0, 1], [2.4, 1]);
-  const opacity = interpolate(frame, [logoStart, logoStart + 6], [0, 1], {
+
+  const toBlack = interpolate(frame, [ZOOM_END, ZOOM_END + 16], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const background = `rgb(${Math.round(255 * (1 - toBlack))}, ${Math.round(255 * (1 - toBlack))}, ${Math.round(255 * (1 - toBlack))})`;
+
+  const logoIn = spring({
+    frame: frame - (ZOOM_END + 10),
+    fps,
+    config: { damping: 16, stiffness: 90, mass: 0.7 },
+  });
+  const logoScale = interpolate(logoIn, [0, 1], [0.86, 1]);
+  const logoOpacity = interpolate(frame, [ZOOM_END + 8, ZOOM_END + 20], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -69,14 +45,37 @@ export const LogoIntro: React.FC = () => {
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: "#e7e2d6",
+        backgroundColor: background,
         alignItems: "center",
         justifyContent: "center",
       }}
     >
-      {APP_ICONS.map((Icon, i) => (
-        <ZoomIcon key={i} Icon={Icon} start={i * SLOT} />
-      ))}
+      {APP_ICONS.map((Icon, i) => {
+        const depth = DEPTH ** i;
+        const scale = zoom / depth;
+        const opacity =
+          toBlack > 0
+            ? 0
+            : interpolate(scale, [0.28, 0.55, 1.35, 2.4], [0, 1, 1, 0], {
+                extrapolateLeft: "clamp",
+                extrapolateRight: "clamp",
+              });
+        if (opacity <= 0.01) return null;
+        return (
+          <Icon
+            key={i}
+            size={ICON_SIZE}
+            color="#000000"
+            strokeWidth={2}
+            style={{
+              position: "absolute",
+              opacity,
+              transform: `scale(${scale})`,
+            }}
+          />
+        );
+      })}
+
       <div
         style={{
           width: 260,
@@ -84,9 +83,9 @@ export const LogoIntro: React.FC = () => {
           borderRadius: 58,
           overflow: "hidden",
           backgroundColor: "#ffffff",
-          opacity,
-          transform: `scale(${scale})`,
-          boxShadow: "0 18px 40px rgba(34, 51, 74, 0.16)",
+          opacity: logoOpacity,
+          transform: `scale(${logoScale})`,
+          boxShadow: "0 18px 40px rgba(0, 0, 0, 0.35)",
         }}
       >
         <Img
