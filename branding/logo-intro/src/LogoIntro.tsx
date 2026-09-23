@@ -31,6 +31,11 @@ export const LogoIntro: React.FC = () => {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
+  const logoZoom = interpolate(logoLocal, [0, DURATION - LOGO_AT], [1.045, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.out(Easing.cubic),
+  });
 
   return (
     <AbsoluteFill
@@ -69,28 +74,25 @@ export const LogoIntro: React.FC = () => {
               );
             })
           : null}
+      </div>
 
-        <div
-          style={{
-            position: "absolute",
-            left: "50%",
-            top: "50%",
-            width: LOGO_SIZE,
-            height: LOGO_SIZE,
-            marginLeft: -LOGO_SIZE / 2,
-            marginTop: -LOGO_SIZE / 2,
-            borderRadius: 48,
-            overflow: "hidden",
-            backgroundColor: "#ffffff",
-            opacity: logoOpacity,
-            boxShadow: "0 18px 40px rgba(0, 0, 0, 0.35)",
-          }}
-        >
-          <Img
-            src={staticFile("logo.png")}
-            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-          />
-        </div>
+      <div
+        style={{
+          position: "absolute",
+          width: LOGO_SIZE,
+          height: LOGO_SIZE,
+          borderRadius: 48,
+          overflow: "hidden",
+          backgroundColor: "#ffffff",
+          opacity: logoOpacity,
+          transform: `scale(${logoZoom})`,
+          boxShadow: "0 18px 40px rgba(0, 0, 0, 0.35)",
+        }}
+      >
+        <Img
+          src={staticFile("logo.png")}
+          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+        />
       </div>
     </AbsoluteFill>
   );
