@@ -19,12 +19,13 @@ export const LogoIntro: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  // Un único zoom para todo el grupo: de grande a chico, juntos.
-  const zoom = interpolate(frame, [0, ZOOM_END], [3.6, 0.85], {
+  // Una sola curva de zoom. El icono cambia a mitad de camino, sin reiniciar la escala.
+  const zoom = interpolate(frame, [0, ZOOM_END], [2.8, 0.72], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.inOut(Easing.cubic),
   });
+  const slot = ZOOM_END / APP_ICONS.length;
 
   const toBlack = interpolate(frame, [ZOOM_END, ZOOM_END + 16], [0, 1], {
     extrapolateLeft: "clamp",
@@ -53,17 +54,30 @@ export const LogoIntro: React.FC = () => {
     >
       <div
         style={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          gap: 150,
+          position: "relative",
+          width: 0,
+          height: 0,
           opacity: 1 - toBlack,
           transform: `scale(${zoom})`,
         }}
       >
-        {APP_ICONS.map((Icon, i) => (
-          <Icon key={i} size={ICON_SIZE} color="#000000" strokeWidth={2} />
-        ))}
+        {APP_ICONS.map((Icon, i) => {
+          const local = frame - i * slot;
+          const opacity = interpolate(local, [-6, 0, slot - 6, slot], [0, 1, 1, 0], {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+          });
+          if (opacity <= 0.01) return null;
+          return (
+            <Icon
+              key={i}
+              size={ICON_SIZE}
+              color="#000000"
+              strokeWidth={2}
+              style={{ position: "absolute", left: "50%", top: "50%", marginLeft: -ICON_SIZE / 2, marginTop: -ICON_SIZE / 2, opacity }}
+            />
+          );
+        })}
       </div>
 
       <div
