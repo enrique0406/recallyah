@@ -11,7 +11,7 @@ import {
 
 const APP_ICONS: LucideIcon[] = [Sprout, BarChartBig, Files, CalendarRange];
 
-/** Un solo zoom. Cada icono vive en una capa más profunda y se cruza en el camino. */
+/** Un solo zoom de grande a chico. Cada icono es una capa que se cruza en el camino. */
 const ZOOM_END = 102;
 const DEPTH = 3.4;
 const ICON_SIZE = 88;
@@ -20,7 +20,8 @@ export const LogoIntro: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const zoom = interpolate(frame, [0, ZOOM_END], [1, DEPTH ** APP_ICONS.length], {
+  // Un solo zoom, de grande a chico. La primera capa es la más cercana.
+  const zoom = interpolate(frame, [0, ZOOM_END], [DEPTH ** APP_ICONS.length, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -51,12 +52,12 @@ export const LogoIntro: React.FC = () => {
       }}
     >
       {APP_ICONS.map((Icon, i) => {
-        const depth = DEPTH ** i;
+        const depth = DEPTH ** (APP_ICONS.length - 1 - i);
         const scale = zoom / depth;
         const opacity =
           toBlack > 0
             ? 0
-            : interpolate(scale, [0.28, 0.55, 1.35, 2.4], [0, 1, 1, 0], {
+            : interpolate(scale, [0.32, 0.7, 1.7, 2.6], [0, 1, 1, 0], {
                 extrapolateLeft: "clamp",
                 extrapolateRight: "clamp",
               });
