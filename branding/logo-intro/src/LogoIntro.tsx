@@ -5,10 +5,10 @@ const APP_ICONS: LucideIcon[] = [Sprout, BarChartBig, Files, CalendarRange];
 
 /** 50 fps. Cada icono dura 0.2 s (10 frames). El logo cierra el mismo zoom. */
 export const FPS = 50;
-export const DURATION = 80;
+export const DURATION = 120;
 const ICON_SIZE = 86;
 const LOGO_SIZE = 210;
-const LOGO_AT = 62;
+const LOGO_AT = 70;
 
 export const LogoIntro: React.FC = () => {
   const frame = useCurrentFrame();
@@ -31,7 +31,7 @@ export const LogoIntro: React.FC = () => {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const logoZoom = interpolate(logoLocal, [0, DURATION - LOGO_AT], [1.14, 1], {
+  const logoZoom = interpolate(logoLocal, [0, DURATION - LOGO_AT], [1.38, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.out(Easing.cubic),
