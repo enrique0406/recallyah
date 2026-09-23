@@ -3,7 +3,7 @@ import { AbsoluteFill, Easing, Img, interpolate, staticFile, useCurrentFrame } f
 
 const APP_ICONS: LucideIcon[] = [Sprout, BarChartBig, Files, CalendarRange];
 
-/** 50 fps: un frame = 0.02 s. El logo cierra el mismo zoom. */
+/** 50 fps. Cada icono dura 0.2 s (10 frames). El logo cierra el mismo zoom. */
 export const FPS = 50;
 export const DURATION = 80;
 const ICON_SIZE = 86;
@@ -50,7 +50,7 @@ export const LogoIntro: React.FC = () => {
       >
         {frame < LOGO_AT
           ? APP_ICONS.map((Icon, i) => {
-              if (i !== frame % APP_ICONS.length) return null;
+              if (i !== Math.floor(frame / 10) % APP_ICONS.length) return null;
               return (
                 <Icon
                   key={i}
