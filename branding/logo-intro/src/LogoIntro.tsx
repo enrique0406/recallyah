@@ -9,42 +9,42 @@ import {
   useVideoConfig,
 } from "remotion";
 
-const INK = "#22334a";
-const SLOT = 24;
+const SLOT = 26;
+const ICON_SIZE = 92;
 
 const APP_ICONS: LucideIcon[] = [Sprout, BarChartBig, Files, CalendarRange];
 
-/** Zoom-in de un icono de la app. Sale acercándose cuando entra el siguiente. */
+/** Entra grande y se achica (zoom out) hasta el tamaño chico. */
 const ZoomIcon: React.FC<{ Icon: LucideIcon; start: number }> = ({ Icon, start }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const local = frame - start;
-  if (local < -2 || local > SLOT + 8) return null;
+  if (local < -2 || local > SLOT + 6) return null;
 
-  const enter = spring({
+  const settle = spring({
     frame: local,
     fps,
-    config: { damping: 14, stiffness: 120, mass: 0.6 },
+    config: { damping: 16, stiffness: 90, mass: 0.7 },
   });
-  const scale = interpolate(enter, [0, 1], [0.35, 1]);
-  const push = interpolate(local, [SLOT - 8, SLOT + 4], [1, 1.85], {
+  const scale = interpolate(settle, [0, 1], [2.6, 1]);
+  const leave = interpolate(local, [SLOT - 6, SLOT + 4], [1, 0.35], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const opacity = interpolate(local, [0, 5, SLOT - 4, SLOT + 4], [0, 1, 1, 0], {
+  const opacity = interpolate(local, [0, 4, SLOT - 5, SLOT + 3], [0, 1, 1, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
   return (
     <Icon
-      size={168}
-      color={INK}
-      strokeWidth={1.75}
+      size={ICON_SIZE}
+      color="#000000"
+      strokeWidth={2}
       style={{
         position: "absolute",
         opacity,
-        transform: `scale(${scale * push})`,
+        transform: `scale(${scale * leave})`,
       }}
     />
   );
@@ -55,13 +55,13 @@ export const LogoIntro: React.FC = () => {
   const { fps } = useVideoConfig();
   const logoStart = APP_ICONS.length * SLOT;
 
-  const enter = spring({
+  const settle = spring({
     frame: frame - logoStart,
     fps,
-    config: { damping: 15, stiffness: 90, mass: 0.7 },
+    config: { damping: 16, stiffness: 80, mass: 0.75 },
   });
-  const scale = interpolate(enter, [0, 1], [0.28, 1]);
-  const opacity = interpolate(frame, [logoStart, logoStart + 8], [0, 1], {
+  const scale = interpolate(settle, [0, 1], [2.4, 1]);
+  const opacity = interpolate(frame, [logoStart, logoStart + 6], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -77,17 +77,23 @@ export const LogoIntro: React.FC = () => {
       {APP_ICONS.map((Icon, i) => (
         <ZoomIcon key={i} Icon={Icon} start={i * SLOT} />
       ))}
-      <Img
-        src={staticFile("app-icon.png")}
+      <div
         style={{
-          width: 220,
-          height: 220,
-          objectFit: "contain",
+          width: 260,
+          height: 260,
+          borderRadius: 58,
+          overflow: "hidden",
+          backgroundColor: "#ffffff",
           opacity,
           transform: `scale(${scale})`,
-          filter: "drop-shadow(0 18px 36px rgba(34, 51, 74, 0.18))",
+          boxShadow: "0 18px 40px rgba(34, 51, 74, 0.16)",
         }}
-      />
+      >
+        <Img
+          src={staticFile("logo.png")}
+          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+        />
+      </div>
     </AbsoluteFill>
   );
 };
