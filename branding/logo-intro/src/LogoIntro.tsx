@@ -3,15 +3,15 @@ import { AbsoluteFill, Easing, Img, interpolate, staticFile, useCurrentFrame } f
 
 const APP_ICONS: LucideIcon[] = [Sprout, BarChartBig, Files, CalendarRange];
 
-/** Menos de 2s a 30 fps. El logo es el último paso del mismo zoom. */
-export const DURATION = 48;
+/** 50 fps: un frame = 0.02 s. El logo cierra el mismo zoom. */
+export const FPS = 50;
+export const DURATION = 80;
 const ICON_SIZE = 86;
 const LOGO_SIZE = 210;
+const LOGO_AT = 62;
 
 export const LogoIntro: React.FC = () => {
   const frame = useCurrentFrame();
-  const steps = APP_ICONS.length + 1;
-  const slot = DURATION / steps;
 
   const zoom = interpolate(frame, [0, DURATION - 1], [2.6, 0.9], {
     extrapolateLeft: "clamp",
@@ -19,8 +19,8 @@ export const LogoIntro: React.FC = () => {
     easing: Easing.inOut(Easing.cubic),
   });
 
-  const logoStart = APP_ICONS.length * slot;
-  const toBlack = interpolate(frame, [logoStart - 2, logoStart + 4], [0, 1], {
+  const logoStart = LOGO_AT;
+  const toBlack = interpolate(frame, [logoStart - 1, logoStart + 2], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -48,30 +48,27 @@ export const LogoIntro: React.FC = () => {
           transform: `scale(${zoom})`,
         }}
       >
-        {APP_ICONS.map((Icon, i) => {
-          const local = frame - i * slot;
-          const opacity = interpolate(local, [-2, 0, slot - 2, slot + 1], [0, 1, 1, 0], {
-            extrapolateLeft: "clamp",
-            extrapolateRight: "clamp",
-          });
-          if (opacity <= 0.01 || toBlack > 0.85) return null;
-          return (
-            <Icon
-              key={i}
-              size={ICON_SIZE}
-              color="#000000"
-              strokeWidth={2}
-              style={{
-                position: "absolute",
-                left: "50%",
-                top: "50%",
-                marginLeft: -ICON_SIZE / 2,
-                marginTop: -ICON_SIZE / 2,
-                opacity: opacity * (1 - toBlack),
-              }}
-            />
-          );
-        })}
+        {frame < LOGO_AT
+          ? APP_ICONS.map((Icon, i) => {
+              if (i !== frame % APP_ICONS.length) return null;
+              return (
+                <Icon
+                  key={i}
+                  size={ICON_SIZE}
+                  color="#000000"
+                  strokeWidth={2}
+                  style={{
+                    position: "absolute",
+                    left: "50%",
+                    top: "50%",
+                    marginLeft: -ICON_SIZE / 2,
+                    marginTop: -ICON_SIZE / 2,
+                    opacity: 1 - toBlack,
+                  }}
+                />
+              );
+            })
+          : null}
 
         <div
           style={{

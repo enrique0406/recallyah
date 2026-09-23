@@ -1,5 +1,5 @@
 import { Composition } from "remotion";
-import { DURATION, LogoIntro } from "./LogoIntro";
+import { DURATION, FPS, LogoIntro } from "./LogoIntro";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -7,7 +7,7 @@ export const RemotionRoot: React.FC = () => {
       id="LogoIntro"
       component={LogoIntro}
       durationInFrames={DURATION}
-      fps={30}
+      fps={FPS}
       width={1080}
       height={1920}
     />
