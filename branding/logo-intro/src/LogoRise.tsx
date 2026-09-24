@@ -27,8 +27,8 @@ const pill: React.CSSProperties = {
   backgroundColor: "#ffffff",
   display: "flex",
   alignItems: "center",
-  gap: 12,
-  padding: "12px 16px",
+  gap: 14,
+  padding: "16px 22px",
   color: "#000000",
 };
 
@@ -108,7 +108,7 @@ export const LogoRise: React.FC = () => {
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          gap: 28,
+          gap: 56,
         }}
       >
         <div
@@ -131,7 +131,7 @@ export const LogoRise: React.FC = () => {
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "center",
-            gap: 16,
+            gap: 28,
             opacity: buttons.opacity,
             transform: `translateY(${buttons.translateY}px) scale(${buttons.scale})`,
           }}
