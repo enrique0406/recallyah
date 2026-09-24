@@ -1,7 +1,6 @@
 import { Composition } from "remotion";
 import { DURATION, FPS, LogoIntro } from "./LogoIntro";
 import { LogoRise, RISE_DURATION, RISE_FPS } from "./LogoRise";
-import { StoreBadges, STORES_DURATION, STORES_FPS } from "./StoreBadges";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -19,14 +18,6 @@ export const RemotionRoot: React.FC = () => {
         component={LogoRise}
         durationInFrames={RISE_DURATION}
         fps={RISE_FPS}
-        width={1080}
-        height={1920}
-      />
-      <Composition
-        id="StoreBadges"
-        component={StoreBadges}
-        durationInFrames={STORES_DURATION}
-        fps={STORES_FPS}
         width={1080}
         height={1920}
       />

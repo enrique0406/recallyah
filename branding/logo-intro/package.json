@@ -4,8 +4,7 @@
   "version": "1.0.0",
   "scripts": {
     "render": "remotion render src/index.ts LogoIntro out/recallyah-icon.mp4",
-    "render:rise": "remotion render src/index.ts LogoRise out/recallyah-logo-rise.mp4",
-    "render:stores": "remotion render src/index.ts StoreBadges out/recallyah-stores.mp4"
+    "render:rise": "remotion render src/index.ts LogoRise out/recallyah-logo-rise.mp4"
   },
   "dependencies": {
     "@remotion/cli": "4.0.372",
