@@ -22,16 +22,13 @@ const rise = (frame: number, start: number) => {
 };
 
 const pill: React.CSSProperties = {
-  width: 460,
-  height: 96,
-  borderRadius: 16,
+  width: "fit-content",
+  borderRadius: 14,
   backgroundColor: "#ffffff",
   display: "flex",
   alignItems: "center",
-  justifyContent: "flex-start",
-  gap: 14,
-  padding: "0 20px",
-  boxSizing: "border-box",
+  gap: 12,
+  padding: "12px 16px",
   color: "#000000",
 };
 
@@ -66,7 +63,7 @@ const Rect: React.FC<{ mark: React.ReactNode; small: string; big: string }> = ({
       <div
         style={{
           fontFamily: "Arial, Helvetica, sans-serif",
-          fontSize: 16,
+          fontSize: 20,
           fontWeight: 700,
           letterSpacing: 0.2,
           color: "#000000",
@@ -78,7 +75,7 @@ const Rect: React.FC<{ mark: React.ReactNode; small: string; big: string }> = ({
       <div
         style={{
           fontFamily: "Arial, Helvetica, sans-serif",
-          fontSize: 30,
+          fontSize: 34,
           fontWeight: 700,
           letterSpacing: -0.4,
           lineHeight: 1.05,
@@ -131,8 +128,9 @@ export const LogoRise: React.FC = () => {
         <div
           style={{
             display: "flex",
-            flexDirection: "column",
+            flexDirection: "row",
             alignItems: "center",
+            justifyContent: "center",
             gap: 16,
             opacity: buttons.opacity,
             transform: `translateY(${buttons.translateY}px) scale(${buttons.scale})`,
