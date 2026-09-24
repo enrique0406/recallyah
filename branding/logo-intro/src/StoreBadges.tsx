@@ -1,29 +1,10 @@
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from "remotion";
 
 export const STORES_FPS = 50;
-export const STORES_DURATION = 110;
+export const STORES_DURATION = 90;
 
 const W = 460;
 const H = 132;
-
-const BadgeShell: React.FC<{ delay: number; children: React.ReactNode }> = ({ delay, children }) => {
-  const frame = useCurrentFrame();
-  const progress = interpolate(frame, [delay, delay + 28], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-    easing: Easing.out(Easing.cubic),
-  });
-  const translateY = interpolate(progress, [0, 1], [280, 0]);
-  const scale = interpolate(progress, [0, 1], [0.72, 1]);
-  const opacity = interpolate(frame, [delay, delay + 8], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-
-  return (
-    <div style={{ opacity, transform: `translateY(${translateY}px) scale(${scale})` }}>{children}</div>
-  );
-};
 
 const pill: React.CSSProperties = {
   width: W,
@@ -82,24 +63,43 @@ const Rect: React.FC<{ mark: React.ReactNode; small: string; big: string }> = ({
   </div>
 );
 
+/** Misma entrada que el logo: sube desde abajo y se acerca. Los dos botones van juntos. */
 export const StoreBadges: React.FC = () => {
+  const frame = useCurrentFrame();
+
+  const progress = interpolate(frame, [0, 42], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.out(Easing.cubic),
+  });
+  const translateY = interpolate(progress, [0, 1], [720, 0]);
+  const scale = interpolate(progress, [0, 1], [0.62, 1]);
+  const opacity = interpolate(frame, [0, 10], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+
   return (
     <AbsoluteFill
       style={{
         backgroundColor: "#ffffff",
-        display: "flex",
-        flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        gap: 24,
       }}
     >
-      <BadgeShell delay={6}>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 24,
+          opacity,
+          transform: `translateY(${translateY}px) scale(${scale})`,
+        }}
+      >
         <Rect mark={<AppleMark />} small="Disponible en el" big="App Store" />
-      </BadgeShell>
-      <BadgeShell delay={6}>
         <Rect mark={<PlayMark />} small="Disponible en" big="Google Play" />
-      </BadgeShell>
+      </div>
     </AbsoluteFill>
   );
 };
