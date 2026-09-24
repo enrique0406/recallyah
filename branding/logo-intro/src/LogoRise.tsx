@@ -22,15 +22,15 @@ const rise = (frame: number, start: number) => {
 };
 
 const pill: React.CSSProperties = {
-  width: 420,
-  height: 120,
-  borderRadius: 18,
+  width: 620,
+  height: 148,
+  borderRadius: 22,
   backgroundColor: "#ffffff",
   display: "flex",
   alignItems: "center",
-  justifyContent: "center",
-  gap: 14,
-  padding: "0 18px",
+  justifyContent: "flex-start",
+  gap: 22,
+  padding: "0 36px",
   boxSizing: "border-box",
   color: "#000000",
 };
@@ -63,15 +63,28 @@ const Rect: React.FC<{ mark: React.ReactNode; small: string; big: string }> = ({
   <div style={pill}>
     {mark}
     <div>
-      <div style={{ fontFamily: "Arial, Helvetica, sans-serif", fontSize: 14, letterSpacing: 0.4 }}>{small}</div>
       <div
         style={{
           fontFamily: "Arial, Helvetica, sans-serif",
-          fontSize: 30,
-          fontWeight: 600,
+          fontSize: 26,
+          fontWeight: 700,
+          letterSpacing: 0.2,
+          color: "#000000",
+          whiteSpace: "nowrap",
+        }}
+      >
+        {small}
+      </div>
+      <div
+        style={{
+          fontFamily: "Arial, Helvetica, sans-serif",
+          fontSize: 48,
+          fontWeight: 700,
           letterSpacing: -0.4,
           lineHeight: 1.05,
-          marginTop: 4,
+          marginTop: 6,
+          color: "#000000",
+          whiteSpace: "nowrap",
         }}
       >
         {big}
@@ -118,8 +131,9 @@ export const LogoRise: React.FC = () => {
         <div
           style={{
             display: "flex",
-            flexDirection: "row",
-            gap: 20,
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 22,
             opacity: buttons.opacity,
             transform: `translateY(${buttons.translateY}px) scale(${buttons.scale})`,
           }}
