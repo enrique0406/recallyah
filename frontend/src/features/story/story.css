@@ -12,11 +12,25 @@
   --hand: 'Patrick Hand', cursive;
   --body: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   min-height: 100dvh;
-  background: var(--bg);
+  background: transparent;
   color: var(--ink);
   font-family: var(--body);
   position: relative;
   overflow-x: hidden;
+}
+
+html.story-scroll,
+html.story-scroll body {
+  background-color: #f6f1e7;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(1.85rem - 1px),
+    rgba(58, 90, 165, 0.18) calc(1.85rem - 1px),
+    rgba(58, 90, 165, 0.18) 1.85rem
+  );
+  background-attachment: fixed;
+  min-height: 100%;
 }
 
 html.story-scroll {
@@ -38,20 +52,6 @@ html.story-scroll::-webkit-scrollbar-thumb {
   border: 2px solid #f6f1e7;
 }
 
-.story-lines {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent calc(1.85rem - 1px),
-    rgba(58, 90, 165, 0.16) calc(1.85rem - 1px),
-    rgba(58, 90, 165, 0.16) 1.85rem
-  );
-  background-position: 0 4.6rem;
-}
 
 .story-nav {
   position: sticky;
@@ -63,7 +63,7 @@ html.story-scroll::-webkit-scrollbar-thumb {
   flex-wrap: wrap;
   gap: 0.75rem;
   padding: 0.85rem clamp(1rem, 4vw, 1.5rem);
-  background: rgba(246, 241, 231, 0.92);
+  background: rgba(246, 241, 231, 0.55);
   backdrop-filter: blur(8px);
   border-bottom: 2px solid var(--ink);
 }
@@ -157,7 +157,7 @@ html.story-scroll::-webkit-scrollbar-thumb {
   margin: 0 auto 2rem;
   border: 2px solid var(--ink);
   border-radius: 1rem;
-  background: #fff;
+  background: rgba(246, 241, 231, 0.55);
   box-shadow: var(--shadow), 0.25rem 0.25rem 0 var(--ink);
   overflow: hidden;
 }
@@ -180,7 +180,7 @@ html.story-scroll::-webkit-scrollbar-thumb {
   text-align: center;
   gap: 0.2rem;
   padding: 1rem;
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(246, 241, 231, 0.4);
 }
 
 .story-lock h2 {
@@ -220,7 +220,7 @@ html.story-scroll::-webkit-scrollbar-thumb {
   padding: 1.1rem;
   border: 2px solid var(--ink);
   border-radius: 16px;
-  background: #fff;
+  background: rgba(246, 241, 231, 0.55);
   box-shadow: var(--shadow), 4px 4px 0 var(--ink);
   transform-origin: center top;
 }
@@ -318,7 +318,7 @@ html.story-scroll::-webkit-scrollbar-thumb {
   text-align: left;
   font: inherit;
   color: var(--ink);
-  background: #fff;
+  background: rgba(246, 241, 231, 0.55);
   border: 2px solid var(--ink);
   border-radius: 12px;
   padding: 0.7rem 0.8rem;
@@ -355,7 +355,7 @@ html.story-scroll::-webkit-scrollbar-thumb {
   border: 2px solid var(--ink);
   border-radius: 16px;
   box-shadow: var(--shadow), 3px 3px 0 var(--ink);
-  background: #fff;
+  background: rgba(246, 241, 231, 0.55);
   overflow: hidden;
   cursor: zoom-in;
 }
@@ -373,7 +373,7 @@ html.story-scroll::-webkit-scrollbar-thumb {
   border-radius: 16px;
   box-shadow: var(--shadow), 4px 4px 0 var(--ink);
   overflow: hidden;
-  background: #fff;
+  background: rgba(246, 241, 231, 0.55);
 }
 
 .story-figure figcaption {

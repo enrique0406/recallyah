@@ -248,7 +248,6 @@ export default function StoryPage() {
 
   return (
     <div className="story">
-      <div className="story-lines" aria-hidden="true" />
       <nav className="story-nav">
         <span className="story-brand">
           <img src="/logo.png" alt="" width={32} height={32} />
