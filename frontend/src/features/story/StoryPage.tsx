@@ -158,9 +158,24 @@ export default function StoryPage() {
       <div className="story-grid" aria-hidden="true" />
       <nav className="story-nav">
         <span className="story-brand">Recallyah</span>
-        <a className="story-app" href="/">
-          Abrir la app
-        </a>
+        <div className="story-stores">
+          <a
+            className="story-app"
+            href="https://apps.apple.com/app/id6794951200"
+            target="_blank"
+            rel="noreferrer"
+          >
+            App Store
+          </a>
+          <a
+            className="story-app"
+            href="https://play.google.com/store/apps/details?id=com.recallyah.app"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Play Store
+          </a>
+        </div>
       </nav>
       <main className="story-wrap">
         <p className="story-lead" style={{ marginBottom: 0 }}>
