@@ -226,6 +226,11 @@ export default function StoryPage() {
     setAnswers(loadAnswers());
   }, []);
 
+  useEffect(() => {
+    document.documentElement.classList.add('story-scroll');
+    return () => document.documentElement.classList.remove('story-scroll');
+  }, []);
+
   function pick(id: string, value: string) {
     const next = { ...answers, [id]: value };
     localStorage.setItem('recallyah-historia', JSON.stringify(next));
