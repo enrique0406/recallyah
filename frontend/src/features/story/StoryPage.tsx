@@ -244,6 +244,13 @@ export default function StoryPage() {
   return (
     <div className="story">
       <div className="story-grid" aria-hidden="true" />
+      <div className="story-blobs" aria-hidden="true">
+        <span className="blob blob-coral" />
+        <span className="blob blob-yellow" />
+        <span className="blob blob-green" />
+        <span className="blob blob-blue" />
+        <span className="blob blob-purple" />
+      </div>
       <nav className="story-nav">
         <span className="story-brand">
           <img src="/logo.png" alt="" width={32} height={32} />
