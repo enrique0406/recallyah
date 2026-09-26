@@ -175,6 +175,33 @@
   border-radius: 16px;
   background: #fff;
   box-shadow: var(--shadow), 4px 4px 0 var(--ink);
+  transform-origin: center top;
+}
+
+.story-q.is-leaving {
+  pointer-events: none;
+  animation: story-q-out 0.52s ease forwards;
+}
+
+@keyframes story-q-out {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-0.8rem) scale(0.97); filter: blur(3px); }
+}
+
+.story-reveal {
+  animation: story-text-in 0.7s ease both;
+}
+
+@keyframes story-text-in {
+  0% { opacity: 0; transform: translateY(1rem); }
+  100% { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-q.is-leaving,
+  .story-reveal {
+    animation: none;
+  }
 }
 
 .story-q p {

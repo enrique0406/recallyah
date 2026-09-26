@@ -96,25 +96,32 @@ function isAnswered(value: string | undefined) {
 
 function Question({
   q,
-  current,
   onPick,
 }: {
   q: Q;
-  current: string;
   onPick: (id: string, value: string) => void;
 }) {
-  const [other, setOther] = useState(current.startsWith('otro:') ? current.slice(5) : '');
+  const [other, setOther] = useState('');
+  const [chosen, setChosen] = useState('');
+  const [leaving, setLeaving] = useState(false);
+
+  function choose(value: string) {
+    if (leaving || !isAnswered(value)) return;
+    setChosen(value);
+    setLeaving(true);
+    window.setTimeout(() => onPick(q.id, value), 520);
+  }
 
   return (
-    <div className="story-q">
+    <div className={leaving ? 'story-q is-leaving' : 'story-q'}>
       <p>{q.prompt}</p>
       <div className="story-options">
         {q.options.map((opt) => (
           <button
             key={opt}
             type="button"
-            className={current === opt ? 'is-on' : ''}
-            onClick={() => onPick(q.id, opt)}
+            className={chosen === opt ? 'is-on' : ''}
+            onClick={() => choose(opt)}
           >
             {opt}
           </button>
@@ -123,18 +130,15 @@ function Question({
           <div>
             <button
               type="button"
-              className={current.startsWith('otro:') ? 'is-on' : ''}
-              onClick={() => onPick(q.id, `otro:${other}`)}
+              className={chosen.startsWith('otro:') ? 'is-on' : ''}
+              onClick={() => choose(`otro:${other}`)}
             >
               Ninguno — me identifico más con otra cosa
             </button>
             <input
               value={other}
               placeholder="Escribí con quién"
-              onChange={(e) => {
-                setOther(e.target.value);
-                onPick(q.id, `otro:${e.target.value}`);
-              }}
+              onChange={(e) => setOther(e.target.value)}
             />
           </div>
         )}
@@ -151,6 +155,7 @@ function P({ children }: { children: string }) {
 export default function StoryPage() {
   const [zoom, setZoom] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [fresh, setFresh] = useState<string | null>(null);
   const q = Object.fromEntries(QUESTIONS.map((item) => [item.id, item]));
 
   useEffect(() => {
@@ -161,6 +166,7 @@ export default function StoryPage() {
     const next = { ...answers, [id]: value };
     localStorage.setItem('recallyah-historia', JSON.stringify(next));
     setAnswers(next);
+    setFresh(id);
   }
 
   const open = {
@@ -244,9 +250,9 @@ export default function StoryPage() {
           <P>
             Un SaaS, explicado de manera sencilla, es un software que ofrece un servicio a cambio de dinero, normalmente mediante una suscripción. Un ejemplo puede ser Netflix o Spotify: pagás un plan determinado para poder ver series, películas o escuchar música. Y de aquí nació mi primer proyecto.
           </P>
-          <Question q={q.q1} current={answers.q1 || ''} onPick={pick} />
+          {!open.q1 && <Question q={q.q1} onPick={pick} />}
           {open.q1 && (
-            <>
+            <div className={fresh === 'q1' ? 'story-reveal' : undefined}>
           <P>
             Quería crear una aplicación de hábitos. La idea se me vino a la mente porque me parecía un tema bastante genérico: no necesitaba ser un experto en una profesión específica ni tener conocimientos especializados para intentar crear algo relacionado con los hábitos. Así que empecé con la idea de que las personas pudieran organizar su vida utilizando mi aplicación.
           </P>
@@ -259,11 +265,11 @@ export default function StoryPage() {
           <P>
             Claro, como tampoco sabía nada de arquitectura de software, los primeros tres proyectos que hice fueron un rotundo fracaso.
           </P>
-          <Question q={q.q2} current={answers.q2 || ''} onPick={pick} />
-            </>
+          {!open.q2 && <Question q={q.q2} onPick={pick} />}
+            </div>
           )}
           {open.q2 && (
-            <>
+            <div className={fresh === 'q2' ? 'story-reveal' : undefined}>
 
           <P>
             Al principio estaba completamente perdido. Me ponía a ver tutoriales de cómo descargar extensiones, cómo usar un editor de código, qué lenguaje aprender, qué stack usar y prácticamente cualquier cosa que apareciera relacionada con programación.
@@ -304,11 +310,11 @@ export default function StoryPage() {
             Además, tenía muchos proyectos de la universidad pendientes, el trabajo me estaba jodiendo la vida y mi vida social estaba cayendo en pedazos. Sentía que tenía demasiadas cosas encima y que Recallyah, en lugar de ser algo que estaba construyendo poco a poco, se había convertido en otra cosa más que no estaba pudiendo sacar adelante.
           </P>
           <P>Antes de seguir quisiera hacerte una pregunta.</P>
-          <Question q={q.q3} current={answers.q3 || ''} onPick={pick} />
-            </>
+          {!open.q3 && <Question q={q.q3} onPick={pick} />}
+            </div>
           )}
           {open.q3 && (
-            <>
+            <div className={fresh === 'q3' ? 'story-reveal' : undefined}>
 
           <P>
             Durante esos dos meses empecé a dedicarle más tiempo a mi vida. Pasaba más tiempo con mis amigos de la universidad, le dedicaba más tiempo a mi deporte favorito y, en ese proceso, hasta volví a enamorarme. No voy a hablar demasiado de ese tema aquí; talvez algún día le dedique un capítulo completo. La verdad, fue algo muy bonito y no me arrepiento de nada. Lo disfruté, la pasé bien y creo que también necesitaba vivir todas esas cosas.
@@ -360,11 +366,11 @@ export default function StoryPage() {
             Esas capturas que vieron eran una pequeña parte del trabajo que había construido durante los últimos ocho meses. Para ese momento ya le había agarrado muchísimo cariño a Recallyah. Había pasado incontables horas frente a la computadora, aprendiendo cosas que al principio ni siquiera entendía, solucionando problemas y agregando poco a poco cada una de esas funciones. Ya no sentía que simplemente estaba haciendo una aplicación; sentía que estaba construyendo algo que era mío.
           </P>
           <P>Pero hay algo que quiero que te preguntes antes de continuar:</P>
-          <Question q={q.q4} current={answers.q4 || ''} onPick={pick} />
-            </>
+          {!open.q4 && <Question q={q.q4} onPick={pick} />}
+            </div>
           )}
           {open.q4 && (
-            <>
+            <div className={fresh === 'q4' ? 'story-reveal' : undefined}>
           <P>
             Yo todavía no tenía una respuesta para esa pregunta. Lo único que sabía en ese momento era que le había dedicado ocho meses de mi vida a Recallyah y que ya le había agarrado demasiado cariño como para simplemente verlo como otro proyecto más.
           </P>
@@ -411,11 +417,11 @@ export default function StoryPage() {
           <P>
             Esta vez quería construir algo que tuviera sentido desde el momento en que alguien lo abriera por primera vez.
           </P>
-          <Question q={q.q5} current={answers.q5 || ''} onPick={pick} />
-            </>
+          {!open.q5 && <Question q={q.q5} onPick={pick} />}
+            </div>
           )}
           {open.q5 && (
-            <>
+            <div className={fresh === 'q5' ? 'story-reveal' : undefined}>
           <P>
             Así que, antes de volver a construir todo por sexta vez, decidí ponerme a analizar y pensar las cosas. Empecé a preguntarme: ¿cómo puedo ayudar a las personas con Recallyah?, ¿cómo puedo generar valor?, ¿cómo hago para que las personas usen la aplicación y quieran quedarse en ella? Y, sobre todo, ¿cómo podía diferenciarme del resto?
           </P>
@@ -532,8 +538,8 @@ export default function StoryPage() {
           <P>
             Y finalmente, los geckos empezaban a convertirse en algo más que una mascota para Recallyah. Empezaban a representar diferentes formas de ser y diferentes maneras de enfrentar la vida.
           </P>
-          <Question q={q.q6} current={answers.q6 || ''} onPick={pick} />
-            </>
+          {!isAnswered(answers.q6) && <Question q={q.q6} onPick={pick} />}
+            </div>
           )}
         </section>
       </main>
