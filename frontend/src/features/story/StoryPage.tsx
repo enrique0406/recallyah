@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { trackStory } from './storyApi';
 import './story.css';
 
 const SHOTS = Array.from({ length: 12 }, (_, i) =>
@@ -231,11 +232,26 @@ export default function StoryPage() {
     return () => document.documentElement.classList.remove('story-scroll');
   }, []);
 
+  useEffect(() => {
+    const saved = loadAnswers();
+    if (sessionStorage.getItem('recallyah-historia-synced')) return;
+    sessionStorage.setItem('recallyah-historia-synced', '1');
+    trackStory('page_view');
+    trackStory('reached_chapter', { chapter: 2 });
+    for (const [id, value] of Object.entries(saved)) {
+      if (isAnswered(value)) trackStory('answer', { questionId: id, value });
+    }
+    if (isAnswered(saved.q1)) trackStory('continued_reading');
+  }, []);
+
   function pick(id: string, value: string) {
     const next = { ...answers, [id]: value };
     localStorage.setItem('recallyah-historia', JSON.stringify(next));
     setAnswers(next);
     setFresh(id);
+    if (!isAnswered(value)) return;
+    trackStory('answer', { questionId: id, value });
+    if (id === 'q1') trackStory('continued_reading');
   }
 
   const open = {

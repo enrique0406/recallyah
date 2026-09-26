@@ -107,6 +107,31 @@ model PetState {
   @@map("pet_states")
 }
 
+model StoryReader {
+  id              String   @id @default(uuid())
+  email           String   @unique
+  termsAcceptedAt DateTime
+  createdAt       DateTime @default(now())
+
+  events StoryEvent[]
+
+  @@map("story_readers")
+}
+
+model StoryEvent {
+  id        String   @id @default(uuid())
+  readerId  String
+  type      String
+  payload   Json?
+  createdAt DateTime @default(now())
+
+  reader StoryReader @relation(fields: [readerId], references: [id], onDelete: Cascade)
+
+  @@index([type, createdAt])
+  @@index([readerId, createdAt])
+  @@map("story_events")
+}
+
 model AppDay {
   id     String @id @default(uuid())
   userId String
