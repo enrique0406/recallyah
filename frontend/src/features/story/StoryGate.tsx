@@ -68,8 +68,11 @@ export default function StoryGate() {
             <form onSubmit={submit}>
               <details className="story-terms-text">
                 <summary>Términos de este libro</summary>
-                {BOOK_TERMS.map((line) => (
-                  <p key={line}>{line}</p>
+                {BOOK_TERMS.map((term) => (
+                  <p key={term.title}>
+                    <strong>{term.title}. </strong>
+                    {term.body}
+                  </p>
                 ))}
               </details>
               <label className="story-terms">
@@ -79,8 +82,7 @@ export default function StoryGate() {
                   onChange={(e) => setTerms(e.target.checked)}
                 />
                 <span>
-                  Acepto que guardes mi correo para saber que entré a este libro. No se usa para la
-                  cuenta de la app ni se publica.
+                  Leí los términos de este libro y los acepto.
                 </span>
               </label>
               <label className="story-email">

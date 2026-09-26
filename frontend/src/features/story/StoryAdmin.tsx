@@ -54,9 +54,10 @@ export default function StoryAdmin() {
         <h1>Mi historia</h1>
         <section className="story-q">
           <p>Términos de este libro</p>
-          {BOOK_TERMS.map((line) => (
-            <p key={line} className="story-note">
-              {line}
+          {BOOK_TERMS.map((term) => (
+            <p key={term.title} className="story-note">
+              <strong>{term.title}. </strong>
+              {term.body}
             </p>
           ))}
         </section>
