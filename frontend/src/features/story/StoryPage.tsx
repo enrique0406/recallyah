@@ -242,6 +242,7 @@ export default function StoryPage() {
       if (isAnswered(value)) trackStory('answer', { questionId: id, value });
     }
     if (isAnswered(saved.q1)) trackStory('continued_reading');
+    if (isAnswered(saved.q6)) trackStory('finished_chapter', { chapter: 2 });
   }, []);
 
   function pick(id: string, value: string) {
@@ -252,6 +253,7 @@ export default function StoryPage() {
     if (!isAnswered(value)) return;
     trackStory('answer', { questionId: id, value });
     if (id === 'q1') trackStory('continued_reading');
+    if (id === 'q6') trackStory('finished_chapter', { chapter: 2 });
   }
 
   const open = {

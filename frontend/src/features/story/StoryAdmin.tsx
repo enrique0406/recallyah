@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { BOOK_TERMS } from './bookTerms';
 import './story.css';
 import './storyGate.css';
 
@@ -7,6 +8,8 @@ type Summary = {
   enteredPage: number;
   reachedChapter: number;
   continuedReading: number;
+  finishedChapter: number;
+  answered: number;
   byType: Record<string, number>;
 };
 
@@ -48,7 +51,15 @@ export default function StoryAdmin() {
   return (
     <div className="story">
       <main className="story-wrap">
-        <h1>Lectores del libro</h1>
+        <h1>Mi historia</h1>
+        <section className="story-q">
+          <p>Términos de este libro</p>
+          {BOOK_TERMS.map((line) => (
+            <p key={line} className="story-note">
+              {line}
+            </p>
+          ))}
+        </section>
         <form className="story-gate" onSubmit={load} style={{ minHeight: 0, padding: 0 }}>
           <label className="story-email">
             Clave de admin
@@ -60,9 +71,11 @@ export default function StoryAdmin() {
         {summary && (
           <div className="story-admin-counts">
             <p>{summary.readers} correos</p>
+            <p>{summary.reachedChapter} leyeron el capítulo</p>
+            <p>{summary.finishedChapter} terminaron el capítulo</p>
+            <p>{summary.answered} respondieron las preguntas</p>
+            <p>{summary.continuedReading} siguieron después de la primera</p>
             <p>{summary.enteredPage} entradas a la página</p>
-            <p>{summary.reachedChapter} llegaron al capítulo</p>
-            <p>{summary.continuedReading} siguieron leyendo</p>
             {Object.entries(summary.byType).map(([type, count]) => (
               <p key={type}>
                 {type}: {count}

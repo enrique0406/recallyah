@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import StoryPage from './StoryPage';
 import { enterStory, storyEmail } from './storyApi';
+import { BOOK_TERMS } from './bookTerms';
 import './story.css';
 import './storyGate.css';
 
@@ -65,6 +66,12 @@ export default function StoryGate() {
               suelto.
             </p>
             <form onSubmit={submit}>
+              <details className="story-terms-text">
+                <summary>Términos de este libro</summary>
+                {BOOK_TERMS.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </details>
               <label className="story-terms">
                 <input
                   type="checkbox"

@@ -46,21 +46,25 @@ export class StoryService {
       this.prisma.storyEvent.groupBy({ by: ['type'], _count: { _all: true } }),
     ]);
     const counts = Object.fromEntries(events.map((row) => [row.type, row._count._all]));
-    const reached = await this.prisma.storyEvent.findMany({
-      where: { type: 'reached_chapter' },
-      distinct: ['readerId'],
-      select: { readerId: true },
-    });
-    const continued = await this.prisma.storyEvent.findMany({
-      where: { type: 'continued_reading' },
-      distinct: ['readerId'],
-      select: { readerId: true },
-    });
+    const distinct = (type: string) =>
+      this.prisma.storyEvent.findMany({
+        where: { type },
+        distinct: ['readerId'],
+        select: { readerId: true },
+      });
+    const [reached, continued, finished, answered] = await Promise.all([
+      distinct('reached_chapter'),
+      distinct('continued_reading'),
+      distinct('finished_chapter'),
+      distinct('answer'),
+    ]);
     return {
       readers,
       enteredPage: counts.page_view ?? 0,
       reachedChapter: reached.length,
       continuedReading: continued.length,
+      finishedChapter: finished.length,
+      answered: answered.length,
       byType: counts,
     };
   }

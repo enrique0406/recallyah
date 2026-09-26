@@ -48,6 +48,23 @@
   margin-top: 1rem;
 }
 
+.story-terms-text {
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  padding: 0.6rem 0.8rem;
+  background: rgba(246, 241, 231, 0.55);
+}
+
+.story-terms-text summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.story-terms-text p {
+  margin: 0.55rem 0 0;
+  line-height: 1.45;
+}
+
 .story-terms {
   display: flex;
   gap: 0.6rem;
