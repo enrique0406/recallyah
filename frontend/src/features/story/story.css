@@ -46,10 +46,19 @@
 }
 
 .story-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
   font-family: var(--hand);
   font-size: 1.45rem;
   color: var(--ink);
   text-decoration: none;
+}
+
+.story-brand img {
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
 }
 
 .story-stores {
@@ -86,6 +95,19 @@
   line-height: 1.15;
   text-align: center;
   margin: 0.4rem 0 0.6rem;
+}
+
+.story-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.4rem, 2vw, 0.85rem);
+}
+
+.story-title img {
+  width: clamp(2.6rem, 9vw, 3.6rem);
+  height: auto;
+  flex: 0 0 auto;
 }
 
 .story .marker {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import './story.css';
 
 const SHOTS = Array.from({ length: 12 }, (_, i) =>
@@ -148,8 +148,12 @@ function Question({
   );
 }
 
-function P({ children }: { children: string }) {
+function P({ children }: { children: ReactNode }) {
   return <p>{children}</p>;
+}
+
+function Mark({ children }: { children: string }) {
+  return <span className="marker">{children}</span>;
 }
 
 export default function StoryPage() {
@@ -181,7 +185,10 @@ export default function StoryPage() {
     <div className="story">
       <div className="story-grid" aria-hidden="true" />
       <nav className="story-nav">
-        <span className="story-brand">Recallyah</span>
+        <span className="story-brand">
+          <img src="/logo.png" alt="" width={32} height={32} />
+          Recallyah
+        </span>
         <div className="story-stores">
           <a
             className="story-app"
@@ -205,8 +212,11 @@ export default function StoryPage() {
         <p className="story-lead" style={{ marginBottom: 0 }}>
           Un libro corto, aparte de la app
         </p>
-        <h1>
-          Un poco de <span className="marker">mi vida</span>
+        <h1 className="story-title">
+          <img src="/logo.png" alt="" />
+          <span>
+            Un poco de <span className="marker">mi vida</span>
+          </span>
         </h1>
         <p className="story-lead">
           Este libro empieza en el capítulo 2. El 1 sigue cerrado hasta que esté listo.
@@ -263,7 +273,7 @@ export default function StoryPage() {
             En ese momento todavía no era tan fan de la inteligencia artificial como lo soy ahora, así que decidí ponerme manos a la obra y buscar una forma de empezar. Encontré una manera de hacerlo utilizando GitHub Copilot. Aproveché uno de sus planes (en sus tiempos el plan estudiantil era gratuito), aunque no era algo muy bueno que digamos, al menos servía para algo y me la jugué intentando crear la primera versión de mi aplicación.
           </P>
           <P>
-            Claro, como tampoco sabía nada de arquitectura de software, los primeros tres proyectos que hice fueron un rotundo fracaso.
+            Claro, como tampoco sabía nada de arquitectura de software, <Mark>los primeros tres proyectos que hice fueron un rotundo fracaso</Mark>.
           </P>
           {!open.q2 && <Question q={q.q2} onPick={pick} />}
             </div>
@@ -304,7 +314,7 @@ export default function StoryPage() {
             Y aunque cada uno de esos problemas me frustraba muchísimo, también me estaba enseñando algo que ningún tutorial podía enseñarme: cómo se siente realmente construir algo cuando no tenés a alguien diciéndote exactamente qué hacer. No tenía un camino claro. Tenía que descubrirlo mientras avanzaba.
           </P>
           <P>
-            Pero llegó un punto en el que, por más que aprendía, no conseguía resultados y eso empezó a cansarme. En ese momento de mi vida, dejé Recallyah de lado por un buen tiempo, aproximadamente 2 meses. Estuve a punto de rendirme, no porque no me gustara la idea, sino porque sentía que estaba poniendo tiempo y esfuerzo en algo que simplemente no estaba funcionando.
+            Pero llegó un punto en el que, por más que aprendía, no conseguía resultados y eso empezó a cansarme. En ese momento de mi vida, <Mark>dejé Recallyah de lado por un buen tiempo, aproximadamente 2 meses</Mark>. Estuve a punto de rendirme, no porque no me gustara la idea, sino porque sentía que estaba poniendo tiempo y esfuerzo en algo que simplemente no estaba funcionando.
           </P>
           <P>
             Además, tenía muchos proyectos de la universidad pendientes, el trabajo me estaba jodiendo la vida y mi vida social estaba cayendo en pedazos. Sentía que tenía demasiadas cosas encima y que Recallyah, en lugar de ser algo que estaba construyendo poco a poco, se había convertido en otra cosa más que no estaba pudiendo sacar adelante.
@@ -328,7 +338,7 @@ export default function StoryPage() {
           <P>
             Sin darme cuenta, empecé a volver a interesarme por todo aquello que había dejado de lado. Y así, una tarde, a mediados de 2025, decidí retomar el proyecto.
           </P>
-          <P>Y así es como Recallyah volvió a nacer.</P>
+          <P>Y así es como <Mark>Recallyah volvió a nacer</Mark>.</P>
 
           <P>
             Primero empecé a investigar qué tecnologías usar, qué stack, qué extensiones, qué librerías, tipos de letra, diseños, absolutamente todo. Esta vez quería tener una idea más clara de lo que iba a hacer, así que fui apuntando todo en un cuaderno. Después empecé con las ideas: qué tenía que tener Recallyah, qué no tenía que tener y, sobre todo, cuál iba a ser su diferenciador. Fui anotando todo hasta tener bastante claro qué quería construir.
@@ -378,7 +388,7 @@ export default function StoryPage() {
           <P>
             Y creo que esto también representa una parte de la vida que muchas veces no queremos aceptar: podés querer muchísimo algo y aun así estar haciéndolo mal. Podés dedicarle tiempo, esfuerzo, ilusión y hasta una parte de vos, pero eso no significa que necesariamente vaya a funcionar. A veces pensamos que mientras más queremos algo, más cerca estamos de conseguirlo, cuando en realidad también necesitamos detenernos, observar lo que estamos haciendo y preguntarnos si realmente está funcionando.
           </P>
-          <P>Y esa misma confianza que le tenía a Recallyah terminó llevándola otra vez a la ruina.</P>
+          <P>Y esa misma confianza que le tenía a Recallyah <Mark>terminó llevándola otra vez a la ruina</Mark>.</P>
           <P>
             El proyecto no estaba muy bien montado. Detrás de él había una curva de aprendizaje muy grande y muchas cosas que yo todavía no entendía. Tal vez si Recallyah llegaba a cierta cantidad de usuarios, simplemente se caía. En ese momento tampoco había tomado en cuenta muchos factores que forman parte de crear un producto de verdad. Yo estaba tan concentrado en construir funciones que muchas veces olvidaba preguntarme si realmente eran necesarias o si las personas iban a entender cómo utilizarlas.
           </P>
@@ -388,7 +398,7 @@ export default function StoryPage() {
           <P>
             Era bonito, sí. Había muchas funciones y había conseguido construir algo que meses atrás ni siquiera sabía cómo hacer. Pero había una diferencia enorme entre que algo fuera bonito y que realmente funcionara bien.
           </P>
-          <P>Recallyah podía verse bien, pero no era ni eficiente ni eficaz.</P>
+          <P><Mark>Recallyah podía verse bien, pero no era ni eficiente ni eficaz.</Mark></P>
           <P>
             Y ahí estaba otro de mis problemas: estaba tan orgulloso de lo que había construido que no me había detenido a preguntarme si realmente estaba construyendo algo que otras personas pudieran usar.
           </P>
@@ -413,7 +423,7 @@ export default function StoryPage() {
           <P>
             Ya no quería simplemente agregar más funciones y hacer que la aplicación se viera mejor. Quería entender mucho más antes de volver a construirla. Empecé a investigar nuevamente, pero ahora con una idea mucho más clara de lo que estaba buscando.
           </P>
-          <P>Ya había aprendido por las malas que tener muchas funciones no significaba tener un buen producto.</P>
+          <P>Ya había aprendido por las malas que <Mark>tener muchas funciones no significaba tener un buen producto</Mark>.</P>
           <P>
             Esta vez quería construir algo que tuviera sentido desde el momento en que alguien lo abriera por primera vez.
           </P>
@@ -434,7 +444,7 @@ export default function StoryPage() {
             Quería algo que hiciera resaltar a Recallyah y que le diera una personalidad propia. Después de pensarlo bastante, opté por algo que terminaría convirtiéndose en una de las partes más importantes de la aplicación: una mascota.
           </P>
           <P>Y no quería cualquier mascota.</P>
-          <P>Elegí un gecko.</P>
+          <P><Mark>Elegí un gecko.</Mark></P>
           <P>
             Una de las cosas que más me gustaba de los geckos era la enorme variedad que existe entre ellos. Hay diferentes especies, colores, formas y características. No todos son iguales, y eso me parecía perfecto para representar algo que también pasa con nosotros: todos somos diferentes.
           </P>
@@ -451,7 +461,7 @@ export default function StoryPage() {
             Quería que cuando alguien abriera Recallyah no sintiera que estaba entrando a otra aplicación de hábitos llena de listas y números. Quería que sintiera que había algo diferente, algo con personalidad.
           </P>
           <P>Y ahí fue cuando Recallyah empezó a dejar de ser solamente una aplicación que yo estaba intentando construir.</P>
-          <P>Estaba empezando a convertirse en una marca.</P>
+          <P>Estaba empezando a <Mark>convertirse en una marca</Mark>.</P>
           <P>
             Después de decidir que quería que los geckos fueran una parte importante de la identidad de Recallyah, decidí empezar a crear los personajes. Para esto trabajé con otro amigo que había conocido en la universidad. Estudiaba lo mismo que yo, pero tenía mucha experiencia en dibujo digital, así que hicimos un equipo bastante sencillo: yo pensaba las ideas y definía cómo quería que fuera cada personaje, mientras que él se encargaba de convertir esas ideas en los diseños finales.
           </P>
