@@ -88,23 +88,22 @@ function loadAnswers(): Record<string, string> {
   }
 }
 
-function Question({ q }: { q: Q }) {
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [other, setOther] = useState('');
+function isAnswered(value: string | undefined) {
+  if (!value) return false;
+  if (value.startsWith('otro:')) return value.slice(5).trim().length > 0;
+  return true;
+}
 
-  useEffect(() => {
-    const saved = loadAnswers();
-    setAnswers(saved);
-    if (saved[q.id]?.startsWith('otro:')) setOther(saved[q.id].slice(5));
-  }, [q.id]);
-
-  function choose(value: string) {
-    const next = { ...loadAnswers(), [q.id]: value };
-    localStorage.setItem('recallyah-historia', JSON.stringify(next));
-    setAnswers(next);
-  }
-
-  const current = answers[q.id] || '';
+function Question({
+  q,
+  current,
+  onPick,
+}: {
+  q: Q;
+  current: string;
+  onPick: (id: string, value: string) => void;
+}) {
+  const [other, setOther] = useState(current.startsWith('otro:') ? current.slice(5) : '');
 
   return (
     <div className="story-q">
@@ -115,7 +114,7 @@ function Question({ q }: { q: Q }) {
             key={opt}
             type="button"
             className={current === opt ? 'is-on' : ''}
-            onClick={() => choose(opt)}
+            onClick={() => onPick(q.id, opt)}
           >
             {opt}
           </button>
@@ -125,7 +124,7 @@ function Question({ q }: { q: Q }) {
             <button
               type="button"
               className={current.startsWith('otro:') ? 'is-on' : ''}
-              onClick={() => choose(`otro:${other}`)}
+              onClick={() => onPick(q.id, `otro:${other}`)}
             >
               Ninguno — me identifico más con otra cosa
             </button>
@@ -134,7 +133,7 @@ function Question({ q }: { q: Q }) {
               placeholder="Escribí con quién"
               onChange={(e) => {
                 setOther(e.target.value);
-                choose(`otro:${e.target.value}`);
+                onPick(q.id, `otro:${e.target.value}`);
               }}
             />
           </div>
@@ -151,7 +150,26 @@ function P({ children }: { children: string }) {
 
 export default function StoryPage() {
   const [zoom, setZoom] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
   const q = Object.fromEntries(QUESTIONS.map((item) => [item.id, item]));
+
+  useEffect(() => {
+    setAnswers(loadAnswers());
+  }, []);
+
+  function pick(id: string, value: string) {
+    const next = { ...answers, [id]: value };
+    localStorage.setItem('recallyah-historia', JSON.stringify(next));
+    setAnswers(next);
+  }
+
+  const open = {
+    q1: isAnswered(answers.q1),
+    q2: isAnswered(answers.q2),
+    q3: isAnswered(answers.q3),
+    q4: isAnswered(answers.q4),
+    q5: isAnswered(answers.q5),
+  };
 
   return (
     <div className="story">
@@ -188,7 +206,22 @@ export default function StoryPage() {
           Este libro empieza en el capítulo 2. El 1 sigue cerrado hasta que esté listo.
         </p>
 
-        <p className="story-locked-line">Capítulo 1 bloqueado. Este texto es el capítulo 2, de corrido.</p>
+        <article className="story-locked">
+          <div className="story-locked-blur" aria-hidden="true">
+            <p>Una infancia, una familia y preguntas que todavía no quiero contar en voz alta.</p>
+          </div>
+          <div className="story-lock">
+            <span className="story-lock-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28">
+                <rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
+                <path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" strokeWidth="2" />
+              </svg>
+            </span>
+            <span className="story-num">Capítulo 1</span>
+            <h2>Vida personal</h2>
+            <p>Bloqueado hasta que esté listo.</p>
+          </div>
+        </article>
 
         <section className="story-prose">
           <P>
@@ -211,7 +244,9 @@ export default function StoryPage() {
           <P>
             Un SaaS, explicado de manera sencilla, es un software que ofrece un servicio a cambio de dinero, normalmente mediante una suscripción. Un ejemplo puede ser Netflix o Spotify: pagás un plan determinado para poder ver series, películas o escuchar música. Y de aquí nació mi primer proyecto.
           </P>
-          <Question q={q.q1} />
+          <Question q={q.q1} current={answers.q1 || ''} onPick={pick} />
+          {open.q1 && (
+            <>
           <P>
             Quería crear una aplicación de hábitos. La idea se me vino a la mente porque me parecía un tema bastante genérico: no necesitaba ser un experto en una profesión específica ni tener conocimientos especializados para intentar crear algo relacionado con los hábitos. Así que empecé con la idea de que las personas pudieran organizar su vida utilizando mi aplicación.
           </P>
@@ -224,7 +259,11 @@ export default function StoryPage() {
           <P>
             Claro, como tampoco sabía nada de arquitectura de software, los primeros tres proyectos que hice fueron un rotundo fracaso.
           </P>
-          <Question q={q.q2} />
+          <Question q={q.q2} current={answers.q2 || ''} onPick={pick} />
+            </>
+          )}
+          {open.q2 && (
+            <>
 
           <P>
             Al principio estaba completamente perdido. Me ponía a ver tutoriales de cómo descargar extensiones, cómo usar un editor de código, qué lenguaje aprender, qué stack usar y prácticamente cualquier cosa que apareciera relacionada con programación.
@@ -265,7 +304,11 @@ export default function StoryPage() {
             Además, tenía muchos proyectos de la universidad pendientes, el trabajo me estaba jodiendo la vida y mi vida social estaba cayendo en pedazos. Sentía que tenía demasiadas cosas encima y que Recallyah, en lugar de ser algo que estaba construyendo poco a poco, se había convertido en otra cosa más que no estaba pudiendo sacar adelante.
           </P>
           <P>Antes de seguir quisiera hacerte una pregunta.</P>
-          <Question q={q.q3} />
+          <Question q={q.q3} current={answers.q3 || ''} onPick={pick} />
+            </>
+          )}
+          {open.q3 && (
+            <>
 
           <P>
             Durante esos dos meses empecé a dedicarle más tiempo a mi vida. Pasaba más tiempo con mis amigos de la universidad, le dedicaba más tiempo a mi deporte favorito y, en ese proceso, hasta volví a enamorarme. No voy a hablar demasiado de ese tema aquí; talvez algún día le dedique un capítulo completo. La verdad, fue algo muy bonito y no me arrepiento de nada. Lo disfruté, la pasé bien y creo que también necesitaba vivir todas esas cosas.
@@ -317,7 +360,11 @@ export default function StoryPage() {
             Esas capturas que vieron eran una pequeña parte del trabajo que había construido durante los últimos ocho meses. Para ese momento ya le había agarrado muchísimo cariño a Recallyah. Había pasado incontables horas frente a la computadora, aprendiendo cosas que al principio ni siquiera entendía, solucionando problemas y agregando poco a poco cada una de esas funciones. Ya no sentía que simplemente estaba haciendo una aplicación; sentía que estaba construyendo algo que era mío.
           </P>
           <P>Pero hay algo que quiero que te preguntes antes de continuar:</P>
-          <Question q={q.q4} />
+          <Question q={q.q4} current={answers.q4 || ''} onPick={pick} />
+            </>
+          )}
+          {open.q4 && (
+            <>
           <P>
             Yo todavía no tenía una respuesta para esa pregunta. Lo único que sabía en ese momento era que le había dedicado ocho meses de mi vida a Recallyah y que ya le había agarrado demasiado cariño como para simplemente verlo como otro proyecto más.
           </P>
@@ -364,7 +411,11 @@ export default function StoryPage() {
           <P>
             Esta vez quería construir algo que tuviera sentido desde el momento en que alguien lo abriera por primera vez.
           </P>
-          <Question q={q.q5} />
+          <Question q={q.q5} current={answers.q5 || ''} onPick={pick} />
+            </>
+          )}
+          {open.q5 && (
+            <>
           <P>
             Así que, antes de volver a construir todo por sexta vez, decidí ponerme a analizar y pensar las cosas. Empecé a preguntarme: ¿cómo puedo ayudar a las personas con Recallyah?, ¿cómo puedo generar valor?, ¿cómo hago para que las personas usen la aplicación y quieran quedarse en ella? Y, sobre todo, ¿cómo podía diferenciarme del resto?
           </P>
@@ -481,7 +532,9 @@ export default function StoryPage() {
           <P>
             Y finalmente, los geckos empezaban a convertirse en algo más que una mascota para Recallyah. Empezaban a representar diferentes formas de ser y diferentes maneras de enfrentar la vida.
           </P>
-          <Question q={q.q6} />
+          <Question q={q.q6} current={answers.q6 || ''} onPick={pick} />
+            </>
+          )}
         </section>
       </main>
       {zoom && (

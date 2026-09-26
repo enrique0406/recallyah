@@ -37,8 +37,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.85rem 1.25rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.85rem clamp(1rem, 4vw, 1.5rem);
   background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(8px);
   border-bottom: 2px solid var(--ink);
@@ -73,9 +74,9 @@
 .story-wrap {
   position: relative;
   z-index: 1;
-  max-width: 760px;
+  width: min(46rem, 100%);
   margin: 0 auto;
-  padding: 2.5rem 1.25rem 5rem;
+  padding: clamp(1.25rem, 4vw, 2.5rem) clamp(1rem, 4vw, 1.5rem) 4rem;
 }
 
 .story h1 {
@@ -103,16 +104,54 @@
   margin: 0 0 1.25rem;
 }
 
-.story-locked-line {
+.story-locked {
+  position: relative;
+  width: min(18rem, 100%);
+  aspect-ratio: 1;
   margin: 0 auto 2rem;
-  max-width: 36rem;
-  text-align: center;
-  color: var(--ink);
-  background: var(--accent);
   border: 2px solid var(--ink);
-  border-radius: 999px;
-  padding: 0.55rem 1rem;
-  font-size: 0.95rem;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: var(--shadow), 0.25rem 0.25rem 0 var(--ink);
+  overflow: hidden;
+}
+
+.story-locked-blur {
+  filter: blur(0.35rem);
+  user-select: none;
+  padding: 12%;
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+.story-lock {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.2rem;
+  padding: 1rem;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.story-lock h2 {
+  font-family: var(--hand);
+  font-weight: 400;
+  font-size: clamp(1.6rem, 5vw, 2rem);
+  margin: 0;
+}
+
+.story-lock p,
+.story-num {
+  margin: 0;
+}
+
+.story-lock-icon {
+  color: var(--ink);
+  margin-bottom: 0.25rem;
 }
 
 .story-prose p {
@@ -183,7 +222,7 @@
 
 .story-gallery {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: 0.75rem;
   margin: 1rem 0 1.4rem;
 }
@@ -206,7 +245,7 @@
 
 .story-figure {
   margin: 1rem auto 1.4rem;
-  max-width: 17.5rem;
+  width: min(17.5rem, 70%);
   border: 2px solid var(--ink);
   border-radius: 16px;
   box-shadow: var(--shadow), 4px 4px 0 var(--ink);
