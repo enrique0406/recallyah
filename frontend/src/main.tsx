@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import '@/index.css';
 import App from '@/app/App';
+import StoryGate from '@/features/story/StoryGate';
+import StoryAdmin from '@/features/story/StoryAdmin';
 import AuthScreen from '@/features/auth/screens/AuthScreen';
 import { useStore } from '@/data/store';
 import { useTheme } from '@/data/theme';
@@ -26,6 +28,12 @@ function Root() {
     initTagColors();
   }, [initTheme, initTagColors]);
 
+  useEffect(() => {
+    if (!window.location.pathname.startsWith('/historia')) return;
+    document.documentElement.classList.add('story-scroll');
+    return () => document.documentElement.classList.remove('story-scroll');
+  }, []);
+
   // Sesión nativa: consulta la cookie httpOnly al arrancar. El logout (manual o
   // por 401) dispara UNAUTHORIZED_EVENT y vuelve al login.
   useEffect(() => {
@@ -47,6 +55,9 @@ function Root() {
       .then(() => setReady(true))
       .catch(() => setReady(true));
   }, [userId, hydrate]);
+
+  if (window.location.pathname.startsWith('/historia/admin')) return <StoryAdmin />;
+  if (window.location.pathname.startsWith('/historia')) return <StoryGate />;
 
   if (user === undefined) return null;
   if (!user) return <AuthScreen onAuthed={setUser} />;

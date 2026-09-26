@@ -11,6 +11,7 @@ import { AppDaysModule } from './modules/app-days/app-days.module';
 import { DataModule } from './modules/data/data.module';
 import { MetricsModule } from './modules/metrics/metrics.module';
 import { AssistantModule } from './modules/assistant/assistant.module';
+import { StoryModule } from './modules/story/story.module';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { AssistantModule } from './modules/assistant/assistant.module';
     DataModule,
     MetricsModule,
     AssistantModule,
+    StoryModule,
   ],
 })
 export class AppModule {}

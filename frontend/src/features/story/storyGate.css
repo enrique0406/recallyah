@@ -1,0 +1,111 @@
+.story-gate {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1rem, 4vw, 2rem);
+}
+
+.story-gate-card {
+  width: min(36rem, 100%);
+  color: var(--ink);
+}
+
+.story-gate-kicker {
+  font-family: var(--hand);
+  margin: 0 0 0.4rem;
+  font-size: 1.3rem;
+}
+
+.story-gate h1 {
+  font-family: var(--hand);
+  font-weight: 400;
+  font-size: clamp(1.8rem, 6vw, 2.8rem);
+  line-height: 1.2;
+  text-align: left;
+  min-height: 2.4em;
+  margin: 0 0 1rem;
+}
+
+.story-caret {
+  display: inline-block;
+  width: 0.08em;
+  height: 0.9em;
+  margin-left: 0.08em;
+  background: var(--ink);
+  animation: story-blink 1s steps(1) infinite;
+  vertical-align: -0.05em;
+}
+
+@keyframes story-blink {
+  50% { opacity: 0; }
+}
+
+.story-gate form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-top: 1rem;
+}
+
+.story-terms-text {
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  padding: 0.6rem 0.8rem;
+  background: rgba(246, 241, 231, 0.55);
+}
+
+.story-terms-text summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.story-terms-text p {
+  margin: 0.55rem 0 0;
+  line-height: 1.45;
+}
+
+.story-terms {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  line-height: 1.45;
+}
+
+.story-email {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-weight: 650;
+}
+
+.story-gate input[type='email'] {
+  font: inherit;
+  color: var(--ink);
+  background: rgba(246, 241, 231, 0.7);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  padding: 0.7rem 0.8rem;
+}
+
+.story-gate button {
+  font: inherit;
+  font-weight: 700;
+  color: #fff;
+  background: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.7rem 1.1rem;
+  width: fit-content;
+  cursor: pointer;
+}
+
+.story-gate button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.story-gate-error {
+  margin: 0;
+  color: #9a3412;
+}
