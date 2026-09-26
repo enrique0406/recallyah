@@ -156,6 +156,66 @@ function Mark({ children }: { children: string }) {
   return <span className="marker">{children}</span>;
 }
 
+const ASIDES: Record<string, string[]> = {
+  q1: [
+    'Yo también sabía qué quería. Igual no sabía cómo.',
+    'Ahí estaba yo. Sin mapa, pero con ganas.',
+    'Yo también coleccionaba ideas. Elegí una y me equivoqué tres veces.',
+    'Ese «algún día» se me hizo meses. Empezá chiquito.',
+  ],
+  q2: [
+    'Una vez me hubiera bastado. Igual fueron cuatro intentos.',
+    'Eso. Si todavía ves una chance, seguí.',
+    'A mí me importaba tanto que no supe parar a tiempo.',
+    'El número no importa. Importa si aprendés algo.',
+  ],
+  q3: [
+    'Yo también lo necesitaba. Esos dos meses me salvaron.',
+    'Me costó. Sentía que estaba traicionando la idea.',
+    'Cuidado con eso. Yo insistí hasta quedarme sin vida social.',
+    'Pensalo. El proyecto no vale si te apaga.',
+  ],
+  q4: [
+    'Yo sentí eso. Después entendí que el tiempo no se fue: me enseñó.',
+    'Eso hice. Y lo que salió mal era que nadie entendía la app.',
+    'Eso es lo que más se acerca a lo que me pasó.',
+    'Estuve a punto. Volví a la misma idea, pero de otra forma.',
+  ],
+  q5: [
+    'Gracias, pero no. Si no te sirve, no la compres.',
+    'Exacto. Por eso tuve que volver a construirla.',
+    'El precio no salva un producto que no se entiende.',
+    'Probarlo es lo mínimo. Si al abrirla no sabés qué hacer, ya fallé.',
+  ],
+  q6: [
+    'Memo es el que más se parece a cómo quiero tratar a la gente.',
+    'Miel piensa antes. Yo a veces lo necesitaba más.',
+    'Chispa es el que me levantaba cuando el código se rompía.',
+    'Coral aguanta. Cuidado con no pedir ayuda, como yo.',
+    'Roxi cuida a todos. Acordate de cuidarte también.',
+    'Está bien. No tenés que encajar en uno. Los geckos son distintos, como vos.',
+  ],
+};
+
+function asideFor(id: string, value: string) {
+  const lines = ASIDES[id];
+  if (!lines) return '';
+  if (value.startsWith('otro:')) return lines[lines.length - 1];
+  const q = QUESTIONS.find((item) => item.id === id);
+  const index = q?.options.indexOf(value) ?? -1;
+  return lines[index] ?? '';
+}
+
+function Aside({ id, value }: { id: string; value: string }) {
+  const text = asideFor(id, value);
+  if (!text) return null;
+  return <p className="story-aside">{text}</p>;
+}
+
+function Pull({ children }: { children: ReactNode }) {
+  return <p className="story-pull">{children}</p>;
+}
+
 export default function StoryPage() {
   const [zoom, setZoom] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -263,6 +323,7 @@ export default function StoryPage() {
           {!open.q1 && <Question q={q.q1} onPick={pick} />}
           {open.q1 && (
             <div className={fresh === 'q1' ? 'story-reveal' : undefined}>
+          <Aside id="q1" value={answers.q1 || ''} />
           <P>
             Quería crear una aplicación de hábitos. La idea se me vino a la mente porque me parecía un tema bastante genérico: no necesitaba ser un experto en una profesión específica ni tener conocimientos especializados para intentar crear algo relacionado con los hábitos. Así que empecé con la idea de que las personas pudieran organizar su vida utilizando mi aplicación.
           </P>
@@ -280,7 +341,7 @@ export default function StoryPage() {
           )}
           {open.q2 && (
             <div className={fresh === 'q2' ? 'story-reveal' : undefined}>
-
+          <Aside id="q2" value={answers.q2 || ''} />
           <P>
             Al principio estaba completamente perdido. Me ponía a ver tutoriales de cómo descargar extensiones, cómo usar un editor de código, qué lenguaje aprender, qué stack usar y prácticamente cualquier cosa que apareciera relacionada con programación.
           </P>
@@ -325,6 +386,7 @@ export default function StoryPage() {
           )}
           {open.q3 && (
             <div className={fresh === 'q3' ? 'story-reveal' : undefined}>
+          <Aside id="q3" value={answers.q3 || ''} />
 
           <P>
             Durante esos dos meses empecé a dedicarle más tiempo a mi vida. Pasaba más tiempo con mis amigos de la universidad, le dedicaba más tiempo a mi deporte favorito y, en ese proceso, hasta volví a enamorarme. No voy a hablar demasiado de ese tema aquí; talvez algún día le dedique un capítulo completo. La verdad, fue algo muy bonito y no me arrepiento de nada. Lo disfruté, la pasé bien y creo que también necesitaba vivir todas esas cosas.
@@ -338,7 +400,9 @@ export default function StoryPage() {
           <P>
             Sin darme cuenta, empecé a volver a interesarme por todo aquello que había dejado de lado. Y así, una tarde, a mediados de 2025, decidí retomar el proyecto.
           </P>
-          <P>Y así es como <Mark>Recallyah volvió a nacer</Mark>.</P>
+          <Pull>
+            Y así es como <Mark>Recallyah volvió a nacer</Mark>.
+          </Pull>
 
           <P>
             Primero empecé a investigar qué tecnologías usar, qué stack, qué extensiones, qué librerías, tipos de letra, diseños, absolutamente todo. Esta vez quería tener una idea más clara de lo que iba a hacer, así que fui apuntando todo en un cuaderno. Después empecé con las ideas: qué tenía que tener Recallyah, qué no tenía que tener y, sobre todo, cuál iba a ser su diferenciador. Fui anotando todo hasta tener bastante claro qué quería construir.
@@ -365,7 +429,7 @@ export default function StoryPage() {
           </P>
           <P>Ya no era aquel simple calendario con dos botones con el que había empezado.</P>
           <P>Aquí les muestro una foto de cómo se veía en ese momento.</P>
-          <div className="story-gallery">
+          <div className="story-gallery story-from-side">
             {SHOTS.map((src) => (
               <button key={src} type="button" onClick={() => setZoom(src)}>
                 <img src={src} alt="Recallyah después de unos ocho meses" />
@@ -381,6 +445,7 @@ export default function StoryPage() {
           )}
           {open.q4 && (
             <div className={fresh === 'q4' ? 'story-reveal' : undefined}>
+          <Aside id="q4" value={answers.q4 || ''} />
           <P>
             Yo todavía no tenía una respuesta para esa pregunta. Lo único que sabía en ese momento era que le había dedicado ocho meses de mi vida a Recallyah y que ya le había agarrado demasiado cariño como para simplemente verlo como otro proyecto más.
           </P>
@@ -432,6 +497,7 @@ export default function StoryPage() {
           )}
           {open.q5 && (
             <div className={fresh === 'q5' ? 'story-reveal' : undefined}>
+          <Aside id="q5" value={answers.q5 || ''} />
           <P>
             Así que, antes de volver a construir todo por sexta vez, decidí ponerme a analizar y pensar las cosas. Empecé a preguntarme: ¿cómo puedo ayudar a las personas con Recallyah?, ¿cómo puedo generar valor?, ¿cómo hago para que las personas usen la aplicación y quieran quedarse en ella? Y, sobre todo, ¿cómo podía diferenciarme del resto?
           </P>
@@ -444,7 +510,10 @@ export default function StoryPage() {
             Quería algo que hiciera resaltar a Recallyah y que le diera una personalidad propia. Después de pensarlo bastante, opté por algo que terminaría convirtiéndose en una de las partes más importantes de la aplicación: una mascota.
           </P>
           <P>Y no quería cualquier mascota.</P>
-          <P><Mark>Elegí un gecko.</Mark></P>
+          <Pull>
+            <Mark>Elegí un gecko.</Mark>
+          </Pull>
+          <img className="story-peek" src="/historia/memo.png" alt="" />
           <P>
             Una de las cosas que más me gustaba de los geckos era la enorme variedad que existe entre ellos. Hay diferentes especies, colores, formas y características. No todos son iguales, y eso me parecía perfecto para representar algo que también pasa con nosotros: todos somos diferentes.
           </P>
@@ -549,6 +618,7 @@ export default function StoryPage() {
             Y finalmente, los geckos empezaban a convertirse en algo más que una mascota para Recallyah. Empezaban a representar diferentes formas de ser y diferentes maneras de enfrentar la vida.
           </P>
           {!isAnswered(answers.q6) && <Question q={q.q6} onPick={pick} />}
+          {isAnswered(answers.q6) && <Aside id="q6" value={answers.q6 || ''} />}
             </div>
           )}
         </section>

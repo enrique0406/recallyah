@@ -214,6 +214,53 @@
   animation: story-text-in 0.7s ease both;
 }
 
+.story-aside {
+  font-family: var(--hand);
+  font-size: clamp(1.25rem, 3vw, 1.55rem);
+  line-height: 1.25;
+  margin: 0 0 1.25rem;
+  padding: 0.85rem 1rem;
+  background: var(--accent);
+  border: 2px solid var(--ink);
+  border-radius: 1rem 0.4rem 1rem 0.4rem;
+  box-shadow: 0.2rem 0.2rem 0 var(--ink);
+  transform: rotate(-0.4deg);
+}
+
+.story-pull {
+  font-family: var(--hand);
+  font-size: clamp(1.8rem, 5vw, 2.6rem);
+  line-height: 1.15;
+  text-align: center;
+  margin: 1.6rem 0;
+}
+
+.story-from-side {
+  animation: story-side-in 0.7s ease both;
+}
+
+.story-peek {
+  float: right;
+  width: min(7rem, 30%);
+  margin: 0 0 0.6rem 0.8rem;
+  transform: rotate(8deg);
+  animation: story-side-in 0.8s ease both;
+}
+
+@keyframes story-side-in {
+  from { opacity: 0; transform: translateX(1.5rem); }
+  to { opacity: 1; transform: none; }
+}
+
+.story-peek {
+  animation-name: story-peek-in;
+}
+
+@keyframes story-peek-in {
+  from { opacity: 0; transform: translateX(1.5rem) rotate(8deg); }
+  to { opacity: 1; transform: rotate(8deg); }
+}
+
 @keyframes story-text-in {
   0% { opacity: 0; transform: translateY(1rem); }
   100% { opacity: 1; transform: none; }
@@ -221,7 +268,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .story-q.is-leaving,
-  .story-reveal {
+  .story-reveal,
+  .story-from-side,
+  .story-peek {
     animation: none;
   }
 }
