@@ -5,17 +5,6 @@ const SHOTS = Array.from({ length: 12 }, (_, i) =>
   `/historia/shot-${String(i + 1).padStart(2, '0')}.png`,
 );
 
-const TOC = [
-  ['empezar', '01', 'Cómo empezar sin saber'],
-  ['fracasos', '02', 'Tres fracasos'],
-  ['pausa', '03', 'Dos meses fuera'],
-  ['renace', '04', 'Recallyah vuelve a nacer'],
-  ['ocho', '05', 'Ocho meses'],
-  ['ruina', '06', 'Bonito no es usable'],
-  ['hackathon', '07', 'El hackathon'],
-  ['identidad', '08', 'Los geckos'],
-] as const;
-
 type Q = {
   id: string;
   prompt: string;
@@ -184,36 +173,7 @@ export default function StoryPage() {
           Este libro empieza en el capítulo 2. El 1 sigue cerrado hasta que esté listo.
         </p>
 
-        <div className="story-index">
-          <article className="story-card story-locked">
-            <div className="blur">
-              <span className="story-num">01</span>
-              <h2>Capítulo 1</h2>
-              <p>
-                Una infancia, una familia y preguntas que todavía no quiero contar en voz alta.
-                El texto existe, pero no se publica.
-              </p>
-            </div>
-            <div className="story-lock">
-              Capítulo 1 bloqueado
-              <span style={{ fontWeight: 500, marginTop: 6 }}>Lo suelto cuando esté listo.</span>
-            </div>
-          </article>
-          <article className="story-card">
-            <span className="story-num">02</span>
-            <h2>Capítulo 2</h2>
-            <p>Cómo una idea en la cabeza llegó a ser Recallyah, con los errores incluidos.</p>
-          </article>
-        </div>
-
-        <nav className="story-toc" aria-label="Partes del capítulo 2">
-          {TOC.map(([id, num, label]) => (
-            <a key={id} href={`#${id}`}>
-              <span className="story-num">{num}</span>
-              {label}
-            </a>
-          ))}
-        </nav>
+        <p className="story-locked-line">Capítulo 1 bloqueado. Este texto es el capítulo 2, de corrido.</p>
 
         <section className="story-prose">
           <P>
@@ -230,7 +190,6 @@ export default function StoryPage() {
             ¿Qué harías vos si tuvieras una idea que realmente querés convertir en algo, pero no tenés ni idea de cómo empezar?
           </P>
 
-          <h2 id="empezar">01 · Cómo empezar sin saber</h2>
           <P>
             Bueno, empecé a investigar sobre lenguajes de programación como Python y JavaScript, y poco a poco fui entrando en el mundo tecnológico. Durante finales del 2024 aprendí principalmente viendo videos en YouTube, y había algo que me daba muchísima curiosidad: cómo se podía desarrollar un SaaS.
           </P>
@@ -252,7 +211,6 @@ export default function StoryPage() {
           </P>
           <Question q={q.q2} />
 
-          <h2 id="fracasos">02 · Tres fracasos</h2>
           <P>
             Al principio estaba completamente perdido. Me ponía a ver tutoriales de cómo descargar extensiones, cómo usar un editor de código, qué lenguaje aprender, qué stack usar y prácticamente cualquier cosa que apareciera relacionada con programación.
           </P>
@@ -294,7 +252,6 @@ export default function StoryPage() {
           <P>Antes de seguir quisiera hacerte una pregunta.</P>
           <Question q={q.q3} />
 
-          <h2 id="pausa">03 · Dos meses fuera</h2>
           <P>
             Durante esos dos meses empecé a dedicarle más tiempo a mi vida. Pasaba más tiempo con mis amigos de la universidad, le dedicaba más tiempo a mi deporte favorito y, en ese proceso, hasta volví a enamorarme. No voy a hablar demasiado de ese tema aquí; talvez algún día le dedique un capítulo completo. La verdad, fue algo muy bonito y no me arrepiento de nada. Lo disfruté, la pasé bien y creo que también necesitaba vivir todas esas cosas.
           </P>
@@ -309,7 +266,6 @@ export default function StoryPage() {
           </P>
           <P>Y así es como Recallyah volvió a nacer.</P>
 
-          <h2 id="renace">04 · Recallyah vuelve a nacer</h2>
           <P>
             Primero empecé a investigar qué tecnologías usar, qué stack, qué extensiones, qué librerías, tipos de letra, diseños, absolutamente todo. Esta vez quería tener una idea más clara de lo que iba a hacer, así que fui apuntando todo en un cuaderno. Después empecé con las ideas: qué tenía que tener Recallyah, qué no tenía que tener y, sobre todo, cuál iba a ser su diferenciador. Fui anotando todo hasta tener bastante claro qué quería construir.
           </P>
@@ -330,7 +286,6 @@ export default function StoryPage() {
             Y así fui dándole duro a Recallyah. Cada vez que tenía tiempo me sentaba frente a la computadora y empezaba a trabajar. Como en ese momento teníamos un restaurante, muchas veces entraba a cocinar y, cuando terminaba, salía y me ponía frente a la computadora a seguir trabajando. Y así fue durante muchos meses.
           </P>
 
-          <h2 id="ocho">05 · Ocho meses</h2>
           <P>
             Después de aproximadamente ocho meses, ya tenía algo medio funcional. Recallyah tenía un calendario, una sección de notas, un área de trabajo general, temas de colores, una página web, una sección de hábitos y una sección de rutinas.
           </P>
@@ -352,7 +307,6 @@ export default function StoryPage() {
             Yo todavía no tenía una respuesta para esa pregunta. Lo único que sabía en ese momento era que le había dedicado ocho meses de mi vida a Recallyah y que ya le había agarrado demasiado cariño como para simplemente verlo como otro proyecto más.
           </P>
 
-          <h2 id="ruina">06 · Bonito no es usable</h2>
           <P>
             Y creo que esto también representa una parte de la vida que muchas veces no queremos aceptar: podés querer muchísimo algo y aun así estar haciéndolo mal. Podés dedicarle tiempo, esfuerzo, ilusión y hasta una parte de vos, pero eso no significa que necesariamente vaya a funcionar. A veces pensamos que mientras más queremos algo, más cerca estamos de conseguirlo, cuando en realidad también necesitamos detenernos, observar lo que estamos haciendo y preguntarnos si realmente está funcionando.
           </P>
@@ -371,7 +325,6 @@ export default function StoryPage() {
             Y ahí estaba otro de mis problemas: estaba tan orgulloso de lo que había construido que no me había detenido a preguntarme si realmente estaba construyendo algo que otras personas pudieran usar.
           </P>
 
-          <h2 id="hackathon">07 · El hackathon</h2>
           <P>
             Llegando a este punto, tuve la oportunidad de participar en mi primer hackathon. Fui con el amigo que había conocido en la universidad y con otro amigo más. La experiencia fue bastante interesante y aprendí muchísimo, aunque lastimosamente no pudimos ganar porque nos descalificaron al pensar que ya habíamos avanzado en el proyecto antes de que comenzara el hackathon.
           </P>
@@ -404,7 +357,6 @@ export default function StoryPage() {
             Esta vez había reunido toda la experiencia que había conseguido durante los meses anteriores, incluyendo todos los errores que había cometido. Ya sabía que simplemente agregar funciones no era suficiente. Necesitaba que Recallyah tuviera una razón para existir y algo que hiciera que las personas pudieran recordarla.
           </P>
 
-          <h2 id="identidad">08 · Los geckos</h2>
           <P>Así que empecé por la identidad.</P>
           <P>
             Quería algo que hiciera resaltar a Recallyah y que le diera una personalidad propia. Después de pensarlo bastante, opté por algo que terminaría convirtiéndose en una de las partes más importantes de la aplicación: una mascota.
