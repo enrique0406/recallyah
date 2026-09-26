@@ -4,7 +4,7 @@
   /* Celeste del cuaderno. Los radios y la sombra suave son de Recallyah. */
   --ink: #3a5aa5;
   --ink-soft: #3a5aa5;
-  --bg: #ffffff;
+  --bg: #f6f1e7;
   --accent: #fbe9a0;
   --streak: #f59e42;
   --line: #3a5aa5;
@@ -44,7 +44,7 @@
   flex-wrap: wrap;
   gap: 0.75rem;
   padding: 0.85rem clamp(1rem, 4vw, 1.5rem);
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(246, 241, 231, 0.92);
   backdrop-filter: blur(8px);
   border-bottom: 2px solid var(--ink);
 }
