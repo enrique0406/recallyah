@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import '@/index.css';
 import App from '@/app/App';
+import StoryPage from '@/features/story/StoryPage';
 import AuthScreen from '@/features/auth/screens/AuthScreen';
 import { useStore } from '@/data/store';
 import { useTheme } from '@/data/theme';
@@ -47,6 +48,8 @@ function Root() {
       .then(() => setReady(true))
       .catch(() => setReady(true));
   }, [userId, hydrate]);
+
+  if (window.location.pathname.startsWith('/historia')) return <StoryPage />;
 
   if (user === undefined) return null;
   if (!user) return <AuthScreen onAuthed={setUser} />;
