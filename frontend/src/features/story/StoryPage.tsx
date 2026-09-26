@@ -228,11 +228,6 @@ export default function StoryPage() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.classList.add('story-scroll');
-    return () => document.documentElement.classList.remove('story-scroll');
-  }, []);
-
-  useEffect(() => {
     const saved = loadAnswers();
     if (sessionStorage.getItem('recallyah-historia-synced')) return;
     sessionStorage.setItem('recallyah-historia-synced', '1');

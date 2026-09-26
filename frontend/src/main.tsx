@@ -28,6 +28,12 @@ function Root() {
     initTagColors();
   }, [initTheme, initTagColors]);
 
+  useEffect(() => {
+    if (!window.location.pathname.startsWith('/historia')) return;
+    document.documentElement.classList.add('story-scroll');
+    return () => document.documentElement.classList.remove('story-scroll');
+  }, []);
+
   // Sesión nativa: consulta la cookie httpOnly al arrancar. El logout (manual o
   // por 401) dispara UNAUTHORIZED_EVENT y vuelve al login.
   useEffect(() => {
