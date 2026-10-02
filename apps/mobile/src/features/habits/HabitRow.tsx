@@ -19,7 +19,6 @@ interface Props {
   item: Item;
   count: number;
   target: number;
-  streak: number;
   tags: Tag[];
   /** Índice de completions (ref estable por snapshot): la fila deriva de acá sus
    * últimos 14 días en O(14), sin recorrer las ~950 completions. */
@@ -30,10 +29,9 @@ interface Props {
   dragging?: boolean;
 }
 
-// Fila de hábito (DESIGN-TOKENS §6.2): card con check contador a la izquierda +
-// cuerpo (nombre, racha 🔥, chips de #tag). El color del chip sale del tag; si no
-// está en el store cae al acento. memo: togglear un item no re-renderiza las demás.
-function HabitRowBase({ item, count, target, streak, tags, index, onLongPress, dragging }: Props) {
+// Fila de hábito: check a la izquierda + nombre, #tags y cuadritos de los
+// últimos 14 días (sin caja ni racha). memo: un toggle no re-renderiza las demás.
+function HabitRowBase({ item, count, target, tags, index, onLongPress, dragging }: Props) {
   const t = useTheme();
   const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
@@ -91,9 +89,7 @@ function HabitRowBase({ item, count, target, streak, tags, index, onLongPress, d
               <Lock size={11} color={t.colors.textFaint} />
               <Text style={styles.frozenText}>{tr("tabs.habitRow.congelado")}</Text>
             </View>
-          ) : (
-            <Text style={styles.streak}>🔥 {tr("tabs.habitRow.dias", { count: streak })}</Text>
-          )}
+          ) : null}
           {itemTags.map((tag) => {
             const hex = colorForTag(tag, tags);
             const bg = hex ?? t.colors.accentSoft;
@@ -106,15 +102,16 @@ function HabitRowBase({ item, count, target, streak, tags, index, onLongPress, d
           })}
         </View>
 
-        {/* Cuadritos: track neutro para que se vean también en tarjetas teñidas
-            por el color del tag (si no, las celdas se camuflan en el fondo). */}
+        {/* Cuadritos sueltos, sin caja blanca detrás. */}
         <View style={styles.miniHeat}>
           {cells.map((c) => (
             <View
               key={c.day}
               style={[
                 styles.miniCell,
-                { backgroundColor: t.heat[c.level] },
+                c.level > 0
+                  ? { backgroundColor: t.heat[c.level], borderColor: t.heat[c.level] }
+                  : null,
                 !c.isTarget && styles.miniCellOff,
               ]}
             />
@@ -183,11 +180,6 @@ const makeStyles = (t: Theme) =>
       fontFamily: brandFonts.body600,
       color: t.colors.textFaint,
     },
-    streak: {
-      fontSize: t.fontSize.body,
-      fontFamily: brandFonts.h800,
-      color: t.colors.streak,
-    },
     chip: {
       paddingVertical: 2,
       paddingHorizontal: 8,
@@ -202,16 +194,14 @@ const makeStyles = (t: Theme) =>
       gap: 3,
       alignSelf: "flex-start",
       marginTop: 2,
-      padding: 4,
-      borderRadius: 7,
-      backgroundColor: t.colors.surface,
-      borderWidth: 1,
-      borderColor: t.colors.border,
     },
     miniCell: {
-      width: 9,
-      height: 9,
+      width: 8,
+      height: 8,
       borderRadius: 2,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      backgroundColor: "transparent",
     },
     miniCellOff: {
       opacity: 0.4,

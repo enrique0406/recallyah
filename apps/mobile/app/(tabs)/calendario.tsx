@@ -5,7 +5,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { ChevronLeft, ChevronRight, FileText, Plus } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
-import type { Item, Weekday } from "@recallyah/schemas";
+import type { Item } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { brandFonts } from "../../src/theme/fonts";
 import { extractTags, deriveTitle, noteColor } from "../../src/domain/notes";
@@ -14,7 +14,8 @@ import { ItemCard } from "../../src/features/routines/ItemCard";
 import { CreateSheet } from "../../src/features/routines/CreateSheet";
 import { ItemOptionsSheet } from "../../src/features/routines/ItemOptionsSheet";
 import { usePlan } from "../../src/features/config/pro";
-import { byTime, isScheduledOn, timesPerDayOf } from "../../src/domain/lens";
+import { eventsForDate, habitFireDays } from "../../src/domain/calendar";
+import { byTime, timesPerDayOf } from "../../src/domain/lens";
 import { groupByDaypart } from "../../src/domain/dayparts";
 import { completionCountOf } from "../../src/domain/metrics";
 import {
@@ -25,7 +26,6 @@ import {
   startOfWeek,
   toDayKey,
   todayKey,
-  weekdayOf,
   weekdayShort,
   WEEKDAY_ORDER,
 } from "../../src/domain/dates";
@@ -35,14 +35,6 @@ import { useSkeletonGate } from "../../src/features/boot/useSkeletonGate";
 
 type TypeFilter = "all" | "rutinas" | "habitos" | "eventos";
 const TYPE_FILTERS: TypeFilter[] = ["all", "rutinas", "habitos", "eventos"];
-
-// PROYECCIÓN (igual que Rutinas "Hoy" + web): un evento con `date` aparece solo
-// en su día; una rutina/hábito se proyecta por weekday con isScheduledOn.
-function eventsForDate(items: Item[], date: Date): Item[] {
-  const wd = weekdayOf(date);
-  const key = toDayKey(date);
-  return items.filter((it) => (it.date ? it.date === key : isScheduledOn(it, wd)));
-}
 
 // Celdas del mes visible, arrancando el lunes de la 1ª semana; 5 o 6 semanas.
 function monthCells(viewMonth: Date): Date[] {
@@ -85,16 +77,7 @@ export default function CalendarioScreen() {
   const locked = selected > today; // futuro → no se puede completar (eventos/rutinas)
   const habitLocked = selected !== today; // hábitos: solo hoy se puede marcar/desmarcar
 
-  // Días con al menos un Completion de un hábito → mantuvo racha ("río de fuego").
-  const habitIds = useMemo(
-    () => new Set(items.filter((it) => it.isHabit).map((it) => it.id)),
-    [items],
-  );
-  const fireDays = useMemo(() => {
-    const s = new Set<string>();
-    for (const c of completions) if (habitIds.has(c.itemId)) s.add(c.day);
-    return s;
-  }, [completions, habitIds]);
+  const fireDays = useMemo(() => habitFireDays(items, completions), [items, completions]);
 
   const cells = useMemo(() => monthCells(viewMonth), [viewMonth]);
   const weeks = useMemo(() => {

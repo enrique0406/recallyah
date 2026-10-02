@@ -13,21 +13,22 @@ import { DailyRewardCard } from "../../src/features/coins/DailyRewardCard";
 import { useTheme } from "../../src/theme/useTheme";
 
 // Navegación por secciones. El orden fija el de la barra:
-// Rutinas (home) · Hábitos · Notas · Calendario · Ajustes.
+// Rutinas (home) · Hábitos · Notas · Ligas · Ajustes.
+// Calendario queda fuera de la barra (widgets / deep link /calendario).
 // (El tipo ScreenTrigger no está exportado en el barrel de expo-router/ui, así que
 // se describe acá: `internal` = ruta de la app, con su href.)
-const TRIGGERS: { type: "internal"; name: string; href: "/" | "/habitos" | "/notas" | "/calendario" | "/ajustes" }[] = [
+const TRIGGERS: { type: "internal"; name: string; href: "/" | "/habitos" | "/notas" | "/ligas" | "/ajustes" }[] = [
   { type: "internal", name: "index", href: "/" },
   { type: "internal", name: "habitos", href: "/habitos" },
   { type: "internal", name: "notas", href: "/notas" },
-  { type: "internal", name: "calendario", href: "/calendario" },
+  { type: "internal", name: "ligas", href: "/ligas" },
   { type: "internal", name: "ajustes", href: "/ajustes" },
 ];
 
 // FUENTE DE VERDAD del orden (barra + pager). Los triggers no lo garantizan: el
 // router registra las rutas por su cuenta y `state.routes` venía en otro orden
 // (Ajustes quedaba antes que Calendario). Ajustes va SIEMPRE al final.
-const TAB_ORDER = ["index", "habitos", "notas", "calendario", "ajustes"];
+const TAB_ORDER = ["index", "habitos", "notas", "ligas", "ajustes"];
 
 // POR QUÉ ESTE LAYOUT ES "A MANO" Y NO EL <Tabs> de siempre:
 //

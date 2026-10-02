@@ -59,6 +59,9 @@ import { HabitWidgetPickerSheet } from "../../src/features/widgets/HabitWidgetPi
 import { WIDGETS_ENABLED } from "../../src/widgets/enabled";
 import { openExactAlarmSettings } from "../../modules/exact-alarm";
 import { useAiConsent } from "../../src/features/assistant/consent";
+import { GoalProgressBar } from "../../src/features/onboarding/GoalProgressBar";
+import { insigniaLocalizada, metaLocalizada } from "../../src/features/onboarding/labels";
+import { goalProgress } from "../../src/features/onboarding/progress";
 import {
   enablePush,
   hasPushToken,
@@ -185,6 +188,14 @@ export default function AjustesScreen() {
   };
 
   const displayName = user?.name?.trim() || tr("ajustes.cuentaPorDefecto");
+  const onboarding = user?.onboardingProfile;
+  const insigniaLabel = onboarding
+    ? insigniaLocalizada(onboarding.categoria, onboarding.momentoDia, onboarding.insignia, tr)
+    : undefined;
+  const metaLabel = onboarding
+    ? metaLocalizada(onboarding.categoria, onboarding.metaTresMeses, tr)
+    : "";
+  const metaProgress = onboarding ? goalProgress(onboarding) : null;
   const initial = (user?.name?.trim() || user?.email || "?").charAt(0).toUpperCase();
 
   const toggleSound = () => {
@@ -303,6 +314,27 @@ export default function AjustesScreen() {
             <Text style={styles.profileMail} numberOfLines={1}>
               {user?.email ?? "—"}
             </Text>
+            {insigniaLabel ? (
+              <Text style={styles.profileBadge} numberOfLines={1}>
+                {insigniaLabel}
+              </Text>
+            ) : null}
+            {metaLabel ? (
+              <Text style={styles.profileGoal} numberOfLines={2}>
+                {tr("ajustes.haciaMeta", { meta: metaLabel })}
+              </Text>
+            ) : null}
+            {metaProgress ? (
+              <View style={styles.goalTrack}>
+                <GoalProgressBar ratio={metaProgress.ratio} arrived={metaProgress.arrived} />
+                <Text style={styles.goalDays}>
+                  {tr("ajustes.diasAMeta", {
+                    days: metaProgress.daysDone,
+                    total: metaProgress.daysTotal,
+                  })}
+                </Text>
+              </View>
+            ) : null}
           </View>
         </View>
 
@@ -752,6 +784,25 @@ const makeStyles = (t: Theme) =>
     avatarText: { fontSize: 24, fontFamily: brandFonts.h800, color: t.colors.onAccent },
     profileName: { fontSize: t.fontSize.card, fontFamily: brandFonts.h800, color: t.colors.text, flexShrink: 1 },
     profileMail: { fontSize: t.fontSize.meta, fontFamily: brandFonts.body600, color: t.colors.textSoft, marginTop: 2 },
+    profileBadge: {
+      fontSize: t.fontSize.meta,
+      fontFamily: brandFonts.h700,
+      color: t.colors.accentText,
+      marginTop: 6,
+    },
+    profileGoal: {
+      fontSize: t.fontSize.small,
+      fontFamily: brandFonts.body,
+      color: t.colors.textFaint,
+      marginTop: 2,
+      lineHeight: 17,
+    },
+    goalTrack: { marginTop: 10, gap: 6, maxWidth: 280 },
+    goalDays: {
+      fontSize: t.fontSize.meta,
+      fontFamily: brandFonts.body600,
+      color: t.colors.textSoft,
+    },
     nameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
     nameEditRow: { flexDirection: "row", alignItems: "center", gap: 4 },
     nameInput: {

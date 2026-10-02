@@ -9,6 +9,8 @@ import { tagCardInk } from "../../src/theme/theme";
 import { TagTexture } from "../../src/theme/TagTexture";
 import { brandFonts } from "../../src/theme/fonts";
 import { hexToRgb } from "../../src/features/habits/tags";
+import { WeekStrip } from "../../src/features/calendar/WeekStrip";
+import { eventsForDate, habitFireDays } from "../../src/domain/calendar";
 import { useRoutines } from "../../src/features/routines/useRoutines";
 import { useItemMutations } from "../../src/features/routines/mutations";
 import { CreateSheet } from "../../src/features/routines/CreateSheet";
@@ -23,11 +25,14 @@ import { usePlan } from "../../src/features/config/pro";
 import { RoutinesSkeleton } from "../../src/features/boot/Skeletons";
 import { useSkeletonGate } from "../../src/features/boot/useSkeletonGate";
 import { TEMPLATES } from "../../src/domain/templates";
-import { byTime, isScheduledOn, timesPerDayOf, type RoutineFilter } from "../../src/domain/lens";
+import { byTime, timesPerDayOf, type RoutineFilter } from "../../src/domain/lens";
 import { groupByDaypart } from "../../src/domain/dayparts";
 import { countOf } from "../../src/domain/metrics";
-import { formatToday, todayKey, weekdayOf } from "../../src/domain/dates";
+import { dayKeyToDate, formatToday, todayKey } from "../../src/domain/dates";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
+import { NextHorizonCard } from "../../src/features/onboarding/NextHorizonCard";
+import { OnboardingGoalToast } from "../../src/features/onboarding/OnboardingGoalToast";
+import { useOnboardingGoalCard } from "../../src/features/onboarding/useOnboardingGoalCard";
 
 type Lens = RoutineFilter | "tags";
 
@@ -43,6 +48,8 @@ const FILTERS: { key: Lens; label: string | null }[] = [
   { key: "tags", label: "#tags" },
 ];
 
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 const TPL_ICONS: Record<string, typeof Sparkles> = {
   morning: Sunrise,
   "after-work": Sunset,
@@ -54,9 +61,14 @@ export default function RutinasScreen() {
   const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
-  const { active, tags, index, doneToday, isLoading, isError, refetch } = useRoutines();
+  const { active, scheduled, tags, index, completions, doneToday, isLoading, isError, refetch } =
+    useRoutines();
   const showSkeleton = useSkeletonGate(isLoading);
-  const day = todayKey();
+  const goal = useOnboardingGoalCard(!showSkeleton);
+  const today = todayKey();
+  const [selectedDay, setSelectedDay] = useState(today);
+  const selectedDate = dayKeyToDate(selectedDay);
+  const isSelectedToday = selectedDay === today;
   const { createItem, createItemsBatch } = useItemMutations();
   const { canAddItems } = usePlan();
   const openStyle = useStylePicker();
@@ -67,9 +79,13 @@ export default function RutinasScreen() {
   const [editItem, setEditItem] = useState<Item | null>(null);
   // Etiqueta cuyo menú de opciones está abierto (+ cuántos eventos la usan).
   const [tagMenu, setTagMenu] = useState<{ tag: Tag; items: number } | null>(null);
-  // Evento cuyo menú de opciones está abierto (mantener apretada la tarjeta).
   const [itemMenu, setItemMenu] = useState<Item | null>(null);
-  const wd = weekdayOf(new Date());
+  const fireDays = useMemo(
+    () => habitFireDays(scheduled, completions),
+    [scheduled, completions],
+  );
+  const locked = selectedDay > today;
+  const habitLocked = selectedDay !== today;
 
   // Crear cuesta un cupo del plan: si no queda, `canAddItems` abre la hoja Pro
   // con el aviso de tope y NO se abre el formulario (nada de escribir para nada).
@@ -91,9 +107,9 @@ export default function RutinasScreen() {
   // Progreso de hoy por etiqueta (para los cuadros de #tags). `items` es el total
   // de eventos que la tienen (no solo los de hoy): es lo que se borraría con ella.
   const tagStats = useMemo(() => {
-    const today = active.filter((it) => isScheduledOn(it, wd));
+    const todayItems = eventsForDate(scheduled, new Date());
     return tags.map((tg) => {
-      const its = today.filter((it) => (it.tags ?? []).includes(tg.name));
+      const its = todayItems.filter((it) => (it.tags ?? []).includes(tg.name));
       const done = its.filter((it) => doneToday.has(it.id)).length;
       return {
         tag: tg,
@@ -102,10 +118,10 @@ export default function RutinasScreen() {
         ink: tagCardInk(hexToRgb(tg.color)).text,
         done,
         total: its.length,
-        items: active.filter((it) => (it.tags ?? []).includes(tg.name)).length,
+        items: scheduled.filter((it) => (it.tags ?? []).includes(tg.name)).length,
       };
     });
-  }, [tags, active, wd, doneToday]);
+  }, [tags, scheduled, doneToday]);
 
   // Las 4 lentes = consultas sobre la misma tabla Item.
   const visible = useMemo(() => {
@@ -113,7 +129,8 @@ export default function RutinasScreen() {
     let list: Item[];
     switch (filter) {
       case "hoy":
-        list = active.filter((it) => isScheduledOn(it, wd));
+        // Rutinas/hábitos del weekday + eventos con `date` de ese día.
+        list = eventsForDate(scheduled, selectedDate);
         break;
       case "semana":
         list = active.filter((it) => it.days && it.days.length > 0);
@@ -128,9 +145,9 @@ export default function RutinasScreen() {
     }
     if (tagFilter) list = list.filter((it) => (it.tags ?? []).includes(tagFilter));
     return [...list].sort(filter === "libre" ? (a, b) => a.order - b.order : byTime);
-  }, [active, filter, wd, tagFilter]);
+  }, [active, scheduled, filter, selectedDate, tagFilter]);
 
-  const showEmpty = active.length === 0;
+  const showEmpty = scheduled.length === 0;
   const grouped = filter === "hoy" || filter === "horario";
   const bottomPad = TAB_BAR_CLEARANCE + insets.bottom;
 
@@ -160,15 +177,17 @@ export default function RutinasScreen() {
       <ItemCard
         key={item.id}
         item={item}
-        count={countOf(index, item.id, day)}
+        count={countOf(index, item.id, selectedDay)}
         target={timesPerDayOf(item)}
         tags={tags}
         onEdit={openEdit}
         onOptions={setItemMenu}
         showLens={filter !== "hoy"}
+        day={selectedDay}
+        locked={item.isHabit ? habitLocked : locked}
       />
     ),
-    [index, day, tags, openEdit, filter],
+    [index, selectedDay, tags, openEdit, filter, habitLocked, locked],
   );
 
   // Cabecera de franja ("Mañana", "Tarde"…) o tarjeta. El separador de la lista
@@ -214,13 +233,29 @@ export default function RutinasScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <View style={styles.header}>
-        <Text style={styles.title}>{tr("common.hoy")}</Text>
-        <Text style={styles.sub}>{formatToday()}</Text>
+        <Text style={styles.title}>
+          {isSelectedToday ? tr("common.hoy") : cap(formatToday(selectedDate))}
+        </Text>
+        {isSelectedToday ? <Text style={styles.sub}>{formatToday()}</Text> : null}
       </View>
 
-      {/* Lentes: fila con wrap (NO ScrollView horizontal — con fuente custom
-          clipa la última letra de cada pill en Android). */}
-      <View style={styles.pills}>
+      <WeekStrip
+        selected={selectedDay}
+        onSelect={(day) => {
+          setSelectedDay(day);
+          setFilter("hoy");
+        }}
+        items={scheduled}
+        fireDays={fireDays}
+      />
+
+      {/* Lentes en UNA fila + scroll horizontal. Texto chico + padding extra
+          para que Bricolage en Android no clipée el último glifo. */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.pills}
+      >
         {FILTERS.map((f) => {
           const on = filter === f.key;
           const label = f.label ?? tr(`tabs.rutinas.filtros.${f.key}`);
@@ -237,7 +272,22 @@ export default function RutinasScreen() {
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
+
+      {goal.visible && goal.progress ? (
+        <View style={styles.goalSlot}>
+          <OnboardingGoalToast
+            progress={goal.progress}
+            line={goal.line}
+            leaving={goal.leaving}
+            onDismiss={goal.dismiss}
+          />
+        </View>
+      ) : goal.askNext ? (
+        <View style={styles.goalSlot}>
+          <NextHorizonCard onPick={goal.pickNext} picking={goal.picking} />
+        </View>
+      ) : null}
 
       {showSkeleton ? (
         // Armazón de la lista (no una ruedita): las tarjetas aparecen donde ya
@@ -264,7 +314,11 @@ export default function RutinasScreen() {
           ) : (
             <>
               <Text style={styles.tagHint}>{tr("tabs.rutinas.hintEtiquetas")}</Text>
-              <View style={styles.tagGrid}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.tagRow}
+              >
                 {tagStats.map((s) => {
                   const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
                   // Skin equipado del tag (backend). Si hay, el cuadro lo renderiza
@@ -331,7 +385,7 @@ export default function RutinasScreen() {
                     </View>
                   );
                 })}
-              </View>
+              </ScrollView>
             </>
           )}
         </ScrollView>
@@ -455,18 +509,15 @@ const makeStyles = (t: Theme) =>
 
     pills: {
       flexDirection: "row",
-      flexWrap: "wrap",
-      // Sin alignItems:"center": en Android hace que Bricolage se mida más
-      // angosto y clipe el último glifo del pill (Semana→Seman). Los pills tienen
-      // altura fija, así que quitarlo no cambia el layout. (Igual que el calendario.)
+      alignItems: "center",
       paddingHorizontal: t.spacing.lg,
       paddingBottom: t.spacing.md,
       gap: t.spacing.sm,
     },
     pill: {
-      height: 38,
+      height: 30,
       justifyContent: "center",
-      paddingHorizontal: 13,
+      paddingHorizontal: 10,
       borderRadius: t.radius.pill,
       backgroundColor: t.colors.surface,
       borderWidth: 1,
@@ -479,14 +530,19 @@ const makeStyles = (t: Theme) =>
       borderBottomColor: t.colors.accentDeep,
     },
     pillText: {
-      fontSize: t.fontSize.body,
+      fontSize: 12,
       fontFamily: brandFonts.body600,
       color: t.colors.textSoft,
       // Reserva horizontal: Bricolage en Android a veces mide de menos y clipa
       // el último glifo en texto auto-ancho. El padding propio del Text le da aire.
-      paddingHorizontal: 9,
+      paddingHorizontal: 8,
     },
     pillTextOn: { color: t.colors.onAccent },
+
+    goalSlot: {
+      paddingHorizontal: t.spacing.lg,
+      paddingBottom: t.spacing.md,
+    },
 
     // `gap` separa las filas de la lista aplanada (antes ese aire lo daban los
     // contenedores de grupo, que ya no existen: ahora cada fila es un item).
@@ -520,9 +576,9 @@ const makeStyles = (t: Theme) =>
       color: t.colors.textFaint,
       marginBottom: 10,
     },
-    tagGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+    tagRow: { flexDirection: "row", gap: 10, paddingRight: t.spacing.lg },
     tagCard: {
-      width: "47.5%",
+      width: 148,
       minHeight: 104,
       borderRadius: t.radius.lg,
       overflow: "hidden",

@@ -12,6 +12,7 @@ import { api } from "../lib/api";
 import { queryClient } from "../lib/query";
 import { bootMark } from "../lib/boottrace";
 import { unregisterPushToken } from "../features/notifications/pushToken";
+import { needsOnboarding } from "../features/onboarding/status";
 
 type Status = "loading" | "authed" | "guest";
 
@@ -111,7 +112,9 @@ function useProtectedRoute(status: Status, user: AuthUser | null) {
     // válidos en runtime: "/login" y "/" (home = index del grupo (tabs)).
     const go = (href: string) => router.replace(href as unknown as Href);
     if (!user && !onPublic) go("/login");
-    else if (user && onPublic) go("/");
+    else if (user && onPublic) go(needsOnboarding(user) ? "/onboarding" : "/");
+    else if (user && needsOnboarding(user) && first !== "onboarding") go("/onboarding");
+    else if (user && !needsOnboarding(user) && first === "onboarding") go("/");
   }, [status, user, segments, router]);
 }
 

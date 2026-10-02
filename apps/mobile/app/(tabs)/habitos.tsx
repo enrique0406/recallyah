@@ -12,7 +12,6 @@ import { useHabits } from "../../src/features/habits/useHabits";
 import { HabitRow } from "../../src/features/habits/HabitRow";
 import { PetZone } from "../../src/features/habits/PetZone";
 import { ProgressCard } from "../../src/features/habits/ProgressCard";
-import { currentStreakFrom } from "../../src/features/habits/streak";
 import { countOf } from "../../src/domain/metrics";
 import { isScheduledOn, timesPerDayOf } from "../../src/domain/lens";
 import { todayKey, weekdayOf } from "../../src/domain/dates";
@@ -28,8 +27,7 @@ export default function HabitosScreen() {
   const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
-  const { habits, completions, index, daysByItem, tags, isLoading, isError, refetch } =
-    useHabits();
+  const { habits, completions, index, tags, isLoading, isError, refetch } = useHabits();
   const showSkeleton = useSkeletonGate(isLoading);
   const router = useRouter();
   const day = todayKey();
@@ -56,7 +54,6 @@ export default function HabitosScreen() {
         item={item}
         count={countOf(index, item.id, day)}
         target={timesPerDayOf(item)}
-        streak={currentStreakFrom(item, daysByItem)}
         tags={tags}
         index={index}
         onLongPress={() => setItemMenu(item)}
@@ -69,7 +66,7 @@ export default function HabitosScreen() {
     () => (
       <View style={styles.progressWrap}>
         <PetZone />
-        <ProgressCard habits={habits} completions={completions} daysByItem={daysByItem} />
+        <ProgressCard habits={habits} completions={completions} />
       </View>
     ),
     [styles.progressWrap, habits, completions, daysByItem],
