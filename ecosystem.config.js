@@ -18,12 +18,14 @@ module.exports = {
       instances: 1,
       exec_mode: 'fork', // 1 instancia: el @Cron horario no debe duplicarse
 
-      // Reinicio automático ante caídas, con freno para no reiniciar en bucle
-      // si el proceso muere al arrancar (ej. .env mal / DB caída).
+      // Reinicio automático ante caídas. El boot ahora espera ~60s a MySQL
+      // (connect-with-retry), así que min_uptime tiene que ser más largo que
+      // ese wait: si no, un arranque LENTO PERO SANO cuenta como crash y PM2
+      // se rinde igual que antes.
       autorestart: true,
-      max_restarts: 10,
-      min_uptime: '10s', // si vive menos de esto, cuenta como "crash"
-      restart_delay: 3000, // espera 3s entre reintentos
+      max_restarts: 20,
+      min_uptime: '90s',
+      restart_delay: 5000,
       max_memory_restart: '400M', // reinicia si se dispara la memoria
 
       env: {
