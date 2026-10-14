@@ -58,7 +58,7 @@ export default function HabitDetailContent({
       <div className="stat-grid">
         <StatBox
           value={metrics.currentStreak}
-          suffix={<span className="flame"> 🔥</span>}
+          suffix={<Flame className="flame" style={{ width: 16, height: 16 }} />}
           label="Racha actual"
         />
         <StatBox value={metrics.bestStreak} label="Mejor racha" />

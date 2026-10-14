@@ -92,3 +92,12 @@ curl -s https://api.recallyah.com/api/health
 curl -s -o /dev/null -w "%{http_code}\n" -X POST https://api.recallyah.com/api/completions/set
 # esperado: 401  (la ruta existe). 404 = no tomó el código nuevo.
 ```
+
+---
+
+## Siguiente (onboarding) — no es este deploy
+
+Este archivo (cronómetro, commit `b59541f`, `REVENUECAT_WEBHOOK_AUTH_HEADER`) **no cambia**.
+
+Cuando se mergee el PR #4: otra migración `20260910040000_user_onboarding_profile`,
+sin variable nueva. Pasos en `deploy/PARA-JOSE-ONBOARDING.md`.

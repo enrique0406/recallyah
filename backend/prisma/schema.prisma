@@ -102,6 +102,9 @@ model User {
   characterId String?
   locale      String  @default("es")
   timezone    String  @default("America/Costa_Rica")
+  // Respuestas del cuestionario de onboarding (categoría, obstáculo, meta, etc.).
+  // null = todavía no lo completó. Completarlo = PATCH /auth/me con este objeto.
+  onboardingProfile Json?
 
   items         Item[]
   completions   Completion[]
@@ -119,6 +122,14 @@ model User {
   coinBalances  CoinBalance[]
   coinLedger    CoinLedger[]
   storeItems    UserItem[]
+  // Ligas: solo relaciones inversas (Prisma las exige). Sin campos nuevos en User.
+  leagueGroupsCreated  LeagueGroup[]        @relation("LeagueGroupCreator")
+  leagueParticipations LeagueParticipant[]
+  leagueTransitions    LeagueTransition[]
+  // Tiempo salvado del scroll / redes. Se incrementa en cada sync con el delta
+  // CRUDO (sin el multiplicador de liga). NUNCA se reinicia: es el acumulador
+  // de por vida que muestra la tabla de arriba en Global y Amigos.
+  lifetimeRecoveredSeconds Int @default(0)
 
   @@map("users")
 }
@@ -589,4 +600,113 @@ model ItemTag {
   @@index([tagId])
   @@index([itemId])
   @@map("item_tags")
+}
+
+// --- Ligas ---
+// Catálogo de divisiones (Bronce…Maestro). El tope de 15, los bots y el
+// ascenso/descenso los aplica la lógica, no el schema.
+//   allowsPromotion / allowsDemotion: Bronce no baja, Maestro no sube.
+
+enum LeagueSeasonStatus {
+  active
+  closed
+}
+
+enum LeagueGroupType {
+  global
+  private
+}
+
+enum LeagueResult {
+  promoted
+  demoted
+  stayed
+}
+
+model League {
+  id               String  @id @default(uuid())
+  name             String
+  tier             Int // 1=Bronce … 5=Maestro
+  allowsPromotion  Boolean
+  allowsDemotion   Boolean
+
+  seasons     LeagueSeason[]
+  transitions LeagueTransition[]
+
+  @@unique([tier])
+  @@map("leagues")
+}
+
+model LeagueSeason {
+  id        String             @id @default(uuid())
+  leagueId  String
+  startsAt  DateTime
+  endsAt    DateTime
+  status    LeagueSeasonStatus @default(active)
+
+  league       League              @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+  groups       LeagueGroup[]
+  transitions  LeagueTransition[]
+
+  @@index([leagueId])
+  @@index([status])
+  @@map("league_seasons")
+}
+
+// Global: cuelga de una temporada (máx. 15, reales + bots, con ascenso/descenso).
+// Private: leagueSeasonId null, inviteCode único, name requerido en app, sin bots
+// ni promoción ni recompensas. recoveredSeconds de cada miembro NO se reinicia.
+model LeagueGroup {
+  id               String          @id @default(uuid())
+  leagueSeasonId   String?
+  type             LeagueGroupType
+  name             String? // requerido si type=private; null en grupos globales
+  inviteCode       String?         @unique
+  createdByUserId  String?
+
+  season    LeagueSeason?       @relation(fields: [leagueSeasonId], references: [id], onDelete: Cascade)
+  createdBy User?               @relation("LeagueGroupCreator", fields: [createdByUserId], references: [id], onDelete: Cascade)
+  members   LeagueParticipant[]
+
+  @@index([leagueSeasonId])
+  @@index([createdByUserId])
+  @@index([type])
+  @@map("league_groups")
+}
+
+model LeagueParticipant {
+  id                String        @id @default(uuid())
+  leagueGroupId     String
+  userId            String? // null si isBot
+  isBot             Boolean       @default(false)
+  botName           String? // nombre a mostrar del bot (null en participantes reales)
+  recoveredSeconds  Int           @default(0)
+  lastSyncAt        DateTime
+  result            LeagueResult?
+
+  group LeagueGroup @relation(fields: [leagueGroupId], references: [id], onDelete: Cascade)
+  user  User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([leagueGroupId, userId])
+  @@index([leagueGroupId])
+  @@index([userId])
+  @@map("league_participants")
+}
+
+model LeagueTransition {
+  id             String       @id @default(uuid())
+  userId         String
+  leagueSeasonId String
+  leagueId       String
+  result         LeagueResult
+  createdAt      DateTime     @default(now())
+
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  season LeagueSeason @relation(fields: [leagueSeasonId], references: [id], onDelete: Cascade)
+  league League       @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([leagueSeasonId])
+  @@index([leagueId])
+  @@map("league_transitions")
 }

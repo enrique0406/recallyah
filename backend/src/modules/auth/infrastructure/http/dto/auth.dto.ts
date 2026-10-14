@@ -1,11 +1,19 @@
+import { Type } from 'class-transformer';
 import {
   IsBoolean,
   IsEmail,
   IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsObject,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
+  Min,
   MinLength,
+  ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 
 // Mismos 5 códigos que el móvil (i18n/config.ts), el extractor de IA
@@ -71,6 +79,56 @@ export class VerifyEmailDto {
   token!: string;
 }
 
+export class OnboardingProfileDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(80)
+  categoria!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(80)
+  obstaculo!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  metaTresMeses!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(80)
+  momentoDia!: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(7)
+  diasPorSemana!: number;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(80)
+  insignia!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(40)
+  completadoEn!: string;
+
+  // Ciclo actual de la barra (15 / 30 / 90 / 180 / 365 días). Opcional: perfiles
+  // viejos siguen siendo 90 días desde completadoEn.
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(40)
+  cicloInicio?: string;
+
+  @IsOptional()
+  @IsInt()
+  @IsIn([15, 30, 90, 180, 365])
+  cicloDias?: 15 | 30 | 90 | 180 | 365;
+}
+
 export class UpdateProfileDto {
   // Nombre visible. Vacío o solo espacios => se borra (null). Mismo tope que el alta.
   @IsOptional()
@@ -91,6 +149,17 @@ export class UpdateProfileDto {
   @IsOptional()
   @IsIn(SUPPORTED_LOCALES)
   locale?: string;
+
+  // Cuestionario de onboarding. El validador NO acepta campos sueltos: hay que
+  // mandar el objeto completo (forbidNonWhitelisted en el ValidationPipe).
+  // `undefined` = no tocar. `null` o un array se rechazan (400): Prisma JSON
+  // no acepta JS null crudo, y un array pasaría ValidateNested elemento a
+  // elemento y se guardaría como perfil "completo" inválido.
+  @ValidateIf((_, value) => value !== undefined)
+  @IsObject()
+  @ValidateNested()
+  @Type(() => OnboardingProfileDto)
+  onboardingProfile?: OnboardingProfileDto;
 }
 
 export class ChangePasswordDto {

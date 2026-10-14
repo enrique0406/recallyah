@@ -2299,8 +2299,23 @@ body.sheet-open .tabbar {
   font-weight: 800;
   letter-spacing: -0.02em;
 }
-.stat-box .v .flame {
-  color: var(--flame);
+.stat-box .v .flame,
+.stat-box .v .flame-icon {
+  display: inline-block;
+  vertical-align: -2px;
+  margin-left: 2px;
+}
+.flame-icon__pulse {
+  transform-origin: 12px 23px;
+  animation: flame-pulse 1.5s ease-in-out infinite;
+}
+@keyframes flame-pulse {
+  0%,
+  100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flame-icon__pulse { animation: none; }
 }
 .stat-box .k {
   color: var(--ink-faint);

@@ -41,6 +41,7 @@ export default function HabitCounterSheet() {
   const [shownRatio, setShownRatio] = useState(0);
   const itemId = item?.id ?? null;
   useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- debe reiniciarse antes de pintar un hábito distinto
     setShownRatio(0);
   }, [itemId]);
   useEffect(() => {

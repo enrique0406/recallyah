@@ -53,6 +53,21 @@ export interface LandingCopy {
     ariaLabel: string;
     items: Record<'rutinas' | 'habitos' | 'notas' | 'calendario', { title: string; copy: string }>;
   };
+  hashtags: {
+    navLabel: string;
+    ariaLabel: string;
+    eyebrow: string;
+    title: string;
+    body: string;
+    placeholder: string;
+    hint: string;
+    examples: string[];
+  };
+  stores: {
+    ariaLabel: string;
+    appStore: string;
+    googlePlay: string;
+  };
   why: {
     ariaLabel: string;
     title: string;
