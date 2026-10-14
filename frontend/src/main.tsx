@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import '@/index.css';
 import App from '@/app/App';
+import StoryGate from '@/features/story/StoryGate';
+import StoryAdmin from '@/features/story/StoryAdmin';
 import AuthScreen from '@/features/auth/screens/AuthScreen';
 import ResetPasswordScreen from '@/features/auth/screens/ResetPasswordScreen';
 import VerifyEmailScreen from '@/features/auth/screens/VerifyEmailScreen';
@@ -147,6 +149,12 @@ function Root() {
     }
   }, [initTheme]);
 
+  useEffect(() => {
+    if (!window.location.pathname.startsWith('/historia')) return;
+    document.documentElement.classList.add('story-scroll');
+    return () => document.documentElement.classList.remove('story-scroll');
+  }, []);
+
   // Sesión nativa: consulta la cookie httpOnly al arrancar. El logout (manual o
   // por 401) dispara UNAUTHORIZED_EVENT y vuelve al login.
   // Consulta la sesión. Solo un 401 explícito (sin sesión) cae en `null` y va al
@@ -196,6 +204,11 @@ function Root() {
     setReady(false);
     runHydrate();
   };
+
+  // La historia es pública (su propio StoryGate pide el email, no sesión de la
+  // app): va ANTES que cualquier chequeo de auth/hidratación de abajo.
+  if (window.location.pathname.startsWith('/historia/admin')) return <StoryAdmin />;
+  if (window.location.pathname.startsWith('/historia')) return <StoryGate />;
 
   // Al autenticar, vamos a la app (la URL podría ser /auth).
   const handleAuthed = (u: AuthUser) => {

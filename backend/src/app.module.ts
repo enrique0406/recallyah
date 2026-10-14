@@ -32,6 +32,7 @@ import { WhitelistModule } from './modules/whitelist/whitelist.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { LigasModule } from './modules/ligas/ligas.module';
 import { EmailModule } from './email/email.module';
+import { StoryModule } from './modules/story/story.module';
 
 @Module({
   imports: [
@@ -76,6 +77,7 @@ import { EmailModule } from './email/email.module';
     WhitelistModule,
     NotificationsModule,
     LigasModule,
+    StoryModule,
   ],
   controllers: [HealthController],
   providers: [
