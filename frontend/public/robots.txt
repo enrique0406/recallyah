@@ -1,4 +1,13 @@
 User-agent: *
 Allow: /
 
+User-agent: Google-adstxt
+Disallow:
+
+User-agent: Mediapartners-Google
+Disallow:
+
+User-agent: Googlebot
+Allow: /
+
 Sitemap: https://www.recallyah.com/sitemap.xml
