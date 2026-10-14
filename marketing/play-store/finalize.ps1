@@ -1,7 +1,7 @@
-param([int]$TW=1080,[int]$TH=1920,[string]$outName='google-play')
+param([int]$TW=1080,[int]$TH=1920,[string]$outName='google-play',[string]$rawDir='raw')
 Add-Type -AssemblyName System.Drawing
 $root="C:\Users\david\recallyah\marketing\play-store"
-$raw="$root\out\raw"; $final="$root\out\$outName"
+$raw="$root\out\$rawDir"; $final="$root\out\$outName"
 if(Test-Path $final){ Remove-Item "$final\*.png" -Force -ErrorAction SilentlyContinue }
 New-Item -ItemType Directory -Force $final | Out-Null
 $order = @('hoy','asistente','gecko','agua','calendario','notas')
@@ -12,7 +12,7 @@ for($i=0;$i -lt $order.Count;$i++){
   $fn="{0}-{1}.png" -f ($i+1),$k
   $names+=$fn
   $src=[System.Drawing.Image]::FromFile("$raw\$k.png")
-  $dst=New-Object System.Drawing.Bitmap($TW,$TH)
+  $dst=New-Object System.Drawing.Bitmap($TW,$TH,[System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
   $g=[System.Drawing.Graphics]::FromImage($dst)
   $g.InterpolationMode=[System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
   $g.PixelOffsetMode=[System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality

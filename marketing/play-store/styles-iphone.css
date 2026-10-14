@@ -1,0 +1,11 @@
+@import url("./styles.css");
+
+/* =========================================================
+   Overrides para App Store · iPhone 6.5" (1284x2778 final).
+   El diseño base (styles.css) usa un lienzo 1080x1920 (0.5625).
+   Acá el lienzo es 1080x2337 (0.4621) — misma proporción que
+   1284x2778, así finalize.ps1 puede escalar sin distorsión.
+   El mockup de teléfono ya es "iPhone" por defecto (Dynamic
+   Island + home indicator); no hace falta la clase .android.
+   ========================================================= */
+.slide{width:1080px;height:2337px;}

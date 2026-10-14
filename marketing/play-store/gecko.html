@@ -6,9 +6,24 @@
 <link rel="stylesheet" href="./styles.css">
 <style>
   [data-key="gecko"] .phone{margin-top:40px;}
-  [data-key="gecko"] .streak{left:0;    top:70px;}
+  [data-key="gecko"] .streak{left:0;    top:32px;}
   [data-key="gecko"] .level {right:8px;  top:250px;}
   [data-key="gecko"] .pts   {left:20px;  top:430px;}
+  /* Barra de progreso del personaje: cubre la horneada "3 / 80 pts" y la
+     actualiza al sistema real (Fase 1 = 800). Relleno al 40% (320/800). */
+  [data-key="gecko"] .petbar{
+    position:absolute;z-index:8;left:59px;top:624px;width:440px;height:34px;
+    background:rgb(251,240,222);border-radius:999px;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+  }
+  [data-key="gecko"] .petbar .fill{
+    position:absolute;left:0;top:0;bottom:0;width:40%;
+    background:var(--dorado);border-radius:999px;
+  }
+  [data-key="gecko"] .petbar b{
+    position:relative;color:var(--navy);font-family:'Fredoka';
+    font-weight:700;font-size:19px;letter-spacing:-.2px;
+  }
 </style>
 </head>
 <body>
@@ -49,6 +64,11 @@
             </span>
           </div>
           <img src="./screens_clean/gecko.png" alt="">
+          <div class="coinhud">
+            <span class="cap"><img src="./assets/geckcoin.png" alt=""><b>1.250</b></span>
+            <span class="cap"><img src="./assets/gcoin.png" alt=""><b>40</b></span>
+          </div>
+          <div class="petbar"><span class="fill"></span><b>320 / 800 pts</b></div>
         </div>
       </div>
 
@@ -69,7 +89,7 @@
       </div>
 
       <!-- puntos -->
-      <div class="chip pill pts coral">+80 pts</div>
+      <div class="chip pill pts coral">+10 pts</div>
 
       <img class="gecko medalla" src="./assets/masco-nivel.png" alt="">
     </div>

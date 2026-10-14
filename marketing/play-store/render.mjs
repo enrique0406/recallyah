@@ -20,6 +20,7 @@ for (const key of ORDER) {
   await page.goto(file, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
+  await page.evaluate(() => document.querySelectorAll('.phone').forEach((p) => p.classList.add('android')));
   await page.locator('.slide').first().screenshot({ path: path.join(RAW, `${key}.png`) });
   console.log(`rendered ${key}`);
 }

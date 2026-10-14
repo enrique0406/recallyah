@@ -1,0 +1,34 @@
+@import url("./styles.css");
+
+/* =========================================================
+   Overrides para App Store · iPad 12.9"/13" (2048x2732 final).
+   Mismo lenguaje visual que las de iPhone (apiladas, centradas:
+   kicker+headline arriba, mockup centrado abajo) — solo cambia
+   el lienzo (proporción 0.75, mucho más "ancha/baja" que un
+   teléfono) y el marco del mockup (sin Dynamic Island ni
+   botones de iPhone). Lienzo 1080x1441 — misma proporción que
+   2048x2732, sin distorsión al escalar en finalize.ps1.
+   ========================================================= */
+.slide{width:1080px;height:1441px;}
+
+.copywrap{padding:64px 90px 0;}
+.headline{font-size:80px;line-height:1;letter-spacing:-1.8px;}
+.kicker{margin-bottom:20px;}
+
+.stage{padding-top:20px;}
+
+/* mockup "iPad": sin Dynamic Island, sin botones laterales de
+   iPhone, esquinas un poco menos redondeadas, bezel angosto */
+.phone.ipad{width:560px;border-radius:34px;padding:14px;}
+.phone.ipad .screen{border-radius:20px;}
+.phone.ipad .screen::before{display:none;}
+.phone.ipad::before,.phone.ipad::after{display:none;}
+
+/* la app real (capturas de iPad) es oscura: la barra de estado
+   sintética tiene que combinar en vez de quedar crema arriba */
+.phone.ipad .statusbar{background:#18191d;color:#F5EDDD;}
+.phone.ipad .screen{background:#18191d;}
+
+.brand{bottom:40px;}
+.brand img{height:48px;}
+.brand span{font-size:30px;}
