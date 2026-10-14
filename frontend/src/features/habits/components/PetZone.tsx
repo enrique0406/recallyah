@@ -17,10 +17,12 @@ import type { GeckoType } from '@/domain/types';
 import { eggFrames, geckoFrames, type EggKind, type PetTheme } from '@/data/petFrames';
 import { useIsDark, useTheme } from '@/data/theme';
 import { usePetFrames } from '@/features/habits/hooks/usePetFrames';
-import { Back, ChevronRight, Flame, LayoutGrid } from '@/shared/ui/icons';
+import { Back, ChevronRight, Flame, LayoutGrid, Wrench } from '@/shared/ui/icons';
 import GeckoPlayer from '@/features/habits/components/GeckoPlayer';
 import GeckoCollectionSheet from '@/features/habits/components/GeckoCollectionSheet';
 import { useGeckos } from '@/features/store/useGeckos';
+import { getUser } from '@/data/auth';
+import { isAdminEmail } from '@/shared/admin';
 
 // FPS como en PR: idle más lento, interacción más viva.
 const IDLE_FPS = 7;
@@ -79,7 +81,18 @@ export default function PetZone() {
     });
     return map;
   }, [order, unlocked, points]);
-  const collectionUnlocked = useMemo(() => order.slice(0, unlocked), [order, unlocked]);
+  // Vista previa: muestra los 3 personajes y las 3 fases sin tocar completions
+  // ni pet_states — no desbloquea nada de verdad, solo lo pinta para poder
+  // revisar el arte (para eso existe el backoffice: monedas, Pro y verificar
+  // que los personajes estén bien hechos). Visible en dev SIEMPRE, y en
+  // producción solo para el email admin (VITE_ADMIN_EMAILS) — nunca para un
+  // usuario real.
+  const canPreview = import.meta.env.DEV || isAdminEmail(getUser()?.email);
+  const [previewMode, setPreviewMode] = useState(false);
+  const collectionUnlocked = useMemo(
+    () => (previewMode ? order : order.slice(0, unlocked)),
+    [order, unlocked, previewMode],
+  );
 
   // Fase de UI, DERIVADA. Días 1-2 = huevo; al 3.º día (incubated >= 3) nace
   // directo el gecko: disparamos la eclosión y mostramos 'hatching' un instante.
@@ -175,7 +188,9 @@ export default function PetZone() {
 
   // --------------------------------------------------------------- NACIDO
   if (phase === 'born' && pet.tipo) {
-    const lockedView = viewPhase > viewedPhase; // fase aún no desbloqueada → silueta
+    // En preview, nunca bloqueada: se puede mirar cualquier fase de cualquier
+    // personaje con las flechas ‹ › y la colección, sin desbloquear nada real.
+    const lockedView = previewMode ? false : viewPhase > viewedPhase;
     // Cualquier fase YA desbloqueada (la actual o una anterior) tiene idle e
     // interacción; las bloqueadas solo muestran silueta.
     const canInteract = !lockedView;
@@ -197,6 +212,19 @@ export default function PetZone() {
         >
           <LayoutGrid size={18} />
         </button>
+        {canPreview && (
+          <button
+            type="button"
+            className="pet-collection-btn"
+            style={{ right: 'auto', left: '0.55rem' }}
+            onClick={() => setPreviewMode((v) => !v)}
+            aria-pressed={previewMode}
+            aria-label="Vista previa admin: ver cualquier personaje y fase"
+            title={previewMode ? 'Vista previa: ON' : 'Vista previa (admin)'}
+          >
+            <Wrench size={18} color={previewMode ? 'var(--brand)' : undefined} />
+          </button>
+        )}
         <div className={headerClass}>{header}</div>
         <div className="pet-phase-nav">
           <button
@@ -235,7 +263,7 @@ export default function PetZone() {
           </button>
         </div>
         <div className="pet-phase-label">
-          Gecko {viewIdx + 1}/3 · Fase {viewPhase}
+          {viewIdx >= 0 ? `Gecko ${viewIdx + 1}/3` : 'Personaje en prueba'} · Fase {viewPhase}
           {lockedView
             ? ' · bloqueada'
             : viewType === currentType && viewPhase === viewedPhase

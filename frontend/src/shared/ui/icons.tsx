@@ -54,4 +54,5 @@ export {
   ChevronRight,
   Bell,
   LayoutGrid,
+  Wrench,
 } from 'lucide-react';

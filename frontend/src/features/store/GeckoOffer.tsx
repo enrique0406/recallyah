@@ -29,6 +29,9 @@ const GECKO_META: Record<GeckoType, { color: string; color2: string; tagline: st
   mago: { color: '#7A2E86', color2: '#A24FB0', tagline: 'Un hechicero para acompañar tu racha.' },
   princesa: { color: '#C93A6E', color2: '#9B3FC4', tagline: 'La realeza de tu constancia.' },
   ninja: { color: '#3E9B34', color2: '#B0413F', tagline: 'Disciplina silenciosa, día tras día.' },
+  // 'duende' no se vende todavía (no está en ALL_GECKOS) — entrada solo para
+  // que el Record<GeckoType, ...> compile.
+  duende: { color: '#2E8B7A', color2: '#4FB0A2', tagline: '' },
 };
 
 // Retrato recortado del personaje (cabeza + torso, sin todo el cuerpo). Usa el

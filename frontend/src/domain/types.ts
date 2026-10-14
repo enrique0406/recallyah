@@ -68,7 +68,9 @@ export interface Tag {
 // ---------------------------------------------------------------------------
 
 // Tipos de gecko. Una vez nacido NO cambia nunca.
-export type GeckoType = 'princesa' | 'mago' | 'ninja';
+// 'duende' es un cuarto personaje en prueba visual (no entra a la progresión
+// real ni a la tienda todavía — ver GeckoCollectionSheet).
+export type GeckoType = 'princesa' | 'mago' | 'ninja' | 'duende';
 
 // Género del perfil (sesga el tipo al nacer). Hoy el perfil NO lo guarda; el
 // helper de selección reparte parejo cuando no hay dato. Campo previsto para

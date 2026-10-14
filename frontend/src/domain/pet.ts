@@ -49,6 +49,7 @@ const GECKO_NAMES: Record<GeckoType, string> = {
   princesa: 'Princesa',
   mago: 'Mago',
   ninja: 'Ninja',
+  duende: 'Duende',
 };
 export function geckoName(tipo: GeckoType | null): string {
   return tipo ? GECKO_NAMES[tipo] : '';

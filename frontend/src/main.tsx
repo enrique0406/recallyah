@@ -253,6 +253,12 @@ function Root() {
   if (user === null) {
     return (
       <Routes>
+        {/* SOLO en dev local: preview del recorrido real landing → auth → app
+            con el backend propio corriendo. `import.meta.env.DEV` es false en
+            cualquier build de producción (Vercel, con o sin WAITLIST_ONLY), así
+            que esta ruta se cae del bundle — no cambia el comportamiento
+            productivo descripto arriba. */}
+        {import.meta.env.DEV && <Route path="/" element={<LandingPage />} />}
         <Route path="/auth" element={<AuthScreen onAuthed={handleAuthed} />} />
         <Route path="/waitlist" element={<WhitelistPage />} />
         <Route path="/legal/privacidad" element={<PrivacyScreen />} />

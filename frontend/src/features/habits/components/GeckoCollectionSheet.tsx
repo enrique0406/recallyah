@@ -8,8 +8,12 @@ import { usePetFrames } from '@/features/habits/hooks/usePetFrames';
 import { X, Lock } from '@/shared/ui/icons';
 
 const TYPES: GeckoType[] = ['mago', 'ninja', 'princesa'];
+// Cuarto personaje en prueba visual: SIEMPRE desbloqueado, sin progreso ni
+// puntos reales — solo para ver si el arte encaja en la sección de fases.
+// No entra a GECKO_SEQUENCE ni a la tienda todavía.
+const PREVIEW_TYPE: GeckoType = 'duende';
 // Slots "próximamente": completan la grilla a 3×4 (12 cuadros) con candado.
-const COMING_SOON = 9;
+const COMING_SOON = 8;
 
 // Cuadro bloqueado (gecko futuro): candado, sin arte.
 function LockedSlot() {
@@ -136,6 +140,16 @@ export default function GeckoCollectionSheet({
                   enabled={open}
                 />
               ))}
+              <GeckoTile
+                key={PREVIEW_TYPE}
+                tipo={PREVIEW_TYPE}
+                unlocked
+                points={undefined}
+                selected={selected === PREVIEW_TYPE}
+                onSelect={onSelect}
+                theme={theme}
+                enabled={open}
+              />
               {Array.from({ length: COMING_SOON }).map((_, i) => (
                 <LockedSlot key={`soon-${i}`} />
               ))}
