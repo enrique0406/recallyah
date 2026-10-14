@@ -203,11 +203,19 @@ function Root() {
     navigate('/', { replace: true });
   };
 
-  // Deploy "solo waitlist": únicamente el landing (waitlist) + páginas legales.
-  // Sin /auth ni la app, y sin ninguna llamada al backend.
+  // Deploy "solo waitlist": landing + waitlist + páginas legales + enlaces de
+  // correo (reset / verify). Sin /auth ni la app completa.
+  //
+  // Importante: /restablecer-contrasena y /verificar-correo DEBEN vivir acá.
+  // Los correos de Brevo (Nest) apuntan a APP_URL (= este dominio). Si estas
+  // rutas no están en el bloque WAITLIST_ONLY, Vite las elimina en el build y
+  // el enlace cae en el landing sin formulario. El POST va al Nest vía
+  // VITE_BACKEND_URL (ver http.ts), no a las funciones /api de Vercel.
   if (WAITLIST_ONLY) {
     return (
       <Routes>
+        <Route path="/restablecer-contrasena" element={<ResetPasswordScreen />} />
+        <Route path="/verificar-correo" element={<VerifyEmailScreen />} />
         <Route path="/waitlist" element={<WhitelistPage />} />
         <Route path="/legal/privacidad" element={<PrivacyScreen />} />
         <Route path="/legal/terminos" element={<TermsScreen />} />

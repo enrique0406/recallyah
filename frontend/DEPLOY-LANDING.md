@@ -18,14 +18,20 @@ backend NestJS ni MySQL**.
 
 | Variable | Obligatoria | Para qué |
 |---|---|---|
+| `VITE_WAITLIST_ONLY` | **sí** | `true` — solo landing/waitlist (sin app ni /auth). |
 | `VITE_API_URL` | **sí** | Poné `/api` (que el formulario pegue a las funciones del mismo dominio). |
+| `VITE_BACKEND_URL` | recomendada | Nest público para reset/verify de correo (default `https://api.recallyah.com/api`). |
 | `BREVO_API_KEY` | **sí** | API key de Brevo (con permisos de Transactional + Contacts). |
 | `BREVO_SENDER_EMAIL` | recomendada | Remitente **verificado** en Brevo (ej. `noreply@tudominio.com`). |
 | `BREVO_SENDER_NAME` | no | Nombre del remitente (default `Recallyah`). |
 | `BREVO_LIST_ID` | no | Id de una lista de contactos de Brevo donde guardar los correos (y contar). |
 
-> `VITE_API_URL` es de **build** (Vite la inyecta), así que tiene que estar puesta antes
+> `VITE_*` son de **build** (Vite las inyecta), así que tienen que estar puestas antes
 > del deploy. Las `BREVO_*` las leen las funciones en runtime.
+>
+> Los correos de restablecer / verificar salen del **Nest** (`APP_URL` = este
+> dominio). Las rutas `/restablecer-contrasena` y `/verificar-correo` viven en
+> este SPA; el POST va a `VITE_BACKEND_URL` (CORS ya permite `www.recallyah.com`).
 
 ## Endpoints (funciones serverless)
 

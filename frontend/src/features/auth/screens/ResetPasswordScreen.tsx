@@ -57,17 +57,20 @@ export default function ResetPasswordScreen() {
               Este enlace no es válido o está incompleto. Pedí uno nuevo desde
               “¿Olvidaste tu contraseña?”.
             </p>
-            <button className="token-link-btn" onClick={() => navigate('/auth')}>
-              Ir a iniciar sesión
+            {/* `/` → login en la app completa; landing en el deploy waitlist. */}
+            <button className="token-link-btn" onClick={() => navigate('/')}>
+              Volver a Recallyah
             </button>
           </>
         ) : state === 'done' ? (
           <>
             <div className="token-icon">✅</div>
             <h1 className="auth-title">Contraseña actualizada</h1>
-            <p className="auth-subtitle">Ya podés iniciar sesión con tu nueva contraseña.</p>
-            <button className="token-link-btn" onClick={() => navigate('/auth')}>
-              Ir a iniciar sesión
+            <p className="auth-subtitle">
+              Ya podés iniciar sesión en la app con tu nueva contraseña.
+            </p>
+            <button className="token-link-btn" onClick={() => navigate('/')}>
+              Volver a Recallyah
             </button>
           </>
         ) : (
