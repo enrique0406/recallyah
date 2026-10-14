@@ -17,7 +17,7 @@
   --tinta: #2a1220;
 
   position: relative;
-  font-family: 'Schibsted Grotesk', system-ui, sans-serif;
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
   background: var(--coral);
   color: var(--crema);
   overflow-x: hidden;
@@ -30,6 +30,25 @@
 /* El tema pinta el fondo del body (detrás del notch/overscroll en móvil). */
 body.lpw-theme {
   background: #ef5a78;
+  /* Scroll delgado, dorado sobre pista crema translúcida (Firefox). Los
+     colores van fijos: las custom properties de `.lpw` no llegan hasta acá,
+     `body` es ANCESTRO de ese div, no descendiente. */
+  scrollbar-width: thin;
+  scrollbar-color: #f5b53f rgba(255, 241, 220, 0.15);
+}
+body.lpw-theme::-webkit-scrollbar {
+  width: 0.5rem;
+}
+body.lpw-theme::-webkit-scrollbar-track {
+  background: rgba(255, 241, 220, 0.12);
+}
+body.lpw-theme::-webkit-scrollbar-thumb {
+  background: #f5b53f;
+  border-radius: 6.1875rem;
+  border: 0.0625rem solid rgba(142, 47, 75, 0.35);
+}
+body.lpw-theme::-webkit-scrollbar-thumb:hover {
+  background: #c98c1e;
 }
 
 .lpw a {
@@ -77,7 +96,7 @@ body.lpw-theme {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: 1.35rem;
   letter-spacing: -0.02em;
@@ -98,7 +117,7 @@ body.lpw-theme {
   color: var(--azul);
 }
 .lpw-nav-tag {
-  font-family: 'Space Grotesk', monospace;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-size: 0.72rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -127,7 +146,7 @@ body.lpw-theme {
   padding: clamp(2rem, 6vw, 5rem) 0 3rem;
 }
 .lpw-copy h1 {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: clamp(2.4rem, 5.4vw, 4.4rem);
   line-height: 0.98;
@@ -190,7 +209,7 @@ body.lpw-theme {
 .lpw-ticket input {
   flex: 1;
   min-width: 0;
-  font-family: 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-size: 1rem;
   border: 0.125rem solid rgba(42, 18, 32, 0.18);
   border-radius: 0.6875rem;
@@ -208,7 +227,7 @@ body.lpw-theme {
   border-color: var(--coral);
 }
 .lpw-ticket button {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: 1rem;
   letter-spacing: -0.01em;
@@ -247,7 +266,7 @@ body.lpw-theme {
   margin-top: 0.875rem;
   padding-top: 0.8125rem;
   border-top: 0.125rem dashed rgba(42, 18, 32, 0.18);
-  font-family: 'Space Grotesk', monospace;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-size: 0.78rem;
   letter-spacing: 0.05em;
   color: rgba(42, 18, 32, 0.65);
@@ -279,7 +298,7 @@ body.lpw-theme {
   display: block;
 }
 .lpw-reserved h3 {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: 1.3rem;
   color: var(--tinta);
@@ -291,7 +310,7 @@ body.lpw-theme {
   line-height: 1.45;
 }
 .lpw-num {
-  font-family: 'Space Grotesk', monospace;
+  font-family: 'Bricolage Grotesque', sans-serif;
   color: var(--coral-deep);
   font-weight: 700;
 }
@@ -333,7 +352,7 @@ body.lpw-theme {
   padding: clamp(1rem, 4vw, 3rem) 0;
 }
 .lpw-wl-copy h1 {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: clamp(2.2rem, 5vw, 3.6rem);
   line-height: 1;
@@ -368,7 +387,7 @@ body.lpw-theme {
 }
 .lpw-field label,
 .lpw-field-label {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 700;
   font-size: 0.95rem;
   color: var(--tinta);
@@ -383,7 +402,7 @@ body.lpw-theme {
 }
 .lpw-input {
   width: 100%;
-  font-family: 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-size: 1rem;
   border: 0.125rem solid rgba(42, 18, 32, 0.18);
   border-radius: 0.6875rem;
@@ -411,7 +430,7 @@ body.lpw-theme {
   gap: 0.5rem;
 }
 .lpw-chip {
-  font-family: 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 600;
   font-size: 0.9rem;
   color: var(--tinta);
@@ -437,7 +456,7 @@ body.lpw-theme {
 
 /* botón de envío (dorado, ancho completo) */
 .lpw-submit {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: 1.02rem;
   letter-spacing: -0.01em;
@@ -472,7 +491,7 @@ body.lpw-theme {
   display: flex;
   justify-content: center;
   align-items: center;
-  font-family: 'Space Grotesk', monospace;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-size: 0.78rem;
   letter-spacing: 0.05em;
   color: rgba(42, 18, 32, 0.65);
@@ -512,7 +531,7 @@ body.lpw-theme {
   position: relative;
   background: var(--crema);
   color: var(--tinta);
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 600;
   font-size: clamp(1rem, 1.5vw, 1.2rem);
   line-height: 1.3;
@@ -584,7 +603,7 @@ body.lpw-theme {
   text-align: center;
 }
 .lpw-steps h2 {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: clamp(1.9rem, 3.4vw, 2.7rem);
   letter-spacing: -0.02em;
@@ -596,7 +615,7 @@ body.lpw-theme {
   gap: 2.25rem;
 }
 .lpw-step-n {
-  font-family: 'Space Grotesk', monospace;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 700;
   font-size: 0.78rem;
   letter-spacing: 0.16em;
@@ -616,7 +635,7 @@ body.lpw-theme {
   transform: translateY(-0.375rem) rotate(-2deg);
 }
 .lpw-step h3 {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: 1.3rem;
   letter-spacing: -0.01em;
@@ -647,7 +666,7 @@ body.lpw-theme {
   order: 2;
 }
 .lpw-mobile h2 {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: clamp(2rem, 4vw, 3.1rem);
   letter-spacing: -0.025em;
@@ -663,7 +682,7 @@ body.lpw-theme {
   transform: rotate(-1.5deg);
 }
 .lpw-mobile-micro {
-  font-family: 'Space Grotesk', monospace;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-size: 0.8rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -694,7 +713,7 @@ body.lpw-theme {
   z-index: 1;
 }
 .lpw-closer h2 {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: clamp(2.1rem, 4.4vw, 3.5rem);
   letter-spacing: -0.025em;
@@ -705,7 +724,7 @@ body.lpw-theme {
 }
 .lpw-btn-gold {
   display: inline-block;
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: 1.05rem;
   background: var(--dorado);
@@ -728,7 +747,7 @@ body.lpw-theme {
   outline-offset: 0.1875rem;
 }
 .lpw-closer-micro {
-  font-family: 'Space Grotesk', monospace;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-size: 0.78rem;
   letter-spacing: 0.08em;
   color: rgba(255, 241, 220, 0.65);
@@ -755,26 +774,50 @@ body.lpw-theme {
    waitlist (mismos tokens, tipos y geckos). No modifica clases del /waitlist.
    ======================================================================== */
 
-/* ----- Header sticky con acceso a la cuenta ----- */
+/* ----- Header: pill flotante tipo sticker (crema + sombra dura, mismo
+   lenguaje que boletos/botones: se despega del borde superior en vez de ser
+   una barra a todo el ancho). ----- */
 .lpw-header {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(239, 90, 120, 0.9);
-  -webkit-backdrop-filter: blur(0.75rem);
-  backdrop-filter: blur(0.75rem);
-  border-bottom: 0.0625rem solid rgba(255, 241, 220, 0.18);
+  padding: clamp(0.875rem, 2.5vw, 1.5rem) clamp(1rem, 4vw, 2rem) 0;
 }
 .lpw-header-inner {
-  max-width: 73.75rem;
+  max-width: 71.25rem;
   margin: 0 auto;
   display: flex;
   align-items: center;
   gap: 1.25rem;
-  padding: 0.85rem clamp(1.375rem, 4vw, 2.5rem);
+  /* Base crema + bolas grandes color piel oscura (canela sólido). Un par se
+     apoyan justo en el borde de la pill y quedan medio cortadas por el
+     border-radius. Todas del lado del logo/nav — el costado de los botones
+     (derecha) queda limpio para que "Iniciar sesión" no pierda contraste. */
+  background:
+    radial-gradient(circle at 2% 105%, rgba(201, 158, 108, 0.55) 0 3.2rem, transparent 3.21rem),
+    radial-gradient(circle at 28% -12%, rgba(201, 158, 108, 0.48) 0 2.6rem, transparent 2.61rem),
+    radial-gradient(circle at 48% 62%, rgba(201, 158, 108, 0.36) 0 1.9rem, transparent 1.91rem),
+    radial-gradient(circle at 16% 88%, rgba(201, 158, 108, 0.4) 0 2rem, transparent 2.01rem),
+    radial-gradient(circle at 40% 18%, rgba(201, 158, 108, 0.28) 0 1.2rem, transparent 1.21rem),
+    var(--crema);
+  border-radius: 6.1875rem;
+  padding: 0.4rem 0.75rem 0.4rem 1rem;
+  box-shadow: 0 0.5rem 0 rgba(142, 47, 75, 0.55);
 }
 .lpw-header .lpw-logo {
   font-size: 1.3rem;
+  gap: 0;
+}
+/* El isotipo (placa tinta + "R" crema) hace de inicial del wordmark: bien
+   grande y pegado al texto, con la misma inclinación de sticker que usan las
+   burbujas/etiquetas del resto de la página. */
+.lpw-header .lpw-logo-img {
+  width: clamp(2.2rem, 4.4vw, 3rem);
+  height: auto;
+  transform: rotate(-4deg);
+}
+.lpw-header .lpw-logo-word {
+  color: var(--tinta);
 }
 .lpw-header-nav {
   display: flex;
@@ -783,17 +826,17 @@ body.lpw-theme {
 }
 .lpw-header-nav a {
   position: relative;
-  font-family: 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 600;
   font-size: 0.92rem;
-  color: rgba(255, 241, 220, 0.9);
+  color: rgba(42, 18, 32, 0.6);
   transition: color 0.15s;
 }
 .lpw-header-nav a:hover {
-  color: #fff;
+  color: var(--tinta);
 }
 .lpw-header-nav a.is-active {
-  color: #fff;
+  color: var(--tinta);
 }
 .lpw-header-nav a.is-active::after {
   content: '';
@@ -808,29 +851,38 @@ body.lpw-theme {
 .lpw-header-cta {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.6rem;
 }
 .lpw-btn-login {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 700;
   font-size: 0.95rem;
   color: var(--crema);
-  padding: 0.5rem;
+  background: var(--coral);
+  border-radius: 6.1875rem;
+  padding: 0.5rem 0.95rem;
   white-space: nowrap;
+  box-shadow: 0 0.2rem 0 var(--coral-deep);
+  transition: transform 0.12s, box-shadow 0.12s;
 }
 .lpw-btn-login:hover {
-  text-decoration: underline;
+  transform: translateY(-0.0625rem);
+  box-shadow: 0 0.3rem 0 var(--coral-deep);
+}
+.lpw-btn-login:active {
+  transform: translateY(0.0625rem);
+  box-shadow: 0 0.0625rem 0 var(--coral-deep);
 }
 .lpw-btn-sm {
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   padding: 0.6rem 1.1rem;
-  border-radius: 0.625rem;
+  border-radius: 6.1875rem;
 }
 
 /* ----- Hero: eyebrow, CTAs, micro ----- */
 .lpw-eyebrow {
   display: inline-block;
-  font-family: 'Space Grotesk', monospace;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-size: 0.72rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -855,7 +907,7 @@ body.lpw-theme {
   margin-top: 0.5rem;
 }
 .lpw-btn-ghost {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 700;
   font-size: 1rem;
   color: var(--crema);
@@ -869,7 +921,7 @@ body.lpw-theme {
   border-color: var(--crema);
 }
 .lpw-hero-micro {
-  font-family: 'Space Grotesk', monospace;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-size: 0.78rem;
   letter-spacing: 0.06em;
   color: rgba(255, 241, 220, 0.75);
@@ -899,7 +951,7 @@ body.lpw-theme {
 }
 .lpw-pillars-wrap h2,
 .lpw-chars-wrap h2 {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: clamp(1.9rem, 3.6vw, 2.8rem);
   letter-spacing: -0.025em;
@@ -938,7 +990,7 @@ body.lpw-theme {
   height: 1.5rem;
 }
 .lpw-pillar h3 {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: 1.2rem;
   margin-bottom: 0.4rem;
@@ -966,7 +1018,7 @@ body.lpw-theme {
   gap: clamp(2rem, 5vw, 4rem);
 }
 .lpw-mascota-copy h2 {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: clamp(1.9rem, 3.8vw, 2.9rem);
   letter-spacing: -0.025em;
@@ -1019,7 +1071,7 @@ body.lpw-theme {
   transform-origin: 50% 90%;
 }
 .lpw-evo-step span {
-  font-family: 'Space Grotesk', monospace;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-size: 0.7rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1076,12 +1128,12 @@ body.lpw-theme {
   transform: scale(1.05);
 }
 .lpw-char h3 {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: 1.3rem;
 }
 .lpw-char-tag {
-  font-family: 'Space Grotesk', monospace;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-size: 0.72rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1129,7 +1181,7 @@ body.lpw-theme {
   align-items: center;
 }
 .lpw-hero-center h1 {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: clamp(2.6rem, 6.5vw, 5rem);
   line-height: 0.98;
@@ -1194,7 +1246,7 @@ body.lpw-theme {
   gap: clamp(2rem, 5vw, 3.5rem);
 }
 .lpw-reveal-copy h2 {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: clamp(2rem, 4vw, 3rem);
   letter-spacing: -0.025em;
@@ -1233,7 +1285,7 @@ body.lpw-theme {
   position: relative;
   background: #fff;
   color: var(--tinta);
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 600;
   font-size: clamp(0.95rem, 1.4vw, 1.15rem);
   line-height: 1.3;
@@ -1254,10 +1306,67 @@ body.lpw-theme {
   border-bottom: 0;
   transform: rotate(8deg);
 }
+.lpw-reveal-gecko-wrap {
+  position: relative;
+  display: inline-block;
+}
 .lpw-reveal-gecko {
   width: min(23rem, 94%);
   height: auto;
   display: block;
+}
+/* Monedas reales (geckcoin/gcoin) lloviendo alrededor del gecko: lo que se
+   gana hoy. Varias, de tamaños bien distintos (chica/mediana/grande) para que
+   se sienta como una lluvia y no una fila prolija. */
+.lpw-reveal-coin {
+  position: absolute;
+  height: auto;
+  filter: drop-shadow(0 0.5rem 0.75rem rgba(142, 47, 75, 0.35));
+  animation: lpw-coin-float 4.5s ease-in-out infinite;
+}
+.lpw-reveal-coin--1 {
+  top: 2%;
+  left: -7%;
+  width: clamp(3.5rem, 9vw, 5rem);
+  --coin-rot: -12deg;
+  animation-delay: 0s;
+}
+.lpw-reveal-coin--2 {
+  top: 20%;
+  right: -5%;
+  width: clamp(2.5rem, 6vw, 3.25rem);
+  --coin-rot: 14deg;
+  animation-delay: 0.6s;
+}
+.lpw-reveal-coin--3 {
+  top: 54%;
+  left: -9%;
+  width: clamp(2rem, 5vw, 2.75rem);
+  --coin-rot: 8deg;
+  animation-delay: 1.2s;
+}
+.lpw-reveal-coin--4 {
+  bottom: 8%;
+  right: -7%;
+  width: clamp(3rem, 7vw, 4rem);
+  --coin-rot: -8deg;
+  animation-delay: 0.3s;
+}
+.lpw-reveal-coin--5 {
+  bottom: -2%;
+  left: 20%;
+  width: clamp(1.75rem, 4.5vw, 2.25rem);
+  --coin-rot: -18deg;
+  animation-delay: 1.6s;
+}
+@keyframes lpw-coin-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--coin-rot, 0deg));
+  }
+  50% {
+    transform: translateY(-0.5rem) rotate(var(--coin-rot, 0deg));
+  }
 }
 .lpw-reveal-podium {
   width: min(24rem, 100%);
@@ -1275,7 +1384,7 @@ body.lpw-theme {
   padding: clamp(4.5rem, 9vw, 6rem) clamp(1.5rem, 4vw, 2.5rem);
 }
 .lpw-why h2 {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: clamp(1.9rem, 3.6vw, 2.8rem);
   letter-spacing: -0.025em;
@@ -1314,7 +1423,7 @@ body.lpw-theme {
   height: 1.6rem;
 }
 .lpw-why-card h3 {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: 1.25rem;
   margin-bottom: 0.5rem;
@@ -1324,6 +1433,57 @@ body.lpw-theme {
   font-size: 0.95rem;
   line-height: 1.55;
   color: rgba(42, 18, 32, 0.72);
+}
+
+/* ----- Hashtags: nube de tags reales (mismos colores del catálogo de la
+   app), tipo stickers desparramados sobre fondo azul — la única sección que
+   usa ese color de base, para que corte el ritmo coral/crema/tinta justo acá. ----- */
+.lpw-tags {
+  background: var(--azul);
+  color: var(--tinta);
+  position: relative;
+  z-index: 1;
+  padding: clamp(4.5rem, 9vw, 6rem) clamp(1.5rem, 4vw, 2.5rem);
+  overflow: hidden;
+}
+.lpw-tags h2 {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.9rem, 3.6vw, 2.8rem);
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+}
+.lpw-tags .lpw-section-sub {
+  color: rgba(42, 18, 32, 0.72);
+}
+.lpw-tags-cloud {
+  max-width: 50rem;
+  margin: clamp(2.5rem, 5vw, 3.5rem) auto 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.7rem 0.85rem;
+}
+.lpw-tags-chip {
+  display: inline-block;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  border-radius: 6.1875rem;
+  padding: 0.5rem 1.05rem;
+  box-shadow: 0 0.25rem 0 rgba(142, 47, 75, 0.3);
+  transform: rotate(var(--rot, 0deg));
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.lpw-tags-chip:hover {
+  transform: rotate(0deg) translateY(-0.2rem) scale(1.06);
+  box-shadow: 0 0.4rem 0 rgba(142, 47, 75, 0.35);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lpw-tags-chip {
+    transition: none;
+  }
 }
 
 /* ----- Intro de marca (video a pantalla completa) ----- */
@@ -1369,7 +1529,7 @@ body.lpw-theme {
 }
 .lpw-intro-skip {
   right: 1.25rem;
-  font-family: 'Space Grotesk', monospace;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-size: 0.82rem;
   letter-spacing: 0.06em;
   padding: 0.5rem 1.1rem;
@@ -1445,7 +1605,7 @@ body.lpw-theme {
   gap: clamp(2rem, 5vw, 4rem);
 }
 .lpw-racha-copy h2 {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: clamp(2.1rem, 4.2vw, 3.1rem);
   letter-spacing: -0.025em;
@@ -1482,14 +1642,14 @@ body.lpw-theme {
   color: var(--dorado);
 }
 .lpw-racha-num {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: 1.9rem;
   line-height: 1;
   color: var(--crema);
 }
 .lpw-racha-lbl {
-  font-family: 'Space Grotesk', monospace;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-size: 0.7rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1523,7 +1683,7 @@ body.lpw-theme {
   flex: 0 0 auto;
 }
 .lpw-evo3-step span {
-  font-family: 'Space Grotesk', monospace;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-size: 0.68rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1584,7 +1744,7 @@ body.lpw-theme {
   border-color: var(--crema);
 }
 .lpw-racha-name {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: 1.15rem;
   color: var(--crema);
@@ -1639,7 +1799,7 @@ body.lpw-theme {
   gap: 0.55rem;
 }
 .lpw-evo-phase-label {
-  font-family: 'Space Grotesk', monospace;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-size: 0.75rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1682,7 +1842,7 @@ body.lpw-theme {
   z-index: 4;
   background: var(--dorado);
   color: var(--tinta);
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 700;
   font-size: 0.78rem;
   padding: 0.35rem 0.7rem;
@@ -1728,7 +1888,8 @@ body.lpw-theme {
   .lpw-idle,
   .lpw-scroll-hint,
   .lpw-evo-egg svg,
-  .lpw-evo-single .lpw-evo3-gecko {
+  .lpw-evo-single .lpw-evo3-gecko,
+  .lpw-reveal-coin {
     animation: none;
   }
   .lpw-reveal,
@@ -1791,6 +1952,7 @@ body.lpw-theme {
   }
   .lpw-header-inner {
     gap: 0.75rem;
+    padding: 0.45rem 0.5rem 0.45rem 0.75rem;
   }
   .lpw-btn-login {
     display: none;
@@ -1829,7 +1991,7 @@ body.lpw-theme {
   margin: 0 auto;
 }
 .lpw-faq h2 {
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 800;
   font-size: clamp(1.9rem, 3.6vw, 2.7rem);
   letter-spacing: -0.025em;
@@ -1858,7 +2020,7 @@ body.lpw-theme {
   cursor: pointer;
   text-align: left;
   padding: 1.25rem 1.5rem;
-  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-weight: 700;
   font-size: clamp(1rem, 1.8vw, 1.15rem);
   color: var(--tinta);
@@ -1923,7 +2085,7 @@ body.lpw-theme {
   background: none;
   border: none;
   color: var(--crema);
-  font-family: 'Space Grotesk', monospace;
+  font-family: 'Bricolage Grotesque', sans-serif;
   font-size: 0.8rem;
   letter-spacing: 0.06em;
   cursor: pointer;

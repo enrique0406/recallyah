@@ -64,6 +64,14 @@ export interface LandingCopy {
     title: string;
     items: Record<'1' | '2' | '3', { title: string; copy: string; alt: string }>;
   };
+  tags: {
+    ariaLabel: string;
+    eyebrow: string;
+    title: string;
+    sub: string;
+    /** Ejemplos que aparecen como chips sueltos en la nube de hashtags. */
+    examples: string[];
+  };
   mobile: {
     ariaLabel: string;
     titlePre: string;

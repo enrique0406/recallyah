@@ -9,6 +9,8 @@ import CursorGlow from './CursorGlow';
 import { useLanguage } from '@/i18n/LanguageContext';
 import LanguageSwitcher from '@/i18n/LanguageSwitcher';
 import { getLandingCopy } from './i18n';
+import { Calendar as IconCalendar, IconHabits, IconNotes, IconRoutines } from '@/shared/ui/icons';
+import { BASE_COLORS, tagInk } from '@/domain/tags';
 // Ilustraciones (extraídas del diseño de marca). Geckos + mockups.
 import heroGecko from '@/assets/landing/waitlist/hero-gecko-medalla.png';
 import phoneHabitos from '@/assets/landing/waitlist/phone-habitos.webp';
@@ -17,48 +19,23 @@ import step2 from '@/assets/landing/waitlist/step-2-cumple.png';
 import step3 from '@/assets/landing/waitlist/step-3-gana.png';
 import closerPeek from '@/assets/landing/waitlist/closer-peek.png';
 import closerSticker from '@/assets/landing/waitlist/closer-sticker.png';
+import gcoinImg from '@/assets/coins/gcoin.png';
+import geckcoinImg from '@/assets/coins/geckcoin.png';
+// Recorte ajustado de /logo.png (esa versión tiene ~28% de margen transparente
+// a cada lado, pensado para ícono de app/favicon) — sin ese aire, para que
+// funcione pegado al texto como inicial del wordmark.
+import logoMark from '@/assets/landing/logo-mark.png';
 import './landing.css';
 
-// Los 4 pilares del producto (coinciden con la barra de la app real). Solo lo
-// NO textual: título y copy salen de i18n (ver ./i18n) según el idioma activo.
+// Los 4 pilares del producto (coinciden con la barra de la app real). Mismos
+// íconos que usa el TabBar de la app de verdad (lucide-react), no dibujos
+// aparte — así lo que ve el visitante en el landing es lo que después ve
+// logueado. Solo lo NO textual: título y copy salen de i18n (ver ./i18n).
 const PILLARS_META = [
-  {
-    key: 'rutinas' as const,
-    color: 'var(--coral)',
-    icon: (
-      <>
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" />
-      </>
-    ),
-  },
-  {
-    key: 'habitos' as const,
-    color: 'var(--azul)',
-    icon: <path d="M20 6 9 17l-5-5" />,
-  },
-  {
-    key: 'notas' as const,
-    color: 'var(--dorado)',
-    icon: (
-      <>
-        <path d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" />
-        <path d="M14 3v6h6M9 13h6M9 17h4" />
-      </>
-    ),
-  },
-  {
-    key: 'calendario' as const,
-    color: 'var(--coral-deep)',
-    icon: (
-      <>
-        <rect x="3" y="4" width="18" height="18" rx="2" />
-        <path d="M3 10h18M8 2v4M16 2v4" />
-        <circle cx="8" cy="15" r="1" fill="currentColor" stroke="none" />
-        <circle cx="12" cy="15" r="1" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
+  { key: 'rutinas' as const, color: 'var(--coral)', Icon: IconRoutines },
+  { key: 'habitos' as const, color: 'var(--azul)', Icon: IconHabits },
+  { key: 'notas' as const, color: 'var(--dorado)', Icon: IconNotes },
+  { key: 'calendario' as const, color: 'var(--coral-deep)', Icon: IconCalendar },
 ];
 
 // Por qué funciona (beneficios). Sin personajes: iconos simples.
@@ -85,6 +62,22 @@ const STEPS_META = [
   { n: '1' as const, img: step1 },
   { n: '2' as const, img: step2 },
   { n: '3' as const, img: step3 },
+];
+
+// Rotación/escala fijas para la nube de #hashtags (10 ejemplos, mismo orden
+// en todos los idiomas): mezcla tamaños e inclinaciones para que se sienta
+// desparramada, tipo stickers, no una fila prolija.
+const TAG_CLOUD_STYLE = [
+  { rot: -6, scale: 1.15 },
+  { rot: 4, scale: 0.9 },
+  { rot: -3, scale: 1.3 },
+  { rot: 7, scale: 0.85 },
+  { rot: -9, scale: 1.05 },
+  { rot: 3, scale: 1.2 },
+  { rot: -4, scale: 0.95 },
+  { rot: 8, scale: 1.1 },
+  { rot: -2, scale: 0.8 },
+  { rot: 5, scale: 1.0 },
 ];
 
 // Manchas orgánicas de fondo (el cuerpo del propio gecko).
@@ -223,6 +216,13 @@ export default function LandingPage() {
   const pillars = PILLARS_META.map((p) => ({ ...p, ...t.pillars.items[p.key] }));
   const benefits = BENEFITS_META.map((b) => ({ ...b, ...t.why.items[b.key] }));
   const steps = STEPS_META.map((s) => ({ ...s, ...t.steps.items[s.n] }));
+  // Colores REALES del catálogo de tags (domain/tags.ts) — mismos hex que ve
+  // el usuario logueado al crear un #hashtag propio, no una paleta inventada.
+  const tagCloud = t.tags.examples.map((tag, i) => ({
+    tag,
+    color: BASE_COLORS[i % BASE_COLORS.length],
+    style: TAG_CLOUD_STYLE[i % TAG_CLOUD_STYLE.length],
+  }));
 
   return (
     <div className="lpw" ref={rootRef}>
@@ -236,13 +236,16 @@ export default function LandingPage() {
           <a
             className="lpw-logo"
             href="#top"
+            aria-label="Recallyah"
             onClick={(e) => {
               e.preventDefault();
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           >
-            <img className="lpw-logo-img" src="/logo.png" alt="" width={28} height={28} />
-            <span className="lpw-logo-word">recall<span>yah</span></span>
+            {/* El isotipo ya ES una "R" (placa tinta + glifo crema): reemplaza
+                la letra inicial del wordmark en vez de ir separado. */}
+            <img className="lpw-logo-img" src={logoMark} alt="" width={44} height={53} aria-hidden="true" />
+            <span className="lpw-logo-word" aria-hidden="true">ecall<span>yah</span></span>
           </a>
           <nav className="lpw-header-nav" aria-label={t.nav.ariaSecciones}>
             <a href="#mascota" className={activeSec === 'mascota' ? 'is-active' : ''} onClick={scrollTo('mascota')}>
@@ -259,7 +262,7 @@ export default function LandingPage() {
             </a>
           </nav>
           <div className="lpw-header-cta">
-            <LanguageSwitcher variant="dark" />
+            <LanguageSwitcher variant="light" />
             <Link className="lpw-btn-login" to="/auth">{t.nav.iniciarSesion}</Link>
             <Link className="lpw-btn-gold lpw-btn-sm" to="/auth?mode=signup">{t.nav.crearCuenta}</Link>
           </div>
@@ -299,12 +302,22 @@ export default function LandingPage() {
           </div>
           <div className="lpw-reveal-stage lpw-reveal">
             <div className="lpw-reveal-bubble">{t.mascota.bubble}</div>
-            <img
-              className="lpw-reveal-gecko"
-              src={heroGecko}
-              alt={t.mascota.geckoAlt}
-              decoding="async"
-            />
+            <div className="lpw-reveal-gecko-wrap">
+              <img
+                className="lpw-reveal-gecko"
+                src={heroGecko}
+                alt={t.mascota.geckoAlt}
+                decoding="async"
+              />
+              {/* Lo que gana el gecko HOY: gcoin y geckcoin reales (mismos
+                  íconos que la tienda), no medallas. Varias, de tamaños
+                  distintos, como si estuvieran lloviendo alrededor. */}
+              <img className="lpw-reveal-coin lpw-reveal-coin--1" src={geckcoinImg} alt="" aria-hidden="true" />
+              <img className="lpw-reveal-coin lpw-reveal-coin--2" src={gcoinImg} alt="" aria-hidden="true" />
+              <img className="lpw-reveal-coin lpw-reveal-coin--3" src={geckcoinImg} alt="" aria-hidden="true" />
+              <img className="lpw-reveal-coin lpw-reveal-coin--4" src={gcoinImg} alt="" aria-hidden="true" />
+              <img className="lpw-reveal-coin lpw-reveal-coin--5" src={geckcoinImg} alt="" aria-hidden="true" />
+            </div>
           </div>
         </div>
       </section>
@@ -374,9 +387,7 @@ export default function LandingPage() {
                 style={{ '--reveal-delay': `${i * 0.08}s`, '--pillar': p.color } as React.CSSProperties}
               >
                 <span className="lpw-pillar-ico" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    {p.icon}
-                  </svg>
+                  <p.Icon />
                 </span>
                 <h3>{p.title}</h3>
                 <p>{p.copy}</p>
@@ -429,6 +440,31 @@ export default function LandingPage() {
               </div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* ===== Hashtags: tu propio orden cruzando rutinas/hábitos/notas ===== */}
+      <section className="lpw-tags" aria-label={t.tags.ariaLabel}>
+        <div className="lpw-section-inner">
+          <span className="lpw-eyebrow lpw-eyebrow--ink">{t.tags.eyebrow}</span>
+          <h2 className="lpw-reveal-title"><HighlightGold texto={t.tags.title} /></h2>
+          <p className="lpw-section-sub lpw-reveal">{t.tags.sub}</p>
+        </div>
+        <div className="lpw-tags-cloud lpw-reveal">
+          {tagCloud.map(({ tag, color, style }) => (
+            <span
+              key={tag}
+              className="lpw-tags-chip"
+              style={{
+                background: color.value,
+                color: tagInk(color.rgb),
+                '--rot': `${style.rot}deg`,
+                fontSize: `${style.scale}rem`,
+              } as React.CSSProperties}
+            >
+              #{tag}
+            </span>
+          ))}
         </div>
       </section>
 
