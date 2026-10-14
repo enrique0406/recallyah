@@ -1,10 +1,19 @@
 import { useCallback, useMemo, useState } from "react";
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Dumbbell, Palette, Plus, Sparkles, Sunrise, Sunset } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import type { Item, Tag } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
+import { vw } from "../../src/theme/scale";
 import { tagCardInk } from "../../src/theme/theme";
 import { TagTexture } from "../../src/theme/TagTexture";
 import { brandFonts } from "../../src/theme/fonts";
@@ -38,15 +47,7 @@ type Lens = RoutineFilter | "tags";
 
 // Fila de la lista virtualizada: o una cabecera de franja, o una tarjeta.
 type Row = { kind: "head"; label: string } | { kind: "card"; item: Item };
-// "tags" queda como "#tags" en TODOS los idiomas: es la misma sintaxis que
-// usan las etiquetas en el resto de la app (#salud, #foco…), no una palabra.
-const FILTERS: { key: Lens; label: string | null }[] = [
-  { key: "hoy", label: null },
-  { key: "semana", label: null },
-  { key: "horario", label: null },
-  { key: "libre", label: null },
-  { key: "tags", label: "#tags" },
-];
+const FILTERS: Lens[] = ["hoy", "semana", "horario", "libre", "tags"];
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -59,7 +60,8 @@ const TPL_ICONS: Record<string, typeof Sparkles> = {
 export default function RutinasScreen() {
   const t = useTheme();
   const { t: tr } = useTranslation();
-  const styles = useMemo(() => makeStyles(t), [t]);
+  const { width } = useWindowDimensions();
+  const styles = useMemo(() => makeStyles(t, width), [t, width]);
   const insets = useSafeAreaInsets();
   const { active, scheduled, tags, index, completions, doneToday, isLoading, isError, refetch } =
     useRoutines();
@@ -233,7 +235,12 @@ export default function RutinasScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <View style={styles.header}>
-        <Text style={styles.title}>
+        <Text
+          style={isSelectedToday ? styles.title : styles.titleDate}
+          numberOfLines={isSelectedToday ? undefined : 1}
+          adjustsFontSizeToFit={!isSelectedToday}
+          minimumFontScale={0.82}
+        >
           {isSelectedToday ? tr("common.hoy") : cap(formatToday(selectedDate))}
         </Text>
         {isSelectedToday ? <Text style={styles.sub}>{formatToday()}</Text> : null}
@@ -249,30 +256,34 @@ export default function RutinasScreen() {
         fireDays={fireDays}
       />
 
-      {/* Lentes en UNA fila + scroll horizontal. Texto chico + padding extra
-          para que Bricolage en Android no clipée el último glifo. */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.pills}
-      >
-        {FILTERS.map((f) => {
-          const on = filter === f.key;
-          const label = f.label ?? tr(`tabs.rutinas.filtros.${f.key}`);
-          return (
-            <Pressable
-              key={f.key}
-              style={[styles.pill, on && styles.pillOn]}
-              onPress={() => {
-                setFilter(f.key);
-                setTagFilter(null);
-              }}
-            >
-              <Text style={[styles.pillText, on && styles.pillTextOn]}>{label}</Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      {/* El ScrollView de RN trae flexGrow:1: sin un wrap de altura fija se
+          come el hueco entre el calendario y la lista y deja las pills
+          flotando al medio (el espacio del screenshot). */}
+      <View style={styles.pillsWrap}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.pillsRow}
+          contentContainerStyle={styles.pills}
+        >
+          {FILTERS.map((key) => {
+            const on = filter === key;
+            const label = tr(`tabs.rutinas.filtros.${key}`);
+            return (
+              <Pressable
+                key={key}
+                style={[styles.pill, on && styles.pillOn]}
+                onPress={() => {
+                  setFilter(key);
+                  setTagFilter(null);
+                }}
+              >
+                <Text style={[styles.pillText, on && styles.pillTextOn]}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
 
       {goal.visible && goal.progress ? (
         <View style={styles.goalSlot}>
@@ -314,11 +325,7 @@ export default function RutinasScreen() {
           ) : (
             <>
               <Text style={styles.tagHint}>{tr("tabs.rutinas.hintEtiquetas")}</Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.tagRow}
-              >
+              <View style={styles.tagGrid}>
                 {tagStats.map((s) => {
                   const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
                   // Skin equipado del tag (backend). Si hay, el cuadro lo renderiza
@@ -385,7 +392,7 @@ export default function RutinasScreen() {
                     </View>
                   );
                 })}
-              </ScrollView>
+              </View>
             </>
           )}
         </ScrollView>
@@ -489,8 +496,21 @@ function EmptyTemplates({
   );
 }
 
-const makeStyles = (t: Theme) =>
-  StyleSheet.create({
+const makeStyles = (t: Theme, width = 390) => {
+  // ~37 dp en un teléfono de 390 de ancho: las lentes se sentían chicas, así que
+  // se agrandan (alto y tipografía) sin dejar de ser RELATIVAS al ancho del
+  // celular (vw), con piso/techo táctil para que no se disparen en tablets.
+  const pillH = vw(width, 0.095, { min: 33, max: 44 });
+  const pillFs = vw(width, 0.037, { min: 12, max: 16 });
+  const pillPadX = vw(width, 0.032, { min: 10, max: 15 });
+  const pillTextPad = vw(width, 0.018, { min: 6, max: 8 });
+  // Respiro entre las lentes y la lista/eventos (antes iban pegados).
+  const pillGap = vw(width, 0.028, { min: 8, max: 14 });
+  // "Domingo 13 de septiembre" en el mismo cuerpo que "Hoy" se parte en dos
+  // líneas. Más chico y relativo al ancho para que quepa en UNA fila.
+  const dateTitleFs = vw(width, 0.051, { min: 16, max: 20 });
+
+  return StyleSheet.create({
     safe: { flex: 1, backgroundColor: t.colors.bg },
     flex: { flex: 1 },
     header: { paddingHorizontal: t.spacing.lg, paddingTop: t.spacing.xl, paddingBottom: t.spacing.sm },
@@ -505,19 +525,38 @@ const makeStyles = (t: Theme) =>
       includeFontPadding: true,
       paddingVertical: 2,
     },
+    titleDate: {
+      fontSize: dateTitleFs,
+      fontFamily: brandFonts.h800,
+      color: t.colors.text,
+      letterSpacing: t.letterSpacing.tight,
+      lineHeight: Math.round(dateTitleFs * 1.25),
+      includeFontPadding: true,
+    },
     sub: { fontSize: t.fontSize.body, fontFamily: brandFonts.body, color: t.colors.textSoft, marginTop: 2, textTransform: "capitalize" },
 
+    pillsWrap: {
+      height: pillH,
+      flexGrow: 0,
+      flexShrink: 0,
+      marginBottom: pillGap,
+    },
+    pillsRow: {
+      flexGrow: 0,
+      flexShrink: 0,
+      height: pillH,
+    },
     pills: {
       flexDirection: "row",
       alignItems: "center",
       paddingHorizontal: t.spacing.lg,
-      paddingBottom: t.spacing.md,
+      paddingVertical: 0,
       gap: t.spacing.sm,
     },
     pill: {
-      height: 30,
+      height: pillH,
       justifyContent: "center",
-      paddingHorizontal: 10,
+      paddingHorizontal: pillPadX,
       borderRadius: t.radius.pill,
       backgroundColor: t.colors.surface,
       borderWidth: 1,
@@ -530,12 +569,12 @@ const makeStyles = (t: Theme) =>
       borderBottomColor: t.colors.accentDeep,
     },
     pillText: {
-      fontSize: 12,
+      fontSize: pillFs,
       fontFamily: brandFonts.body600,
       color: t.colors.textSoft,
       // Reserva horizontal: Bricolage en Android a veces mide de menos y clipa
       // el último glifo en texto auto-ancho. El padding propio del Text le da aire.
-      paddingHorizontal: 8,
+      paddingHorizontal: pillTextPad,
     },
     pillTextOn: { color: t.colors.onAccent },
 
@@ -546,7 +585,7 @@ const makeStyles = (t: Theme) =>
 
     // `gap` separa las filas de la lista aplanada (antes ese aire lo daban los
     // contenedores de grupo, que ya no existen: ahora cada fila es un item).
-    list: { paddingHorizontal: t.spacing.lg, paddingTop: 4, gap: t.spacing.sm },
+    list: { paddingHorizontal: t.spacing.lg, paddingTop: 0, gap: t.spacing.sm },
     group: { gap: t.spacing.sm },
     daypart: { marginBottom: t.spacing.lg },
     daypartHead: {
@@ -576,9 +615,17 @@ const makeStyles = (t: Theme) =>
       color: t.colors.textFaint,
       marginBottom: 10,
     },
-    tagRow: { flexDirection: "row", gap: 10, paddingRight: t.spacing.lg },
+    // #tags: rejilla de DOS columnas que crece hacia abajo (antes era una sola
+    // fila horizontal). `space-between` deja el aire entre columnas y `rowGap`
+    // separa las filas; cada cuadro ocupa ~48% para que entren dos por fila.
+    tagGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "space-between",
+      rowGap: 10,
+    },
     tagCard: {
-      width: 148,
+      flexBasis: "48%",
       minHeight: 104,
       borderRadius: t.radius.lg,
       overflow: "hidden",
@@ -646,3 +693,4 @@ const makeStyles = (t: Theme) =>
     tplTitle: { fontSize: t.fontSize.card, fontFamily: brandFonts.h700, color: t.colors.text },
     tplCount: { fontSize: 13, color: t.colors.textFaint, marginTop: 2 },
   });
+};

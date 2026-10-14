@@ -1,3 +1,5 @@
+import { Platform } from "react-native";
+import { whenDialogSurfaceIdle } from "../../shell/dialog/dialogStore";
 import {
   ADS_SOPORTADO,
   AD_EDAD_MAXIMA_MS,
@@ -18,8 +20,10 @@ import { adLog, getAdsSdk, type AdReward, type AdsSdk, type RewardedInstance } f
 //   3. mostrar SOLO por gesto explícito del usuario;
 //   4. tirar la instancia usada (son de un solo uso) y precargar la siguiente.
 //
-// Nada de esto arranca solo: `initAds()` se llama al montar la app y
-// `preloadRewardedAd()` desde la pantalla que tiene el botón.
+// Nada de esto arranca solo: `initAds()` se llama cuando el splash ya se fue
+// (si UMP muestra el formulario debajo del splash, el usuario no puede tocarlo
+// y los anuncios quedan apagados). `preloadRewardedAd()` sigue disparándose
+// desde la pantalla que tiene el botón.
 
 export type AdStatus =
   /** No hay anuncios en este binario/plataforma, o el usuario no dio consentimiento. */
@@ -70,26 +74,35 @@ export function subscribeAdStatus(oyente: () => void): () => void {
 // ─────────────────────────── arranque del SDK ───────────────────────────
 
 let arranque: Promise<boolean> | null = null;
+/** Plataforma sin SDK / sin ad unit: no vale reintentar. */
+let falloPermanente = false;
 
 /**
- * Inicializa Mobile Ads una sola vez (idempotente: llamarlo de nuevo devuelve la
- * misma promesa). Resuelve `false` si en este dispositivo no se pueden pedir
- * anuncios — sin módulo nativo, plataforma sin ad unit, o consentimiento negado.
+ * Inicializa Mobile Ads. Si ya hay un arranque en vuelo, comparte esa promesa.
+ * Un fallo transitorio (timeout, red) NO se cachea: el próximo toque reintenta.
+ * Sin módulo nativo o sin ad unit sí queda apagado.
  */
 export function initAds(): Promise<boolean> {
-  arranque ??= arrancar();
-  return arranque;
+  if (arranque) return arranque;
+  const intento = arrancar().then((ok) => {
+    if (!ok && !falloPermanente && arranque === intento) arranque = null;
+    return ok;
+  });
+  arranque = intento;
+  return intento;
 }
 
 async function arrancar(): Promise<boolean> {
   if (!ADS_SOPORTADO || !REWARDED_AD_UNIT_ID) {
     adLog("plataforma sin ad unit → anuncios apagados");
+    falloPermanente = true;
     setStatus("unavailable");
     return false;
   }
 
   const sdk = getAdsSdk();
   if (!sdk) {
+    falloPermanente = true;
     setStatus("unavailable");
     return false;
   }
@@ -98,6 +111,7 @@ async function arrancar(): Promise<boolean> {
     setStatus("unavailable");
     return false;
   }
+  if (status === "unavailable") setStatus("idle");
 
   try {
     // La configuración va ANTES de initialize(): después, el SDK ya armó la
@@ -107,12 +121,23 @@ async function arrancar(): Promise<boolean> {
     if (USANDO_ADS_DE_PRUEBA || __DEV__) {
       sdk.MobileAds().setRequestConfiguration({ testDeviceIdentifiers: ["EMULATOR"] });
     }
-    await sdk.MobileAds().initialize();
+    const listo = await conTecho(
+      sdk.MobileAds().initialize().then(() => true),
+      15_000,
+      false,
+    );
+    if (!listo) {
+      // El SDK puede terminar de inicializar después. No lo apagamos para
+      // siempre: el próximo preload reintenta. initialize() es idempotente.
+      adLog("initialize() tardó demasiado; reintento en el próximo pedido");
+      if (status === "unavailable") setStatus("idle");
+      return false;
+    }
     adLog(`SDK inicializado (unidades ${USANDO_ADS_DE_PRUEBA ? "de PRUEBA" : "REALES"})`);
     return true;
   } catch (e) {
     adLog("falló initialize()", e);
-    setStatus("unavailable");
+    if (status === "unavailable") setStatus("idle");
     return false;
   }
 }
@@ -121,6 +146,11 @@ async function arrancar(): Promise<boolean> {
 // EE.UU.; fuera de esas regiones no muestra ningún formulario y sigue de largo.
 // Se resuelve ANTES de inicializar: pedir anuncios sin consentimiento cuando hace
 // falta es una violación de política, no un detalle.
+//
+// NO le ponemos techo corto: `gatherConsent` puede abrir el formulario nativo y
+// el usuario tarda en leerlo. Cortarlo a los 6s dejaba canRequestAds=false y
+// apagaba los anuncios hasta matar la app. Si no hay formulario, UMP vuelve
+// enseguida.
 async function resolverConsentimiento(sdk: AdsSdk): Promise<boolean> {
   try {
     const info = await sdk.AdsConsent.gatherConsent();
@@ -128,9 +158,6 @@ async function resolverConsentimiento(sdk: AdsSdk): Promise<boolean> {
     return info.canRequestAds;
   } catch (e) {
     adLog("falló el formulario de consentimiento; leo el estado guardado", e);
-    // Un fallo del formulario (red caída, por ejemplo) no debería apagar los
-    // anuncios para siempre: si ya había un consentimiento válido guardado,
-    // alcanza. Si tampoco se puede leer, no pedimos nada.
     try {
       return (await sdk.AdsConsent.getConsentInfo()).canRequestAds;
     } catch {
@@ -145,6 +172,8 @@ interface Slot {
   ad: RewardedInstance;
   /** Resuelve `true` cuando cargó, `false` si falló. Se puede esperar N veces. */
   cargada: Promise<boolean>;
+  /** Resuelve `true` cuando el anuncio nativo ya está en pantalla. */
+  abierta: Promise<boolean>;
   /** Resuelve cuando el anuncio se cerró (o falló al mostrarse). */
   cerrada: Promise<void>;
   /** Mutable: lo llena el evento EARNED_REWARD. */
@@ -167,16 +196,16 @@ function crearSlot(sdk: AdsSdk, unitId: string): Slot {
   const bajas: Array<() => void> = [];
   const estado: { premio: AdReward | null } = { premio: null };
 
+  let resolverCargada!: (ok: boolean) => void;
   const cargada = new Promise<boolean>((resolver) => {
-    bajas.push(ad.addAdEventListener(RewardedAdEventType.LOADED, () => resolver(true)));
-    // ERROR aparece tanto al cargar (sin inventario, red caída) como al mostrar.
-    // En el segundo caso esta promesa ya se resolvió y la llamada no hace nada.
-    bajas.push(
-      ad.addAdEventListener(AdEventType.ERROR, (e) => {
-        adLog("error del anuncio", e);
-        resolver(false);
-      }),
-    );
+    resolverCargada = resolver;
+  });
+  bajas.push(ad.addAdEventListener(RewardedAdEventType.LOADED, () => resolverCargada(true)));
+
+  // OPENED solo. Un ERROR de carga no debe marcar "no se abrió" antes del show:
+  // si no, un slot zombie (LOADED + ERROR después) hace que show() falle al toque.
+  const abierta = new Promise<boolean>((resolver) => {
+    bajas.push(ad.addAdEventListener(AdEventType.OPENED, () => resolver(true)));
   });
 
   let cerrar!: () => void;
@@ -191,19 +220,34 @@ function crearSlot(sdk: AdsSdk, unitId: string): Slot {
     }),
   );
   bajas.push(ad.addAdEventListener(AdEventType.CLOSED, () => cerrar()));
-  // Si el show falla no llega CLOSED: destrabamos igual para no colgar el botón.
-  bajas.push(ad.addAdEventListener(AdEventType.ERROR, () => cerrar()));
 
-  ad.load();
-
-  return {
+  const yo: Slot = {
     ad,
     cargada,
+    abierta,
     cerrada,
     estado,
     nacida: Date.now(),
     soltar: () => bajas.forEach((baja) => baja()),
   };
+
+  bajas.push(
+    ad.addAdEventListener(AdEventType.ERROR, (e) => {
+      adLog("error del anuncio", e);
+      resolverCargada(false);
+      cerrar();
+      // Slot muerto después de cargar: si lo dejamos en "ready", el próximo
+      // show() tira o no abre. Lo tiramos salvo que ya estemos mostrándolo
+      // (ahí `cerrada` destraba el show).
+      if (slot === yo && status !== "showing") {
+        descartarSlot();
+        setStatus("idle");
+      }
+    }),
+  );
+
+  ad.load();
+  return yo;
 }
 
 function descartarSlot(): void {
@@ -270,13 +314,21 @@ export async function showRewardedAd(
 ): Promise<RewardedResult> {
   if (status === "showing") return { earned: false, reward: null, error: "busy" };
 
+  // AdMob no puede presentarse encima de un <Modal> de RN: en iOS el video no
+  // abre (o abre detrás) y la UI se queda congelada. Esperamos a que el
+  // diálogo de opt-in y cualquier otro Modal nativo hayan cerrado de verdad
+  // (`onDismiss` en iOS), no solo a que JS haya puesto visible=false.
+  await whenDialogSurfaceIdle();
+  // Un frame extra después del onDismiss nativo: iOS a veces presenta AdMob
+  // sobre el VC que todavía se está yendo.
+  await new Promise((r) => setTimeout(r, Platform.OS === "ios" ? 280 : 50));
+
   // Si el usuario tocó antes de que el precargado esté listo, lo esperamos con
   // techo: mejor un aviso a los 12s que un botón girando para siempre.
   const cargado = await conTecho(asegurarCargado(), AD_ESPERA_MAXIMA_MS, false);
   const actual = slot;
   if (!cargado || !actual) {
     const error: AdErrorKind = status === "unavailable" ? "unavailable" : "load-failed";
-    // Deja pedido otro para el próximo intento (suele ser un bache de red).
     if (error === "load-failed") preloadRewardedAd();
     return { earned: false, reward: null, error };
   }
@@ -284,10 +336,19 @@ export async function showRewardedAd(
   setStatus("showing");
   onPremioActual = opciones.onEarnedReward ?? null;
 
-  try {
-    actual.ad.show();
-  } catch (e) {
-    adLog("falló show()", e);
+  // OPENED = el VC nativo ya está al frente. Si llega CLOSED/ERROR sin OPENED,
+  // el show falló (no el techo de 8s, que abría un diálogo encima del video).
+  void Promise.resolve(actual.ad.show()).then(
+    () => undefined,
+    (e) => adLog("show() rechazó", e),
+  );
+  const mostro = await conTecho(
+    Promise.race([actual.abierta.then(() => true), actual.cerrada.then(() => false)]),
+    8_000,
+    false,
+  );
+  if (!mostro) {
+    adLog("el anuncio no llegó a abrirse");
     onPremioActual = null;
     descartarSlot();
     setStatus("idle");
@@ -295,13 +356,11 @@ export async function showRewardedAd(
     return { earned: false, reward: null, error: "show-failed" };
   }
 
-  await actual.cerrada;
+  await conTecho(actual.cerrada.then(() => true), 180_000, false);
   const premio = actual.estado.premio;
   onPremioActual = null;
   descartarSlot();
   setStatus("idle");
-  // Requisito del ciclo: la instancia usada se tira y el siguiente ya queda
-  // pedido, así el segundo anuncio no hace esperar al usuario.
   preloadRewardedAd();
 
   return { earned: !!premio, reward: premio, error: null };
@@ -314,9 +373,15 @@ function conTecho<T>(promesa: Promise<T>, ms: number, respaldo: T): Promise<T> {
       adLog(`se venció la espera de ${ms}ms`);
       resolver(respaldo);
     }, ms);
-    void promesa.then((valor) => {
-      clearTimeout(reloj);
-      resolver(valor);
-    });
+    void promesa.then(
+      (valor) => {
+        clearTimeout(reloj);
+        resolver(valor);
+      },
+      () => {
+        clearTimeout(reloj);
+        resolver(respaldo);
+      },
+    );
   });
 }

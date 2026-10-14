@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AppState,
+  Image,
   Pressable,
   ScrollView,
   Share,
@@ -11,7 +12,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Flame } from "lucide-react-native";
+import { FlameIcon } from "../../src/components/FlameIcon";
+import { MedalIcon } from "../../src/features/ligas/components/MedalIcon";
 import { ApiError } from "@recallyah/api-client";
 import { Button, TextField } from "../../src/components";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
@@ -21,6 +23,7 @@ import { dialogError, dialogInfo } from "../../src/shell/dialog";
 import { useAuth } from "../../src/auth/AuthContext";
 import { useLigaStatus } from "../../src/features/ligas/useLigaStatus";
 import { useSyncRecoveredTime } from "../../src/features/ligas/useSyncRecoveredTime";
+import { usePromptUsageAccess } from "../../src/features/ligas/useUsageAccess";
 import { useCrearLigaPrivada } from "../../src/features/ligas/useCrearLigaPrivada";
 import { useUnirseLigaPrivada } from "../../src/features/ligas/useUnirseLigaPrivada";
 import {
@@ -28,29 +31,26 @@ import {
   parseInviteInput,
   splitRecoveredTime,
 } from "../../src/features/ligas/formatTime";
-import type { LigaBoard, LigaRanked } from "../../src/features/ligas/api";
+import type { LigaBoard, LigaRanked, LigaStatus } from "../../src/features/ligas/api";
+import { PREVIEW_GLOBAL, PREVIEW_LIFETIME_SECONDS } from "../../src/features/ligas/preview";
+import { globalPodiumTable } from "../../src/features/ligas/rewards";
+import { tierIcon } from "../../src/features/ligas/tierIcon";
+import { isNameAllowed } from "../../src/features/ligas/nameFilter";
+
+const GECKCOIN = require("../../assets/coins/geckcoin.png");
+const GCOIN = require("../../assets/coins/gcoin.png");
 
 type TabKey = "global" | "amigos";
 type Tr = ReturnType<typeof useTranslation>["t"];
-
-const INK = "#2a1220";
-const INK_SOFT = "#6b4a56";
-const NAVY = "#22334a";
-const NAVY_SOFT = "rgba(34, 51, 74, 0.10)";
-const CREAM = "#faf0dd";
-const CARD = "#fffbf3";
-const STREAK = "#f59e42";
-const STREAK_SOFT = "rgba(245, 158, 66, 0.16)";
-const LIP = "rgba(42, 18, 32, 0.18)";
-const LINE = "rgba(42, 18, 32, 0.12)";
 
 export default function LigasScreen() {
   const t = useTheme();
   const { t: tr, i18n } = useTranslation();
   const { user } = useAuth();
   const styles = useMemo(() => makeStyles(t), [t]);
-  const { status, isLoading, isError, refetch } = useLigaStatus();
+  const { status, isError, refetch } = useLigaStatus();
   const { sync } = useSyncRecoveredTime();
+  const usageAccess = usePromptUsageAccess();
   const { crear, isPending: creating } = useCrearLigaPrivada();
   const { unirse, isPending: joining } = useUnirseLigaPrivada();
   const [tab, setTab] = useState<TabKey>("global");
@@ -80,7 +80,14 @@ export default function LigasScreen() {
     return () => sub.remove();
   }, [pullSync]);
 
+  // El diseño no espera al API: si todavía no hay respuesta (o falló), se
+  // muestra el tablero de muestra. Cuando /ligas/me llega, reemplaza esto.
+  const globalBoard = status?.global ?? PREVIEW_GLOBAL;
+  // Amigos NO usa tablero de muestra: si no tenés una liga privada de verdad, se
+  // muestra el flujo real de crear/unirse (con su nombre), no una liga inventada
+  // como "Los de siempre" —que confundía, porque parecía una liga ya creada—.
   const privateBoard = status?.privates[0] ?? null;
+  const lifetime = lifetimeSeconds(status);
   const createdAGroup =
     !!user &&
     (status?.privates.some((b) => b.group.createdByUserId === user.id) ?? false);
@@ -104,6 +111,12 @@ export default function LigasScreen() {
   async function onCrear() {
     const name = nombre.trim();
     if (!name) return;
+    // El usuario puede inventar el nombre, pero no uno indebido (sexual/insulto).
+    // El backend valida igual; esto evita el round-trip y da feedback al toque.
+    if (!isNameAllowed(name)) {
+      dialogError(tr("common.ups"), tr("tabs.ligas.nombreIndebido"));
+      return;
+    }
     try {
       const out = await crear(name);
       setNombre("");
@@ -160,80 +173,92 @@ export default function LigasScreen() {
         </View>
       </View>
 
-      {isError ? (
-        <View style={styles.center}>
-          <Text style={styles.stateLead}>{tr("tabs.ligas.errorCarga")}</Text>
-          <View style={styles.retry}>
-            <Button title={tr("common.reintentar")} variant="ghost" onPress={refetch} />
-          </View>
-        </View>
-      ) : (
-        <ScrollView
-          style={styles.flex}
-          contentContainerStyle={styles.list}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          {isLoading && !status ? (
-            <View style={styles.card}>
-              <Text style={styles.muted}>{tr("common.cargando")}</Text>
-            </View>
-          ) : tab === "global" ? (
-            <GlobalTab
-              board={status?.global ?? null}
-              styles={styles}
-              tr={tr}
-              lang={i18n.language}
-            />
-          ) : (
-            <AmigosTab
-              board={privateBoard}
-              showCreate={!createdAGroup && !privateBoard}
-              nombre={nombre}
-              setNombre={setNombre}
-              codigo={codigo}
-              setCodigo={setCodigo}
-              creating={creating}
-              joining={joining}
-              onCrear={() => void onCrear()}
-              onUnirse={() => void onUnirse()}
-              onShare={(code) => void shareCode(code)}
-              styles={styles}
-              tr={tr}
-            />
-          )}
-        </ScrollView>
-      )}
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={styles.list}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {isError && !status ? (
+          <Pressable style={styles.retryBanner} onPress={refetch}>
+            <Text style={styles.retryBannerText}>{tr("tabs.ligas.errorCarga")}</Text>
+          </Pressable>
+        ) : null}
+        {usageAccess.needsPermission ? (
+          <Pressable
+            style={styles.retryBanner}
+            onPress={() => void usageAccess.openSettings()}
+            accessibilityRole="button"
+          >
+            <Text style={styles.retryBannerText}>{tr("tabs.ligas.usoPantalla.banner")}</Text>
+          </Pressable>
+        ) : null}
+        {tab === "global" ? (
+          <GlobalTab
+            board={globalBoard}
+            lifetime={lifetime}
+            styles={styles}
+            tr={tr}
+            lang={i18n.language}
+          />
+        ) : (
+          <AmigosTab
+            board={privateBoard}
+            lifetime={lifetime}
+            showCreate={!createdAGroup}
+            nombre={nombre}
+            setNombre={setNombre}
+            codigo={codigo}
+            setCodigo={setCodigo}
+            creating={creating}
+            joining={joining}
+            onCrear={() => void onCrear()}
+            onUnirse={() => void onUnirse()}
+            onShare={(code) => void shareCode(code)}
+            styles={styles}
+            tr={tr}
+          />
+        )}
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 function GlobalTab({
   board,
+  lifetime,
   styles,
   tr,
   lang,
 }: {
   board: LigaBoard | null;
+  lifetime: number;
   styles: ReturnType<typeof makeStyles>;
   tr: Tr;
   lang: string;
 }) {
   if (!board) {
     return (
-      <View style={styles.card}>
-        <Text style={styles.muted}>{tr("tabs.ligas.sinLiga")}</Text>
-      </View>
+      <>
+        <LeagueStatsCard
+          title={tr("tabs.ligas.tiempoSalvado")}
+          seconds={lifetime}
+          styles={styles}
+          tr={tr}
+        />
+        <View style={styles.card}>
+          <Text style={styles.muted}>{tr("tabs.ligas.sinLiga")}</Text>
+        </View>
+      </>
     );
   }
-  const title = formatLeagueName(board.league?.name, tr("tabs.ligas.ligaGlobal"));
-  const seconds = board.me?.recoveredSeconds ?? 0;
+  const title = formatLeagueName(board.league, tr);
   const rows = rankingOf(board);
   return (
     <>
       <LeagueStatsCard
-        title={title}
-        seconds={seconds}
+        title={tr("tabs.ligas.tiempoSalvado")}
+        seconds={lifetime}
         badge={
           board.me?.rank != null ? (
             <View style={styles.badge}>
@@ -243,34 +268,26 @@ function GlobalTab({
             </View>
           ) : null
         }
-        multiplier={formatMultiplier(board.league?.tier)}
+        tier={board.league?.tier ?? null}
+        leagueName={title}
         styles={styles}
         tr={tr}
       />
-      <View style={styles.card}>
-        <Text style={styles.sectionLabel}>{tr("tabs.ligas.ranking")}</Text>
-        {rows.length === 0 ? (
-          <Text style={styles.muted}>{tr("tabs.ligas.sinRanking")}</Text>
-        ) : (
-          rows.map((row) => (
-            <RankRow
-              key={row.participantId}
-              row={row}
-              displayRank={row.rank}
-              isMe={row.participantId === board.me?.participantId}
-              medals
-              styles={styles}
-              tr={tr}
-            />
-          ))
-        )}
-      </View>
+      <PayoutsCard board={board} styles={styles} lang={lang} />
+      <RankingCard
+        rows={rows}
+        meId={board.me?.participantId}
+        multiplier={board.league?.tier != null ? formatMultiplier(board.league.tier) : undefined}
+        styles={styles}
+        tr={tr}
+      />
     </>
   );
 }
 
 function AmigosTab({
   board,
+  lifetime,
   showCreate,
   nombre,
   setNombre,
@@ -285,6 +302,7 @@ function AmigosTab({
   tr,
 }: {
   board: LigaBoard | null;
+  lifetime: number;
   showCreate: boolean;
   nombre: string;
   setNombre: (v: string) => void;
@@ -300,13 +318,13 @@ function AmigosTab({
 }) {
   if (board) {
     const title = board.group.name ?? tr("tabs.ligas.privada");
-    const seconds = board.me?.recoveredSeconds ?? 0;
-    const rows = friendsList(board);
+    const rows = rankingOf(board);
     return (
       <>
         <LeagueStatsCard
-          title={title}
-          seconds={seconds}
+          title={tr("tabs.ligas.tiempoSalvado")}
+          seconds={lifetime}
+          leagueName={title}
           badge={
             <Pressable
               onPress={() => onShare(board.group.inviteCode)}
@@ -318,30 +336,24 @@ function AmigosTab({
           styles={styles}
           tr={tr}
         />
-        <View style={styles.card}>
-          {rows.length === 0 ? (
-            <Text style={styles.muted}>{tr("tabs.ligas.sinRanking")}</Text>
-          ) : (
-            rows.map((row, i) => (
-              <RankRow
-                key={row.participantId}
-                row={row}
-                displayRank={i + 1}
-                isMe={row.participantId === board.me?.participantId}
-                medals={false}
-                styles={styles}
-                tr={tr}
-              />
-            ))
-          )}
-        </View>
+        <RankingCard
+          rows={rows}
+          meId={board.me?.participantId}
+          styles={styles}
+          tr={tr}
+        />
       </>
     );
   }
 
   return (
     <>
-      <LeagueStatsCard title={tr("tabs.ligas.privada")} seconds={0} styles={styles} tr={tr} />
+      <LeagueStatsCard
+        title={tr("tabs.ligas.tiempoSalvado")}
+        seconds={lifetime}
+        styles={styles}
+        tr={tr}
+      />
       {showCreate ? (
         <View style={styles.card}>
           <TextField
@@ -390,24 +402,117 @@ function AmigosTab({
   );
 }
 
+function PayoutsCard({
+  board,
+  styles,
+  lang,
+}: {
+  board: LigaBoard;
+  styles: ReturnType<typeof makeStyles>;
+  lang: string;
+}) {
+  const payouts =
+    board.payouts && board.payouts.length > 0
+      ? board.payouts
+      : board.league
+        ? globalPodiumTable(board.league.tier)
+        : [];
+  if (payouts.length === 0) return null;
+  return (
+    <View style={styles.payoutCard}>
+      {payouts.map((p) => (
+        <View key={p.place} style={styles.payoutCol}>
+          <MedalIcon position={p.place} size={28} />
+          <Text style={styles.payoutPlace}>{formatPlace(p.place, lang)}</Text>
+          <View style={styles.payoutCoinRow}>
+            <Image source={GECKCOIN} style={styles.payoutCoin} />
+            <Text style={styles.payoutAmt}>{p.geckcoin}</Text>
+          </View>
+          {p.gcoin > 0 ? (
+            <View style={styles.payoutCoinRow}>
+              <Image source={GCOIN} style={styles.payoutCoin} />
+              <Text style={styles.payoutAmt}>{p.gcoin}</Text>
+            </View>
+          ) : (
+            <View style={styles.payoutCoinRow} />
+          )}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function RankingCard({
+  rows,
+  meId,
+  multiplier,
+  styles,
+  tr,
+}: {
+  rows: LigaRanked[];
+  meId?: string;
+  multiplier?: string;
+  styles: ReturnType<typeof makeStyles>;
+  tr: Tr;
+}) {
+  return (
+    <View style={styles.card}>
+      <View style={styles.rankHead}>
+        <Text style={styles.sectionLabel}>{tr("tabs.ligas.ranking")}</Text>
+        {multiplier ? (
+          <View style={styles.mult}>
+            <FlameIcon size={14} />
+            <Text style={styles.multText}>{multiplier}</Text>
+          </View>
+        ) : null}
+      </View>
+      {rows.length === 0 ? (
+        <Text style={styles.muted}>{tr("tabs.ligas.sinRanking")}</Text>
+      ) : (
+        <ScrollView
+          nestedScrollEnabled
+          style={styles.rankScroll}
+          contentContainerStyle={styles.rankScrollContent}
+          showsVerticalScrollIndicator
+          persistentScrollbar
+        >
+          {rows.map((row) => (
+            <RankRow
+              key={row.participantId}
+              row={row}
+              displayRank={row.rank}
+              isMe={row.participantId === meId}
+              medals
+              styles={styles}
+              tr={tr}
+            />
+          ))}
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
 function LeagueStatsCard({
   title,
   seconds,
   badge,
-  multiplier,
+  leagueName,
+  tier,
   styles,
   tr,
 }: {
   title: string;
   seconds: number;
-        badge?: ReactNode;
-  multiplier?: string;
+  badge?: ReactNode;
+  leagueName?: string;
+  tier?: number | null;
   styles: ReturnType<typeof makeStyles>;
   tr: Tr;
 }) {
   const parts = splitRecoveredTime(seconds);
   const bars: { key: string; label: string; value: string; fill: number }[] = [
-    { key: "d", label: tr("tabs.ligas.dias"), value: String(parts.days), fill: 1 },
+    { key: "d", label: tr("tabs.ligas.dias"), value: String(parts.days), fill: parts.days ? 1 : 0 },
     {
       key: "h",
       label: tr("tabs.ligas.horas"),
@@ -430,7 +535,13 @@ function LeagueStatsCard({
   return (
     <View style={styles.card}>
       <View style={styles.cardHead}>
-        <Text style={styles.leagueName}>{title}</Text>
+        {tier != null ? (
+          <Image source={tierIcon(tier)} style={styles.tierIcon} resizeMode="contain" />
+        ) : null}
+        <View style={styles.cardTitles}>
+          <Text style={styles.sectionLabel}>{title}</Text>
+          {leagueName ? <Text style={styles.leagueName}>{leagueName}</Text> : null}
+        </View>
         {badge}
       </View>
       <View style={styles.bars}>
@@ -444,12 +555,14 @@ function LeagueStatsCard({
           </View>
         ))}
       </View>
-      {multiplier ? (
-        <View style={styles.mult}>
-          <Flame size={14} color={STREAK} strokeWidth={2.4} />
-          <Text style={styles.multText}>{multiplier}</Text>
-        </View>
-      ) : null}
+      <Text style={styles.salvadoFrase}>
+        {tr("tabs.ligas.salvadoFrase", {
+          days: parts.days,
+          hours: parts.hours,
+          minutes: parts.minutes,
+          seconds: parts.seconds,
+        })}
+      </Text>
     </View>
   );
 }
@@ -469,16 +582,18 @@ function RankRow({
   styles: ReturnType<typeof makeStyles>;
   tr: Tr;
 }) {
-  const label = isMe
-    ? tr("tabs.ligas.vos")
-    : row.isBot
-      ? tr("tabs.ligas.rival")
-      : tr("tabs.ligas.participante");
-  const medal = medals ? MEDALS[displayRank] : undefined;
+  const named = row.displayName?.trim();
+  const label = isMe ? tr("tabs.ligas.vos") : named ? named : tr("tabs.ligas.participante");
+  const podium =
+    medals && (displayRank === 1 || displayRank === 2 || displayRank === 3)
+      ? displayRank
+      : undefined;
   return (
     <View style={[styles.rankRow, isMe && styles.rankRowMe]}>
-      {medal ? (
-        <Text style={styles.medal}>{medal}</Text>
+      {podium ? (
+        <View style={styles.medal}>
+          <MedalIcon position={podium} size={36} />
+        </View>
       ) : (
         <>
           <Text style={styles.rankNum}>{displayRank}</Text>
@@ -497,38 +612,61 @@ function RankRow({
   );
 }
 
-const MEDALS: Record<number, string> = { 1: "🥇", 2: "🥈", 3: "🥉" };
-
 function rankingOf(board: LigaBoard): LigaRanked[] {
-  const nearby = board.nearby;
+  const rows = board.ranking && board.ranking.length > 0 ? board.ranking : board.nearby;
   const me = board.me;
-  if (!me) return [...nearby].sort((a, b) => a.rank - b.rank);
-  if (nearby.some((r) => r.participantId === me.participantId)) {
-    return [...nearby].sort((a, b) => a.rank - b.rank);
-  }
-  return [...nearby, me].sort((a, b) => a.rank - b.rank);
+  const list = [...rows];
+  if (me && !list.some((r) => r.participantId === me.participantId)) list.push(me);
+  return list.sort((a, b) => a.rank - b.rank);
 }
 
-function friendsList(board: LigaBoard): LigaRanked[] {
-  const me = board.me;
-  const list = me
-    ? nearbyIncludesMe(board)
-      ? [...board.nearby]
-      : [...board.nearby, me]
-    : [...board.nearby];
-  return list.sort((a, b) => {
-    if (b.recoveredSeconds !== a.recoveredSeconds) return b.recoveredSeconds - a.recoveredSeconds;
-    return a.participantId.localeCompare(b.participantId);
-  });
+function lifetimeSeconds(status: LigaStatus | undefined): number {
+  if (!status) return PREVIEW_LIFETIME_SECONDS;
+  const boards = [status.global, ...status.privates].filter(Boolean) as LigaBoard[];
+  const fromMe = Math.max(0, ...boards.map((b) => b.me?.recoveredSeconds ?? 0));
+  const saved = status.lifetimeRecoveredSeconds;
+  if (typeof saved === "number" && saved > 0) return saved;
+  return fromMe;
 }
 
-function nearbyIncludesMe(board: LigaBoard): boolean {
-  return !!board.me && board.nearby.some((r) => r.participantId === board.me?.participantId);
+const LEAGUE_TIER_SLUGS = ["bronce", "plata", "oro", "diamante", "maestro"] as const;
+
+const LEAGUE_NAME_SLUGS: Record<string, (typeof LEAGUE_TIER_SLUGS)[number]> = {
+  bronce: "bronce",
+  bronze: "bronce",
+  plata: "plata",
+  silver: "plata",
+  oro: "oro",
+  gold: "oro",
+  diamante: "diamante",
+  diamond: "diamante",
+  maestro: "maestro",
+  master: "maestro",
+};
+
+function leagueNameSlug(name: string): (typeof LEAGUE_TIER_SLUGS)[number] | null {
+  const n = name
+    .trim()
+    .toLowerCase()
+    .replace(/^liga\s+/, "")
+    .replace(/\s+league$/, "");
+  return LEAGUE_NAME_SLUGS[n] ?? null;
 }
 
-function formatLeagueName(name: string | null | undefined, fallback: string): string {
-  if (!name) return fallback;
-  return /^liga\b/i.test(name) ? name : `Liga ${name}`;
+function formatLeagueName(
+  league: { name?: string | null; tier?: number | null } | null | undefined,
+  tr: Tr,
+): string {
+  const fallback = tr("tabs.ligas.ligaGlobal");
+  if (!league) return fallback;
+  const fromTier =
+    league.tier != null && league.tier >= 1 && league.tier <= 5
+      ? LEAGUE_TIER_SLUGS[league.tier - 1]
+      : null;
+  const fromName = league.name ? leagueNameSlug(league.name) : null;
+  const slug = fromTier ?? fromName;
+  if (slug) return tr(`tabs.ligas.tiers.${slug}`);
+  return league.name?.trim() || fallback;
 }
 
 function formatMultiplier(tier: number | undefined): string {
@@ -548,7 +686,7 @@ function formatPlace(rank: number, lang: string): string {
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    safe: { flex: 1, backgroundColor: CREAM, paddingBottom: TAB_BAR_CLEARANCE },
+    safe: { flex: 1, backgroundColor: t.colors.bg, paddingBottom: TAB_BAR_CLEARANCE },
     flex: { flex: 1 },
     header: {
       paddingHorizontal: t.spacing.lg,
@@ -559,16 +697,16 @@ const makeStyles = (t: Theme) =>
     title: {
       fontSize: t.fontSize.title,
       fontFamily: brandFonts.h800,
-      color: INK,
+      color: t.colors.text,
       letterSpacing: -0.4,
     },
     switch: {
       flexDirection: "row",
-      backgroundColor: "#efe3cf",
+      backgroundColor: t.colors.surface2,
       borderRadius: t.radius.pill,
       padding: 4,
       borderWidth: 1.5,
-      borderColor: LINE,
+      borderColor: t.colors.border,
     },
     switchTab: {
       flex: 1,
@@ -576,45 +714,62 @@ const makeStyles = (t: Theme) =>
       borderRadius: t.radius.pill,
       alignItems: "center",
       justifyContent: "center",
+      // Labio inferior reservado (transparente): al activarse se pinta con el
+      // acento profundo y da la mini sombra "sticker" del resto de botones, sin
+      // mover la altura (RN es border-box: el borde ya cuenta dentro de los 40).
+      borderBottomWidth: 3,
+      borderBottomColor: "transparent",
     },
-    switchOn: { backgroundColor: NAVY },
+    switchOn: {
+      backgroundColor: t.colors.accent,
+      borderBottomColor: t.colors.accentDeep,
+    },
     switchLabel: {
       fontSize: 15,
       fontFamily: brandFonts.h700,
-      color: INK_SOFT,
+      color: t.colors.textSoft,
     },
-    switchLabelOn: { color: "#ffffff" },
+    switchLabelOn: { color: t.colors.onAccent },
     list: { paddingHorizontal: t.spacing.lg, gap: t.spacing.md, paddingBottom: 32 },
     card: {
       gap: 12,
-      backgroundColor: CARD,
+      backgroundColor: t.colors.surface,
       borderWidth: 1.5,
-      borderColor: LINE,
+      borderColor: t.colors.border,
       borderBottomWidth: 4,
-      borderBottomColor: LIP,
+      borderBottomColor: t.colors.cardLip,
       borderRadius: 16,
       padding: 16,
-      shadowColor: INK,
+      shadowColor: t.colors.text,
       shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 1,
+      shadowOpacity: 0.12,
       shadowRadius: 0,
       elevation: 0,
     },
     cardHead: {
       flexDirection: "row",
-      alignItems: "flex-start",
+      alignItems: "center",
       justifyContent: "space-between",
       gap: 12,
     },
+    cardTitles: { flex: 1, minWidth: 0, gap: 2 },
+    tierIcon: { width: 46, height: 46 },
     leagueName: {
-      flex: 1,
-      fontSize: 22,
+      fontSize: 20,
       fontFamily: brandFonts.h800,
-      color: INK,
+      color: t.colors.text,
       letterSpacing: -0.3,
     },
+    rankHead: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+    },
+    rankScroll: { height: 340 },
+    rankScrollContent: { gap: 2, paddingBottom: 8 },
     badge: {
-      backgroundColor: NAVY_SOFT,
+      backgroundColor: t.colors.accentSoft,
       borderRadius: t.radius.pill,
       paddingHorizontal: 10,
       paddingVertical: 5,
@@ -622,26 +777,28 @@ const makeStyles = (t: Theme) =>
     badgeText: {
       fontSize: 12,
       fontFamily: brandFonts.h700,
-      color: NAVY,
+      color: t.colors.accentText,
     },
     inviteChip: {
-      backgroundColor: NAVY,
+      backgroundColor: t.colors.accent,
       borderRadius: t.radius.pill,
       paddingHorizontal: 12,
       paddingVertical: 7,
+      borderBottomWidth: 3,
+      borderBottomColor: t.colors.accentDeep,
     },
     inviteChipText: {
       fontSize: 13,
       fontFamily: brandFonts.h700,
-      color: "#ffffff",
+      color: t.colors.onAccent,
     },
     bars: { gap: 8 },
     barTrack: {
       height: 20,
       borderRadius: 10,
-      backgroundColor: CREAM,
+      backgroundColor: t.colors.bg,
       borderWidth: 1.5,
-      borderColor: LINE,
+      borderColor: t.colors.border,
       overflow: "hidden",
       justifyContent: "center",
     },
@@ -650,7 +807,7 @@ const makeStyles = (t: Theme) =>
       left: 0,
       top: 0,
       bottom: 0,
-      backgroundColor: "rgba(34, 51, 74, 0.28)",
+      backgroundColor: t.colors.accentSoft,
     },
     barContent: {
       flexDirection: "row",
@@ -662,19 +819,19 @@ const makeStyles = (t: Theme) =>
       fontSize: 10,
       fontFamily: brandFonts.h700,
       letterSpacing: 0.6,
-      color: INK_SOFT,
+      color: t.colors.textSoft,
     },
     barValue: {
       fontSize: 12,
       fontFamily: brandFonts.h800,
-      color: NAVY,
+      color: t.colors.accentText,
     },
     mult: {
       alignSelf: "flex-start",
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
-      backgroundColor: STREAK_SOFT,
+      backgroundColor: t.colors.streakSoft,
       borderRadius: t.radius.pill,
       paddingHorizontal: 10,
       paddingVertical: 6,
@@ -682,19 +839,61 @@ const makeStyles = (t: Theme) =>
     multText: {
       fontSize: 13,
       fontFamily: brandFonts.h800,
-      color: STREAK,
+      color: t.colors.streak,
     },
     sectionLabel: {
       fontSize: 12,
       fontFamily: brandFonts.h700,
       letterSpacing: 0.5,
       textTransform: "uppercase",
-      color: INK_SOFT,
+      color: t.colors.textSoft,
+    },
+    salvadoFrase: {
+      marginTop: 4,
+      fontSize: 15,
+      lineHeight: 21,
+      fontFamily: brandFonts.body600,
+      color: t.colors.text,
+    },
+    payoutCard: {
+      flexDirection: "row",
+      alignItems: "stretch",
+      gap: 6,
+      backgroundColor: t.colors.surface,
+      borderWidth: 1.5,
+      borderColor: t.colors.border,
+      borderBottomWidth: 4,
+      borderBottomColor: t.colors.cardLip,
+      borderRadius: 16,
+      paddingVertical: 10,
+      paddingHorizontal: 8,
+    },
+    payoutCol: {
+      flex: 1,
+      alignItems: "center",
+      gap: 4,
+    },
+    payoutPlace: {
+      fontSize: 12,
+      fontFamily: brandFonts.h700,
+      color: t.colors.textSoft,
+    },
+    payoutCoinRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      minHeight: 18,
+    },
+    payoutCoin: { width: 16, height: 16 },
+    payoutAmt: {
+      fontSize: 13,
+      fontFamily: brandFonts.h800,
+      color: t.colors.text,
     },
     friendsLead: {
       fontSize: 16,
       fontFamily: brandFonts.h700,
-      color: INK,
+      color: t.colors.text,
     },
     inviteRow: {
       flexDirection: "row",
@@ -705,35 +904,37 @@ const makeStyles = (t: Theme) =>
       flex: 1,
       fontSize: 15,
       fontFamily: brandFonts.body600,
-      color: INK,
+      color: t.colors.text,
     },
     shareBtn: {
-      backgroundColor: NAVY,
+      backgroundColor: t.colors.accent,
       borderRadius: t.radius.pill,
       paddingHorizontal: 14,
       paddingVertical: 10,
+      borderBottomWidth: 3,
+      borderBottomColor: t.colors.accentDeep,
     },
     shareBtnText: {
       fontSize: 13,
       fontFamily: brandFonts.h700,
-      color: "#ffffff",
+      color: t.colors.onAccent,
     },
     orRow: {
       flexDirection: "row",
       alignItems: "center",
       gap: 10,
     },
-    orLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: LINE },
+    orLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: t.colors.border },
     orText: {
       fontSize: 12,
       fontFamily: brandFonts.body600,
-      color: INK_SOFT,
+      color: t.colors.textSoft,
       textTransform: "lowercase",
     },
     muted: {
       fontSize: t.fontSize.body,
       fontFamily: brandFonts.body,
-      color: INK_SOFT,
+      color: t.colors.textSoft,
     },
     rankRow: {
       flexDirection: "row",
@@ -744,54 +945,52 @@ const makeStyles = (t: Theme) =>
       borderRadius: 14,
     },
     rankRowMe: {
-      backgroundColor: NAVY_SOFT,
+      backgroundColor: t.colors.accentSoft,
       borderWidth: 1.5,
-      borderColor: NAVY,
+      borderColor: t.colors.accent,
     },
-    medal: { fontSize: 22, width: 36, textAlign: "center" },
+    medal: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
     rankNum: {
       width: 22,
       fontSize: 15,
       fontFamily: brandFonts.h800,
-      color: INK_SOFT,
+      color: t.colors.textSoft,
       textAlign: "center",
     },
     avatar: {
       width: 36,
       height: 36,
       borderRadius: 18,
-      backgroundColor: "#efe3cf",
+      backgroundColor: t.colors.surface2,
       alignItems: "center",
       justifyContent: "center",
     },
     avatarText: {
       fontSize: 13,
       fontFamily: brandFonts.h700,
-      color: NAVY,
+      color: t.colors.accentText,
     },
     who: { flex: 1, minWidth: 0 },
     rankName: {
       fontSize: 15,
       fontFamily: brandFonts.body700,
-      color: INK,
+      color: t.colors.text,
     },
     rankTime: {
       fontSize: 12,
       fontFamily: brandFonts.body600,
-      color: INK_SOFT,
+      color: t.colors.textSoft,
     },
-    center: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      padding: t.spacing.xxl,
-      gap: t.spacing.lg,
+    retryBanner: {
+      backgroundColor: t.colors.accentSoft,
+      borderRadius: t.radius.md,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
     },
-    stateLead: {
-      fontSize: t.fontSize.button,
-      fontFamily: brandFonts.h700,
-      color: INK,
+    retryBannerText: {
+      fontSize: 13,
+      fontFamily: brandFonts.body600,
+      color: t.colors.accentText,
       textAlign: "center",
     },
-    retry: { alignSelf: "stretch" },
   });

@@ -56,6 +56,10 @@ export default {
         titulo: "Rappels à l'heure exacte",
         hint: "Sans cette autorisation, les rappels peuvent arriver en retard. Appuyez pour l'activer.",
       },
+      usoPantalla: {
+        titulo: "Temps sauvé des réseaux",
+        hint: "Sans cette autorisation, les ligues ne peuvent pas mesurer le temps hors réseaux. Appuyez pour l'activer.",
+      },
     },
     congelados: {
       titulo: "ÉLÉMENTS GELÉS",

@@ -37,7 +37,7 @@ export default {
       subtituloExistente: "The ones you already have stay. You can add these, create your own, or continue.",
       agregar: "+ Add habit",
       agregado: "Added",
-      crearMia: "+ Create my own",
+      crearMia: "+ Add to habits",
       empezar: "Start Recallyah",
       horario: "{{rango}}",
       sinHorario: "No fixed time",

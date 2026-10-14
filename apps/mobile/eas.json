@@ -33,7 +33,7 @@
       "channel": "production",
       "autoIncrement": true,
       "android": { "buildType": "app-bundle" },
-      "ios": { "image": "latest" },
+      "ios": { "image": "latest", "credentialsSource": "local" },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.recallyah.com/api",
         "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "appl_FRSQSsrlnyjZmyAvcsjVeTcrOpN",

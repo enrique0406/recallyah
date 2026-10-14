@@ -85,6 +85,68 @@ export function responderDialog(confirmado: boolean): void {
   // Resolvemos DESPUÉS de avisar: si el callback abre otro diálogo (pasa, por
   // ejemplo con "borrar" → "no se pudo borrar"), la cola ya está consistente.
   actual.responder(confirmado);
+  flushIdle();
+}
+
+let superficieAbierta = false;
+/** Otros `<Modal>` de RN (tarjeta diaria, etc.) que también tapan a AdMob. */
+let overlaysExtra = 0;
+const esperandoIdle: Array<() => void> = [];
+
+function estaIdle(): boolean {
+  return !superficieAbierta && cola.length === 0 && overlaysExtra === 0;
+}
+
+function flushIdle(): void {
+  if (!estaIdle()) return;
+  const waiters = esperandoIdle.splice(0);
+  waiters.forEach((w) => w());
+}
+
+/** Lo llama `<AppDialog />` cuando el Modal nativo ya se fue. */
+export function setDialogSurfaceOpen(open: boolean): void {
+  superficieAbierta = open;
+  if (estaIdle()) flushIdle();
+}
+
+/** Lo llama `AdSafeModal` al abrir/cerrar un `<Modal>` que no es el diálogo. */
+export function retainNativeOverlay(): void {
+  overlaysExtra += 1;
+}
+
+export function releaseNativeOverlay(): void {
+  overlaysExtra = Math.max(0, overlaysExtra - 1);
+  if (estaIdle()) flushIdle();
+}
+
+/** Techo para no colgar el botón de anuncio si iOS no dispara `onDismiss`. */
+const IDLE_TECHO_MS = 1_800;
+
+/**
+ * Espera a que no quede ningún `<Modal>` nativo en pantalla. Hay que usarlo
+ * ANTES de presentar un anuncio: si AdMob abre encima de un `<Modal>` de RN,
+ * iOS no muestra el video (o lo muestra detrás) y la app se queda pegada.
+ */
+export function whenDialogSurfaceIdle(): Promise<void> {
+  if (estaIdle()) return Promise.resolve();
+  return new Promise((resolve) => {
+    let listo = false;
+    const terminar = () => {
+      if (listo) return;
+      listo = true;
+      resolve();
+    };
+    const waiter = () => {
+      clearTimeout(reloj);
+      terminar();
+    };
+    const reloj = setTimeout(() => {
+      const i = esperandoIdle.indexOf(waiter);
+      if (i >= 0) esperandoIdle.splice(i, 1);
+      terminar();
+    }, IDLE_TECHO_MS);
+    esperandoIdle.push(waiter);
+  });
 }
 
 function encolar(spec: DialogSpec): Promise<boolean> {
@@ -150,5 +212,8 @@ export function dialogPremio(spec: {
 /** Solo para tests: vacía la cola sin contestar. */
 export function resetDialogs(): void {
   cola = [];
+  superficieAbierta = false;
+  overlaysExtra = 0;
+  flushIdle();
   avisar();
 }

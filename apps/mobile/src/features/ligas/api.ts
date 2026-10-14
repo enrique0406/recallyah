@@ -2,9 +2,7 @@ import { api } from "../../lib/api";
 
 export const LIGA_STATUS_KEY = ["ligas", "me"] as const;
 
-// TEMPORAL: todavía no hay Screen Time (iOS) ni UsageStatsManager (Android).
-// Hasta esa integración, cada sync manda este delta fijo para ejercitar el
-// backend. Reemplazar por el tiempo real recuperado y borrar esta constante.
+// Fallback cuando no hay medición nativa (Expo Go / simulador / build viejo).
 export const PLACEHOLDER_SECONDS_DELTA = 60;
 
 export type LeagueGroupType = "global" | "private";
@@ -40,6 +38,9 @@ export interface LigaRanked {
   isBot: boolean;
   recoveredSeconds: number;
   rank: number;
+  // Nombre a mostrar (bots y, cuando exista alias público, usuarios reales). El
+  // backend lo manda ya moderado; si no viene, la UI cae a una etiqueta genérica.
+  displayName?: string | null;
 }
 
 export interface LigaMe extends LigaRanked {
@@ -53,9 +54,17 @@ export interface LigaBoard {
   season: LigaSeason | null;
   me: LigaMe | null;
   nearby: LigaRanked[];
+  /** Ranking completo del grupo (1º … último). Si no viene, se arma con nearby. */
+  ranking?: LigaRanked[];
+  /** Premios del podio. Solo ligas globales; grupos privados llegan []. */
+  payouts?: { place: 1 | 2 | 3; geckcoin: number; gcoin: number }[];
+  /** weekly = ranking de la temporada. never = ranking del grupo (para siempre). */
+  hoursReset?: "weekly" | "never";
 }
 
 export interface LigaStatus {
+  /** Tiempo salvado de redes, para siempre. Misma cifra en Global y Amigos. */
+  lifetimeRecoveredSeconds?: number;
   global: LigaBoard | null;
   privates: LigaBoard[];
 }

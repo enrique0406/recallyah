@@ -6,7 +6,7 @@ import { brandFonts } from "../../theme/fonts";
 interface Props {
   value: ReactNode;
   label: string;
-  suffix?: string;
+  suffix?: ReactNode;
 }
 
 // Caja de estadística (valor grande + etiqueta), portada del StatBox del web.
@@ -16,10 +16,12 @@ export function StatBox({ value, label, suffix }: Props) {
   const styles = useMemo(() => makeStyles(t), [t]);
   return (
     <View style={styles.box}>
-      <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-        {suffix ? <Text style={styles.suffix}>{suffix}</Text> : null}
-      </Text>
+      <View style={styles.valueRow}>
+        <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
+          {value}
+        </Text>
+        {suffix ? <View style={styles.suffix}>{suffix}</View> : null}
+      </View>
       <Text style={styles.label} numberOfLines={2}>
         {label}
       </Text>
@@ -41,13 +43,20 @@ const makeStyles = (t: Theme) =>
       gap: t.spacing.xxs,
       ...t.shadow.card,
     },
+    valueRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 4,
+      minHeight: t.fontSize.stat,
+    },
     value: {
       fontSize: t.fontSize.stat,
       fontFamily: brandFonts.h800,
       color: t.colors.text,
       letterSpacing: t.letterSpacing.tight,
     },
-    suffix: { fontSize: t.fontSize.body },
+    suffix: { alignItems: "center", justifyContent: "center" },
     label: {
       fontSize: t.fontSize.meta,
       fontFamily: brandFonts.body600,

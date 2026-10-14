@@ -42,6 +42,7 @@ export function WeekStrip({ selected, onSelect, items, fireDays }: Props) {
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
+        style={styles.weekScroll}
         onLayout={(e) => {
           const w = e.nativeEvent.layout.width;
           if (w === pageW) return;
@@ -119,7 +120,8 @@ export function WeekStrip({ selected, onSelect, items, fireDays }: Props) {
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    wrap: { paddingBottom: t.spacing.sm },
+    wrap: { flexGrow: 0, flexShrink: 0, paddingBottom: 0 },
+    weekScroll: { flexGrow: 0, flexShrink: 0, height: 40 },
     weekHeadRow: { flexDirection: "row", marginBottom: 6, paddingHorizontal: t.spacing.lg },
     weekHead: {
       flex: 1,

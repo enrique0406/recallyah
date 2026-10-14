@@ -2,7 +2,7 @@
   "expo": {
     "name": "Recallyah",
     "slug": "recallyah",
-    "version": "1.1.1",
+    "version": "1.1.3",
     "orientation": "portrait",
     "scheme": "recallyah",
     "userInterfaceStyle": "automatic",
@@ -10,6 +10,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.recallyah.app",
+      "appleTeamId": "P89SU79ZX7",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSSpeechRecognitionUsageDescription": "Recallyah transcribe lo que dictás para crear tus hábitos y rutinas.",
@@ -85,7 +86,8 @@
             "NSPrivacyCollectedDataTypeLinked": true,
             "NSPrivacyCollectedDataTypeTracking": false,
             "NSPrivacyCollectedDataTypePurposes": [
-              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality",
+              "NSPrivacyCollectedDataTypePurposeThirdPartyAdvertising"
             ]
           },
           {
@@ -122,13 +124,16 @@
       "./plugins/withUserScriptSandboxingFix",
       "./plugins/withAndroidWorkManagerFix",
       "./plugins/withHabitTimerService",
+      "./plugins/withUsageStats",
+      "./plugins/withFamilyControls",
+      "@bacons/apple-targets",
       "expo-router",
       [
         "expo-splash-screen",
         {
           "backgroundColor": "#fff1dc",
-          "image": "./assets/splash-icon.png",
-          "imageWidth": 180,
+          "image": "./assets/splash-lockup.png",
+          "imageWidth": 240,
           "resizeMode": "contain"
         }
       ],
@@ -156,7 +161,7 @@
         "react-native-google-mobile-ads",
         {
           "androidAppId": "ca-app-pub-8879912967464787~1680954736",
-          "iosAppId": "ca-app-pub-3940256099942544~1458002511"
+          "iosAppId": "ca-app-pub-8879912967464787~7897658506"
         }
       ],
       "expo-asset"

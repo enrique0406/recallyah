@@ -10,10 +10,12 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "testflight": "node scripts/testflight.mjs"
   },
   "dependencies": {
     "@10play/tentap-editor": "^1.0.1",
+    "@bacons/apple-targets": "^3.0.7",
     "@expo-google-fonts/bricolage-grotesque": "^0.4.1",
     "@expo-google-fonts/schibsted-grotesk": "^0.4.2",
     "@expo/ui": "^56.0.24",

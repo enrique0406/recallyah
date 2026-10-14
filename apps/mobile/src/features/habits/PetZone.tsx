@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
-import { ChevronLeft, ChevronRight, Flame, LayoutGrid } from "lucide-react-native";
+import { ChevronLeft, ChevronRight, LayoutGrid } from "lucide-react-native";
+import { FlameIcon } from "../../components/FlameIcon";
 import { useTranslation } from "react-i18next";
 import type { GeckoType } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../theme/useTheme";
@@ -17,6 +18,7 @@ import { useGeckos } from "../geckos/useGeckos";
 const IDLE_FPS = 7;
 const INTER_FPS = 11;
 const EGG_FPS = 9;
+const STAGE_CROP = 0.82;
 
 // Zona protagonista de la mascota (PetZone del web), arriba de Hábitos. Anima
 // por frames: el gecko en idle (loop); tocalo para la animación de interacción;
@@ -109,6 +111,9 @@ export function PetZone() {
   // interacción): ningún tipo clipea la cabeza, con margen de sobra.
   const spriteSize = Math.round(size * (viewPhase === 1 ? 1.5 : 1));
   const spriteShiftY = viewPhase === 1 ? Math.round(spriteSize * 0.2) : 0;
+  // El recorte 0.82 corta el anillo mágico del mago fase 2. Solo el mago usa
+  // el cuadrado entero; ninja y princesa se quedan en 0.82.
+  const stageHeight = Math.round(size * (activeType === "mago" ? 1 : STAGE_CROP));
 
   // Progreso de la fase MIRADA: anteriores = completas, actual = parcial,
   // bloqueadas = 0.
@@ -212,11 +217,11 @@ export function PetZone() {
                   ? tr("habits.petZone.interactuar", { name: geckoName(activeType) })
                   : tr("habits.petZone.faseBloqueada", { fase: viewPhase })
               }
-              // Recorta el aire transparente del sprite para que el gecko llene
-              // el cuadro y no se vea con margen alrededor.
+              // Recorta el aire transparente del sprite. El mago usa el
+              // cuadrado entero para no cortar el anillo de la interacción.
               style={{
                 width: size,
-                height: Math.round(size * 0.82),
+                height: stageHeight,
                 overflow: "hidden",
                 alignItems: "center",
                 justifyContent: "flex-end",
@@ -259,7 +264,7 @@ export function PetZone() {
           </Text>
 
           <View style={styles.streak}>
-            <Flame size={16} color={t.colors.streak} />
+            <FlameIcon size={16} />
             <Text style={styles.streakText}>
               {tr("habits.petZone.diasEnRecallyah", { count: view.connStreak })}
             </Text>

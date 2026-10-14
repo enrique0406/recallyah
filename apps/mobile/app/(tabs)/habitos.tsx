@@ -59,7 +59,7 @@ export default function HabitosScreen() {
         onLongPress={() => setItemMenu(item)}
       />
     ),
-    [index, daysByItem, tags, day],
+    [index, tags, day],
   );
 
   const header = useMemo(
@@ -69,7 +69,7 @@ export default function HabitosScreen() {
         <ProgressCard habits={habits} completions={completions} />
       </View>
     ),
-    [styles.progressWrap, habits, completions, daysByItem],
+    [styles.progressWrap, habits, completions],
   );
 
   return (

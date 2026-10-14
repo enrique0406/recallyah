@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   Image,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -9,7 +10,6 @@ import {
   View,
 } from "react-native";
 import Animated, {
-  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -24,6 +24,7 @@ import { Button } from "../../components/Button";
 import {
   getDialogActual,
   responderDialog,
+  setDialogSurfaceOpen,
   subscribeDialog,
   type DialogTone,
 } from "./dialogStore";
@@ -42,22 +43,33 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 // poder avisar.
 export function AppDialog() {
   const actual = useSyncExternalStore(subscribeDialog, getDialogActual, getDialogActual);
-  // Sobrevive a que la cola se vacíe, para poder animar la salida. Se limpia
-  // sola cuando la animación termina.
+  // Sobrevive a que la cola se vacíe, para poder animar la salida y, en iOS,
+  // esperar a que el UIViewController nativo se haya ido (`onDismiss`).
   const [saliente, setSaliente] = useState(actual);
   const progress = useSharedValue(0); // 0 = cerrado, 1 = abierto
 
   useEffect(() => {
     if (actual) {
       setSaliente(actual);
+      setDialogSurfaceOpen(true);
       // Spring corto y firme: el diálogo interrumpe al usuario, así que aparece
       // rápido; sin rebote, que en un cuadro de confirmación se lee como juguete.
       progress.value = withSpring(1, { damping: 26, stiffness: 320, mass: 0.7 });
-    } else {
-      progress.value = withTiming(0, { duration: 160 }, (terminada) => {
-        if (terminada) runOnJS(setSaliente)(null);
-      });
+      return;
     }
+    progress.value = withTiming(0, { duration: 160 });
+    // iOS: el UIViewController sigue unos cientos de ms después de que JS
+    // pone `visible=false`. Si desmontamos antes, AdMob se presenta encima y
+    // el video queda detrás / la app se pega. Esperamos `onDismiss` y, si no
+    // llega, un techo para no dejar el overlay trabado.
+    const techo = setTimeout(
+      () => {
+        setSaliente(null);
+        setDialogSurfaceOpen(false);
+      },
+      Platform.OS === "ios" ? 900 : 220,
+    );
+    return () => clearTimeout(techo);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [actual]);
 
@@ -66,11 +78,16 @@ export function AppDialog() {
   return (
     <Modal
       transparent
-      visible
+      visible={!!actual}
       statusBarTranslucent
       animationType="none"
       // Botón atrás de Android: cancela, nunca confirma.
       onRequestClose={() => responderDialog(false)}
+      onShow={() => setDialogSurfaceOpen(true)}
+      onDismiss={() => {
+        setSaliente(null);
+        setDialogSurfaceOpen(false);
+      }}
     >
       <Superficie entrada={saliente} progress={progress} />
     </Modal>

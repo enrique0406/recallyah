@@ -6,7 +6,7 @@ import { Minus, Plus } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { brandFonts } from "../../theme/fonts";
-import { SegmentedTabs } from "../../components";
+import { FlameIcon, SegmentedTabs } from "../../components";
 import { currentStreak } from "./streak";
 import { bestStreak, consistency30d, heatmap } from "../../domain/metrics";
 import { stripTags } from "./tags";
@@ -106,13 +106,16 @@ export function HabitDetail({
     <View style={styles.wrap}>
       <View style={styles.header}>
         <Text style={styles.title}>{name}</Text>
-        <Text style={styles.sub}>
-          🔥 {tr("tabs.habitRow.dias", { count: streak })} · {tr("habits.detalle.habito")}
-        </Text>
+        <View style={styles.subRow}>
+          <FlameIcon size={14} />
+          <Text style={styles.sub}>
+            {tr("tabs.habitRow.dias", { count: streak })} · {tr("habits.detalle.habito")}
+          </Text>
+        </View>
       </View>
 
       <View style={styles.statGrid}>
-        <StatBox value={streak} suffix=" 🔥" label={tr("habits.detalle.rachaActual")} />
+        <StatBox value={streak} suffix={<FlameIcon size={16} />} label={tr("habits.detalle.rachaActual")} />
         <StatBox value={best} label={tr("habits.detalle.mejorRacha")} />
         <StatBox value={`${consistency}%`} label={tr("habits.detalle.consistencia30d")} />
       </View>
@@ -217,6 +220,7 @@ const makeStyles = (t: Theme) =>
       color: t.colors.text,
       letterSpacing: t.letterSpacing.tight,
     },
+    subRow: { flexDirection: "row", alignItems: "center", gap: 6 },
     sub: { fontSize: t.fontSize.body, fontFamily: brandFonts.body, color: t.colors.textSoft },
     statGrid: { flexDirection: "row", gap: t.spacing.md },
     section: { gap: t.spacing.md },

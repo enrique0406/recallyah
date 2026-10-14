@@ -105,9 +105,10 @@ export default {
     proximamenteMensaje: "{{que}} está casi listo — se está terminando de conectar.",
     laRecargaDeGcoin: "La recarga de gcoin",
     gcoinIap: {
-      hechaTitulo: "Compra registrada",
-      hechaMensaje:
-        "El pago se procesó. Los gcoin se acreditan en cuanto el servidor termina de sincronizar la compra.",
+      hechaTitulo: "¡Listo!",
+      hechaMensaje: "Se acreditaron {{amount}} gcoin en tu saldo.",
+      pendienteMensaje:
+        "El pago de Apple ya salió. Si el saldo no se mueve en unos segundos, cerrá y volvé a abrir la tienda.",
     },
     recargarGcoin: "Recargar gcoin",
     cambiarGcoinPorGeckcoin: "Cambiar gcoin por geckcoin",
@@ -117,7 +118,8 @@ export default {
     seccionSkinsSub: "Diseños para las etiquetas: se ven en los eventos que las usan. Se equipan desde el picker de estilo de la etiqueta.",
     seccionDivisas: "Divisas",
     seccionDivisasSub: "Cambiar gcoin por geckcoin o recargar gcoin.",
-    seccionDivisasSubConAnuncio: "Cambiar gcoin por geckcoin, recargar gcoin, o ver un anuncio.",
+    seccionDivisasSubConAnuncio:
+      "Cambiar gcoin por geckcoin, recargar gcoin, o ver anuncios para ganar geckcoin. Se pueden mirar de seguido.",
     letrero: "Tienda",
     wallet: {
       geckcoinDesc: "Sirve para colores de etiqueta y skins de evento",
@@ -145,7 +147,7 @@ export default {
       mensaje:
         "Los anuncios son lo que mantiene Recallyah en pie: pagan el servidor donde viven las rutinas y el progreso, y por eso la app es gratis. Son opcionales — nunca se ve uno sin haberlo pedido, y ninguna función se bloquea por no mirarlos.\n\nDura menos de un minuto y hay que verlo completo para llevarse las monedas. Si se cierra antes, no cuenta.",
       graciasTitulo: "¡Gracias por mirarlo!",
-      yaEnSaldo: "Ya están en el saldo.",
+      yaEnSaldo: "Ya están en el saldo. Podés mirar otro anuncio cuando quieras.",
       creditoProximaActualizacion: "El crédito automático se activa en la próxima actualización.",
       genial: "Genial",
       sinAnunciosTitulo: "Sin anuncios por ahora",

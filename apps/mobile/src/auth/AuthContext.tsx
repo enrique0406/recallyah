@@ -13,6 +13,7 @@ import { queryClient } from "../lib/query";
 import { bootMark } from "../lib/boottrace";
 import { unregisterPushToken } from "../features/notifications/pushToken";
 import { needsOnboarding } from "../features/onboarding/status";
+import { hydrateOnboarding } from "../features/onboarding/localProfile";
 
 type Status = "loading" | "authed" | "guest";
 
@@ -50,8 +51,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const me = await api.me();
         bootMark(`← /auth/me respondió (${me ? "authed" : "guest"})`);
         if (!active) return;
-        setUserState(me);
-        setStatus(me ? "authed" : "guest");
+        const hydrated = me ? await hydrateOnboarding(me) : null;
+        if (!active) return;
+        setUserState(hydrated);
+        setStatus(hydrated ? "authed" : "guest");
       } catch {
         // Fallo transitorio (red): tratamos como invitado; el login reintenta.
         bootMark("bootstrap sesión falló (red) → invitado");
@@ -64,8 +67,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setUser = (next: AuthUser | null) => {
+    if (!next) {
+      setUserState(null);
+      setStatus("guest");
+      return;
+    }
+    setStatus("authed");
     setUserState(next);
-    setStatus(next ? "authed" : "guest");
+    void hydrateOnboarding(next).then((hydrated) => {
+      setUserState(hydrated);
+    });
   };
 
   const signOut = async () => {

@@ -37,7 +37,7 @@ export default {
       subtituloExistente: "Die du schon hast, bleiben. Du kannst diese dazunehmen, eine eigene erstellen oder weitergehen.",
       agregar: "+ Gewohnheit hinzufügen",
       agregado: "Hinzugefügt",
-      crearMia: "+ Eigene erstellen",
+      crearMia: "+ Zu Gewohnheiten hinzufügen",
       empezar: "Mit Recallyah starten",
       horario: "{{rango}}",
       sinHorario: "Ohne feste Uhrzeit",

@@ -9,6 +9,7 @@ import {
 import { useTheme, type Theme } from "../theme/useTheme";
 import { brand } from "../theme/theme";
 import { brandFonts } from "../theme/fonts";
+import { playTap } from "../lib/sound";
 
 type Variant = "primary" | "ghost" | "danger";
 
@@ -26,6 +27,7 @@ export function Button({
   variant = "primary",
   loading = false,
   disabled,
+  onPress,
   ...rest
 }: ButtonProps) {
   const t = useTheme();
@@ -45,13 +47,17 @@ export function Button({
       accessibilityRole="button"
       accessibilityState={{ disabled: !!isDisabled, busy: loading }}
       disabled={isDisabled}
+      {...rest}
+      onPress={(e) => {
+        if (!isDisabled) playTap();
+        onPress?.(e);
+      }}
       style={({ pressed }) => [
         styles.base,
         fondo,
         pressed && !isDisabled && presionado,
         isDisabled && styles.disabled,
       ]}
-      {...rest}
     >
       {loading ? (
         <ActivityIndicator

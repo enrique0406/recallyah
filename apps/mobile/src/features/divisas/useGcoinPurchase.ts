@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
+import { Platform } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
-import type { PurchasesPackage } from "react-native-purchases";
+import type { CustomerInfo, PurchasesPackage } from "react-native-purchases";
 import i18n from "../../i18n/config";
 import { dialogError, dialogExito, dialogInfo } from "../../shell/dialog";
+import { useAuth } from "../../auth/AuthContext";
 import {
   GCOINS_OFFERING_ID,
   PRODUCT_IDS,
@@ -10,25 +12,43 @@ import {
   getOfferingSafe,
   purchasePackage,
 } from "../revenuecat";
-import { COINS_KEY } from "../coins/api";
-import { DIVISAS_KEY, type IapGcoinPack } from "./api";
+import { COINS_KEY, fetchCoins, type CoinBalances, type CoinsState } from "../coins/api";
+import { DIVISAS_KEY, buyGcoin, type IapGcoinPack } from "./api";
 
 // Compra de packs de gcoin (IAP CONSUMIBLE) vía RevenueCat. Los packs salen del
 // Offering `gcoins` (NO el `default`, que es la suscripción Pro); los productos
 // de la tienda son `com.recallyah.gcoins.100 / .330 / .600`.
 //
-// El pack que llega del backend trae su MONTO de gcoin (100 / 330 / 600) — con
-// eso resolvemos el productId de RevenueCat, sin depender del `id` interno ni
-// del `productId` del catálogo del backend (que es otro string).
-//
-// ⚠️ Esta fase NO acredita monedas: el otorgamiento lo hace el backend cuando se
-// conecte el webhook de RevenueCat. Acá solo se REALIZA y REGISTRA la compra en
-// RevenueCat, y se re-sincronizan los saldos por si el backend ya acreditó.
+// Tras el pago de Apple/Play, el cliente PIDE al backend que acredite
+// (`POST /divisas/buy-gcoin`, verificado contra RevenueCat). El webhook es el
+// otro camino; las dos claves son `purchase:<txId>` así no duplican. Si el pull
+// falla, se espera un rato a que el webhook entre.
 const PRODUCT_BY_GCOIN: Record<number, string> = {
   100: PRODUCT_IDS.gcoins100,
   330: PRODUCT_IDS.gcoins330,
   600: PRODUCT_IDS.gcoins600,
 };
+
+function latestTxId(info: CustomerInfo | null, productId: string): string | undefined {
+  const txs = info?.nonSubscriptionTransactions ?? [];
+  const match = txs
+    .filter((t) => t.productIdentifier === productId)
+    .sort((a, b) => String(b.purchaseDate).localeCompare(String(a.purchaseDate)))[0];
+  return match?.transactionIdentifier;
+}
+
+async function esperarSaldo(antes: number, extra: number): Promise<CoinBalances | null> {
+  for (let i = 0; i < 8; i++) {
+    await new Promise((r) => setTimeout(r, 700));
+    try {
+      const s = await fetchCoins();
+      if (s.balances.gcoin >= antes + extra) return s.balances;
+    } catch {
+      /* el webhook puede tardar; reintento */
+    }
+  }
+  return null;
+}
 
 export interface UseGcoinPurchase {
   /** Ya se miró el Offering `gcoins` (haya o no paquetes). */
@@ -49,6 +69,7 @@ export interface UseGcoinPurchase {
 
 export function useGcoinPurchase(): UseGcoinPurchase {
   const qc = useQueryClient();
+  const { user } = useAuth();
   const [packages, setPackages] = useState<Record<string, PurchasesPackage>>({});
   const [listo, setListo] = useState(false);
   const [comprando, setComprando] = useState(false);
@@ -81,6 +102,17 @@ export function useGcoinPurchase(): UseGcoinPurchase {
     [packages],
   );
 
+  const publicarSaldos = useCallback(
+    (balances: CoinBalances) => {
+      qc.setQueryData<CoinsState>(COINS_KEY, (curr) =>
+        curr ? { ...curr, balances } : curr,
+      );
+      void qc.invalidateQueries({ queryKey: DIVISAS_KEY });
+      void qc.invalidateQueries({ queryKey: COINS_KEY });
+    },
+    [qc],
+  );
+
   const comprar = useCallback(
     async (pack: IapGcoinPack) => {
       if (comprando) return;
@@ -94,6 +126,7 @@ export function useGcoinPurchase(): UseGcoinPurchase {
         return;
       }
       setComprando(true);
+      const gcoinAntes = qc.getQueryData<CoinsState>(COINS_KEY)?.balances.gcoin ?? 0;
       try {
         const r = await purchasePackage(pkg);
         if (r.cancelled) return;
@@ -101,19 +134,43 @@ export function useGcoinPurchase(): UseGcoinPurchase {
           void dialogError(i18n.t("common.ups"), i18n.t("store.geckoOffer.errorCompra"));
           return;
         }
-        // Compra registrada en RevenueCat. Re-sincronizamos saldos por si el
-        // backend ya acreditó (cuando el webhook esté conectado).
+
+        const platform: "ios" | "android" = Platform.OS === "ios" ? "ios" : "android";
+        const receipt = JSON.stringify({
+          appUserId: user?.id,
+          transactionId: latestTxId(r.customerInfo, productId),
+        });
+
+        try {
+          const res = await buyGcoin(platform, receipt);
+          publicarSaldos(res.balances);
+          void dialogExito(
+            i18n.t("store.gcoinIap.hechaTitulo"),
+            i18n.t("store.gcoinIap.hechaMensaje", { amount: pack.gcoin }),
+          );
+          return;
+        } catch {
+          // Pull falló (secret no configurado, red, etc.): esperar el webhook.
+        }
+
+        const balances = await esperarSaldo(gcoinAntes, pack.gcoin);
+        if (balances) {
+          publicarSaldos(balances);
+          void dialogExito(
+            i18n.t("store.gcoinIap.hechaTitulo"),
+            i18n.t("store.gcoinIap.hechaMensaje", { amount: pack.gcoin }),
+          );
+          return;
+        }
+
         void qc.invalidateQueries({ queryKey: DIVISAS_KEY });
         void qc.invalidateQueries({ queryKey: COINS_KEY });
-        void dialogExito(
-          i18n.t("store.gcoinIap.hechaTitulo"),
-          i18n.t("store.gcoinIap.hechaMensaje"),
-        );
+        void dialogInfo(i18n.t("store.gcoinIap.hechaTitulo"), i18n.t("store.gcoinIap.pendienteMensaje"));
       } finally {
         setComprando(false);
       }
     },
-    [comprando, packages, qc],
+    [comprando, packages, qc, user?.id, publicarSaldos],
   );
 
   return { listo, comprando, comprar, precioDe };

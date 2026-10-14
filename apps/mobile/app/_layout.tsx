@@ -43,6 +43,10 @@ import { initAds } from "../src/features/ads";
 import { initRevenueCat, RevenueCatSync } from "../src/features/revenuecat";
 import { AppDialog } from "../src/shell/dialog";
 
+// El nativo y el BootSplash muestran la misma imagen (lockup pequeño con
+// recallyah). preventAutoHide evita que expo-router baje el nativo antes.
+void SplashScreen.preventAutoHideAsync();
+
 // Puerta de arranque (portada del BootGate del web): muestra el BootSplash
 // animado ENCIMA de la app hasta que (a) pasó un mínimo de marca (~1.1s) y
 // (b) el AuthProvider resolvió la sesión. Ahí dispara el "bloom" de salida y,
@@ -89,6 +93,10 @@ function BootGate({ children, fontsLoaded }: { children: ReactNode; fontsLoaded:
             bootMark("splash desmontado → ARMAZÓN VISIBLE");
             setPhase("done");
             startSkeletonWindow();
+            // UMP puede mostrar un formulario nativo. Si arranca debajo del
+            // splash el usuario no lo toca, el consentimiento queda en false y
+            // los anuncios se apagan hasta matar la app.
+            void initAds();
           }}
         />
       )}
@@ -156,28 +164,19 @@ export default function RootLayout() {
   // en vez de quedar trabados en el splash.
   const fontsReady = fontsLoaded || !!fontError;
 
-  // expo-splash-screen mantiene el splash NATIVO bloqueando el primer draw hasta
-  // que se lo oculta explícitamente. Lo ocultamos apenas monta el layout (ya está
-  // el BootSplash JS por encima), para que el handoff nativo→JS sea sin cortes.
-  useEffect(() => {
-    SplashScreen.hideAsync().catch(() => {});
-  }, []);
+  // El splash nativo (mismo lockup) lo baja BootSplash.onLayout.
 
   // El snapshot ya no se pide acá: este efecto corre fuera del AuthProvider y no
   // puede saber si hay sesión. Lo pide <SnapshotPrefetch/>, que sí está adentro y
   // espera a `authed` (ver arriba el porqué).
   useEffect(() => {
     warmUpSound(); // construye el AudioPlayer nativo ahora, no en el primer palomeo
-    // Mobile Ads (AdMob): resuelve consentimiento (UMP) + inicializa el SDK una
-    // sola vez. No precarga ningún anuncio: eso lo hace la pantalla que tiene el
-    // botón. Idempotente y a prueba de binarios sin el módulo nativo, así que no
-    // puede trabar el arranque.
-    void initAds();
     // RevenueCat: configura el SDK una sola vez, anónimo (el appUserID real lo
     // asocia <RevenueCatSync/> apenas la sesión resuelve). Sin paywall ni
     // compras visibles todavía — solo deja el SDK listo. Idempotente y a
     // prueba de binarios sin el módulo nativo o sin API key.
     void initRevenueCat();
+    // Mobile Ads arranca cuando el splash se va (ver BootGate.onExited).
   }, []);
 
   useEffect(() => {
