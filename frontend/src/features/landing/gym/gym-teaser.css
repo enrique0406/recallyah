@@ -315,3 +315,6 @@
     --app-phone-w: min(15rem, 68vw);
   }
 }
+.lpw-wa-float {
+  bottom: calc(clamp(1rem, 2.5vw, 1.4rem) + env(safe-area-inset-bottom, 0px));
+}
