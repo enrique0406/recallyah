@@ -6,6 +6,7 @@ import { api } from "../../lib/api";
 import { useAuth } from "../../auth/AuthContext";
 import { todayKey } from "./dates";
 import { SNAPSHOT_KEY } from "./api";
+import { showStreakCheck, type StreakCheck } from "../streak/StreakModals";
 
 /**
  * Registra el día de uso (`POST /app-days/touch`) — de donde sale la racha de
@@ -43,13 +44,18 @@ export function AppDaySync() {
       if (registrado.current === day) return;
       registrado.current = day;
       api
-        .touchAppDay(day)
-        .then((appDays) => {
+        .request<{ appDays: string[]; streakSaves?: string[]; racha?: StreakCheck }>("/app-days/touch", {
+          method: "POST",
+          body: { day },
+        })
+        .then(({ appDays, streakSaves, racha }) => {
           // Refrescamos los appDays del snapshot en el acto: la racha del gecko
           // se deriva de ahí, y esperar al próximo GET /data la dejaría vieja.
           qc.setQueryData<DataSnapshot>(SNAPSHOT_KEY, (prev) =>
-            prev ? { ...prev, appDays } : prev,
+            prev ? { ...prev, appDays, streakSaves: streakSaves ?? prev.streakSaves } : prev,
           );
+          // Racha (Parte 11): protector usado solo, o "en riesgo" (video/pago).
+          if (racha) setTimeout(() => showStreakCheck(racha), 900);
         })
         .catch(() => {
           // Sin red: que el próximo foreground lo reintente.

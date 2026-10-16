@@ -97,7 +97,7 @@ export default {
     confirmarCompraTitulo: "¿Comprar {{name}}?",
     confirmarCompraMensaje: "Cuesta {{price}} {{moneda}}. Las monedas gastadas no se devuelven.",
     listoTitulo: "¡Listo!",
-    tuyo: "Tuyo",
+    tuyo: "Suyo",
     conseguirPor: "Conseguir por {{price}}",
     noAlcanza: "No alcanza",
     masPopular: "MÁS POPULAR",
@@ -106,9 +106,9 @@ export default {
     laRecargaDeGcoin: "La recarga de gcoin",
     gcoinIap: {
       hechaTitulo: "¡Listo!",
-      hechaMensaje: "Se acreditaron {{amount}} gcoin en tu saldo.",
+      hechaMensaje: "Se acreditaron {{amount}} gcoin en su saldo.",
       pendienteMensaje:
-        "El pago de Apple ya salió. Si el saldo no se mueve en unos segundos, cerrá y volvé a abrir la tienda.",
+        "El pago de Apple ya salió. Si el saldo no se mueve en unos segundos, cerrar y volver a abrir la tienda.",
     },
     recargarGcoin: "Recargar gcoin",
     cambiarGcoinPorGeckcoin: "Cambiar gcoin por geckcoin",
@@ -147,7 +147,7 @@ export default {
       mensaje:
         "Los anuncios son lo que mantiene Recallyah en pie: pagan el servidor donde viven las rutinas y el progreso, y por eso la app es gratis. Son opcionales — nunca se ve uno sin haberlo pedido, y ninguna función se bloquea por no mirarlos.\n\nDura menos de un minuto y hay que verlo completo para llevarse las monedas. Si se cierra antes, no cuenta.",
       graciasTitulo: "¡Gracias por mirarlo!",
-      yaEnSaldo: "Ya están en el saldo. Podés mirar otro anuncio cuando quieras.",
+      yaEnSaldo: "Ya están en el saldo. Puede mirar otro anuncio cuando quiera.",
       creditoProximaActualizacion: "El crédito automático se activa en la próxima actualización.",
       genial: "Genial",
       sinAnunciosTitulo: "Sin anuncios por ahora",

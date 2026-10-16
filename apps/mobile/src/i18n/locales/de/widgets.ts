@@ -11,7 +11,7 @@ export default {
         sheetHint: "Gilt für das Widget auf iOS und Android",
         automatico: "Automatisch",
         automaticoHint: "Die aktivste der letzten 30 Tage",
-        sinHabitos: "Du hast noch keine aktiven Gewohnheiten",
+        sinHabitos: "Noch keine aktiven Gewohnheiten",
       },
     },
     tutorial: {

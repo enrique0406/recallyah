@@ -94,7 +94,7 @@ export default {
       enCurso: "Timer läuft",
     },
     timer: {
-      listoCuerpo: "Die Wiederholung ist fertig. Öffne Recallyah, um sie zu zählen.",
+      listoCuerpo: "Die Wiederholung ist fertig. Recallyah öffnen, um sie zu zählen.",
     },
   },
   routines: {
@@ -134,9 +134,9 @@ export default {
       tipoRutina: "Routine",
       tipoEvento: "Ereignis",
       desc: {
-        routine: "Erstelle eine Gruppe zusammenhängender Aktivitäten, die du regelmäßig machen willst.",
-        habit: "Erstelle eine Aktivität, die du regelmäßig wiederholen und verfolgen willst.",
-        event: "Etwas, das du an einem bestimmten Datum oder zu einer bestimmten Uhrzeit erledigen musst.",
+        routine: "Eine Gruppe zusammenhängender Aktivitäten, die regelmäßig gemacht werden sollen.",
+        habit: "Eine Aktivität, die regelmäßig wiederholt und verfolgt werden soll.",
+        event: "Etwas, das an einem bestimmten Datum oder zu einer bestimmten Uhrzeit erledigt werden muss.",
       },
       placeholderTexto: "Was soll gemacht werden?",
       placeholderEvento: "Name des Ereignisses",

@@ -20,10 +20,10 @@ export default {
     },
     mejora: {
       tab: "Fortschritt",
-      mensajeSube: "Weiter so, du machst das großartig!",
+      mensajeSube: "Weiter so, Sie machen das großartig!",
       mensajeBaja: "Neue Woche, neue Serie.",
-      mensajeIgual: "Stabil, du hältst das Tempo.",
-      mensajePrimera: "Du hast die Woche gestartet!",
+      mensajeIgual: "Stabil, Sie halten das Tempo.",
+      mensajePrimera: "Sie haben die Woche gestartet!",
       subeSubtitulo: "{{pct}}% mehr als letzte Woche.",
       bajaSubtitulo: "{{pct}}% weniger als letzte Woche.",
       igualSubtitulo: "Gleiches Tempo wie letzte Woche.",

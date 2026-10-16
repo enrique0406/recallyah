@@ -9,7 +9,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
-import { Archive, Check } from "lucide-react-native";
+import { Archive, Check, Undo2 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../theme/useTheme";
 import { brandFonts } from "../theme/fonts";
@@ -27,11 +27,14 @@ export function SwipeRow({
   onSwipeRight,
   onSwipeLeft,
   disabled,
+  leftLabel,
 }: {
   children: ReactNode;
   onSwipeRight: () => void;
   onSwipeLeft: () => void;
   disabled?: boolean;
+  /** Texto al deslizar a la izquierda (por defecto "Pausar"). */
+  leftLabel?: string;
 }) {
   const t = useTheme();
   const { t: tr } = useTranslation();
@@ -88,8 +91,8 @@ export function SwipeRow({
         <Text style={styles.bgText}>{tr("common.listo")}</Text>
       </Animated.View>
       <Animated.View style={[styles.bg, styles.pauseBg, pauseStyle]}>
-        <Text style={styles.bgText}>{tr("routines.item.pausar")}</Text>
-        <Archive size={20} color={t.colors.onAccent} />
+        <Text style={styles.bgText}>{leftLabel ?? tr("routines.item.pausar")}</Text>
+        {leftLabel ? <Undo2 size={20} color={t.colors.onAccent} /> : <Archive size={20} color={t.colors.onAccent} />}
       </Animated.View>
       <GestureDetector gesture={pan}>
         <Animated.View style={cardStyle}>{children}</Animated.View>

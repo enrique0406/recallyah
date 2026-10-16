@@ -41,6 +41,10 @@ export interface LigaRanked {
   // Nombre a mostrar (bots y, cuando exista alias público, usuarios reales). El
   // backend lo manda ya moderado; si no viene, la UI cae a una etiqueta genérica.
   displayName?: string | null;
+  /** XP de la semana: con esto se compite (Oscar, 15 oct). */
+  xp: number;
+  /** Foto de perfil de la persona (null en bots). */
+  avatar?: string | null;
 }
 
 export interface LigaMe extends LigaRanked {
@@ -57,7 +61,7 @@ export interface LigaBoard {
   /** Ranking completo del grupo (1º … último). Si no viene, se arma con nearby. */
   ranking?: LigaRanked[];
   /** Premios del podio. Solo ligas globales; grupos privados llegan []. */
-  payouts?: { place: 1 | 2 | 3; geckcoin: number; gcoin: number }[];
+  payouts?: { place: 1 | 2 | 3; morado: number; comun: number }[];
   /** weekly = ranking de la temporada. never = ranking del grupo (para siempre). */
   hoursReset?: "weekly" | "never";
 }
@@ -67,6 +71,8 @@ export interface LigaStatus {
   lifetimeRecoveredSeconds?: number;
   global: LigaBoard | null;
   privates: LigaBoard[];
+  /** Sin lugar todavía (entró a mitad de semana): cuándo empieza la próxima liga. */
+  proximaLiga?: string | null;
 }
 
 export function fetchLigaStatus(): Promise<LigaStatus> {

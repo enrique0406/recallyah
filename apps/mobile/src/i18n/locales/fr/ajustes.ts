@@ -5,8 +5,8 @@ export default {
     editarNombreA11y: "Modifier le nom",
     nombrePlaceholder: "Nom",
     cuentaPorDefecto: "Compte",
-    insigniaPerfil: "Ton badge",
-    haciaMeta: "Tu es en bon chemin vers : {{meta}}",
+    insigniaPerfil: "Votre badge",
+    haciaMeta: "Vous êtes en bonne voie vers : {{meta}}",
     diasAMeta: "{{days}} jours sur {{total}}",
     verificarCorreo: {
       titulo: "Vérifier l'e-mail",

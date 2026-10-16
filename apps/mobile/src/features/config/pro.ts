@@ -11,6 +11,16 @@ import { useAuth } from "../../auth/AuthContext";
 // calendario salen de la misma bolsa (espeja FREE_ITEM_LIMIT del backend).
 export const FREE_LIMITS = { events: 10, tags: 5, aiPerDay: 3, aiWords: 50 } as const;
 
+// Cupo POR TIPO del plan gratis (Oscar, 7 oct 2026; espeja FREE_LIMITS de
+// backend/src/core/domain/plan-limits.ts): 2 rutinas · 5 hábitos · 3 eventos.
+// La suma (10) sigue siendo `events` para los gates de lote (plantillas, IA).
+export type ItemKind = "routine" | "habit" | "event";
+export const FREE_KIND_LIMITS: Readonly<Record<ItemKind, number>> = { routine: 2, habit: 5, event: 3 };
+export function itemKind(it: { date?: string | null; isHabit?: boolean | null }): ItemKind {
+  if (it.date) return "event";
+  return it.isHabit ? "habit" : "routine";
+}
+
 // Lo que destraba Pro. Ojo con los dos que NO son infinitos:
 //  · tags: 12 es una decisión de producto, no un límite técnico.
 //  · aiPerDay: 100 es un tope de COSTO (una cuenta robada no te quema la API),
@@ -28,7 +38,8 @@ export const PRO_AI_DAILY = 100;
 
 /** Por qué se abrió la hoja: define el aviso de tope que se muestra arriba. */
 // `frozen`: tocó un elemento congelado (exceso del plan gratis tras bajar de Pro).
-export type ProReason = "events" | "tags" | "ai" | "aiDaily" | "frozen" | null;
+// routine/habit/event/steps: tope del plan gratis por tipo y de mini hábitos.
+export type ProReason = "events" | "tags" | "ai" | "aiDaily" | "frozen" | ItemKind | "steps" | null;
 
 interface ProModalState {
   open: boolean;
@@ -61,6 +72,8 @@ interface Plan {
    * devuelve false — el caller solo tiene que hacer `if (!canAddItems()) return;`.
    */
   canAddItems: (n?: number) => boolean;
+  /** ¿Puede crear uno más de este tipo? Si no, abre la hoja Pro con el aviso. */
+  canAddKind: (kind: ItemKind) => boolean;
   canAddTags: (n?: number) => boolean;
   /** Tope de etiquetas de SU plan (5 gratis / 12 Pro = la paleta). */
   maxTags: number;
@@ -91,6 +104,10 @@ export function usePlan(): Plan {
     activeItems,
     tagCount,
     canAddItems: gate(activeItems, FREE_LIMITS.events, "events"),
+    canAddKind: (kind) => {
+      const used = (snap?.items ?? []).filter((it) => !it.archived && itemKind(it) === kind).length;
+      return gate(used, FREE_KIND_LIMITS[kind], kind)();
+    },
     // Ojo: el gate genérico deja pasar TODO si sos Pro, pero las etiquetas sí
     // tienen techo en Pro (la paleta). Por eso el cap propio para ese caso.
     canAddTags: (n = 1) => {

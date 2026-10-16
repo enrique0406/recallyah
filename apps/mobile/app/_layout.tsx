@@ -22,8 +22,6 @@ import { AppDaySync } from "../src/features/habits/AppDaySync";
 import { WidgetSync } from "../src/widgets/WidgetSync";
 import { WidgetTutorialTrigger } from "../src/features/widgets/WidgetTutorialTrigger";
 import { WidgetTutorialModal } from "../src/features/widgets/WidgetTutorialModal";
-import { WeeklySummaryTrigger } from "../src/features/weeklySummary/WeeklySummaryTrigger";
-import { WeeklySummaryModal } from "../src/features/weeklySummary/WeeklySummaryModal";
 import { WIDGETS_ENABLED } from "../src/widgets/enabled";
 import { ProUpgrade } from "../src/features/config/ProUpgrade";
 import { TimerSync } from "../src/features/habits/TimerSync";
@@ -42,6 +40,14 @@ import { warmUpSound } from "../src/lib/sound";
 import { initAds } from "../src/features/ads";
 import { initRevenueCat, RevenueCatSync } from "../src/features/revenuecat";
 import { AppDialog } from "../src/shell/dialog";
+import { MiniToast } from "../src/shell/MiniToast";
+import { RewardToast } from "../src/shell/RewardToast";
+import { ChestScreen } from "../src/features/chests/ChestScreen";
+import { PotionScreen } from "../src/features/inventory/PotionScreen";
+import { StreakModals } from "../src/features/streak/StreakModals";
+import { PetModals } from "../src/features/habits/PetModals";
+import { StreakBadgeModal } from "../src/features/streak/StreakBadgeModal";
+import { GymStatusSync } from "../src/features/gym/GymStatusSync";
 
 // El nativo y el BootSplash muestran la misma imagen (lockup pequeño con
 // recallyah). preventAutoHide evita que expo-router baje el nativo antes.
@@ -222,6 +228,14 @@ export default function RootLayout() {
                     {fontsReady && WIDGETS_ENABLED ? <WidgetTutorialModal /> : null}
                     {/* Toasts del gecko: por encima de las pantallas, bajo el splash. */}
                     {fontsReady ? <GeckoLayer /> : null}
+                    {/* Cofre a pantalla completa (Parte 8) y mini notificaciones de
+                        premio (+XP, +monedas, barra del cofre). Dentro del
+                        QueryClientProvider: leen el snapshot y /chests. */}
+                    {fontsReady ? <ChestScreen /> : null}
+                    {fontsReady ? <PotionScreen /> : null}
+                    {fontsReady ? <StreakModals /> : null}
+                    {fontsReady ? <PetModals /> : null}
+                    {fontsReady ? <RewardToast /> : null}
                     {/* Recordatorios de evento del SO (notificaciones locales). */}
                     {fontsReady ? <RemindersSync /> : null}
                     {fontsReady ? <TimerSync /> : null}
@@ -232,8 +246,12 @@ export default function RootLayout() {
                     {/* Resumen semanal: aparece solo, una vez, al abrir la app un lunes
                         (ver WeeklySummaryTrigger). El modal vive acá para que el trigger
                         y una futura entrada manual (Ajustes) puedan compartirlo. */}
-                    {fontsReady ? <WeeklySummaryTrigger /> : null}
-                    {fontsReady ? <WeeklySummaryModal /> : null}
+                    {/* Resumen semanal APAGADO: lo reemplaza la pantalla de la racha
+                        (spec 6.1). Se deja el código por si Oscar lo quiere de vuelta. */}
+                    {/* Insignia de racha 10/30/50/100 días (Parte 6, estilo TikTok). */}
+                    {fontsReady ? <StreakBadgeModal /> : null}
+                    {/* Resultado de la solicitud al gimnasio (aprobado / no). */}
+                    {fontsReady ? <GymStatusSync /> : null}
                     {/* Al quinto día distinto de uso, abre el tutorial del widget UNA vez.
                         Widgets desactivados (ver src/widgets/enabled.ts) — no montado. */}
                     {fontsReady && WIDGETS_ENABLED ? <WidgetTutorialTrigger /> : null}
@@ -250,6 +268,7 @@ export default function RootLayout() {
               QueryClientProvider y del BootGate a propósito: es la capa más
               alta, y un fallo de arranque también tiene que poder avisar. */}
           <AppDialog />
+          <MiniToast />
         </KeyboardProvider>
       </ThemeModeProvider>
       </LanguageProvider>

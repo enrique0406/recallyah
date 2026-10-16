@@ -19,6 +19,7 @@ import { ApiError } from "@recallyah/api-client";
 import { useAuth } from "./AuthContext";
 import { api } from "../lib/api";
 import { brand } from "../theme/theme";
+import { SocialLogin } from "./SocialLogin";
 import { brandFonts, useBrandFonts } from "../theme/fonts";
 import i18n from "../i18n/config";
 
@@ -319,6 +320,9 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
                 </Text>
               )}
             </Pressable>
+
+            {/* Apple / Google: mismo correo = misma cuenta (lo resuelve el backend). */}
+            <SocialLogin onDone={setUser} onError={setError} />
           </View>
         </View>
       </KeyboardAwareScrollView>
@@ -530,26 +534,23 @@ const styles = StyleSheet.create({
   // Switch login/registro
   switch: {
     flexDirection: "row",
-    gap: 4,
     marginTop: 18,
-    padding: 4,
-    borderRadius: 12,
-    backgroundColor: brand.tintaTrack,
+    borderBottomWidth: 3,
+    borderBottomColor: brand.tintaTrack,
   },
   switchBtn: {
     flex: 1,
     height: 42,
-    borderRadius: 9,
+    marginBottom: -3,
+    borderBottomWidth: 4,
+    borderBottomColor: "transparent",
+    borderRadius: 2,
     alignItems: "center",
     justifyContent: "center",
   },
-  switchBtnActive: {
-    backgroundColor: brand.dorado,
-    borderBottomWidth: 2,
-    borderBottomColor: brand.doradoDeep,
-  },
-  switchTxt: { fontSize: 15, fontFamily: brandFonts.h700, color: brand.tintaSoft },
-  switchTxtActive: { color: brand.tinta },
+  switchBtnActive: { borderBottomColor: brand.dorado },
+  switchTxt: { fontSize: 14, fontFamily: brandFonts.h800, letterSpacing: 1, textTransform: "uppercase", color: brand.tintaSoft },
+  switchTxtActive: { color: brand.doradoDeep },
 
   // Términos
   terms: { flexDirection: "row", alignItems: "flex-start", gap: 10, marginTop: 14 },

@@ -13,6 +13,8 @@ import { queryClient } from "../lib/query";
 import { bootMark } from "../lib/boottrace";
 import { unregisterPushToken } from "../features/notifications/pushToken";
 import { needsOnboarding } from "../features/onboarding/status";
+import { usePendingGym } from "../features/gym/pendingGym";
+import { usePendingFriend } from "../features/friends/pendingFriend";
 import { hydrateOnboarding } from "../features/onboarding/localProfile";
 
 type Status = "loading" | "authed" | "guest";
@@ -112,10 +114,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 function useProtectedRoute(status: Status, user: AuthUser | null) {
   const segments = useSegments();
   const router = useRouter();
+  const gymToken = usePendingGym((s) => s.token);
+  const friendCode = usePendingFriend((s) => s.code);
 
   useEffect(() => {
     if (status === "loading") return;
     const first = segments[0];
+    // QR del gimnasio y enlace de amigo: la pantalla misma pide sesión (y
+    // guarda el código para retomarlo al entrar).
+    if (first === "gym" || first === "amigo") return;
     const onPublic = typeof first === "string" && PUBLIC_ROUTES.includes(first);
 
     // Cast a Href: la generación de typed-routes de expo-router es inestable en
@@ -123,10 +130,13 @@ function useProtectedRoute(status: Status, user: AuthUser | null) {
     // válidos en runtime: "/login" y "/" (home = index del grupo (tabs)).
     const go = (href: string) => router.replace(href as unknown as Href);
     if (!user && !onPublic) go("/login");
+    // QR pendiente: primero el gimnasio (sin cuestionario inicial, spec 1.4.5).
+    else if (user && gymToken) go(`/gym/${gymToken}`);
+    else if (user && friendCode && !needsOnboarding(user)) go(`/amigo/${friendCode}`);
     else if (user && onPublic) go(needsOnboarding(user) ? "/onboarding" : "/");
     else if (user && needsOnboarding(user) && first !== "onboarding") go("/onboarding");
     else if (user && !needsOnboarding(user) && first === "onboarding") go("/");
-  }, [status, user, segments, router]);
+  }, [status, user, segments, router, gymToken, friendCode]);
 }
 
 export function useAuth(): AuthValue {

@@ -9,6 +9,16 @@ import dialog from "./dialog";
 import widgets from "./widgets";
 import weeklySummary from "./weeklySummary";
 import onboarding from "./onboarding";
+import rutina from "./rutina";
+import general from "./general";
+import cofre from "./cofre";
+import inventario from "./inventario";
+import racha from "./racha";
+import modales from "./modales";
+import amigos from "./amigos";
+import liga from "./liga";
+import mini from "./mini";
+import desafios from "./desafios";
 
 export default {
   ...common,
@@ -22,4 +32,14 @@ export default {
   ...widgets,
   ...weeklySummary,
   ...onboarding,
+  ...rutina,
+  ...general,
+  ...cofre,
+  ...inventario,
+  ...racha,
+  ...modales,
+  ...amigos,
+  ...liga,
+  ...mini,
+  ...desafios,
 };

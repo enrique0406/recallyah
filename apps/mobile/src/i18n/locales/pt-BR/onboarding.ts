@@ -7,13 +7,13 @@ export default {
       subtitulo: "Escolha uma categoria. Depois você pode criar as suas.",
     },
     obstaculo: {
-      titulo: "O que costuma te travar?",
+      titulo: "O que costuma atrapalhar você?",
       subtitulo: "Vamos sugerir um hábito antídoto a partir disso.",
     },
     meta: {
       titulo: "Sua meta em 3 meses",
       subtitulo: "Um rumo concreto. Você vai ver de novo no perfil.",
-      outra: "Outra meta",
+      otra: "Outra meta",
       placeholder: "Escreva sua meta",
     },
     ritmo: {
@@ -24,7 +24,7 @@ export default {
       diasN: "{{n}} dias por semana",
     },
     insignia: {
-      titulo: "É assim que te identificamos",
+      titulo: "É assim que identificamos você",
       subtitulo: "Uma identidade para o progresso parecer seu.",
       kicker: "Sua insígnia",
       cuerpo: "Vai aparecer no seu perfil. Não é um título fechado: é um ponto de partida.",

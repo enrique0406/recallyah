@@ -1,13 +1,27 @@
 import type { HabitTarget, Weekday } from "@recallyah/schemas";
 import { api } from "../../lib/api";
 import i18n from "../../i18n/config";
+import { todayKey } from "../../domain/dates";
 
 // La IA SOLO extrae hábitos/rutinas a crear (no conversa ni edita). Devuelve
 // items estructurados listos para mapear a NewItemInput. Espeja el cliente del
 // web `frontend/src/data/ai.ts` (mismo endpoint, mismo shape de respuesta).
+export interface ExtractedStep {
+  text: string;
+  sets: number;
+  reps?: number;
+  durationSec?: number;
+}
+
 export interface ExtractedItem {
   text: string;
+  /** habit | routine | event (backend nuevo; uno viejo no lo manda). */
+  kind?: "habit" | "routine" | "event";
   isHabit: boolean;
+  /** "YYYY-MM-DD": solo eventos. */
+  date?: string;
+  /** Mini hábitos de una rutina. */
+  steps?: ExtractedStep[];
   startTime?: string;
   endTime?: string;
   days?: Weekday[];
@@ -36,7 +50,8 @@ export async function extractItems(
       // `language`: idioma de la app (i18n.language, ya resuelto por
       // LanguageProvider) — el backend lo usa para que "text"/"tag"/los
       // mensajes de error salgan en ese idioma en vez de siempre en español.
-      body: { text: text.slice(0, MAX_INPUT_CHARS), existingTags, language: i18n.language },
+      // `today`: "hoy" en SU zona horaria, para fechas de eventos ("mañana", "el viernes").
+      body: { text: text.slice(0, MAX_INPUT_CHARS), existingTags, language: i18n.language, today: todayKey() },
     });
   } catch (err) {
     const status = (err as { status?: number })?.status;

@@ -1,22 +1,31 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import * as SecureStore from "expo-secure-store";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Plus, Search } from "lucide-react-native";
+import { LayoutGrid, List, Plus, Search } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
-import type { Note } from "@recallyah/schemas";
+import type { DataSnapshot, Note } from "@recallyah/schemas";
+import { useQueryClient } from "@tanstack/react-query";
+import { useStylePicker } from "../../src/features/store/stylePicker";
+import { useItemMutations } from "../../src/features/routines/mutations";
+import { SNAPSHOT_KEY } from "../../src/features/habits/api";
+import { tic } from "../../src/lib/sound";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { brandFonts } from "../../src/theme/fonts";
 import { Button } from "../../src/components";
 import { useNotes } from "../../src/features/notes/useNotes";
 import { useNoteMutations } from "../../src/features/notes/mutations";
-import { NoteRow } from "../../src/features/notes/NoteRow";
-import { groupOf, matchesQuery, type NoteGroupKey } from "../../src/domain/notes";
+import { mixHex, NoteCard, noteTagColor } from "../../src/features/notes/NoteCard";
+import { groupOf, matchesQuery, tagsOf, type NoteGroupKey } from "../../src/domain/notes";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
 import { NotesSkeleton } from "../../src/features/boot/Skeletons";
 import { useSkeletonGate } from "../../src/features/boot/useSkeletonGate";
 
 const ts = (n: Note) => new Date(n.updatedAt).getTime();
+// Vista Lineal o Cuadrado (spec Parte 4); se recuerda la última elegida.
+type View2 = "lineal" | "cuadrado";
+const VIEW_KEY = "recallyah.notas-vista";
 
 export default function NotasScreen() {
   const t = useTheme();
@@ -25,10 +34,41 @@ export default function NotasScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { notes, tags, isLoading, isError, refetch } = useNotes();
+  const qc = useQueryClient();
+  const openStyle = useStylePicker();
+  const { resolveTagIds } = useItemMutations();
+  // La etiqueta de una nota es solo un nombre; si todavía no existe como tag
+  // con color, se crea (con el color que ya se veía) y se abre el selector.
+  const editarColor = async (name: string) => {
+    tic();
+    let tag = tags.find((x) => x.name === name);
+    if (!tag) {
+      try {
+        const [id] = await resolveTagIds([name], { [name]: noteTagColor(name, tags) });
+        const snap = qc.getQueryData<DataSnapshot>(SNAPSHOT_KEY);
+        tag = snap?.tags.find((x) => x.id === id);
+      } catch {
+        return;
+      }
+    }
+    if (tag) openStyle(tag, qc.getQueryData<DataSnapshot>(SNAPSHOT_KEY)?.tags ?? tags);
+  };
   const showSkeleton = useSkeletonGate(isLoading);
   const { addNote, deleteNote } = useNoteMutations();
 
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<string | null>(null);
+  const [view, setView] = useState<View2>("lineal");
+  useEffect(() => {
+    void SecureStore.getItemAsync(VIEW_KEY)
+      .then((v) => v === "cuadrado" && setView("cuadrado"))
+      .catch(() => undefined);
+  }, []);
+  const changeView = (v: View2) => {
+    setView(v);
+    void SecureStore.setItemAsync(VIEW_KEY, v).catch(() => undefined);
+  };
+  const allTags = useMemo(() => [...new Set(notes.flatMap(tagsOf))].sort(), [notes]);
   const [pending, setPending] = useState<string | null>(null); // id en borrado suave
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -58,11 +98,12 @@ export default function NotasScreen() {
       notes
         .filter((n) => n.id !== pending)
         .filter((n) => matchesQuery(n, query))
+        .filter((n) => !filter || tagsOf(n).includes(filter))
         .sort((a, b) => {
           if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
           return ts(b) - ts(a);
         }),
-    [notes, pending, query],
+    [notes, pending, query, filter],
   );
 
   const groups = useMemo(() => {
@@ -91,6 +132,40 @@ export default function NotasScreen() {
             value={query}
             onChangeText={setQuery}
           />
+        </View>
+        <View style={styles.bar}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.flex} contentContainerStyle={styles.filters}>
+            <Pressable style={[styles.pill, filter === null && styles.pillOn]} onPress={() => setFilter(null)}>
+              <Text style={[styles.pillText, filter === null && styles.pillTextOn]}>{tr("tabs.calendario.filtros.all")}</Text>
+            </Pressable>
+            {allTags.map((tg) => {
+              const c = noteTagColor(tg, tags);
+              const on = filter === tg;
+              return (
+                <Pressable
+                  key={tg}
+                  style={[styles.pill, { backgroundColor: on ? c : mixHex(c, t.colors.surface, 0.28) }]}
+                  onPress={() => setFilter(on ? null : tg)}
+                  // Mantener presionada: cambiar el color/diseño de la etiqueta (Oscar, 16 oct).
+                  onLongPress={() => void editarColor(tg)}
+                  delayLongPress={350}
+                >
+                  <Text style={[styles.pillText, { color: on ? "#fff" : mixHex(c, t.colors.text, 0.7) }]}>#{tg}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+          <View style={styles.views}>
+            {(["lineal", "cuadrado"] as const).map((v) => {
+              const on = view === v;
+              const Icon = v === "lineal" ? List : LayoutGrid;
+              return (
+                <Pressable key={v} style={[styles.viewBtn, on && styles.viewBtnOn]} onPress={() => changeView(v)} accessibilityState={{ selected: on }}>
+                  <Icon size={16} color={on ? t.colors.onAccent : t.colors.textSoft} />
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
       </View>
 
@@ -123,15 +198,18 @@ export default function NotasScreen() {
           {groups.map((g) => (
             <View key={g.key} style={styles.group}>
               <Text style={styles.groupTitle}>{tr(`tabs.notas.grupos.${g.key}`)}</Text>
-              {g.items.map((n) => (
-                <NoteRow
-                  key={n.id}
-                  nota={n}
-                  tags={tags}
-                  onOpen={() => router.push({ pathname: "/nota/[id]", params: { id: n.id } })}
-                  onDelete={() => requestDelete(n.id)}
-                />
-              ))}
+              <View style={view === "cuadrado" ? styles.grid : styles.listCol}>
+                {g.items.map((n) => (
+                  <View key={n.id} style={view === "cuadrado" ? styles.gridCell : null}>
+                    <NoteCard
+                      nota={n}
+                      tags={tags}
+                      onOpen={() => router.push({ pathname: "/nota/[id]", params: { id: n.id } })}
+                      onLongPress={() => requestDelete(n.id)}
+                    />
+                  </View>
+                ))}
+              </View>
             </View>
           ))}
         </ScrollView>
@@ -162,6 +240,26 @@ const makeStyles = (t: Theme) =>
     safe: { flex: 1, backgroundColor: t.colors.bg },
     flex: { flex: 1 },
     header: { paddingHorizontal: t.spacing.lg, paddingTop: t.spacing.sm, gap: t.spacing.md },
+    bar: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 4 },
+    filters: { gap: 8, alignItems: "center" },
+    pill: { height: 32, paddingHorizontal: 14, borderRadius: 999, justifyContent: "center", backgroundColor: t.colors.surface },
+    pillOn: { backgroundColor: t.colors.accent },
+    pillText: { fontFamily: brandFonts.h700, fontSize: 14, color: t.colors.textSoft },
+    pillTextOn: { color: t.colors.onAccent },
+    views: {
+      flexDirection: "row",
+      gap: 2,
+      padding: 3,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      backgroundColor: t.colors.surface,
+    },
+    viewBtn: { width: 30, height: 26, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+    viewBtnOn: { backgroundColor: t.colors.accent },
+    listCol: { gap: 10 },
+    grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10 },
+    gridCell: { width: "48.5%" },
     title: { fontSize: t.fontSize.titleLg, fontFamily: brandFonts.h800, color: t.colors.text },
     search: {
       flexDirection: "row",

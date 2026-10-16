@@ -1,5 +1,11 @@
 export default {
   auth: {
+    social: {
+      o: "ou",
+      apple: "Continuar com Apple",
+      google: "Continuar com Google",
+      error: "Não foi possível entrar. Tente novamente.",
+    },
     errores: {
       datosInvalidos: "Verifique os dados informados.",
       sinConexion: "Não foi possível conectar. Tente de novo.",

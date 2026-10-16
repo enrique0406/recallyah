@@ -20,10 +20,10 @@ export default {
     },
     mejora: {
       tab: "Mejora",
-      mensajeSube: "¡Seguí así, vas requetebién!",
+      mensajeSube: "¡Siga así, va muy bien!",
       mensajeBaja: "Nueva semana, nueva racha.",
       mensajeIgual: "Firme, sin bajar el ritmo.",
-      mensajePrimera: "¡Arrancaste la semana!",
+      mensajePrimera: "¡Comenzó la semana!",
       subeSubtitulo: "{{pct}}% más que la semana pasada.",
       bajaSubtitulo: "{{pct}}% menos que la semana pasada.",
       igualSubtitulo: "Mismo ritmo que la semana pasada.",

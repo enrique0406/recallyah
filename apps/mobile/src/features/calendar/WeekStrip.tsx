@@ -16,9 +16,21 @@ interface Props {
   onSelect: (day: string) => void;
   items: readonly Item[];
   fireDays: Set<string>;
+  /**
+   * Días en que se usó un PROTECTOR de racha: el círculo del día pasa de naranja
+   * (fuego) a celeste (ver rutinas-v3-ejemplo.png, día 6). Salen de
+   * snapshot.streakSaves (protector, video o pago).
+   */
+  shieldDays?: ReadonlySet<string>;
 }
 
-export function WeekStrip({ selected, onSelect, items, fireDays }: Props) {
+// Celeste del protector usado, tomado del ejemplo de Oscar.
+const SHIELD = {
+  light: { bg: "#CFE7FB", ink: "#2B8FE0" },
+  dark: { bg: "rgba(59, 143, 224, 0.28)", ink: "#8CC4F5" },
+};
+
+export function WeekStrip({ selected, onSelect, items, fireDays, shieldDays }: Props) {
   const t = useTheme();
   const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
@@ -59,7 +71,8 @@ export function WeekStrip({ selected, onSelect, items, fireDays }: Props) {
               const isToday = key === today;
               const isSelected = key === selected;
               const hasEvents = eventsForDate(items, date).length > 0;
-              const fire = fireDays.has(key);
+              const shield = !!shieldDays?.has(key);
+              const fire = !shield && fireDays.has(key);
               const fireLeft = col > 0 && fireDays.has(toDayKey(week[col - 1]));
               const fireRight = col < 6 && fireDays.has(toDayKey(week[col + 1]));
               return (
@@ -94,6 +107,7 @@ export function WeekStrip({ selected, onSelect, items, fireDays }: Props) {
                       styles.dayCircle,
                       isSelected && styles.daySelected,
                       !isSelected && isToday && styles.dayToday,
+                      shield && !isSelected && styles.dayShield,
                     ]}
                   >
                     <Text
@@ -102,12 +116,13 @@ export function WeekStrip({ selected, onSelect, items, fireDays }: Props) {
                         fire && !isSelected && styles.dayFire,
                         isSelected && styles.dayNumSelected,
                         !isSelected && isToday && styles.dayNumToday,
+                        shield && !isSelected && styles.dayNumShield,
                       ]}
                     >
                       {date.getDate()}
                     </Text>
                   </View>
-                  {hasEvents && !fire && !isSelected && <View style={styles.dot} />}
+                  {hasEvents && !fire && !shield && !isSelected && <View style={styles.dot} />}
                 </Pressable>
               );
             })}
@@ -118,8 +133,9 @@ export function WeekStrip({ selected, onSelect, items, fireDays }: Props) {
   );
 }
 
-const makeStyles = (t: Theme) =>
-  StyleSheet.create({
+const makeStyles = (t: Theme) => {
+  const shield = t.scheme === "dark" ? SHIELD.dark : SHIELD.light;
+  return StyleSheet.create({
     wrap: { flexGrow: 0, flexShrink: 0, paddingBottom: 0 },
     weekScroll: { flexGrow: 0, flexShrink: 0, height: 40 },
     weekHeadRow: { flexDirection: "row", marginBottom: 6, paddingHorizontal: t.spacing.lg },
@@ -154,6 +170,8 @@ const makeStyles = (t: Theme) =>
     dayFire: { color: t.colors.streak, fontFamily: brandFonts.h700 },
     dayNumSelected: { color: t.colors.onAccent, fontFamily: brandFonts.h700 },
     dayNumToday: { color: t.colors.accent, fontFamily: brandFonts.h700 },
+    dayShield: { backgroundColor: shield.bg },
+    dayNumShield: { color: shield.ink, fontFamily: brandFonts.h700 },
     dot: {
       position: "absolute",
       bottom: 5,
@@ -163,3 +181,4 @@ const makeStyles = (t: Theme) =>
       backgroundColor: t.colors.accent,
     },
   });
+};

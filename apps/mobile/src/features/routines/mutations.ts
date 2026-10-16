@@ -3,7 +3,7 @@ import { ApiError } from "@recallyah/api-client";
 import type { DataSnapshot, HabitTarget, Weekday } from "@recallyah/schemas";
 import { api } from "../../lib/api";
 import { SNAPSHOT_KEY } from "../habits/api";
-import { showPro, usePlan } from "../config/pro";
+import { itemKind, showPro, usePlan } from "../config/pro";
 import { BASE_COLORS } from "../../theme/theme";
 import { normalizeTagName } from "../../domain/tags";
 import { colorParaTagNuevo } from "../onboarding/rules";
@@ -120,7 +120,7 @@ export function useItemMutations() {
   // POST /items + (si trae) PUT de tags YA resueltos a id. Compartido por
   // `createItem` (un item, resuelve sus tags por nombre) y `createItemsBatch`
   // (varios items, tags resueltos una sola vez para todo el lote — ver abajo).
-  async function createItemRaw(input: NewItemInput, tagIds: string[]): Promise<void> {
+  async function createItemRaw(input: NewItemInput, tagIds: string[]): Promise<string> {
     // Red de seguridad del tope: los gates de la UI miran el snapshot cacheado,
     // que puede estar viejo (creaste en otro device, o `isPro` quedó stale). El
     // server es la verdad: su 403 abre la hoja Pro en vez de un "no se pudo
@@ -128,7 +128,7 @@ export function useItemMutations() {
     const item = await api
       .request<{ id: string }>("/items", { method: "POST", body: input })
       .catch((e: unknown) => {
-        if (e instanceof ApiError && e.status === 403) showPro("events");
+        if (e instanceof ApiError && e.status === 403) showPro(itemKind(input));
         throw e;
       });
     if (tagIds.length) {
@@ -144,16 +144,18 @@ export function useItemMutations() {
           throw e;
         });
     }
+    return item.id;
   }
 
   async function createItem(
     input: NewItemInput,
     tags: string[],
     preferredColors?: Record<string, string>,
-  ): Promise<void> {
+  ): Promise<string> {
     const tagIds = tags.length ? await resolveTagIdList(tags, preferredColors) : [];
-    await createItemRaw(input, tagIds);
+    const id = await createItemRaw(input, tagIds);
     invalidate();
+    return id;
   }
 
   // Crea VARIOS items de una sola vez (plantillas del onboarding: un toque
@@ -312,6 +314,7 @@ export function useItemMutations() {
   }
 
   return {
+    resolveTagIds,
     createItem,
     createItemsBatch,
     updateItem,

@@ -5,8 +5,8 @@ export default {
     editarNombreA11y: "Namen bearbeiten",
     nombrePlaceholder: "Name",
     cuentaPorDefecto: "Konto",
-    insigniaPerfil: "Dein Abzeichen",
-    haciaMeta: "Du bist auf dem Weg zu: {{meta}}",
+    insigniaPerfil: "Ihr Abzeichen",
+    haciaMeta: "Sie sind auf dem Weg zu: {{meta}}",
     diasAMeta: "{{days}} von {{total}} Tagen",
     verificarCorreo: {
       titulo: "E-Mail bestätigen",
@@ -58,7 +58,7 @@ export default {
       },
       usoPantalla: {
         titulo: "Von sozialen Netzen gesparte Zeit",
-        hint: "Ohne diese Berechtigung kann die Liga nicht messen, was du nicht scrollst. Zum Aktivieren tippen.",
+        hint: "Ohne diese Berechtigung kann die Liga nicht messen, was Sie nicht scrollen. Zum Aktivieren tippen.",
       },
     },
     congelados: {

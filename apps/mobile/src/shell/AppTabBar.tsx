@@ -1,10 +1,9 @@
-import { useMemo, type ComponentType } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useMemo } from "react";
+import { Image, Pressable, StyleSheet, View, type ImageSourcePropType } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BarChartBig, Files, Settings, Sprout, Trophy } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../theme/useTheme";
-import { brandFonts } from "../theme/fonts";
+import { tic } from "../lib/sound";
 
 // Forma mínima de las props que pasa el navegador de tabs (evita depender del
 // tipo de @react-navigation/bottom-tabs, que no se resuelve directo en pnpm).
@@ -22,25 +21,28 @@ interface TabBarProps {
 
 // Tab bar inferior = "isla flotante" del web (.tabbar de index.css): fija abajo,
 // separada de los bordes, radio 22, fondo translúcido + borde + sombra pop.
-// Íconos lucide (los mismos del web). Se renderiza absoluto para FLOTAR sobre el
+// Íconos de Oscar (03-assets/iconos/tab-*.png, spec "Assets entregados"): SIN
+// letras (Oscar las quitó); la pestaña activa a todo color y las demás en gris
+// claro, como barra-inferior-iconos.png. Se renderiza absoluto para FLOTAR sobre el
 // contenido (no reserva alto); las pantallas dejan `TAB_BAR_CLEARANCE` de padding
 // inferior. El blur del web (backdrop-filter) queda para después (expo-blur).
 
-type IconCmp = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
-
+/* eslint-disable @typescript-eslint/no-require-imports */
+const icon = (on: ImageSourcePropType, off: ImageSourcePropType) => ({ on, off });
 // Orden y metadatos por nombre de ruta (archivos de app/(tabs)/). El label es
 // la clave de traducción (ver locales/*/tabs.ts → tabs.tabbar.*), no texto.
-const TAB_META: Record<string, { labelKey: string; Icon: IconCmp }> = {
-  index: { labelKey: "tabs.tabbar.rutinas", Icon: Sprout },
-  habitos: { labelKey: "tabs.tabbar.habitos", Icon: BarChartBig },
-  notas: { labelKey: "tabs.tabbar.notas", Icon: Files },
-  ligas: { labelKey: "tabs.tabbar.ligas", Icon: Trophy },
-  ajustes: { labelKey: "tabs.tabbar.ajustes", Icon: Settings },
+const TAB_META: Record<string, { labelKey: string; img: { on: ImageSourcePropType; off: ImageSourcePropType } }> = {
+  index: { labelKey: "tabs.tabbar.rutinas", img: icon(require("../../assets/tabs/rutinas.png"), require("../../assets/tabs/rutinas-off.png")) },
+  habitos: { labelKey: "tabs.tabbar.habitos", img: icon(require("../../assets/tabs/habitos.png"), require("../../assets/tabs/habitos-off.png")) },
+  notas: { labelKey: "tabs.tabbar.notas", img: icon(require("../../assets/tabs/notas.png"), require("../../assets/tabs/notas-off.png")) },
+  ligas: { labelKey: "tabs.tabbar.ligas", img: icon(require("../../assets/tabs/ligas.png"), require("../../assets/tabs/ligas-off.png")) },
+  ajustes: { labelKey: "tabs.tabbar.ajustes", img: icon(require("../../assets/tabs/ajustes.png"), require("../../assets/tabs/ajustes-off.png")) },
 };
+/* eslint-enable @typescript-eslint/no-require-imports */
 
-// Alto de la isla (64) + separación del borde (10) + respiro (18). Las pantallas
+// Alto de la isla (54, Oscar la pidió más chica) + separación del borde (10) + respiro (18). Las pantallas
 // suman `insets.bottom` para el padding inferior del contenido scrolleable.
-export const TAB_BAR_CLEARANCE = 64 + 10 + 18;
+export const TAB_BAR_CLEARANCE = 54 + 10 + 18;
 
 export function AppTabBar({ state, navigation }: TabBarProps) {
   const t = useTheme();
@@ -56,10 +58,8 @@ export function AppTabBar({ state, navigation }: TabBarProps) {
           if (!meta) return null;
           const label = tr(meta.labelKey);
           const focused = state.index === index;
-          // accentText = navy en claro, azulado claro en oscuro (buen contraste
-          // sobre la isla en ambos esquemas). Inactivo = textFaint.
-          const color = focused ? t.colors.accentText : t.colors.textFaint;
           const onPress = () => {
+            if (!focused) tic();
             const event = navigation.emit({
               type: "tabPress",
               target: route.key,
@@ -76,8 +76,7 @@ export function AppTabBar({ state, navigation }: TabBarProps) {
               accessibilityState={{ selected: focused }}
               accessibilityLabel={label}
             >
-              <meta.Icon size={24} color={color} strokeWidth={focused ? 2.4 : 2} />
-              <Text style={[styles.label, { color }]}>{label}</Text>
+              <Image source={focused ? meta.img.on : meta.img.off} style={[styles.icon, focused && styles.iconOn]} resizeMode="contain" fadeDuration={0} />
             </Pressable>
           );
         })}
@@ -97,9 +96,9 @@ const makeStyles = (t: Theme) =>
     island: {
       flexDirection: "row",
       width: "100%",
-      maxWidth: 460,
-      height: 64,
-      borderRadius: 22,
+      maxWidth: 400,
+      height: 54,
+      borderRadius: 20,
       backgroundColor: t.colors.tabbarBg,
       borderWidth: 1,
       borderColor: t.colors.border,
@@ -112,13 +111,6 @@ const makeStyles = (t: Theme) =>
       justifyContent: "center",
       gap: 3,
     },
-    label: {
-      fontSize: 9,
-      fontFamily: brandFonts.body600,
-      // El `tab` es column con alignItems:"center", que mide el label a su ancho
-      // intrínseco y en Android clipa el último glifo de Bricolage (Rutina→Rutinas).
-      // Estirándolo al ancho del tab + textAlign center, tiene aire de sobra.
-      alignSelf: "stretch",
-      textAlign: "center",
-    },
+    icon: { width: 28, height: 28 },
+    iconOn: { width: 32, height: 32 },
   });

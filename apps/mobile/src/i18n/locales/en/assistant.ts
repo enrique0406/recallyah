@@ -17,6 +17,8 @@ export default {
     resumen: {
       habitos_one: "Created {{count}} habit",
       habitos_other: "Created {{count}} habits",
+      rutinas_one: "Created {{count}} routine",
+      rutinas_other: "Created {{count}} routines",
       eventos_one: "Created {{count}} event",
       eventos_other: "Created {{count}} events",
       cosas_one: "Created {{count}} thing",
@@ -77,6 +79,26 @@ export default {
     },
   },
   pro: {
+    "planes": {
+      "titulo": "Choose your plan",
+      "gratis": "Free",
+      "pro": "Pro",
+      "actual": "Your current plan",
+      "premium": "PREMIUM",
+      "actualizar": "Upgrade to Pro",
+      "f": {
+        "rutinas": "{{n}} routines",
+        "habitos": "{{n}} habits",
+        "eventos": "{{n}} events",
+        "mini": "{{n}} mini habits per routine"
+      },
+      "p": {
+        "rutinas": "Unlimited routines",
+        "habitos": "Unlimited habits",
+        "eventos": "Unlimited events",
+        "mini": "Unlimited mini habits"
+      }
+    },
     free: {
       eventos: "{{events}} active events (routines + habits)",
       etiquetas: "{{tags}} colored tags",

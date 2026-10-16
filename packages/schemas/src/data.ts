@@ -124,6 +124,30 @@ export const petSchema = z.object({
 });
 export type Pet = z.infer<typeof petSchema>;
 
+// Mini hábito de una RUTINA (oct 2026), como un ejercicio de gimnasio:
+// series × repeticiones, series × tiempo o check simple; peso y descanso opcionales.
+export const routineStepSchema = z.object({
+  id: z.string(),
+  itemId: z.string(),
+  text: z.string(),
+  order: z.number().int(),
+  sets: z.number().int(),
+  reps: z.number().int().nullable(),
+  durationSec: z.number().int().nullable(),
+  weightKg: z.number().nullable(),
+  restSec: z.number().int().nullable(),
+  note: z.string().nullable(),
+});
+export type RoutineStep = z.infer<typeof routineStepSchema>;
+
+// Series hechas de un mini hábito un día. Completo = count >= sets.
+export const stepCompletionSchema = z.object({
+  stepId: z.string(),
+  day: dayKeySchema,
+  count: z.number().int(),
+});
+export type StepCompletion = z.infer<typeof stepCompletionSchema>;
+
 // --- Snapshot completo de GET /api/data ---
 export const dataSnapshotSchema = z.object({
   items: z.array(itemSchema),
@@ -133,6 +157,11 @@ export const dataSnapshotSchema = z.object({
   appDays: z.array(dayKeySchema), // días con la app abierta ("YYYY-MM-DD")
   tags: z.array(tagSchema),
   onboardingProfile: onboardingProfileSchema.nullable().optional(),
+  // Opcionales: un backend viejo no los manda.
+  steps: z.array(routineStepSchema).optional().default([]),
+  stepCompletions: z.array(stepCompletionSchema).optional().default([]),
+  // Días de racha salvados (protector, video o pago): cuentan para la racha.
+  streakSaves: z.array(dayKeySchema).optional().default([]),
 });
 export type DataSnapshot = z.infer<typeof dataSnapshotSchema>;
 

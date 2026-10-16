@@ -1,0 +1,67 @@
+// Cabezas animadas del gecko (zips mini-princesa/mago/ninja de Oscar, reducidas a 144 px).
+// Se usan en las mini notificaciones (+XP). Generado: un require por cuadro.
+import type { ImageSourcePropType } from "react-native";
+import type { GeckoType } from "@recallyah/schemas";
+
+/* eslint-disable @typescript-eslint/no-require-imports */
+export const HEAD_FRAMES: Partial<Record<GeckoType, ImageSourcePropType[]>> = {
+  princesa: [
+    require("../../../assets/pet/cabezas/princesa/1.png"),
+    require("../../../assets/pet/cabezas/princesa/2.png"),
+    require("../../../assets/pet/cabezas/princesa/3.png"),
+    require("../../../assets/pet/cabezas/princesa/4.png"),
+    require("../../../assets/pet/cabezas/princesa/5.png"),
+    require("../../../assets/pet/cabezas/princesa/6.png"),
+    require("../../../assets/pet/cabezas/princesa/7.png"),
+    require("../../../assets/pet/cabezas/princesa/8.png"),
+    require("../../../assets/pet/cabezas/princesa/9.png"),
+    require("../../../assets/pet/cabezas/princesa/10.png"),
+    require("../../../assets/pet/cabezas/princesa/11.png"),
+    require("../../../assets/pet/cabezas/princesa/12.png"),
+    require("../../../assets/pet/cabezas/princesa/13.png"),
+    require("../../../assets/pet/cabezas/princesa/14.png"),
+    require("../../../assets/pet/cabezas/princesa/15.png"),
+    require("../../../assets/pet/cabezas/princesa/16.png"),
+    require("../../../assets/pet/cabezas/princesa/17.png"),
+  ],
+  mago: [
+    require("../../../assets/pet/cabezas/mago/1.png"),
+    require("../../../assets/pet/cabezas/mago/2.png"),
+    require("../../../assets/pet/cabezas/mago/3.png"),
+    require("../../../assets/pet/cabezas/mago/4.png"),
+    require("../../../assets/pet/cabezas/mago/5.png"),
+    require("../../../assets/pet/cabezas/mago/6.png"),
+    require("../../../assets/pet/cabezas/mago/7.png"),
+    require("../../../assets/pet/cabezas/mago/8.png"),
+    require("../../../assets/pet/cabezas/mago/9.png"),
+    require("../../../assets/pet/cabezas/mago/10.png"),
+    require("../../../assets/pet/cabezas/mago/11.png"),
+    require("../../../assets/pet/cabezas/mago/12.png"),
+    require("../../../assets/pet/cabezas/mago/13.png"),
+    require("../../../assets/pet/cabezas/mago/14.png"),
+    require("../../../assets/pet/cabezas/mago/15.png"),
+    require("../../../assets/pet/cabezas/mago/16.png"),
+    require("../../../assets/pet/cabezas/mago/17.png"),
+  ],
+  ninja: [
+    require("../../../assets/pet/cabezas/ninja/1.png"),
+    require("../../../assets/pet/cabezas/ninja/2.png"),
+    require("../../../assets/pet/cabezas/ninja/3.png"),
+    require("../../../assets/pet/cabezas/ninja/4.png"),
+    require("../../../assets/pet/cabezas/ninja/5.png"),
+    require("../../../assets/pet/cabezas/ninja/6.png"),
+    require("../../../assets/pet/cabezas/ninja/7.png"),
+    require("../../../assets/pet/cabezas/ninja/8.png"),
+    require("../../../assets/pet/cabezas/ninja/9.png"),
+    require("../../../assets/pet/cabezas/ninja/10.png"),
+    require("../../../assets/pet/cabezas/ninja/11.png"),
+    require("../../../assets/pet/cabezas/ninja/12.png"),
+    require("../../../assets/pet/cabezas/ninja/13.png"),
+    require("../../../assets/pet/cabezas/ninja/14.png"),
+    require("../../../assets/pet/cabezas/ninja/15.png"),
+    require("../../../assets/pet/cabezas/ninja/16.png"),
+    require("../../../assets/pet/cabezas/ninja/17.png"),
+    require("../../../assets/pet/cabezas/ninja/18.png"),
+  ],
+};
+/* eslint-enable @typescript-eslint/no-require-imports */

@@ -19,7 +19,6 @@ import {
   Bell,
   Check,
   ChevronRight,
-  Timer,
   FileText,
   KeyRound,
   Languages,
@@ -48,14 +47,13 @@ import { dialogConfirm, dialogError, dialogExito } from "../../src/shell/dialog"
 import { useAuth } from "../../src/auth/AuthContext";
 import { api } from "../../src/lib/api";
 import { queryClient } from "../../src/lib/query";
-import { isSoundMuted, setSoundMuted } from "../../src/lib/sound";
+import { isSoundMuted, setSoundMuted, tic } from "../../src/lib/sound";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
 import { ChangePasswordSheet } from "../../src/auth/ChangePasswordSheet";
 import { useArchivedCount } from "../../src/features/config/ArchivedItems";
 import { useFrozenCount } from "../../src/features/config/useSnapshotItems";
 import { FREE_LIMITS, MAX_TAGS_PRO, PRO_AI_DAILY, showPro } from "../../src/features/config/pro";
 import { useExactAlarm } from "../../src/features/reminders/useExactAlarm";
-import { useUsageAccess } from "../../src/features/ligas/useUsageAccess";
 import { showWidgetTutorial } from "../../src/features/widgets/tutorialStore";
 import { HabitWidgetPickerSheet } from "../../src/features/widgets/HabitWidgetPickerSheet";
 import { WIDGETS_ENABLED } from "../../src/widgets/enabled";
@@ -63,6 +61,7 @@ import { openExactAlarmSettings } from "../../modules/exact-alarm";
 import { useAiConsent } from "../../src/features/assistant/consent";
 import { GoalProgressBar } from "../../src/features/onboarding/GoalProgressBar";
 import { insigniaLocalizada, metaLocalizada } from "../../src/features/onboarding/labels";
+import { MyAvatar, MySummary } from "../../src/features/friends/MySummary";
 import { goalProgress } from "../../src/features/onboarding/progress";
 import {
   enablePush,
@@ -95,7 +94,6 @@ export default function AjustesScreen() {
   // Se reconsulta al volver a la app: el permiso se concede en Ajustes del SISTEMA,
   // así que cuando cambia, Recallyah está en segundo plano.
   const exactAlarm = useExactAlarm();
-  const usageAccess = useUsageAccess();
   const [revoking, setRevoking] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [resending, setResending] = useState(false);
@@ -265,9 +263,8 @@ export default function AjustesScreen() {
       >
         {/* Perfil */}
         <View style={styles.profile}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initial}</Text>
-          </View>
+          {/* Foto de perfil = su personaje (se elige en Racha → Amigos). */}
+          <MyAvatar size={64} />
           <View style={{ flex: 1, minWidth: 0 }}>
             {editingName ? (
               <View style={styles.nameEditRow}>
@@ -340,6 +337,9 @@ export default function AjustesScreen() {
             ) : null}
           </View>
         </View>
+
+        {/* Su resumen: racha, XP, liga, personajes y amigos (Oscar, 16 oct). */}
+        <MySummary />
 
         {/* Verificación de correo: solo si la cuenta no está verificada. */}
         {user && !user.emailVerified && (
@@ -553,6 +553,7 @@ export default function AjustesScreen() {
             </View>
             <Pressable
               style={[styles.switch, soundOn && styles.switchOn]}
+                onPressIn={tic}
               onPress={toggleSound}
               accessibilityRole="switch"
               accessibilityState={{ checked: soundOn }}
@@ -576,6 +577,7 @@ export default function AjustesScreen() {
             ) : (
               <Pressable
                 style={[styles.switch, pushOn && styles.switchOn]}
+                onPressIn={tic}
                 onPress={togglePush}
                 accessibilityRole="switch"
                 accessibilityLabel={tr("ajustes.preferencias.avisos.titulo")}
@@ -609,24 +611,6 @@ export default function AjustesScreen() {
             </Pressable>
           )}
 
-          {/* Uso de apps: igual que la alarma. Si tocó "Ahora no" en Ligas, esta
-              es la única forma de activar el tiempo salvado de verdad. */}
-          {usageAccess.needsPermission && (
-            <Pressable
-              style={styles.actionRow}
-              onPress={() => void usageAccess.openSettings()}
-              accessibilityRole="button"
-            >
-              <View style={styles.rowLead}>
-                <Timer size={19} color={t.colors.streak} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.rowLabel}>{tr("ajustes.preferencias.usoPantalla.titulo")}</Text>
-                  <Text style={styles.rowHint}>{tr("ajustes.preferencias.usoPantalla.hint")}</Text>
-                </View>
-              </View>
-              <ChevronRight size={18} color={t.colors.textFaint} />
-            </Pressable>
-          )}
         </View>
 
         {/* Congelados por el plan: solo aparece si hay algo que resolver. Es la
@@ -673,6 +657,7 @@ export default function AjustesScreen() {
             ) : (
               <Pressable
                 style={[styles.switch, aiConsent && styles.switchOn]}
+                onPressIn={tic}
                 onPress={toggleAiConsent}
                 accessibilityRole="switch"
                 accessibilityLabel={tr("ajustes.privacidad.asistente.titulo")}

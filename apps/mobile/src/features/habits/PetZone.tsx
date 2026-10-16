@@ -23,7 +23,11 @@ const STAGE_CROP = 0.82;
 // Zona protagonista de la mascota (PetZone del web), arriba de Hábitos. Anima
 // por frames: el gecko en idle (loop); tocalo para la animación de interacción;
 // el huevo se rompe/mueve al tocarlo. Barra de fase + racha de conexión.
-export function PetZone() {
+// dark: el fondo de Hábitos es oscuro → textos claros. onFeetY: alto (dentro de
+// la zona) donde quedan los pies del gecko, para pararlo sobre la plataforma.
+export function PetZone({ dark = false, onFeetY }: { dark?: boolean; onFeetY?: (y: number) => void } = {}) {
+  const ink = dark ? "#ffffff" : undefined;
+  const inkSoft = dark ? "rgba(255,255,255,0.8)" : undefined;
   const t = useTheme();
   const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
@@ -191,15 +195,18 @@ export function PetZone() {
           style={styles.collBtn}
           accessibilityLabel={tr("habits.petZone.verGeckos")}
         >
-          <LayoutGrid size={18} color={t.colors.textSoft} />
+          <LayoutGrid size={18} color={inkSoft ?? t.colors.textSoft} />
         </Pressable>
       )}
-      <Text style={[styles.header, view.phase !== "born" && styles.headerLabel]}>{header}</Text>
+      <Text style={[styles.header, view.phase !== "born" && styles.headerLabel, ink ? { color: ink } : null]}>{header}</Text>
 
       {view.phase === "born" && activeType ? (
         <>
           <GestureDetector gesture={swipe}>
-          <View style={styles.phaseNav}>
+          <View
+            style={styles.phaseNav}
+            onLayout={(e) => onFeetY?.(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
+          >
             <Pressable
               onPress={prevPhase}
               disabled={viewPhase <= 1}
@@ -207,7 +214,7 @@ export function PetZone() {
               style={styles.arrow}
               accessibilityLabel={tr("habits.petZone.faseAnterior")}
             >
-              <ChevronLeft size={26} color={viewPhase <= 1 ? t.colors.border : t.colors.textSoft} />
+              <ChevronLeft size={26} color={viewPhase <= 1 ? t.colors.border : (inkSoft ?? t.colors.textSoft)} />
             </Pressable>
 
             <Pressable
@@ -249,12 +256,12 @@ export function PetZone() {
               style={styles.arrow}
               accessibilityLabel={tr("habits.petZone.faseSiguiente")}
             >
-              <ChevronRight size={26} color={viewPhase >= 3 ? t.colors.border : t.colors.textSoft} />
+              <ChevronRight size={26} color={viewPhase >= 3 ? t.colors.border : (inkSoft ?? t.colors.textSoft)} />
             </Pressable>
           </View>
           </GestureDetector>
 
-          <Text style={styles.phaseLabel}>
+          <Text style={[styles.phaseLabel, inkSoft ? { color: inkSoft } : null]}>
             {tr("habits.petZone.faseDeTotal", { fase: viewPhase })}
             {lockedView
               ? ` · ${tr("habits.petZone.bloqueada")}`
@@ -265,7 +272,7 @@ export function PetZone() {
 
           <View style={styles.streak}>
             <FlameIcon size={16} />
-            <Text style={styles.streakText}>
+            <Text style={[styles.streakText, dark ? { color: "#ffd166" } : null]}>
               {tr("habits.petZone.diasEnRecallyah", { count: view.connStreak })}
             </Text>
           </View>
@@ -288,7 +295,7 @@ export function PetZone() {
             loop={false}
             style={{ width: eggSize, height: eggSize }}
           />
-          <Text style={styles.phaseLabel}>{tr("habits.petZone.rompiendoCascaron")}</Text>
+          <Text style={[styles.phaseLabel, inkSoft ? { color: inkSoft } : null]}>{tr("habits.petZone.rompiendoCascaron")}</Text>
         </>
       ) : (
         <>
@@ -318,7 +325,7 @@ export function PetZone() {
               />
             )}
           </Pressable>
-          <Text style={styles.phaseLabel}>
+          <Text style={[styles.phaseLabel, inkSoft ? { color: inkSoft } : null]}>
             {tr("habits.petZone.diaDeIncubacion", {
               dia: Math.min(view.incubated, INCUBATION_DAYS),
               total: INCUBATION_DAYS,
@@ -352,13 +359,8 @@ export function PetZone() {
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
+    // Oscar (16 oct): SIN caja — el gecko va directo sobre el fondo elegido.
     zone: {
-      backgroundColor: t.colors.surface,
-      borderWidth: 1,
-      borderColor: t.colors.border,
-      borderBottomWidth: 3,
-      borderBottomColor: t.colors.cardLip,
-      borderRadius: t.radius.lg,
       paddingTop: t.spacing.lg,
       paddingBottom: t.spacing.md,
       paddingHorizontal: t.spacing.lg,

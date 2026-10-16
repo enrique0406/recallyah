@@ -41,6 +41,8 @@ import { useStoreCatalog } from "../src/features/store/useStoreCatalog";
 import { useDivisas } from "../src/features/divisas/useDivisas";
 import { useGcoinPurchase } from "../src/features/divisas/useGcoinPurchase";
 import { GeckoOffer } from "../src/features/geckos/GeckoOffer";
+import { Potenciadores, type RenderBuy } from "../src/features/inventory/Potenciadores";
+import { CofresEnVenta, FondosEnVenta } from "../src/features/inventory/FondosYCofres";
 import type { ConversionPack, IapGcoinPack } from "../src/features/divisas/api";
 import {
   dialogConfirm,
@@ -634,6 +636,22 @@ export default function TiendaScreen() {
     // decirle, ya sabe lo que hizo.
   };
 
+  // Botón de compra de madera (marrón en geckoins, dorado en gcoins) para las
+  // secciones de inventario: potenciadores, fondos y cofres.
+  const renderBuy: RenderBuy = (b) => (
+    <BuyButton
+      key={b.key}
+      label={b.label}
+      coinImg={b.currency === "gcoin" ? GCOIN : GECKCOIN}
+      gold={b.currency === "gcoin"}
+      busy={b.busy}
+      disabled={b.disabled}
+      onPress={b.onPress}
+      t={t}
+      styles={styles}
+    />
+  );
+
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScrollView
@@ -723,6 +741,27 @@ export default function TiendaScreen() {
             {/* Pro DESPUÉS de las monedas: banner con borde de colores. Al tocarlo
                 abre la hoja de beneficios de siempre. */}
             <ProBanner esPro={esPro} onPress={() => showPro(null)} t={t} styles={styles} />
+
+            {/* Potenciadores (Parte 10): protector y pociones de XP, en geckoins o gcoins. */}
+            <View style={styles.section}>
+              <SectionSign label={tr("inventario.seccion")} styles={styles} />
+              <Text style={styles.sectSub}>{tr("inventario.seccionSub")}</Text>
+              <Potenciadores renderBuy={renderBuy} />
+            </View>
+
+            {/* Cofres a la venta: se abren enseguida (pantalla completa). */}
+            <View style={styles.section}>
+              <SectionSign label={tr("inventario.cofresSeccion")} styles={styles} />
+              <Text style={styles.sectSub}>{tr("inventario.cofresSub")}</Text>
+              <CofresEnVenta renderBuy={renderBuy} />
+            </View>
+
+            {/* Fondos de Hábitos (mismo precio que los personajes). */}
+            <View style={styles.section}>
+              <SectionSign label={tr("inventario.fondosSeccion")} styles={styles} />
+              <Text style={styles.sectSub}>{tr("inventario.fondosSub")}</Text>
+              <FondosEnVenta renderBuy={renderBuy} />
+            </View>
 
             {/* Paquetes de colores para las etiquetas. Se aplican en Rutinas →
                 #tags; acá solo se compran. Carrusel (uno por vista, con puntos). */}

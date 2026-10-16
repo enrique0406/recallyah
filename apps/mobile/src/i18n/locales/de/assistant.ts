@@ -2,8 +2,8 @@ export default {
   assistant: {
     crearPorVozOTexto: "Per Sprache oder Text erstellen",
     extraccion: {
-      errorRed: "Keine Verbindung möglich. Versuch es noch mal.",
-      cuotaAgotada: "Du hast das heutige Limit des Assistenten erreicht. Versuch es morgen noch mal.",
+      errorRed: "Keine Verbindung möglich. Bitte erneut versuchen.",
+      cuotaAgotada: "Sie haben das heutige Limit des Assistenten erreicht. Bitte morgen erneut versuchen.",
     },
     consentimiento: {
       errorGuardar: "Die Antwort konnte nicht gespeichert werden. Verbindung prüfen.",
@@ -17,6 +17,8 @@ export default {
     resumen: {
       habitos_one: "{{count}} Gewohnheit erstellt",
       habitos_other: "{{count}} Gewohnheiten erstellt",
+      rutinas_one: "{{count}} Routine erstellt",
+      rutinas_other: "{{count}} Routinen erstellt",
       eventos_one: "{{count}} Ereignis erstellt",
       eventos_other: "{{count}} Ereignisse erstellt",
       cosas_one: "{{count}} Sache erstellt",
@@ -25,8 +27,8 @@ export default {
     },
     saludos: {
       queCreamos: "Welche Gewohnheit oder Routine erstellen wir?",
-      decimeConNombre: "Sag mir, was organisiert werden soll, {{name}}",
-      decimeSinNombre: "Sag mir, was organisiert werden soll, und ich erstelle es",
+      decimeConNombre: "Sagen Sie, was organisiert werden soll, {{name}}",
+      decimeSinNombre: "Sagen Sie, was organisiert werden soll, und ich erstelle es",
       dictaOEscribi: "Diktieren oder schreiben, und es wird hinzugefügt",
       captura: "Eine Gewohnheit per Sprache oder Text erfassen",
     },
@@ -77,6 +79,26 @@ export default {
     },
   },
   pro: {
+    "planes": {
+      "titulo": "Wählen Sie Ihren Plan",
+      "gratis": "Gratis",
+      "pro": "Pro",
+      "actual": "Ihr aktueller Plan",
+      "premium": "PREMIUM",
+      "actualizar": "Auf Pro upgraden",
+      "f": {
+        "rutinas": "{{n}} Routinen",
+        "habitos": "{{n}} Gewohnheiten",
+        "eventos": "{{n}} Termine",
+        "mini": "{{n}} Mini-Gewohnheiten pro Routine"
+      },
+      "p": {
+        "rutinas": "Unbegrenzte Routinen",
+        "habitos": "Unbegrenzte Gewohnheiten",
+        "eventos": "Unbegrenzte Termine",
+        "mini": "Unbegrenzte Mini-Gewohnheiten"
+      }
+    },
     free: {
       eventos: "{{events}} aktive Ereignisse (Routinen + Gewohnheiten)",
       etiquetas: "{{tags}} farbige Tags",

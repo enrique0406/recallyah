@@ -168,6 +168,17 @@ export function createApiClient(config: ApiClientConfig) {
       return persistAuth(res);
     },
 
+    // "Iniciar sesión con Apple": canjea el identityToken por nuestra sesión.
+    // `name` solo viene la primera vez (Apple no lo repite).
+    async loginWithApple(identityToken: string, name?: string): Promise<AuthUser> {
+      const res = await request<AuthResponse>("/auth/apple", {
+        method: "POST",
+        body: { identityToken, name },
+        schema: authResponseSchema,
+      });
+      return persistAuth(res);
+    },
+
     // Hidrata la sesión actual. Devuelve null si no hay sesión (401); relanza
     // ante fallos transitorios (red/5xx) para que el caller no asuma "deslogueado".
     async me(): Promise<AuthUser | null> {

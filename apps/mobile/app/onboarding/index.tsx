@@ -18,7 +18,7 @@ import { useRoutines } from "../../src/features/routines/useRoutines";
 import { useAuth } from "../../src/auth/AuthContext";
 import { api } from "../../src/lib/api";
 import { dialogError } from "../../src/shell/dialog";
-import { usePlan } from "../../src/features/config/pro";
+import { showPro, usePlan } from "../../src/features/config/pro";
 import { normalizeTagName } from "../../src/domain/tags";
 import {
   CATEGORIA_SLUG,
@@ -43,7 +43,8 @@ import { writeLocalOnboarding } from "../../src/features/onboarding/localProfile
 import { playTap } from "../../src/lib/sound";
 import type { OnboardingProfile } from "@recallyah/schemas";
 
-const STEPS = 6;
+// Oscar (15 oct): 1 = "¿Qué quiere ser?" … 6 = hábitos sugeridos, 7 = Pro o gratis.
+const STEPS = 7;
 
 export default function OnboardingScreen() {
   const t = useTheme();
@@ -54,6 +55,7 @@ export default function OnboardingScreen() {
   const { canAddItems } = usePlan();
 
   const [step, setStep] = useState(1);
+  const [plan, setPlan] = useState<"pro" | "gratis" | null>(null);
   const [categoria, setCategoria] = useState<Categoria | null>(null);
   const [obstaculo, setObstaculo] = useState<Obstaculo | null>(null);
   const [metaPreset, setMetaPreset] = useState<string | null>(null);
@@ -94,7 +96,8 @@ export default function OnboardingScreen() {
     (step === 3 && metaTresMeses.length > 0) ||
     (step === 4 && !!momentoDia) ||
     step === 5 ||
-    step === 6;
+    step === 6 ||
+    (step === 7 && !!plan);
 
   const goNext = () => {
     if (!canContinue || saving) return;
@@ -125,6 +128,8 @@ export default function OnboardingScreen() {
       }
       if (updated.id) await writeLocalOnboarding(updated.id, saved);
       setUser({ ...updated, onboardingProfile: saved, onboardingCompletado: true });
+      // Eligió empezar con Pro: se abre la hoja de Pro de siempre (compra).
+      if (plan === "pro") setTimeout(() => showPro(null), 600);
     } catch {
       dialogError(tr("common.ups"), tr("onboarding.errorGuardar"));
     } finally {
@@ -161,7 +166,9 @@ export default function OnboardingScreen() {
   const titleFor = () => {
     switch (step) {
       case 1:
-        return tr("onboarding.categoria.titulo");
+        return tr("modales.queSerTitulo");
+      case 7:
+        return tr("modales.planTitulo");
       case 2:
         return tr("onboarding.obstaculo.titulo");
       case 3:
@@ -183,7 +190,9 @@ export default function OnboardingScreen() {
   const subtitleFor = () => {
     switch (step) {
       case 1:
-        return tr("onboarding.categoria.subtitulo");
+        return tr("modales.queSerSub");
+      case 7:
+        return tr("modales.planSub");
       case 2:
         return tr("onboarding.obstaculo.subtitulo");
       case 3:
@@ -246,7 +255,7 @@ export default function OnboardingScreen() {
           CATEGORIAS.map((c) => (
             <OptionCard
               key={c}
-              label={tr(`onboarding.categorias.${CATEGORIA_SLUG[c]}`)}
+              label={`${tr(`onboarding.arquetipos.${CATEGORIA_SLUG[c]}`)} · ${tr(`onboarding.categorias.${CATEGORIA_SLUG[c]}`)}`}
               selected={categoria === c}
               onPress={() => {
                 setCategoria(c);
@@ -410,6 +419,23 @@ export default function OnboardingScreen() {
             >
               <Text style={styles.mineBtnText}>{tr("onboarding.resultados.crearMia")}</Text>
             </Pressable>
+          </>
+        )}
+
+        {step === 7 && (
+          <>
+            <OptionCard
+              label={`${tr("modales.planPro")} — ${tr("modales.planProSub")}`}
+              selected={plan === "pro"}
+              onPress={() => setPlan("pro")}
+              styles={styles}
+            />
+            <OptionCard
+              label={`${tr("modales.planGratis")} — ${tr("modales.planGratisSub")}`}
+              selected={plan === "gratis"}
+              onPress={() => setPlan("gratis")}
+              styles={styles}
+            />
           </>
         )}
       </ScrollView>

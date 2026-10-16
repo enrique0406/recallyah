@@ -5,6 +5,7 @@ import { api } from "../../lib/api";
 import { SNAPSHOT_KEY, fetchSnapshot } from "./api";
 import {
   connectionStreak,
+  streakDays,
   EMPTY_PET,
   geckoOrder,
   geckoPhase,
@@ -63,15 +64,17 @@ export function usePet(): PetView {
   const pet = data?.pet ?? EMPTY_PET;
   const appDays = data?.appDays ?? NO_APP_DAYS;
   const completions = data?.completions ?? NO_COMPLETIONS;
+  const items = data?.items;
 
   // Memoizado: `petPoints` recorre TODAS las completions (~950) y esto se calculaba
   // en cada render de PetZone — que re-renderiza con cada palomeo, y encima mientras
   // el gecko anima. Ahora solo se recalcula si cambia el snapshot.
   const incubated = useMemo(() => incubationDayCount(appDays), [appDays]);
-  const connStreak = useMemo(() => connectionStreak(appDays), [appDays]);
+  const saves = data?.streakSaves ?? NO_APP_DAYS;
+  const connStreak = useMemo(() => connectionStreak(streakDays(appDays, saves)), [appDays, saves]);
   const points = useMemo(
-    () => (PET_MAX ? GECKO_SPAN * GECKO_SEQUENCE.length : petPoints(completions)),
-    [completions],
+    () => (PET_MAX ? GECKO_SPAN * GECKO_SEQUENCE.length : petPoints(completions, items ?? [])),
+    [completions, items],
   );
   const order = useMemo(() => geckoOrder(pet.tipo), [pet.tipo]);
   const unlocked = unlockedGeckoCount(points);

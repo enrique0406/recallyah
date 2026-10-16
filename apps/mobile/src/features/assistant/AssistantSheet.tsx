@@ -16,6 +16,7 @@ import { brandFonts } from "../../theme/fonts";
 import { BottomSheet } from "../../shell/BottomSheet";
 import { useAuth } from "../../auth/AuthContext";
 import { useItemMutations, type NewItemInput } from "../routines/mutations";
+import { useStepMutations } from "../routines/steps";
 import { countWords, FREE_LIMITS, showPro, usePlan } from "../config/pro";
 import {
   extractItems,
@@ -37,8 +38,10 @@ interface Result {
 
 function resumen(items: ExtractedItem[], tr: (key: string, opts?: Record<string, unknown>) => string): string {
   const n = items.length;
-  if (items.every((e) => e.isHabit)) return tr("assistant.resumen.habitos", { count: n });
-  if (items.every((e) => !e.isHabit)) return tr("assistant.resumen.eventos", { count: n });
+  const kind = (e: ExtractedItem) => e.kind ?? (e.isHabit ? "habit" : "routine");
+  if (items.every((e) => kind(e) === "habit")) return tr("assistant.resumen.habitos", { count: n });
+  if (items.every((e) => kind(e) === "routine")) return tr("assistant.resumen.rutinas", { count: n });
+  if (items.every((e) => kind(e) === "event")) return tr("assistant.resumen.eventos", { count: n });
   return tr("assistant.resumen.cosas", { count: n });
 }
 
@@ -76,7 +79,8 @@ export function AssistantSheet({
   const router = useRouter();
   const { user } = useAuth();
   const { createItem } = useItemMutations();
-  const { remainingItems, aiWordLimit } = usePlan();
+  const { remainingItems, aiWordLimit, isPro } = usePlan();
+  const { addStep } = useStepMutations(isPro);
 
   const [input, setInput] = useState("");
   const [greeting, setGreeting] = useState("");
@@ -200,10 +204,15 @@ export function AssistantSheet({
           days: e.days && e.days.length ? e.days : undefined,
           isHabit: e.isHabit,
           target: e.isHabit ? e.target : undefined,
+          date: e.date,
           order: nextOrder + i,
           archived: false,
         };
-        await createItem(item, e.tag ? [e.tag] : []);
+        const id = await createItem(item, e.tag ? [e.tag] : []);
+        // Rutina con sus mini hábitos (ej. "rutina de pierna: sentadillas 4x12…").
+        for (const st of e.steps ?? []) {
+          if (!addStep(id, { text: st.text, sets: st.sets, reps: st.reps ?? null, durationSec: st.durationSec ?? null })) break;
+        }
       }
     } catch {
       setError(tr("assistant.errores.noPudeCrearTodo"));
@@ -222,8 +231,9 @@ export function AssistantSheet({
   const irAlResultado = () => {
     if (!result) return;
     const allHabits = result.items.every((e) => e.isHabit);
+    const allEvents = result.items.every((e) => e.kind === "event");
     onClose();
-    router.push(allHabits ? "/habitos" : "/");
+    router.push(allHabits ? "/habitos" : allEvents ? "/calendario" : "/");
     if (result.dropped > 0) {
       if (proTimerRef.current) clearTimeout(proTimerRef.current);
       proTimerRef.current = setTimeout(() => {

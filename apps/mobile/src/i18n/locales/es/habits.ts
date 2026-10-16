@@ -94,7 +94,7 @@ export default {
       enCurso: "Cronómetro en curso",
     },
     timer: {
-      listoCuerpo: "La repetición terminó. Abrí Recallyah para marcarla.",
+      listoCuerpo: "La repetición terminó. Abrir Recallyah para marcarla.",
     },
   },
   routines: {
@@ -134,9 +134,9 @@ export default {
       tipoRutina: "Rutina",
       tipoEvento: "Evento",
       desc: {
-        routine: "Crea un conjunto de actividades relacionadas que quieres realizar de forma recurrente.",
-        habit: "Crea una actividad que quieres repetir regularmente y llevar un seguimiento de ella.",
-        event: "Algo que necesitas realizar en una fecha u hora específica.",
+        routine: "Un conjunto de actividades relacionadas que se quieren realizar de forma recurrente.",
+        habit: "Una actividad que se quiere repetir con regularidad y llevar en seguimiento.",
+        event: "Algo que se necesita realizar en una fecha u hora específica.",
       },
       placeholderTexto: "¿Qué se quiere hacer?",
       placeholderEvento: "Nombre del evento",

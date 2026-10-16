@@ -3,7 +3,8 @@
 // tipo, progresión por fases/puntos y racha de conexión. El backend es la
 // fuente de verdad del estado del pet (llega en el snapshot); estos helpers
 // derivan lo que la UI del PetZone necesita mostrar.
-import type { Completion, GeckoType, Pet } from "@recallyah/schemas";
+import type { Completion, GeckoType, Item, Pet } from "@recallyah/schemas";
+import { timesPerDayOf } from "./lens";
 import { addDays, dayKeyToDate, toDayKey } from "./dates";
 import i18n from "../i18n/config";
 
@@ -69,6 +70,11 @@ export function withinGeckoPoints(points: number): number {
 
 // Racha de conexión: días consecutivos (terminando hoy) con la app abierta. No
 // rompe si hoy aún no se registró: arranca desde ayer.
+/** Días que cuentan para la racha: los abiertos + los salvados (protector, video o pago). */
+export function streakDays(appDays: string[], saves: readonly string[] = []): string[] {
+  return saves.length ? [...new Set([...appDays, ...saves])] : appDays;
+}
+
 export function connectionStreak(appDays: string[]): number {
   const set = new Set(appDays);
   let cursor = new Date();
@@ -142,10 +148,31 @@ export function pointsForDay(n: number): number {
 // Puntos de progreso: se agrupa por día y se aplican los tramos. Se cuenta 1
 // evento por FILA, no por `count`: un hábito marcado 5 veces en el día sigue
 // siendo un evento (es como funcionaba antes y no cambia).
-export function petPoints(completions: Completion[]): number {
+//
+// XP (Oscar, 15 oct 2026; espejo de backend core/domain/pet-points.ts): las XP SON
+// los puntos de la barra. Desde XP_START_DAY cada item que queda COMPLETO suma 5
+// (hábito) o 10 (rutina); lo anterior conserva los tramos de siempre.
+// TODO(Oscar): confirmar si los eventos de fecha fija dan XP (hoy 0).
+export const XP_START_DAY = "2026-10-15";
+export const XP_BY_KIND = { habit: 5, routine: 10, event: 0 } as const;
+
+export function xpOfItem(item: Pick<Item, "isHabit" | "date">): number {
+  return XP_BY_KIND[item.date ? "event" : item.isHabit ? "habit" : "routine"];
+}
+
+export function petPoints(completions: Completion[], items: Item[] = []): number {
   const porDia = new Map<string, number>();
-  for (const c of completions) porDia.set(c.day, (porDia.get(c.day) ?? 0) + 1);
-  let total = 0;
+  const byId = new Map(items.map((it) => [it.id, it]));
+  let xp = 0;
+  for (const c of completions) {
+    if (c.day < XP_START_DAY) {
+      porDia.set(c.day, (porDia.get(c.day) ?? 0) + 1);
+      continue;
+    }
+    const it = byId.get(c.itemId);
+    if (it && (c.count ?? 1) >= timesPerDayOf(it)) xp += xpOfItem(it);
+  }
+  let total = xp;
   for (const n of porDia.values()) total += pointsForDay(n);
   return total;
 }

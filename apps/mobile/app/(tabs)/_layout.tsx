@@ -9,7 +9,6 @@ import { Assistant } from "../../src/features/assistant/Assistant";
 import { CoinBar } from "../../src/features/coins/CoinBar";
 import { CoinFlightLayer } from "../../src/features/coins/CoinFlightLayer";
 import { ConfettiLayer } from "../../src/features/celebration/ConfettiLayer";
-import { DailyRewardCard } from "../../src/features/coins/DailyRewardCard";
 import { useTheme } from "../../src/theme/useTheme";
 
 // Navegación por secciones. El orden fija el de la barra:
@@ -151,11 +150,11 @@ export default function TabsLayout() {
       </View>
       {/* HUD de saldos: ocupa el lugar que dejó el botón flotante de Pro
           (right: 64), a la izquierda del asistente. Tocarlo abre la tienda. */}
-      <CoinBar />
-      <Assistant />
+      {/* Spec 3.1.1: en Hábitos no van las monedas ni la IA. */}
+      {focusedName !== "habitos" && <CoinBar />}
+      {focusedName !== "habitos" && <Assistant />}
       {/* Overlay de las monedas del día cerrado. Va último para quedar por
           encima de todo: es lo único que la app pide antes de dejar seguir. */}
-      <DailyRewardCard />
       {/* Las monedas en vuelo van ARRIBA DE TODO, incluida la tarjeta: mientras
           el modal se retira, las monedas ya van en camino y tienen que verse por
           delante. No intercepta toques. */}

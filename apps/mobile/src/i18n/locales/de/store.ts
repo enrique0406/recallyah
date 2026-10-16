@@ -97,7 +97,7 @@ export default {
     confirmarCompraTitulo: "{{name}} kaufen?",
     confirmarCompraMensaje: "Kostet {{price}} {{moneda}}. Ausgegebene Münzen werden nicht erstattet.",
     listoTitulo: "Fertig!",
-    tuyo: "Gehört dir",
+    tuyo: "Gehört Ihnen",
     conseguirPor: "Für {{price}} holen",
     noAlcanza: "Nicht genug",
     masPopular: "AM BELIEBTESTEN",
@@ -106,7 +106,7 @@ export default {
     laRecargaDeGcoin: "Das Aufladen von Gcoin",
     gcoinIap: {
       hechaTitulo: "Fertig!",
-      hechaMensaje: "{{amount}} Gcoin wurden deinem Guthaben gutgeschrieben.",
+      hechaMensaje: "{{amount}} Gcoin wurden Ihrem Guthaben gutgeschrieben.",
       pendienteMensaje:
         "Apple hat die Zahlung bereits abgebucht. Wenn sich das Guthaben nicht bewegt, Shop schließen und wieder öffnen.",
     },
@@ -147,7 +147,7 @@ export default {
       mensaje:
         "Anzeigen halten Recallyah am Laufen: Sie finanzieren den Server, auf dem Routinen und Fortschritt liegen, und deshalb ist die App kostenlos. Sie sind optional — es wird nie eine ohne Aufforderung angezeigt, und keine Funktion wird gesperrt, wenn sie nicht angesehen werden.\n\nSie dauert weniger als eine Minute und muss vollständig angesehen werden, um die Münzen zu erhalten. Wird sie vorher geschlossen, zählt es nicht.",
       graciasTitulo: "Danke fürs Ansehen!",
-      yaEnSaldo: "Sie sind bereits im Guthaben. Du kannst dir jederzeit eine weitere Anzeige ansehen.",
+      yaEnSaldo: "Sie sind bereits im Guthaben. Sie können jederzeit eine weitere Anzeige ansehen.",
       creditoProximaActualizacion: "Die automatische Gutschrift wird im nächsten Update aktiviert.",
       genial: "Klasse",
       sinAnunciosTitulo: "Momentan keine Anzeigen",

@@ -1,7 +1,7 @@
 import type { DataSnapshot, Item } from "@recallyah/schemas";
 import { fetchSnapshot } from "../features/habits/api";
 import { todayProgress } from "../domain/metrics";
-import { connectionStreak } from "../domain/pet";
+import { connectionStreak, streakDays } from "../domain/pet";
 import { resolveWidgetTheme, type ResolvedWidget, type WidgetState } from "./resolveWidgetTheme";
 import {
   applyNegativeThrottle,
@@ -33,7 +33,7 @@ function habitsTotalOf(items: Item[]): number {
 function buildState(snapshot: DataSnapshot, now: Date): WidgetState {
   const progress = todayProgress(snapshot.items, snapshot.completions);
   return {
-    streak: connectionStreak(snapshot.appDays),
+    streak: connectionStreak(streakDays(snapshot.appDays, snapshot.streakSaves)),
     everUsedApp: snapshot.appDays.length > 0,
     doneToday: progress.done,
     scheduledToday: progress.total,

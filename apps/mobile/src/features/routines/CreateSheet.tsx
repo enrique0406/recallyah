@@ -42,6 +42,7 @@ import { useItemMutations, type NewItemInput } from "./mutations";
 import { brandFonts } from "../../theme/fonts";
 import { StylePickerSheet } from "../store/StylePickerSheet";
 import { normalizeTagName } from "../../domain/tags";
+import { usePlan } from "../config/pro";
 
 type TimeMode = "none" | "morning" | "afternoon" | "exact";
 type Kind = "routine" | "habit" | "event";
@@ -76,7 +77,7 @@ export interface CreateSheetDefaults {
   daysPerWeek?: number;
 }
 
-const DURATION_MINS = [10, 15, 20, 30, 45, 60] as const;
+export const DURATION_MINS = [10, 15, 20, 30, 45, 60] as const;
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
@@ -112,6 +113,8 @@ export function CreateSheet({
   const router = useRouter();
   const { createItem, updateItem, setItemTags, updateTagColor, updateTagSkin } = useItemMutations();
   const editing = !!item;
+  const { isPro, canAddKind } = usePlan();
+  // Mini hábitos de la rutina nueva: cada rutina trae 3 (Oscar). Opcionales.
 
   const [text, setText] = useState("");
   const [kind, setKind] = useState<Kind>("routine");
@@ -250,6 +253,9 @@ export function CreateSheet({
   const save = async () => {
     const trimmed = text.trim();
     if (!trimmed || saving) return;
+    // Cupo del plan gratis por tipo (al crear, o al cambiar de tipo al editar).
+    const prevKind = item ? (item.date ? "event" : item.isHabit ? "habit" : "routine") : null;
+    if (prevKind !== kind && !canAddKind(kind)) return;
     setSaving(true);
     try {
       const payload = {
@@ -276,8 +282,15 @@ export function CreateSheet({
           order: nextOrder,
           archived: false,
         };
-        await createItem(input, selectedTags, preferredTagColors);
+        const id = await createItem(input, selectedTags, preferredTagColors);
         onSaved?.();
+        // Rutina nueva (Oscar, 16 oct): se abre la rutina con el formulario para
+        // agregarle hábitos (mismo formulario que hábitos, sin etiquetas).
+        if (kind === "routine") {
+          onClose();
+          router.push({ pathname: "/rutina/[id]", params: { id, agregar: "1" } } as never);
+          return;
+        }
       }
       onClose();
     } catch {
@@ -714,8 +727,20 @@ function NumberStrip({
   );
 }
 
-const makeStyles = (t: Theme) =>
+export const makeStyles = (t: Theme) =>
   StyleSheet.create({
+    stepInput: {
+      height: 44,
+      paddingHorizontal: t.spacing.md,
+      marginTop: t.spacing.sm,
+      borderRadius: t.radius.md,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      backgroundColor: t.colors.surface,
+      color: t.colors.text,
+      fontFamily: brandFonts.body,
+      fontSize: t.fontSize.body,
+    },
     head: {
       flexDirection: "row",
       alignItems: "center",

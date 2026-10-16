@@ -5,8 +5,8 @@ export default {
     editarNombreA11y: "Editar nombre",
     nombrePlaceholder: "Nombre",
     cuentaPorDefecto: "Cuenta",
-    insigniaPerfil: "Tu insignia",
-    haciaMeta: "Vas por buen camino hacia: {{meta}}",
+    insigniaPerfil: "Su insignia",
+    haciaMeta: "Va por buen camino hacia: {{meta}}",
     diasAMeta: "{{days}} de {{total}} días",
     verificarCorreo: {
       titulo: "Verificar el correo",

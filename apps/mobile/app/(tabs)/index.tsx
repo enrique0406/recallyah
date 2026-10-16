@@ -1,4 +1,7 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useRouter, type Href } from "expo-router";
+import { SNAPSHOT_KEY, fetchSnapshot } from "../../src/features/habits/api";
 import {
   FlatList,
   Pressable,
@@ -37,19 +40,30 @@ import { TEMPLATES } from "../../src/domain/templates";
 import { byTime, timesPerDayOf, type RoutineFilter } from "../../src/domain/lens";
 import { groupByDaypart } from "../../src/domain/dayparts";
 import { countOf } from "../../src/domain/metrics";
-import { dayKeyToDate, formatToday, todayKey } from "../../src/domain/dates";
+import { dayKeyToDate, formatDayLine } from "../../src/domain/dates";
+import { useToday } from "../../src/features/calendar/useToday";
+import { useConnStreak } from "../../src/features/habits/useConnStreak";
+import { FlameIcon } from "../../src/components/FlameIcon";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
 import { NextHorizonCard } from "../../src/features/onboarding/NextHorizonCard";
 import { OnboardingGoalToast } from "../../src/features/onboarding/OnboardingGoalToast";
 import { useOnboardingGoalCard } from "../../src/features/onboarding/useOnboardingGoalCard";
+import { GestureTutorial } from "../../src/features/routines/GestureTutorial";
 
 type Lens = RoutineFilter | "tags";
 
 // Fila de la lista virtualizada: o una cabecera de franja, o una tarjeta.
 type Row = { kind: "head"; label: string } | { kind: "card"; item: Item };
-const FILTERS: Lens[] = ["hoy", "semana", "horario", "libre", "tags"];
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+// Opciones en columnas (Oscar, oct 2026): Horario · Libre · Filtrar. Se quitaron
+// las pastillas Hoy y Semana: la vista del día es la de siempre (ninguna opción
+// marcada) y tocar la opción activa vuelve a ella. "Filtrar" es la vista de
+// #etiquetas de siempre.
+const FILTERS: Lens[] = ["horario", "libre", "tags"];
+const FILTER_LABEL: Record<string, string> = {
+  horario: "tabs.rutinas.filtros.horario",
+  libre: "tabs.rutinas.filtros.libre",
+  tags: "tabs.rutinas.filtros.filtrar",
+};
 
 const TPL_ICONS: Record<string, typeof Sparkles> = {
   morning: Sunrise,
@@ -59,6 +73,7 @@ const TPL_ICONS: Record<string, typeof Sparkles> = {
 
 export default function RutinasScreen() {
   const t = useTheme();
+  const router = useRouter();
   const { t: tr } = useTranslation();
   const { width } = useWindowDimensions();
   const styles = useMemo(() => makeStyles(t, width), [t, width]);
@@ -67,8 +82,18 @@ export default function RutinasScreen() {
     useRoutines();
   const showSkeleton = useSkeletonGate(isLoading);
   const goal = useOnboardingGoalCard(!showSkeleton);
-  const today = todayKey();
+  const today = useToday();
+  const streak = useConnStreak(today);
   const [selectedDay, setSelectedDay] = useState(today);
+  // Si estaba mirando "hoy" y pasa la medianoche, la selección sigue al día nuevo
+  // (si estaba mirando otro día, se queda donde está).
+  const prevToday = useRef(today);
+  useEffect(() => {
+    if (prevToday.current === today) return;
+    const before = prevToday.current;
+    setSelectedDay((sel) => (sel === before ? today : sel));
+    prevToday.current = today;
+  }, [today]);
   const selectedDate = dayKeyToDate(selectedDay);
   const isSelectedToday = selectedDay === today;
   const { createItem, createItemsBatch } = useItemMutations();
@@ -86,13 +111,16 @@ export default function RutinasScreen() {
     () => habitFireDays(scheduled, completions),
     [scheduled, completions],
   );
+  // Días salvados con protector (video o pago): círculo azul en la tira (Parte 2.1.8).
+  const { data: snap } = useQuery({ queryKey: SNAPSHOT_KEY, queryFn: fetchSnapshot });
+  const shieldDays = useMemo(() => new Set(snap?.streakSaves ?? []), [snap?.streakSaves]);
   const locked = selectedDay > today;
   const habitLocked = selectedDay !== today;
 
   // Crear cuesta un cupo del plan: si no queda, `canAddItems` abre la hoja Pro
   // con el aviso de tope y NO se abre el formulario (nada de escribir para nada).
+  // El cupo es POR TIPO: se valida al guardar, cuando ya se eligió el tipo.
   const openCreate = () => {
-    if (!canAddItems()) return;
     setEditItem(null);
     setSheetOpen(true);
   };
@@ -234,16 +262,33 @@ export default function RutinasScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      {/* Fila superior única: Hoy · Racha · (Monedas · IA, globales y flotantes
+          a la derecha). En otro día "Hoy" desaparece y no se reemplaza; la
+          racha no depende del día. La zona mide SIEMPRE lo mismo. */}
       <View style={styles.header}>
-        <Text
-          style={isSelectedToday ? styles.title : styles.titleDate}
-          numberOfLines={isSelectedToday ? undefined : 1}
-          adjustsFontSizeToFit={!isSelectedToday}
-          minimumFontScale={0.82}
-        >
-          {isSelectedToday ? tr("common.hoy") : cap(formatToday(selectedDate))}
+        <View style={styles.topRow}>
+          {isSelectedToday ? (
+            <Text style={styles.title} numberOfLines={1}>
+              {tr("common.hoy")}
+            </Text>
+          ) : null}
+          {/* Tocar la racha abre la pantalla de la racha y amigos (Parte 6). */}
+          <Pressable
+            style={styles.streak}
+            onPress={() => router.push("/racha" as unknown as Href)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={tr("tabs.rutinas.rachaA11y", { count: streak })}
+          >
+            <FlameIcon size={Math.round(styles.streakNum.fontSize * 1.35)} />
+            <Text style={styles.streakNum}>{streak}</Text>
+          </Pressable>
+        </View>
+        <Text style={styles.dateLine} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+          {isSelectedToday
+            ? tr("tabs.rutinas.hoyEs", { fecha: formatDayLine(selectedDate) })
+            : formatDayLine(selectedDate)}
         </Text>
-        {isSelectedToday ? <Text style={styles.sub}>{formatToday()}</Text> : null}
       </View>
 
       <WeekStrip
@@ -254,35 +299,31 @@ export default function RutinasScreen() {
         }}
         items={scheduled}
         fireDays={fireDays}
+        shieldDays={shieldDays}
       />
 
-      {/* El ScrollView de RN trae flexGrow:1: sin un wrap de altura fija se
-          come el hueco entre el calendario y la lista y deja las pills
-          flotando al medio (el espacio del screenshot). */}
-      <View style={styles.pillsWrap}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.pillsRow}
-          contentContainerStyle={styles.pills}
-        >
-          {FILTERS.map((key) => {
-            const on = filter === key;
-            const label = tr(`tabs.rutinas.filtros.${key}`);
-            return (
-              <Pressable
-                key={key}
-                style={[styles.pill, on && styles.pillOn]}
-                onPress={() => {
-                  setFilter(key);
-                  setTagFilter(null);
-                }}
-              >
-                <Text style={[styles.pillText, on && styles.pillTextOn]}>{label}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+      {/* Tres columnas del mismo ancho, en un wrap de altura fija. */}
+      <View style={[styles.pillsWrap, styles.pills]}>
+        {FILTERS.map((key) => {
+          const on = filter === key;
+          return (
+            <Pressable
+              key={key}
+              style={[styles.pill, on && styles.pillOn]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              onPress={() => {
+                // Tocar la activa vuelve a la vista del día.
+                setFilter(on ? "hoy" : key);
+                setTagFilter(null);
+              }}
+            >
+              <Text style={[styles.pillText, on && styles.pillTextOn]} numberOfLines={1}>
+                {tr(FILTER_LABEL[key])}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
 
       {goal.visible && goal.progress ? (
@@ -445,6 +486,9 @@ export default function RutinasScreen() {
       />
 
       <ItemOptionsSheet item={itemMenu} onEdit={openEdit} onClose={() => setItemMenu(null)} />
+
+      {/* Mini tutorial de gestos: solo la primera vez. */}
+      <GestureTutorial ready={!showSkeleton} />
     </SafeAreaView>
   );
 }
@@ -506,14 +550,41 @@ const makeStyles = (t: Theme, width = 390) => {
   const pillTextPad = vw(width, 0.018, { min: 6, max: 8 });
   // Respiro entre las lentes y la lista/eventos (antes iban pegados).
   const pillGap = vw(width, 0.028, { min: 8, max: 14 });
-  // "Domingo 13 de septiembre" en el mismo cuerpo que "Hoy" se parte en dos
-  // líneas. Más chico y relativo al ancho para que quepa en UNA fila.
-  const dateTitleFs = vw(width, 0.051, { min: 16, max: 20 });
+  // Línea de fecha: un poco más grande que el subtítulo de antes y con la fuente
+  // del título (Bricolage 800). Relativa al ancho para que quepa en UNA fila.
+  const dateLineFs = vw(width, 0.052, { min: 17, max: 22 });
+  const streakFs = vw(width, 0.062, { min: 21, max: 27 });
 
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: t.colors.bg },
     flex: { flex: 1 },
-    header: { paddingHorizontal: t.spacing.lg, paddingTop: t.spacing.xl, paddingBottom: t.spacing.sm },
+    header: { paddingHorizontal: t.spacing.lg, paddingTop: 8, paddingBottom: t.spacing.sm },
+    // Alto fijo y centrado con las monedas y la IA (flotan en top+12, 42 de
+    // alto). El padding derecho les deja su lugar.
+    topRow: {
+      height: 50,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 14,
+      paddingRight: 150,
+    },
+    streak: { flexDirection: "row", alignItems: "center", gap: 4 },
+    streakNum: {
+      fontSize: streakFs,
+      fontFamily: brandFonts.h800,
+      color: t.colors.text,
+      letterSpacing: t.letterSpacing.tight,
+      includeFontPadding: false,
+    },
+    dateLine: {
+      fontSize: dateLineFs,
+      fontFamily: brandFonts.h800,
+      color: t.colors.textSoft,
+      letterSpacing: t.letterSpacing.tight,
+      lineHeight: Math.round(dateLineFs * 1.3),
+      includeFontPadding: true,
+      marginTop: 2,
+    },
     title: {
       fontSize: t.fontSize.title,
       fontFamily: brandFonts.h800,
@@ -525,35 +596,24 @@ const makeStyles = (t: Theme, width = 390) => {
       includeFontPadding: true,
       paddingVertical: 2,
     },
-    titleDate: {
-      fontSize: dateTitleFs,
-      fontFamily: brandFonts.h800,
-      color: t.colors.text,
-      letterSpacing: t.letterSpacing.tight,
-      lineHeight: Math.round(dateTitleFs * 1.25),
-      includeFontPadding: true,
-    },
     sub: { fontSize: t.fontSize.body, fontFamily: brandFonts.body, color: t.colors.textSoft, marginTop: 2, textTransform: "capitalize" },
 
     pillsWrap: {
       height: pillH,
       flexGrow: 0,
       flexShrink: 0,
+      marginTop: 6,
       marginBottom: pillGap,
-    },
-    pillsRow: {
-      flexGrow: 0,
-      flexShrink: 0,
-      height: pillH,
     },
     pills: {
       flexDirection: "row",
       alignItems: "center",
       paddingHorizontal: t.spacing.lg,
-      paddingVertical: 0,
       gap: t.spacing.sm,
     },
     pill: {
+      flex: 1,
+      alignItems: "center",
       height: pillH,
       justifyContent: "center",
       paddingHorizontal: pillPadX,

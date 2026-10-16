@@ -23,11 +23,6 @@ import { ATERRIZAJE_MS, registerCoinTarget, type Currency } from "./coinFlight";
 const GECKCOIN = require("../../../assets/coins/geckcoin.png");
 const GCOIN = require("../../../assets/coins/gcoin.png");
 
-// La cápsula es OSCURA en los dos temas, igual que en la web: es un objeto que
-// flota SOBRE la app, no una superficie de la app. Espejo de --coin-* del CSS.
-const SHELL = { light: "#2a1220", dark: "#101013" };
-const SHELL_LIP = { light: "#170a11", dark: "#000000" };
-const COIN_INK = { light: "#faf0dd", dark: "#ffffff" };
 
 const BUMP_MS = 420;
 const CUENTA_MS = 620;
@@ -163,6 +158,9 @@ function Capsula({
 // Saldos de las dos monedas. Se monta UNA vez en el layout de tabs, así que se
 // ve en todas las secciones. Tocarlo abre la tienda.
 //
+// Diseño (Oscar, 16 oct): las dos monedas A LA PAR (como antes), plata y oro,
+// cada una con su número, SIN la cápsula oscura.
+//
 // Ocupa el lugar exacto que tenía el botón flotante de Pro (right: 64), que se
 // retiró: Pro pasó a vivir DENTRO de la tienda, que es donde uno espera
 // encontrar lo que se compra. Nadie queda sin camino a Pro — Ajustes ya tenía su
@@ -176,7 +174,7 @@ export function CoinBar() {
 
   // Relativo al viewport, con topes: en un teléfono angosto la moneda no puede
   // comerse el ancho, y en tablet no puede quedar de juguete.
-  const coin = useVw(0.085, { min: 26, max: 44 });
+  const coin = useVw(0.052, { min: 17, max: 24 });
   const styles = useMemo(() => makeStyles(t, coin), [t, coin]);
 
   // Hasta que llegue el primer dato no se dibuja nada: mostrar 0 y que salte a
@@ -206,61 +204,36 @@ export function CoinBar() {
   );
 }
 
-const makeStyles = (t: Theme, coin: number) => {
-  const dark = t.scheme === "dark";
-  const shell = dark ? SHELL.dark : SHELL.light;
-  const lip = dark ? SHELL_LIP.dark : SHELL_LIP.light;
-  const ink = dark ? COIN_INK.dark : COIN_INK.light;
-
-  // Toda la geometría sale de la moneda, para que el conjunto escale junto.
-  // Las proporciones son las del web (moneda 34 / cápsula 28 / padding 22-10).
-  const capH = Math.round(coin * 0.82);
-  const padLeft = Math.round(coin * 0.65);
-  const padRight = Math.round(coin * 0.3);
-  const salida = Math.round(coin * 0.35);
-
-  return StyleSheet.create({
+const makeStyles = (t: Theme, coin: number) =>
+  StyleSheet.create({
     bar: {
       position: "absolute",
       right: 64,
+      // A la par, centradas en el alto del botón del asistente (42).
+      minHeight: 42,
       flexDirection: "row",
-      gap: Math.round(coin * 0.18),
+      alignItems: "center",
+      gap: Math.round(coin * 0.6),
       zIndex: 35,
     },
     barPressed: {
-      transform: [{ translateY: 2 }],
+      opacity: 0.7,
     },
     cap: {
       flexDirection: "row",
       alignItems: "center",
-      height: capH,
-      paddingLeft: padLeft,
-      paddingRight: padRight,
-      backgroundColor: shell,
-      borderRadius: 999,
-      // El "labio de sticker" — el patrón firmado de la app. Se hace con
-      // borderBottomWidth porque RN no tiene border-bottom independiente del
-      // resto salvo así.
-      borderBottomWidth: 3,
-      borderBottomColor: lip,
-      ...t.shadow.card,
-      elevation: 8,
+      gap: Math.round(coin * 0.3),
     },
     coinWrap: {
-      position: "absolute",
-      // La moneda SOBRESALE de la cápsula por la izquierda. Ese solapamiento es
-      // lo que la convierte en HUD de juego en vez de un chip de texto.
-      left: -salida,
       alignItems: "center",
       justifyContent: "center",
     },
     n: {
-      color: ink,
-      fontSize: Math.round(coin * 0.4),
+      color: t.colors.text,
+      fontSize: Math.round(coin * 0.78),
+      lineHeight: Math.round(coin * 1.05),
       fontFamily: brandFonts.h800,
       letterSpacing: -0.3,
-      minWidth: Math.round(coin * 0.9),
-      textAlign: "right",
+      includeFontPadding: false,
     },
   });
-};

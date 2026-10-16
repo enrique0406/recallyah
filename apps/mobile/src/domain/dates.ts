@@ -98,6 +98,16 @@ export function formatToday(date: Date = new Date()): string {
   });
 }
 
+// Fecha de la línea de Rutinas: "miércoles 7 de octubre" (sin la coma de
+// formatToday). Día de la semana + día y mes, cada uno con Intl para que el orden
+// y las mayúsculas sean los del idioma (en inglés: "Wednesday October 7").
+export function formatDayLine(date: Date = new Date()): string {
+  const loc = intlLocale();
+  const weekday = date.toLocaleDateString(loc, { weekday: "long" });
+  const dayMonth = date.toLocaleDateString(loc, { day: "numeric", month: "long" });
+  return `${weekday} ${dayMonth}`;
+}
+
 // Días de recurrencia legibles: [1,3] -> "lun y mié".
 export function recurrenceLabel(days: Weekday[]): string {
   const short = WEEKDAY_ORDER.filter((d) => days.includes(d)).map((d) =>

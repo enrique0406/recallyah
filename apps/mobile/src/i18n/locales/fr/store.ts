@@ -106,7 +106,7 @@ export default {
     laRecargaDeGcoin: "La recharge de gcoin",
     gcoinIap: {
       hechaTitulo: "C'est bon !",
-      hechaMensaje: "{{amount}} gcoin ont été ajoutés à ton solde.",
+      hechaMensaje: "{{amount}} gcoin ont été ajoutés à votre solde.",
       pendienteMensaje:
         "Apple a déjà pris le paiement. Si le solde ne bouge pas, ferme et rouvre la boutique.",
     },
@@ -147,7 +147,7 @@ export default {
       mensaje:
         "Les publicités sont ce qui permet à Recallyah de fonctionner : elles financent le serveur où vivent les routines et la progression, et c'est pourquoi l'appli est gratuite. Elles sont facultatives — vous n'en verrez jamais une sans l'avoir demandé, et aucune fonctionnalité n'est bloquée si vous ne les regardez pas.\n\nElle dure moins d'une minute et doit être regardée en entier pour recevoir les pièces. Si elle est fermée avant la fin, cela ne compte pas.",
       graciasTitulo: "Merci de l'avoir regardée !",
-      yaEnSaldo: "Elles sont déjà dans le solde. Tu peux regarder une autre pub quand tu veux.",
+      yaEnSaldo: "Elles sont déjà dans le solde. Vous pouvez regarder une autre pub quand vous voulez.",
       creditoProximaActualizacion: "Le crédit automatique s'active dans la prochaine mise à jour.",
       genial: "Génial",
       sinAnunciosTitulo: "Pas de pub pour le moment",

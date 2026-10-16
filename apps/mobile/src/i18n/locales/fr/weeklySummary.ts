@@ -20,9 +20,9 @@ export default {
     },
     mejora: {
       tab: "Progrès",
-      mensajeSube: "Continue comme ça, tu assures !",
+      mensajeSube: "Continuez comme ça, vous assurez !",
       mensajeBaja: "Nouvelle semaine, nouvelle série.",
-      mensajeIgual: "Stable, tu gardes le rythme.",
+      mensajeIgual: "Stable, vous gardez le rythme.",
       mensajePrimera: "Tu as démarré la semaine !",
       subeSubtitulo: "{{pct}}% de plus que la semaine dernière.",
       bajaSubtitulo: "{{pct}}% de moins que la semaine dernière.",

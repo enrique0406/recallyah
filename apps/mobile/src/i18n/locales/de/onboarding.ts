@@ -3,16 +3,16 @@ export default {
     progreso: "Schritt {{current}} von {{total}}",
     errorGuardar: "Der Fragebogen konnte nicht gespeichert werden. Bitte erneut versuchen.",
     categoria: {
-      titulo: "Worauf möchtest du dich fokussieren?",
-      subtitulo: "Wähle eine Kategorie. Eigene Gewohnheiten kannst du danach anlegen.",
+      titulo: "Worauf möchten Sie sich fokussieren?",
+      subtitulo: "Wählen Sie eine Kategorie. Eigene Gewohnheiten können Sie danach anlegen.",
     },
     obstaculo: {
-      titulo: "Was bremst dich oft aus?",
+      titulo: "Was bremst Sie oft aus?",
       subtitulo: "Daraus wird eine Gegen-Gewohnheit vorgeschlagen.",
     },
     meta: {
-      titulo: "Dein 3-Monats-Ziel",
-      subtitulo: "Eine konkrete Richtung. Du siehst sie später im Profil wieder.",
+      titulo: "Ihr 3-Monats-Ziel",
+      subtitulo: "Eine konkrete Richtung. Sie sehen sie später im Profil wieder.",
       otra: "Anderes Ziel",
       placeholder: "Ziel aufschreiben",
     },
@@ -24,17 +24,17 @@ export default {
       diasN: "{{n}} Tage pro Woche",
     },
     insignia: {
-      titulo: "So sehen wir dich",
-      subtitulo: "Eine Identität, damit der Fortschritt zu dir gehört.",
-      kicker: "Dein Abzeichen",
-      cuerpo: "Es erscheint in deinem Profil. Kein fester Titel — nur ein Ausgangspunkt.",
+      titulo: "So sehen wir Sie",
+      subtitulo: "Eine Identität, damit der Fortschritt zu Ihnen gehört.",
+      kicker: "Ihr Abzeichen",
+      cuerpo: "Es erscheint in Ihrem Profil. Kein fester Titel — nur ein Ausgangspunkt.",
     },
     resultados: {
-      titulo: "Deine ersten Gewohnheiten",
-      tituloExistente: "Gewohnheiten hinzufügen, wenn du willst",
-      tituloCargando: "Deine Gewohnheiten",
-      subtitulo: "Wähle, welche du hinzufügen willst. Du kannst auch eine eigene erstellen oder keine übernehmen.",
-      subtituloExistente: "Die du schon hast, bleiben. Du kannst diese dazunehmen, eine eigene erstellen oder weitergehen.",
+      titulo: "Ihre ersten Gewohnheiten",
+      tituloExistente: "Gewohnheiten hinzufügen, wenn Sie möchten",
+      tituloCargando: "Ihre Gewohnheiten",
+      subtitulo: "Wählen Sie, welche Sie hinzufügen möchten. Sie können auch eine eigene erstellen oder keine übernehmen.",
+      subtituloExistente: "Die Sie schon haben, bleiben. Sie können diese dazunehmen, eine eigene erstellen oder weitergehen.",
       agregar: "+ Gewohnheit hinzufügen",
       agregado: "Hinzugefügt",
       crearMia: "+ Zu Gewohnheiten hinzufügen",
@@ -42,7 +42,7 @@ export default {
       horario: "{{rango}}",
       sinHorario: "Ohne feste Uhrzeit",
       frecuencia: "{{n}} Tage pro Woche",
-      esperandoDatos: "Deine Gewohnheiten werden geladen…",
+      esperandoDatos: "Ihre Gewohnheiten werden geladen…",
     },
     categorias: {
       salud: "Gesundheit und Fitness",
@@ -112,7 +112,7 @@ export default {
       },
       bienestar: {
         0: "5 Min. Atmung oder Journaling",
-        1: "15 Min. ohne Bildschirm für dich selbst",
+        1: "15 Min. ohne Bildschirm für sich selbst",
       },
       relaciones: {
         0: "Jemandem Wichtigem schreiben oder anrufen",
@@ -137,7 +137,7 @@ export default {
     },
     antidotos: {
       procrastinacion:
-        "2-Minuten-Regel: erst 2 Min. starten, dann entscheiden, ob du weitermachst",
+        "2-Minuten-Regel: erst 2 Min. starten, dann entscheiden, ob es weitergeht",
       faltaConstancia: "Die Gewohnheit direkt abhaken, sobald sie erledigt ist",
       faltaTiempo: "An vollen Tagen auf die 5–10-Min.-Minimalversion reduzieren",
       distracciones: "Fokusmodus: Handy in einem anderen Raum oder im Flugmodus",
@@ -199,12 +199,12 @@ export default {
     progresoMeta: {
       semanas: {
         0: "Erste Woche. Gut",
-        1: "Du bist auf einem guten Weg",
+        1: "Sie sind auf einem guten Weg",
         2: "Drei Wochen. Weiter so",
         3: "Ein Monat. So geht's",
         4: "Die Konstanz zeigt sich",
         5: "Halbzeit",
-        6: "Du bist über die Hälfte",
+        6: "Sie sind über die Hälfte",
         7: "Zwei Monate in Sicht",
         8: "Die Flagge ist zu sehen",
         9: "Nicht mehr viel",
@@ -213,15 +213,15 @@ export default {
       },
       llegadas: {
         0: "Geschafft",
-        1: "Die Flagge ist dein",
-        2: "Drei Monate. Du hast durchgehalten",
+        1: "Die Flagge gehört Ihnen",
+        2: "Drei Monate. Sie haben durchgehalten",
         3: "90 Tage. Da ist sie",
-        4: "So weit bist du gekommen",
-        5: "Du hast es geschafft",
+        4: "So weit sind Sie gekommen",
+        5: "Sie haben es geschafft",
       },
       dias: "{{days}} / {{total}} Tage",
       proxima: {
-        titulo: "Was ist dein nächstes Datum?",
+        titulo: "Was ist Ihr nächstes Datum?",
         error: "Das nächste Datum konnte nicht gespeichert werden. Nochmal versuchen.",
         opciones: {
           15: "15 Tage",

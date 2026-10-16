@@ -1,5 +1,6 @@
 import type { DataSnapshot } from "@recallyah/schemas";
 import { api } from "../../lib/api";
+import type { ChestRef } from "../chests/api";
 import { bootMark } from "../../lib/boottrace";
 import { todayKey } from "./dates";
 
@@ -36,8 +37,9 @@ export async function setCompletionCount(
   day: string,
   count: number,
   timerEndsAt?: string | null,
-): Promise<void> {
-  await api.request("/completions/set", {
+): Promise<{ monedas?: number; puntos?: number; cofres?: ChestRef[] }> {
+  // El servidor devuelve las geckoins que acreditó (monedas al instante).
+  return api.request<{ monedas?: number; puntos?: number; cofres?: ChestRef[] }>("/completions/set", {
     method: "POST",
     body: {
       itemId,

@@ -2,8 +2,8 @@ export default {
   assistant: {
     crearPorVozOTexto: "Créer par voix ou texte",
     extraccion: {
-      errorRed: "Impossible de se connecter. Réessaie.",
-      cuotaAgotada: "Tu as atteint la limite de l'assistant pour aujourd'hui. Réessaie demain.",
+      errorRed: "Impossible de se connecter. Réessayez.",
+      cuotaAgotada: "Vous avez atteint la limite de l'assistant pour aujourd'hui. Réessayez demain.",
     },
     consentimiento: {
       errorGuardar: "Impossible d'enregistrer la réponse. Vérifiez la connexion.",
@@ -17,6 +17,8 @@ export default {
     resumen: {
       habitos_one: "{{count}} habitude créée",
       habitos_other: "{{count}} habitudes créées",
+      rutinas_one: "{{count}} routine créée",
+      rutinas_other: "{{count}} routines créées",
       eventos_one: "{{count}} événement créé",
       eventos_other: "{{count}} événements créés",
       cosas_one: "{{count}} chose créée",
@@ -77,6 +79,26 @@ export default {
     },
   },
   pro: {
+    "planes": {
+      "titulo": "Choisissez votre plan",
+      "gratis": "Gratuit",
+      "pro": "Pro",
+      "actual": "Votre plan actuel",
+      "premium": "PREMIUM",
+      "actualizar": "Passer à Pro",
+      "f": {
+        "rutinas": "{{n}} routines",
+        "habitos": "{{n}} habitudes",
+        "eventos": "{{n}} événements",
+        "mini": "{{n}} mini-habitudes par routine"
+      },
+      "p": {
+        "rutinas": "Routines illimitées",
+        "habitos": "Habitudes illimitées",
+        "eventos": "Événements illimités",
+        "mini": "Mini-habitudes illimitées"
+      }
+    },
     free: {
       eventos: "{{events}} événements actifs (routines + habitudes)",
       etiquetas: "{{tags}} étiquettes en couleur",

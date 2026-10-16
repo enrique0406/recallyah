@@ -1,5 +1,11 @@
 export default {
   auth: {
+    social: {
+      o: "oder",
+      apple: "Mit Apple fortfahren",
+      google: "Mit Google fortfahren",
+      error: "Anmeldung fehlgeschlagen. Bitte versuchen Sie es erneut.",
+    },
     errores: {
       datosInvalidos: "Die eingegebenen Daten prüfen.",
       sinConexion: "Verbindung fehlgeschlagen. Erneut versuchen.",

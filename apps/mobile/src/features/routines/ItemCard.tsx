@@ -1,7 +1,12 @@
 import { memo, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import type { Item, Tag } from "@recallyah/schemas";
-import { Bell, CalendarDays, Clock, Lock } from "lucide-react-native";
+import { Bell, CalendarDays, Clock, Folder, Lock } from "lucide-react-native";
+import { useRouter, type Href } from "expo-router";
+import { useQuery } from "@tanstack/react-query";
+import { fetchSnapshot, SNAPSHOT_KEY } from "../habits/api";
+import { itemKind } from "../config/pro";
+import { showMiniToast } from "../../shell/MiniToast";
 import { FlameIcon } from "../../components/FlameIcon";
 import { useTranslation } from "react-i18next";
 import { useTheme, type Theme } from "../../theme/useTheme";
@@ -15,7 +20,7 @@ import { CountCheck } from "../habits/CountCheck";
 import { useCompleteCheck } from "../habits/useCompleteCheck";
 import { colorForTag, hexToRgb, stripTags } from "../habits/tags";
 import { lensLabel, lensOf } from "../../domain/lens";
-import { fmtTime, timeRange, weekdayShort, WEEKDAY_ORDER } from "../../domain/dates";
+import { fmtTime, timeRange, todayKey, weekdayShort, WEEKDAY_ORDER } from "../../domain/dates";
 import { SwipeRow } from "../../shell/SwipeRow";
 import { dialogConfirm } from "../../shell/dialog";
 import { useItemMutations } from "./mutations";
@@ -62,6 +67,30 @@ function ItemCardBase({
   const itemTags = item.tags ?? [];
   const name = stripTags(item.text) || item.text;
   const [size, setSize] = useState({ w: 0, h: 0 });
+  const router = useRouter();
+  const dayKey = day ?? todayKey();
+  const isFuture = dayKey > todayKey();
+  // RUTINA = carpeta (spec 2.2): al tocarla se abre SU pantalla con los mini
+  // hábitos; la meta muestra "rutina · hechos/total".
+  const isRoutine = itemKind(item) === "routine";
+  const { data: stepsDone } = useQuery({
+    queryKey: SNAPSHOT_KEY,
+    queryFn: fetchSnapshot,
+    enabled: isRoutine,
+    select: (snap) => {
+      const own = (snap.steps ?? []).filter((st) => st.itemId === item.id);
+      if (own.length === 0) return null;
+      const done = own.filter(
+        (st) => ((snap.stepCompletions ?? []).find((c) => c.stepId === st.id && c.day === dayKey)?.count ?? 0) >= st.sets,
+      ).length;
+      return `${done}/${own.length}`;
+    },
+  });
+  // Completar; en un día futuro no se puede y se avisa (toast que se cierra solo).
+  const tryComplete = () => {
+    if (!locked) completeCheck(item, day);
+    else if (isFuture) showMiniToast(tr("rutina.diaFuturo"));
+  };
 
   const confirmArchive = async () => {
     const ok = await dialogConfirm({
@@ -105,6 +134,16 @@ function ItemCardBase({
 
   return (
     <SwipeRow onSwipeRight={() => completeCheck(item, day)} onSwipeLeft={confirmArchive} disabled={locked}>
+      {isRoutine ? (
+        <View
+          style={[
+            styles.folderTab,
+            tinted
+              ? { backgroundColor: firstHex!, borderColor: "transparent" }
+              : { backgroundColor: t.colors.surface, borderColor: t.colors.border },
+          ]}
+        />
+      ) : null}
       <View
         onLayout={(e: LayoutChangeEvent) => {
           const { width, height } = e.nativeEvent.layout;
@@ -112,6 +151,7 @@ function ItemCardBase({
         }}
         style={[
           styles.card,
+          isRoutine && styles.cardFolder,
           tinted
             ? { backgroundColor: firstHex!, borderColor: "transparent" }
             : { backgroundColor: t.colors.surface, borderColor: t.colors.border },
@@ -132,11 +172,12 @@ function ItemCardBase({
             )}
           </View>
         ) : null}
-        <CountCheck count={count} target={target} onOpen={() => completeCheck(item, day)} disabled={locked} />
+        <CountCheck count={count} target={target} onOpen={tryComplete} disabled={locked && !isFuture} />
       <Pressable
         style={styles.body}
         onPress={() => {
-          if (!locked) completeCheck(item, day);
+          if (isRoutine) router.push(`/rutina/${item.id}?dia=${dayKey}` as Href);
+          else tryComplete();
         }}
         onLongPress={() => {
           if (onOptions) onOptions(item);
@@ -202,6 +243,14 @@ function ItemCardBase({
               </Text>
             </View>
           ) : null}
+          {isRoutine ? (
+            <View style={styles.metaChip}>
+              <Folder size={13} color={inkSoft} />
+              <Text style={[styles.metaText, { color: inkSoft }]}>
+                {stepsDone ? tr("rutina.carpetaProgreso", { progreso: stepsDone }) : tr("rutina.carpeta")}
+              </Text>
+            </View>
+          ) : null}
           {item.date ? (
             <View style={styles.metaChip}>
               <CalendarDays size={13} color={inkSoft} />
@@ -232,11 +281,24 @@ const makeStyles = (t: Theme) =>
       borderBottomWidth: 3,
       borderBottomColor: t.colors.cardLip,
       borderRadius: t.radius.md,
-      paddingVertical: 14,
+      // Oscar (16 oct): más bajitas (antes 14).
+      paddingVertical: 8,
       paddingHorizontal: t.spacing.lg,
       ...t.shadow.card,
     },
-    body: { flex: 1, minWidth: 0, gap: 5 },
+    body: { flex: 1, minWidth: 0, gap: 2 },
+    // Pestaña de la carpeta: arriba a la izquierda, del mismo color que la tarjeta.
+    folderTab: {
+      width: "38%",
+      height: 9,
+      borderWidth: 1,
+      borderBottomWidth: 0,
+      borderTopLeftRadius: 10,
+      borderTopRightRadius: 10,
+      marginBottom: -1,
+      zIndex: 1,
+    },
+    cardFolder: { borderTopLeftRadius: 0 },
     name: {
       fontSize: t.fontSize.card,
       fontFamily: brandFonts.h700,

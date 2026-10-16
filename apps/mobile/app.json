@@ -99,7 +99,8 @@
             ]
           }
         ]
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.recallyah.app",
@@ -164,7 +165,9 @@
           "iosAppId": "ca-app-pub-8879912967464787~7897658506"
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "@react-native-google-signin/google-signin",
+      "expo-apple-authentication"
     ],
     "experiments": {
       "typedRoutes": true

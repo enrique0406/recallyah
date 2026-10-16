@@ -2,8 +2,8 @@ export default {
   assistant: {
     crearPorVozOTexto: "Crear por voz o texto",
     extraccion: {
-      errorRed: "No me pude conectar. Probá de nuevo.",
-      cuotaAgotada: "Llegaste al límite del asistente por hoy. Probá de nuevo mañana.",
+      errorRed: "No se pudo conectar. Intentar de nuevo.",
+      cuotaAgotada: "Se llegó al límite del asistente por hoy. Intentar de nuevo mañana.",
     },
     consentimiento: {
       errorGuardar: "No se pudo guardar la respuesta. Revisar la conexión.",
@@ -17,6 +17,8 @@ export default {
     resumen: {
       habitos_one: "Se creó {{count}} hábito",
       habitos_other: "Se crearon {{count}} hábitos",
+      rutinas_one: "Se creó {{count}} rutina",
+      rutinas_other: "Se crearon {{count}} rutinas",
       eventos_one: "Se creó {{count}} evento",
       eventos_other: "Se crearon {{count}} eventos",
       cosas_one: "Se creó {{count}} cosa",
@@ -77,6 +79,26 @@ export default {
     },
   },
   pro: {
+    "planes": {
+      "titulo": "Elija su plan",
+      "gratis": "Gratis",
+      "pro": "Pro",
+      "actual": "Su plan actual",
+      "premium": "PREMIUM",
+      "actualizar": "Actualizar a Pro",
+      "f": {
+        "rutinas": "{{n}} rutinas",
+        "habitos": "{{n}} hábitos",
+        "eventos": "{{n}} eventos",
+        "mini": "{{n}} mini hábitos por rutina"
+      },
+      "p": {
+        "rutinas": "Rutinas ilimitadas",
+        "habitos": "Hábitos ilimitados",
+        "eventos": "Eventos ilimitados",
+        "mini": "Mini hábitos ilimitados"
+      }
+    },
     free: {
       eventos: "{{events}} eventos activos (rutinas + hábitos)",
       etiquetas: "{{tags}} etiquetas con color",
