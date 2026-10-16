@@ -3,6 +3,7 @@ import { PrismaService } from '../../../../shared/prisma/prisma.service';
 import type { ItemRepository } from '../../domain/item.repository.port';
 import type { ItemData, ItemEntity } from '../../domain/item.entity';
 import { toDomain, toPrismaCreate, toPrismaUpdate } from './item.mapper';
+import { kindWhere, type ItemKind } from '../../../../core/domain/plan-limits';
 
 @Injectable()
 export class PrismaItemRepository implements ItemRepository {
@@ -50,6 +51,12 @@ export class PrismaItemRepository implements ItemRepository {
 
   countActiveByUser(userId: string): Promise<number> {
     return this.prisma.item.count({ where: { userId, archived: false, deletedAt: null } });
+  }
+
+  countActiveByUserAndKind(userId: string, kind: ItemKind): Promise<number> {
+    return this.prisma.item.count({
+      where: { userId, archived: false, deletedAt: null, ...kindWhere(kind) },
+    });
   }
 
   async findAllByUser(userId: string): Promise<ItemEntity[]> {

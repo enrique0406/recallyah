@@ -1,4 +1,5 @@
 import type { Item, Lens, Weekday } from './types';
+import i18n from '@/i18n/appI18n';
 
 // El "tipo" de rutina EMERGE de time/days. No es un campo editable (§4).
 //
@@ -17,21 +18,27 @@ export function lensOf(item: Item): Lens {
   return 'libre';
 }
 
-export const LENS_LABEL: Record<Lens, string> = {
-  libre: 'Libre',
-  horario: 'Horario',
-  semanal: 'Semanal',
-  agenda: 'Agenda semanal',
+// Clave de traducción del nombre de cada lente.
+export const LENS_LABEL_KEY: Record<Lens, string> = {
+  libre: 'routines.lens.libre',
+  horario: 'routines.lens.horario',
+  semanal: 'routines.lens.semanal',
+  agenda: 'routines.lens.agenda',
 };
 
 // Etiqueta viva del sheet de crear (§6.2): describe cómo se va a guardar.
 export function liveLabel(hasTime: boolean, hasDays: boolean, isHabit: boolean): string {
   let base: string;
-  if (hasTime && hasDays) base = 'Con hora + días → agenda semanal';
-  else if (hasTime) base = 'Con hora → rutina con horario';
-  else if (hasDays) base = 'Con días → rutina semanal';
-  else base = 'Suelto → tarea libre del día';
-  return isHabit ? `${base}, seguida como hábito` : base;
+  if (hasTime && hasDays) base = i18n.t('routines.liveLabel.horaYDias');
+  else if (hasTime) base = i18n.t('routines.liveLabel.hora');
+  else if (hasDays) base = i18n.t('routines.liveLabel.dias');
+  else base = i18n.t('routines.liveLabel.suelto');
+  return isHabit ? i18n.t('routines.liveLabel.comoHabito', { base }) : base;
+}
+
+// Minutos del cronómetro por repetición, si tiene (igual que la app).
+export function repDurationMinOf(item: Item): number | undefined {
+  return item.repDurationMin && item.repDurationMin > 0 ? item.repDurationMin : undefined;
 }
 
 // Orden por hora de inicio (los items sin hora van al final, '99:99');

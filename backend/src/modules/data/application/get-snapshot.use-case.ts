@@ -5,7 +5,13 @@ import { ListItemsUseCase } from '../../items/application/use-cases/item.use-cas
 import {
   FinalizeExpiredTimersUseCase,
   ListRecentCompletionsUseCase,
+  SNAPSHOT_WINDOW_DAYS,
 } from '../../completions/application/use-cases/completion.use-cases';
+import {
+  RoutineStepsService,
+  type StepCompletionDto,
+  type StepDto,
+} from '../../steps/application/routine-steps.service';
 import { ListNotesUseCase } from '../../notes/application/use-cases/note.use-cases';
 import { GetPetUseCase } from '../../pet/application/use-cases/pet.use-cases';
 import { ListAppDaysUseCase } from '../../app-days/application/use-cases/app-day.use-cases';
@@ -15,6 +21,7 @@ import type { NoteEntity } from '../../notes/domain/note.entity';
 import type { PetStateEntity } from '../../pet/domain/pet.entity';
 import type { CompletionEntity } from '../../completions/domain/completion.entity';
 import type { TagEntity } from '../../tags/domain/tag.entity';
+import { StreakService } from '../../streak/streak.service';
 
 // Snapshot en la MISMA forma que DataSnapshot del frontend (sin userId,
 // fechas en ISO, opcionales ausentes en vez de null donde aplica).
@@ -30,8 +37,12 @@ export interface SnapshotDto {
   notes: ReturnType<typeof toNoteDto>[];
   pet: ReturnType<typeof toPetDto>;
   appDays: string[];
+  streakSaves: string[];
   tags: ReturnType<typeof toTagDto>[];
   onboardingProfile: Prisma.JsonValue | null;
+  // Mini hábitos de las rutinas y sus marcas (misma ventana que las completions).
+  steps: StepDto[];
+  stepCompletions: StepCompletionDto[];
 }
 
 function toItemDto(it: ItemEntity) {
@@ -95,14 +106,17 @@ export class GetSnapshotUseCase {
     private readonly getPet: GetPetUseCase,
     private readonly listAppDays: ListAppDaysUseCase,
     private readonly listTags: ListTagsUseCase,
+    private readonly routineSteps: RoutineStepsService,
     private readonly prisma: PrismaService,
+    private readonly streak: StreakService,
   ) {}
 
   async execute(userId: string): Promise<SnapshotDto> {
     // Si el cronómetro venció con la app cerrada, acá se marca la repetición.
     await this.finalizeTimers.execute(userId);
 
-    const [items, completions, notes, pet, appDays, tags, user] = await Promise.all([
+    const sinceDay = new Date(Date.now() - SNAPSHOT_WINDOW_DAYS * 86_400_000).toISOString().slice(0, 10);
+    const [items, completions, notes, pet, appDays, tags, user, steps, streakSaves] = await Promise.all([
       this.listItems.execute(userId),
       this.listCompletions.execute(userId),
       this.listNotes.execute(userId),
@@ -110,6 +124,8 @@ export class GetSnapshotUseCase {
       this.listAppDays.execute(userId),
       this.listTags.execute(userId),
       this.prisma.user.findUnique({ where: { id: userId } }),
+      this.routineSteps.snapshot(userId, sinceDay),
+      this.streak.savedDays(userId),
     ]);
 
     return {
@@ -124,9 +140,13 @@ export class GetSnapshotUseCase {
       notes: notes.map(toNoteDto),
       pet: toPetDto(pet),
       appDays,
+      // Días salvados (protector, video o pago): cuentan para la racha.
+      streakSaves,
       tags: tags.map(toTagDto),
       onboardingProfile:
         (user as { onboardingProfile?: Prisma.JsonValue | null } | null)?.onboardingProfile ?? null,
+      steps: steps.steps,
+      stepCompletions: steps.stepCompletions,
     };
   }
 }

@@ -17,6 +17,29 @@ import type { AuthUser } from '../../../../shared/auth/jwt-auth.guard';
 // El cap depende del PLAN: es el beneficio más tangible de Pro. El de Pro no es
 // "infinito" a propósito — un techo alto igual te protege de una cuenta robada.
 export const FREE_AI_DAILY = 3;
+
+const QUOTA_MSG: Record<string, { pro: string; free: (n: number, pro: number) => string }> = {
+  es: {
+    pro: 'Llegó al límite del asistente por hoy. Pruebe de nuevo mañana.',
+    free: (n, p) => `El plan gratis permite ${n} pedidos a la IA por día. Pase a Pro para tener ${p} diarios.`,
+  },
+  en: {
+    pro: "You've reached today's assistant limit. Please try again tomorrow.",
+    free: (n, p) => `The free plan allows ${n} AI requests per day. Upgrade to Pro for ${p} a day.`,
+  },
+  fr: {
+    pro: "Vous avez atteint la limite de l'assistant pour aujourd'hui. Réessayez demain.",
+    free: (n, p) => `Le plan gratuit permet ${n} demandes à l'IA par jour. Passez à Pro pour en avoir ${p} par jour.`,
+  },
+  de: {
+    pro: 'Sie haben das heutige Limit des Assistenten erreicht. Bitte versuchen Sie es morgen erneut.',
+    free: (n, p) => `Der Gratis-Plan erlaubt ${n} KI-Anfragen pro Tag. Mit Pro haben Sie ${p} pro Tag.`,
+  },
+  'pt-BR': {
+    pro: 'Você atingiu o limite do assistente por hoje. Tente novamente amanhã.',
+    free: (n, p) => `O plano grátis permite ${n} pedidos à IA por dia. Passe para o Pro para ter ${p} por dia.`,
+  },
+};
 export const PRO_AI_DAILY = 100; // override con AI_DAILY_LIMIT
 //
 // Contador en memoria del proceso: se resetea al reiniciar y NO se comparte
@@ -69,10 +92,10 @@ export class AiQuotaGuard implements CanActivate {
       });
       const limit = user?.isPro ? this.proLimit : FREE_AI_DAILY;
       if (entry.count >= limit) {
+        const lang = (req.body as { language?: string } | undefined)?.language ?? 'es';
+        const m = QUOTA_MSG[lang] ?? QUOTA_MSG.es;
         throw new HttpException(
-          user?.isPro
-            ? 'Llegaste al límite de asistente por hoy. Probá de nuevo mañana.'
-            : `El plan gratis permite ${FREE_AI_DAILY} pedidos a la IA por día. Pasá a Pro para ${this.proLimit} diarios.`,
+          user?.isPro ? m.pro : m.free(FREE_AI_DAILY, this.proLimit),
           HttpStatus.TOO_MANY_REQUESTS,
         );
       }

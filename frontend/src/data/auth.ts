@@ -10,13 +10,29 @@ export interface AuthUser {
   name: string | null;
   // Plan Pro (self-serve por ahora). El backend lo manda en /auth/me y login.
   isPro: boolean;
+  emailVerified?: boolean;
+  // Consentimiento para el asistente de IA (proveedor externo). Sin esto el
+  // backend responde 403 en /ai/*. Vive en el servidor; acá solo se refleja.
+  aiConsent?: boolean;
+  // Respuestas del cuestionario de primer uso (null = no lo completó).
+  onboardingProfile?: Record<string, unknown> | null;
+  onboardingCompletado?: boolean;
 }
 
 let cachedUser: AuthUser | null = null;
+// Quien muestre datos del usuario (Ajustes, asistente) se suscribe para
+// redibujarse cuando cambia (editar nombre, aceptar el consentimiento…).
+const listeners = new Set<() => void>();
 
 function setUser(u: AuthUser | null): AuthUser | null {
   cachedUser = u;
+  listeners.forEach((fn) => fn());
   return u;
+}
+
+export function subscribeUser(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
 }
 
 export function getUser(): AuthUser | null {
@@ -140,6 +156,35 @@ export async function signOutOtherSessions(): Promise<void> {
   // guardamos (si no, este dispositivo quedaría con un Bearer ya inválido).
   const res = await apiFetch<{ ok: true; token?: string }>('/auth/logout-all', { method: 'POST' });
   if (IS_NATIVE && res?.token) setAuthToken(res.token);
+}
+
+// Actualiza el perfil (nombre y/o consentimiento de la IA). Devuelve el usuario
+// actualizado: la fuente de verdad es el servidor.
+export async function updateProfile(patch: {
+  name?: string;
+  aiConsent?: boolean;
+  // Idioma de la app: decide el idioma de los avisos del gecko (push).
+  locale?: string;
+  // Cuestionario de primer uso (objeto completo).
+  onboardingProfile?: Record<string, unknown>;
+}): Promise<AuthUser> {
+  const u = await apiFetch<AuthUser>('/auth/me', { method: 'PATCH', body: patch });
+  return setUser(u)!;
+}
+
+// Cambia la contraseña. El backend rota la sesión (cierra las demás) y devuelve
+// la cookie nueva para este dispositivo; en móvil, el token nuevo en el body.
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  const res = await apiFetch<{ ok: true; token?: string }>('/auth/change-password', {
+    method: 'POST',
+    body: { currentPassword, newPassword },
+  });
+  if (IS_NATIVE && res?.token) setAuthToken(res.token);
+}
+
+// Reenvía el correo de verificación.
+export async function resendVerification(): Promise<void> {
+  await apiFetch('/auth/resend-verification', { method: 'POST' });
 }
 
 export { UNAUTHORIZED_EVENT };

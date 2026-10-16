@@ -1,6 +1,13 @@
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
-import { FREE_ITEM_LIMIT } from '../../../core/domain/plan-limits';
+import {
+  FREE_LIMITS,
+  ITEM_KIND_LABEL,
+  itemKind,
+  type ItemKind,
+} from '../../../core/domain/plan-limits';
+
+const KINDS: ItemKind[] = ['routine', 'habit', 'event'];
 
 // D4 — Política de downgrade Pro → Free: CONSERVAR TODO, CONGELAR EL EXCESO.
 //
@@ -45,13 +52,20 @@ export class PlanService {
     await this.freezeExcess(userId);
   }
 
-  /** Congela los items activos que exceden el cupo del plan gratis. */
+  /**
+   * Congela los items activos que exceden el cupo del plan gratis. El cupo es POR
+   * TIPO (2 rutinas · 5 hábitos · 3 eventos): de cada tipo se quedan activos los
+   * de uso más reciente, hasta su tope.
+   */
   private async freezeExcess(userId: string): Promise<void> {
     const activos = await this.prisma.item.findMany({
       where: { userId, archived: false },
-      select: { id: true, createdAt: true },
+      select: { id: true, createdAt: true, date: true, isHabit: true },
     });
-    if (activos.length <= FREE_ITEM_LIMIT) {
+    const excede = KINDS.some(
+      (k) => activos.filter((it) => itemKind(it) === k).length > FREE_LIMITS[k],
+    );
+    if (!excede) {
       // Cabe todo lo ACTIVO: se libera lo que había quedado congelado de un downgrade
       // viejo. Los archivados NO se tocan: si los descongeláramos, al restaurarlos
       // volverían a chocar contra el cupo y el estado quedaba incoherente (un item
@@ -65,10 +79,13 @@ export class PlanService {
     }
 
     const orden = await this.porUsoReciente(userId, activos);
-    const activosIds = orden.slice(0, FREE_ITEM_LIMIT);
+    const tipoDe = new Map(activos.map((it) => [it.id, itemKind(it)]));
+    const activosIds = KINDS.flatMap((k) =>
+      orden.filter((id) => tipoDe.get(id) === k).slice(0, FREE_LIMITS[k]),
+    );
     await this.applySelection(userId, activosIds);
     this.logger.log(
-      `Free: ${activos.length - FREE_ITEM_LIMIT} items congelados para ${userId}`,
+      `Free: ${activos.length - activosIds.length} items congelados para ${userId}`,
     );
   }
 
@@ -84,20 +101,24 @@ export class PlanService {
     });
     if (user?.isPro) return; // un Pro no tiene nada que elegir: le entran todos
 
-    if (itemIds.length > FREE_ITEM_LIMIT) {
-      throw new ForbiddenException(
-        `El plan gratis permite ${FREE_ITEM_LIMIT} elementos activos.`,
-      );
-    }
-
     // Los ids tienen que ser SUYOS y no estar archivados. Sin esto, mandar el id de
     // otro usuario haría un update sobre algo ajeno.
     const propios = await this.prisma.item.findMany({
       where: { userId, archived: false, id: { in: itemIds } },
-      select: { id: true },
+      select: { id: true, date: true, isHabit: true },
     });
     if (propios.length !== itemIds.length) {
       throw new ForbiddenException('Alguno de esos elementos no existe o no es tuyo.');
+    }
+
+    // El tope es POR TIPO: no alcanza con no pasarse del total.
+    for (const k of KINDS) {
+      const n = propios.filter((it) => itemKind(it) === k).length;
+      if (n > FREE_LIMITS[k]) {
+        throw new ForbiddenException(
+          `El plan gratis permite ${FREE_LIMITS[k]} ${ITEM_KIND_LABEL[k]}.`,
+        );
+      }
     }
 
     await this.applySelection(userId, itemIds);

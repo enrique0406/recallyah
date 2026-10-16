@@ -70,6 +70,9 @@ export interface LeagueRepository {
   } | null>;
 
   createSeason(leagueId: string, startsAt: Date, endsAt: Date): Promise<LeagueSeasonEntity>;
+  ensureAllLeagues(): Promise<void>;
+  profilesOf(userIds: string[]): Promise<Map<string, { name: string | null; avatar: string | null }>>;
+  listActiveUnseatedUserIds(sinceDay: string): Promise<string[]>;
 
   countSeasonParticipants(seasonId: string): Promise<number>;
 
@@ -82,6 +85,8 @@ export interface LeagueRepository {
   listActiveBotsWithTier(): Promise<{ participantId: string; tier: number }[]>;
 
   bumpRecoveredSeconds(participantId: string, delta: number): Promise<void>;
+  bumpXp(participantId: string, delta: number): Promise<void>;
+  setXp(participantId: string, xp: number): Promise<void>;
 }
 
 export const LEAGUE_REPOSITORY = Symbol('LEAGUE_REPOSITORY');

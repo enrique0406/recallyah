@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { getUser, updateProfile } from '@/data/auth';
+import Modal from '@/shared/ui/Modal';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import i18n, { intlLocale } from '@/i18n/appI18n';
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'framer-motion';
 import { ArrowUp } from '@/shared/ui/icons';
 import { extractItems, MAX_INPUT_CHARS, type ExtractedItem } from '@/data/ai';
@@ -32,10 +36,10 @@ const SR: any =
 function pickGreeting(name?: string): string {
   const n = name?.trim();
   const pool = [
-    '¿Qué hábito o rutina creamos?',
-    n ? `Decime qué organizar, ${n}` : 'Decime qué organizar y lo creo',
-    'Dictá o escribí y lo agrego',
-    'Capturá un hábito por voz o texto',
+    i18n.t('assistant.saludos.queCreamos'),
+    n ? i18n.t('assistant.saludos.decimeConNombre', { name: n }) : i18n.t('assistant.saludos.decimeSinNombre'),
+    i18n.t('assistant.saludos.dictaOEscribi'),
+    i18n.t('assistant.saludos.captura'),
   ];
   return pool[Math.floor(Math.random() * pool.length)];
 }
@@ -47,6 +51,7 @@ function currentTags(): string[] {
 }
 
 export default function ChatSheet() {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [greeting, setGreeting] = useState('');
   const [input, setInput] = useState('');
@@ -54,6 +59,10 @@ export default function ChatSheet() {
   const [secondsLeft, setSecondsLeft] = useState(MAX_SECONDS);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Consentimiento de la IA (igual que la app): sin él el backend responde 403,
+  // así que se pide antes de abrir el chat la primera vez.
+  const [askConsent, setAskConsent] = useState(false);
+  const [savingConsent, setSavingConsent] = useState(false);
 
   const controls = useDragControls();
   const reduce = useReducedMotion();
@@ -85,6 +94,10 @@ export default function ChatSheet() {
   };
 
   const openChat = () => {
+    if (!getUser()?.aiConsent) {
+      setAskConsent(true);
+      return;
+    }
     setGreeting(pickGreeting(name));
     setError(null);
     setInput('');
@@ -110,7 +123,8 @@ export default function ChatSheet() {
     if (!SR || listening) return;
     setError(null);
     const rec = new SR();
-    rec.lang = 'es-ES';
+    // Dictado en el idioma de la app (en español, es-ES como antes).
+    rec.lang = i18n.language === 'es' ? 'es-ES' : intlLocale();
     rec.interimResults = true;
     rec.continuous = true;
     rec.maxAlternatives = 1;
@@ -151,9 +165,7 @@ export default function ChatSheet() {
     // el modal de Pro; conserva el texto para que el usuario lo acorte.
     if (!isPro() && countWords(text) > FREE_LIMITS.aiWords) {
       stopListening();
-      setError(
-        `El plan gratis permite ${FREE_LIMITS.aiWords} palabras por pedido. Pasá a Pro para dictar sin límite.`,
-      );
+      setError(t('assistant.errores.limitePalabras', { aiWordLimit: FREE_LIMITS.aiWords }));
       showPro();
       return;
     }
@@ -171,7 +183,7 @@ export default function ChatSheet() {
       setError(
         quotaExceeded
           ? (e as ApiError).message
-          : 'No me pude conectar. Probá de nuevo.',
+          : t('auth.errores.sinConexion'),
       );
       if (quotaExceeded && !isPro()) showPro();
       setBusy(false);
@@ -179,7 +191,7 @@ export default function ChatSheet() {
     }
 
     if (!res.ok) {
-      setError(res.message || 'No entendí el pedido, probá de otra forma.');
+      setError(res.message || t('assistant.errores.noEntendi'));
       setBusy(false);
       return;
     }
@@ -195,7 +207,8 @@ export default function ChatSheet() {
         tagsApi.createTag(raw); // crea si hay cupo y no existe; no-op si ya existe
         if (tagsApi.find(raw)) tags = [raw]; // usable si existe (creado o previo)
       }
-      addItem({ ...it, tag: undefined, tags, order: base + i, archived: false });
+      const { steps: _steps, kind: _kind, ...rest } = it;
+      addItem({ ...rest, tag: undefined, tags, order: base + i, archived: false });
     });
 
     // Mostrar dónde aparecieron: Hábitos si todos lo son, si no Rutinas.
@@ -214,18 +227,58 @@ export default function ChatSheet() {
       };
 
   const headline = busy
-    ? 'Creando…'
+    ? t('assistant.creando')
     : listening
-      ? `Escuchando… ${secondsLeft}s`
+      ? t('assistant.escuchando', { secondsLeft })
       : greeting;
 
   return (
     <>
-      <button className="chat-trigger" onClick={openChat} aria-label="Crear por voz o texto">
+      <button className="chat-trigger" onClick={openChat} aria-label={t('assistant.crearPorVozOTexto')}>
         <img src="/chatbot-icon.png" alt="" />
       </button>
 
       <AnimatePresence>
+        {askConsent && (
+          <Modal title={t('assistant.consentimiento.titulo')} onClose={() => !savingConsent && setAskConsent(false)}>
+            <p className="cfg-confirm-text">{t('assistant.consentimiento.cuerpo')}</p>
+            <p className="cfg-confirm-text">
+              {t('assistant.consentimiento.masDetalles')}{' '}
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => {
+                  setAskConsent(false);
+                  navigate('/legal/privacidad');
+                }}
+              >
+                {t('assistant.consentimiento.politicaPrivacidad')}
+              </button>
+              .
+            </p>
+            <div className="cfg-confirm-actions">
+              <button className="btn-ghost" onClick={() => setAskConsent(false)} disabled={savingConsent}>
+                {t('ajustes.dialogos.ahoraNo')}
+              </button>
+              <button
+                className="cfg-pro-btn"
+                disabled={savingConsent}
+                onClick={() => {
+                  setSavingConsent(true);
+                  updateProfile({ aiConsent: true })
+                    .then(() => {
+                      setAskConsent(false);
+                      openChat();
+                    })
+                    .catch(() => setError(t('assistant.consentimiento.errorGuardar')))
+                    .finally(() => setSavingConsent(false));
+                }}
+              >
+                {savingConsent ? t('general.auth.guardando') : t('assistant.consentimiento.aceptarYContinuar')}
+              </button>
+            </div>
+          </Modal>
+        )}
         {open && (
           <motion.div
             className="chat-backdrop"
@@ -265,7 +318,7 @@ export default function ChatSheet() {
               <div className="chat-input">
                 <input
                   className="chat-field"
-                  placeholder={listening ? 'Escuchando…' : 'Decí qué hábito o rutina crear…'}
+                  placeholder={listening ? t('assistant.escuchandoPlaceholder') : t('assistant.inputPlaceholder')}
                   value={input}
                   maxLength={MAX_INPUT_CHARS}
                   disabled={busy}
@@ -282,7 +335,7 @@ export default function ChatSheet() {
                     className={`chat-wave ${listening ? 'recording' : ''}`}
                     onClick={toggleMic}
                     disabled={busy}
-                    aria-label={listening ? 'Detener dictado' : 'Dictar por voz'}
+                    aria-label={listening ? t('assistant.detenerDictado') : t('assistant.dictarPorVoz')}
                     aria-pressed={listening}
                   >
                     <span />
@@ -296,7 +349,7 @@ export default function ChatSheet() {
                   className="chat-send"
                   onClick={() => void submit(input)}
                   disabled={!input.trim() || busy}
-                  aria-label="Crear"
+                  aria-label={t('tabs.rutinas.crear')}
                 >
                   <ArrowUp size={20} />
                 </button>

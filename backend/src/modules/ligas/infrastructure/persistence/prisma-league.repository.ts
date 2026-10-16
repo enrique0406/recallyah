@@ -157,6 +157,41 @@ export class PrismaLeagueRepository implements LeagueRepository {
     return toParticipant(row);
   }
 
+  async profilesOf(userIds: string[]) {
+    const rows = userIds.length
+      ? await this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true, avatar: true } })
+      : [];
+    return new Map(rows.map((r) => [r.id, { name: r.name, avatar: r.avatar }]));
+  }
+
+  /** Los 5 rangos (Bronce … Maestro). Idempotente. */
+  async ensureAllLeagues(): Promise<void> {
+    const names = ['Bronce', 'Plata', 'Oro', 'Diamante', 'Maestro'];
+    for (let i = 0; i < names.length; i++) {
+      const tier = i + 1;
+      await this.prisma.league.upsert({
+        where: { tier },
+        create: { name: names[i], tier, allowsPromotion: tier < names.length, allowsDemotion: tier > 1 },
+        update: {},
+      });
+    }
+  }
+
+  /**
+   * Personas que usaron la app hace poco y NO tienen lugar en una liga global
+   * activa (llegaron a mitad de semana). Entran a Bronce en el reasiento.
+   */
+  async listActiveUnseatedUserIds(sinceDay: string): Promise<string[]> {
+    const rows = await this.prisma.user.findMany({
+      where: {
+        appDays: { some: { day: { gte: sinceDay } } },
+        leagueParticipations: { none: { group: { type: 'global', season: { status: 'active' } } } },
+      },
+      select: { id: true },
+    });
+    return rows.map((r) => r.id);
+  }
+
   private async ensureBronzeLeague(tx: Prisma.TransactionClient) {
     const found = await tx.league.findUnique({ where: { tier: BRONZE_TIER } });
     if (found) return found;
@@ -350,6 +385,15 @@ export class PrismaLeagueRepository implements LeagueRepository {
       if (tier == null) return [];
       return [{ participantId: row.id, tier }];
     });
+  }
+
+  async bumpXp(participantId: string, delta: number) {
+    if (delta === 0) return;
+    await this.prisma.leagueParticipant.update({ where: { id: participantId }, data: { xp: { increment: delta } } });
+  }
+
+  async setXp(participantId: string, xp: number) {
+    await this.prisma.leagueParticipant.update({ where: { id: participantId }, data: { xp, lastSyncAt: new Date() } });
   }
 
   async bumpRecoveredSeconds(participantId: string, delta: number) {

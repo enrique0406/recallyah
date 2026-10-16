@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import type { Item, Weekday } from '@/domain/types';
 import { stripTags } from '@/domain/tags';
+import i18n from '@/i18n/appI18n';
 
 // Recordatorios en-app (best-effort): mientras la pestaña esté abierta,
 // programamos una notificación del navegador para cada evento de HOY que tenga
@@ -40,7 +41,7 @@ export function useReminders(items: Item[]): void {
       window.setTimeout(() => {
         if (Notification.permission !== 'granted') return;
         try {
-          new Notification('Recallyah · recordatorio', {
+          new Notification(i18n.t('general.recordatorioTitulo'), {
             body: stripTags(it.text) || it.text,
             tag: `reminder-${it.id}`,
           });

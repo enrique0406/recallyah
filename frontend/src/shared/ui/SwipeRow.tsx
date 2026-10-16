@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion, useMotionValue, useTransform, type PanInfo } from 'framer-motion';
 import { Check, Trash } from '@/shared/ui/icons';
 
@@ -7,7 +7,12 @@ interface Props {
   onSwipeRight: () => void; // palomear
   onSwipeLeft: () => void; // archivar
   disabled?: boolean; // se apaga mientras se reordena (long-press)
+  // Mantener presionado (~450 ms, o clic derecho en computadora): menú de
+  // opciones, igual que la app (editar, archivar, borrar).
+  onLongPress?: () => void;
 }
+
+const LONG_PRESS_MS = 450;
 
 function haptic() {
   if ('vibrate' in navigator) navigator.vibrate(12);
@@ -16,7 +21,7 @@ function haptic() {
 const THRESHOLD = 96;
 
 // Fila deslizable. Derecha = palomear (verde), izquierda = borrar (rojo).
-export default function SwipeRow({ children, onSwipeRight, onSwipeLeft, disabled }: Props) {
+export default function SwipeRow({ children, onSwipeRight, onSwipeLeft, disabled, onLongPress }: Props) {
   const x = useMotionValue(0);
   const [bg, setBg] = useState<'done' | 'del' | null>(null);
 
@@ -24,7 +29,50 @@ export default function SwipeRow({ children, onSwipeRight, onSwipeLeft, disabled
   const leftOpacity = useTransform(x, [0, 60], [0, 1]);
   const rightOpacity = useTransform(x, [-60, 0], [1, 0]);
 
+  // Long-press: se cancela si el dedo se mueve (es un swipe o un scroll).
+  const timer = useRef<number | null>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const fired = useRef(false);
+  const cancelPress = () => {
+    if (timer.current != null) window.clearTimeout(timer.current);
+    timer.current = null;
+  };
+  const pressHandlers = onLongPress
+    ? {
+        onPointerDown: (e: React.PointerEvent) => {
+          fired.current = false;
+          start.current = { x: e.clientX, y: e.clientY };
+          cancelPress();
+          timer.current = window.setTimeout(() => {
+            fired.current = true;
+            haptic();
+            onLongPress();
+          }, LONG_PRESS_MS);
+        },
+        onPointerMove: (e: React.PointerEvent) => {
+          const s = start.current;
+          if (s && Math.hypot(e.clientX - s.x, e.clientY - s.y) > 8) cancelPress();
+        },
+        onPointerUp: cancelPress,
+        onPointerCancel: cancelPress,
+        onContextMenu: (e: React.MouseEvent) => {
+          e.preventDefault();
+          cancelPress();
+          onLongPress();
+        },
+        // Si el long-press ya abrió el menú, el clic que sigue no debe abrir nada más.
+        onClickCapture: (e: React.MouseEvent) => {
+          if (fired.current) {
+            e.stopPropagation();
+            e.preventDefault();
+            fired.current = false;
+          }
+        },
+      }
+    : {};
+
   const handleDrag = (_: unknown, info: PanInfo) => {
+    cancelPress();
     setBg(info.offset.x > 8 ? 'done' : info.offset.x < -8 ? 'del' : null);
   };
 
@@ -40,7 +88,7 @@ export default function SwipeRow({ children, onSwipeRight, onSwipeLeft, disabled
   };
 
   return (
-    <div className="swipe-wrap">
+    <div className="swipe-wrap" {...pressHandlers}>
       <motion.div className="swipe-bg done-bg" style={{ opacity: leftOpacity }}>
         <span className="left-ico">
           <Check style={{ width: 22, height: 22 }} /> Listo

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import gcoinImg from '@/assets/coins/gcoin.png';
 import geckcoinImg from '@/assets/coins/geckcoin.png';
 import { useCoins } from './useCoins';
@@ -103,6 +104,7 @@ function Capsula({
 // DENTRO de la tienda, que es donde uno espera encontrar lo que se compra. Nadie
 // queda sin camino a Pro — Ajustes ya tenía su propia sección.
 export default function CoinBar() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { balances, listo } = useCoins();
@@ -116,7 +118,7 @@ export default function CoinBar() {
       type="button"
       className="coinbar"
       onClick={() => navigate('/tienda', { state: { backgroundLocation: location } })}
-      aria-label={`Abrir la tienda. Tenés ${balances.geckcoin} geckcoin y ${balances.gcoin} gcoin`}
+      aria-label={t('store.coinBar.abrirTienda', { geckcoin: balances.geckcoin, gcoin: balances.gcoin })}
     >
       <Capsula img={geckcoinImg} valor={balances.geckcoin} nombre="geckcoin" />
       <Capsula img={gcoinImg} valor={balances.gcoin} nombre="gcoin" />

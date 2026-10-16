@@ -1,18 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { Currency } from '@prisma/client';
-import { LEAGUE_GROUP_CAP, WEEK_MS } from '../../domain/league.constants';
+import { BRONZE_TIER, LEAGUE_GROUP_CAP, WEEK_MS } from '../../domain/league.constants';
 import type { LeagueEntity, LeagueResult } from '../../domain/league.entity';
 import { LEAGUE_REPOSITORY, type LeagueRepository, type SeasonCloseSnapshot } from '../../domain/league.repository.port';
 import { assignGroupResults, chunkIds, destinationTier } from '../../domain/season-results';
 import { rankParticipants } from '../../domain/ranking';
-import {
-  isPayablePodiumSeat,
-  leaguePodiumKey,
-  podiumPayout,
-  REASON_LEAGUE_PODIUM,
-  type PodiumPlace,
-} from '../../domain/league-rewards';
-import { COINS_REPOSITORY, type CoinsRepository } from '../../../coins/domain/coins.repository.port';
+import { isPayablePodiumSeat, leaguePodiumChestKey, podiumPayout, type PodiumPlace } from '../../domain/league-rewards';
+import { ChestsService } from '../../../chests/chests.service';
 import { FillLeagueGroupsWithBotsUseCase } from './fill-league-groups-with-bots.use-case';
 
 export interface CloseLeagueSeasonReport {
@@ -29,7 +22,7 @@ export class CloseLeagueSeasonUseCase {
   constructor(
     @Inject(LEAGUE_REPOSITORY) private readonly repo: LeagueRepository,
     private readonly fillBots: FillLeagueGroupsWithBotsUseCase,
-    @Inject(COINS_REPOSITORY) private readonly coins: CoinsRepository,
+    private readonly chests: ChestsService,
   ) {}
 
   async closeDue(now = new Date()): Promise<CloseLeagueSeasonReport[]> {
@@ -94,6 +87,7 @@ export class CloseLeagueSeasonUseCase {
     );
     if (leftover.length === 0) {
       await this.reseatFromLatestClosed();
+      await this.seatNewcomers();
     }
     await this.fillBots.execute();
 
@@ -112,45 +106,49 @@ export class CloseLeagueSeasonUseCase {
    * usuario real sentado en ese lugar. Grupos privados no pagan.
    */
   private async payoutGlobalPodium(snapshot: SeasonCloseSnapshot): Promise<void> {
-    const tier = snapshot.league.tier;
     const seasonId = snapshot.season.id;
     for (const { members } of snapshot.groups) {
       const ranked = rankParticipants(members);
       for (const place of [1, 2, 3] as const) {
         const row = ranked[place - 1];
         if (!isPayablePodiumSeat(row)) continue;
-        await this.creditPodium(row.userId, seasonId, tier, place);
+        await this.chestPodium(row.userId, seasonId, place);
       }
     }
   }
 
-  private async creditPodium(
-    userId: string,
-    seasonId: string,
-    tier: number,
-    place: PodiumPlace,
-  ): Promise<void> {
-    const payout = podiumPayout(tier, place);
-    if (payout.geckcoin > 0) {
-      await this.coins.credit({
-        userId,
-        currency: Currency.geckcoin,
-        delta: payout.geckcoin,
-        reason: REASON_LEAGUE_PODIUM,
-        idempotencyKey: leaguePodiumKey(seasonId, userId, 'geckcoin'),
-        meta: { seasonId, place, tier, currency: 'geckcoin' },
-      });
+  /** Cofres del podio (Oscar): 1º = 2 morados, 2º = 1 morado, 3º = 1 común. */
+  private async chestPodium(userId: string, seasonId: string, place: PodiumPlace): Promise<void> {
+    const p = podiumPayout(place);
+    let n = 0;
+    for (let i = 0; i < p.morado; i++) await this.chests.grant(userId, 'morado', 'liga', leaguePodiumChestKey(seasonId, place, n++));
+    for (let i = 0; i < p.comun; i++) await this.chests.grant(userId, 'comun', 'liga', leaguePodiumChestKey(seasonId, place, n++));
+  }
+
+  /**
+   * Quien entró a mitad de semana espera al lunes (spec 5.1): acá entra a Bronce.
+   * Si todavía no hay temporada activa (primer lunes), se crea. Seguro de llamar
+   * varias veces: solo sienta a quien no tiene lugar en una liga global activa.
+   */
+  async seatNewcomers(now = new Date()): Promise<number> {
+    await this.repo.ensureAllLeagues();
+    const bronze = (await this.repo.listAllLeagues()).find((l) => l.tier === BRONZE_TIER);
+    if (!bronze) return 0;
+    const since = new Date(now.getTime() - 14 * 24 * 3600_000).toISOString().slice(0, 10);
+    const ids = await this.repo.listActiveUnseatedUserIds(since);
+    if (ids.length === 0) return 0;
+    let season = await this.repo.findActiveSeason(bronze.id);
+    if (!season) {
+      const start = new Date(now);
+      start.setUTCHours(0, 0, 0, 0);
+      start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7)); // lunes de esta semana
+      season = await this.repo.createSeason(bronze.id, start, new Date(start.getTime() + WEEK_MS));
     }
-    if (payout.gcoin > 0) {
-      await this.coins.credit({
-        userId,
-        currency: Currency.gcoin,
-        delta: payout.gcoin,
-        reason: REASON_LEAGUE_PODIUM,
-        idempotencyKey: leaguePodiumKey(seasonId, userId, 'gcoin'),
-        meta: { seasonId, place, tier, currency: 'gcoin' },
-      });
+    for (const chunk of chunkIds(ids.sort(), LEAGUE_GROUP_CAP)) {
+      await this.repo.createGlobalGroupWithMembers(season.id, chunk);
     }
+    await this.fillBots.execute();
+    return ids.length;
   }
 
   private async reseatFromLatestClosed(): Promise<void> {

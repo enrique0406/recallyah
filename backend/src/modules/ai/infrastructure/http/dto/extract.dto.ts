@@ -4,6 +4,7 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
@@ -38,4 +39,10 @@ export class ExtractDto {
   @IsString({ each: true })
   @MaxLength(30, { each: true })
   existingTags?: string[]; // tags ya existentes, para reutilizar y no duplicar
+
+  // "Hoy" en la zona horaria del usuario (YYYY-MM-DD), para resolver fechas de
+  // eventos ("mañana", "el viernes"). Opcional: sin él se usa la del servidor.
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  today?: string;
 }

@@ -35,6 +35,8 @@ export interface LeagueParticipantEntity {
   // Nombre a mostrar del bot. null en participantes reales.
   botName?: string | null;
   recoveredSeconds: number;
+  /** XP de la semana: con esto se compite (Oscar, 15 oct). */
+  xp: number;
   lastSyncAt: Date;
   result: LeagueResult | null;
 }
@@ -44,15 +46,19 @@ export interface RankedParticipant {
   userId: string | null;
   isBot: boolean;
   recoveredSeconds: number;
+  xp: number;
   rank: number;
-  // Nombre a mostrar (bots). El cliente cae a etiqueta genérica si viene null.
+  // Nombre a mostrar: el que eligió la persona (spec 5.1) o el del bot.
   displayName?: string | null;
+  /** Foto de perfil (personaje) de la persona; null en bots (el cliente elige uno fijo por nombre). */
+  avatar?: string | null;
 }
 
+/** Premio del podio en cofres (Oscar: 1º = 2 morados, 2º = 1 morado, 3º = 1 común). */
 export interface LeaguePodiumPayout {
   place: 1 | 2 | 3;
-  geckcoin: number;
-  gcoin: number;
+  morado: number;
+  comun: number;
 }
 
 export interface LeagueBoard {
@@ -78,4 +84,9 @@ export interface MyLeagueStatus {
   lifetimeRecoveredSeconds: number;
   global: LeagueBoard | null;
   privates: LeagueBoard[];
+  /**
+   * Sin lugar en la liga global (entró a mitad de semana): cuándo empieza la
+   * próxima (lunes). La app muestra la cuenta regresiva (spec 5.1).
+   */
+  proximaLiga: string | null;
 }

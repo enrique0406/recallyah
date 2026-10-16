@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { CheckCircle2, XCircle, Info, AlertTriangle, X } from 'lucide-react';
 import { TOAST_EVENT, type ToastKind } from '@/shared/ui/toast';
+import i18n from '@/i18n/appI18n';
 
 // Renderer de toasts (portado de ToastHost de Recallyah 1). Escucha el evento
 // global y muestra hasta 4 arriba-centro. El color por tipo usa tokens del tema
@@ -77,7 +78,7 @@ export default function Toaster() {
               type="button"
               className="rc-toast__close"
               onClick={() => remove(t.id)}
-              aria-label="Cerrar"
+              aria-label={i18n.t('common.cerrar')}
             >
               <X size={15} strokeWidth={2.4} />
             </button>

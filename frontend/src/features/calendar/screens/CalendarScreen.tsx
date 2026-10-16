@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useStore } from '@/data/store';
-import type { Item, Note, Weekday } from '@/domain/types';
+import type { Item, Note } from '@/domain/types';
 import { extractTags, stripTags } from '@/domain/tags';
 import { byTime, isScheduledOn, timesPerDayOf } from '@/domain/lens';
 import { completionCountOf } from '@/domain/metrics';
@@ -11,8 +12,6 @@ import { useTags } from '@/data/tagStore';
 import TagChip from '@/shared/ui/TagChip';
 import EmptyMini from '@/shared/ui/EmptyMini';
 import {
-  WEEKDAY_LABELS,
-  WEEKDAY_LONG,
   WEEKDAY_ORDER,
   addDays,
   dayKeyToDate,
@@ -27,6 +26,8 @@ import { Back, Bell, Calendar, Clock, Flame, Plus, Repeat } from '@/shared/ui/ic
 import EventSheet from '@/features/calendar/components/EventSheet';
 import { tagBackgroundStyle } from '@/shared/tagBg';
 import { groupByDaypart } from '@/domain/dayparts';
+import { intlLocale } from '@/i18n/appI18n';
+import { recurrenceLabel, weekdayShort } from '@/shared/utils/dateFormatters';
 import CountCheck from '@/shared/ui/CountCheck';
 import SwipeRow from '@/shared/ui/SwipeRow';
 import { playRemove } from '@/data/sound';
@@ -78,15 +79,6 @@ function isLockedDay(selectedKey: string, todayKey: string): boolean {
   return selectedKey > todayKey; // futuro → bloqueado; hoy/pasado → libre
 }
 
-// "se repite mar y jue"
-function recurrenceLabel(days: Weekday[]): string {
-  const short = WEEKDAY_ORDER.filter((d) => days.includes(d)).map((d) =>
-    WEEKDAY_LONG[d].slice(0, 3).toLowerCase(),
-  );
-  if (short.length <= 1) return short.join('');
-  return `${short.slice(0, -1).join(', ')} y ${short[short.length - 1]}`;
-}
-
 // Celdas del mes visible, empezando el lunes de la primera semana y
 // completando semanas hasta cubrir todo el mes.
 function monthCells(viewMonth: Date): Date[] {
@@ -107,6 +99,7 @@ function monthCells(viewMonth: Date): Date[] {
 }
 
 export default function CalendarScreen() {
+  const { t } = useTranslation();
   const items = useStore((s) => s.items);
   const completions = useStore((s) => s.completions);
   const notes = useStore((s) => s.notes);
@@ -200,11 +193,11 @@ export default function CalendarScreen() {
     [notes, activeTag],
   );
 
-  const monthLabel = viewMonth.toLocaleDateString('es-CR', {
+  const monthLabel = viewMonth.toLocaleDateString(intlLocale(), {
     month: 'long',
     year: 'numeric',
   });
-  const selectedLabel = selectedDate.toLocaleDateString('es-CR', {
+  const selectedLabel = selectedDate.toLocaleDateString(intlLocale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -221,25 +214,25 @@ export default function CalendarScreen() {
   ).length;
   const dayTotal = dayEvents.length;
   const dayPct = dayTotal ? Math.round((dayDone / dayTotal) * 100) : 0;
-  const dayTitle = `${cap(selectedDate.toLocaleDateString('es-CR', { weekday: 'long' }))} ${selectedDate.getDate()}`;
+  const dayTitle = `${cap(selectedDate.toLocaleDateString(intlLocale(), { weekday: 'long' }))} ${selectedDate.getDate()}`;
   const groups = groupByDaypart(dayEvents);
 
   // Calendario del mes — se reutiliza IGUAL en móvil y escritorio.
   const calendarEl = (
     <>
       <div className="cal-monthbar">
-        <button className="cal-nav-btn" onClick={() => shiftMonth(-1)} aria-label="Mes anterior">
+        <button className="cal-nav-btn" onClick={() => shiftMonth(-1)} aria-label={t('tabs.calendario.mesAnterior')}>
           <Back />
         </button>
         <div className="cal-monthtitle">{monthLabel}</div>
-        <button className="cal-nav-btn" onClick={() => shiftMonth(1)} aria-label="Mes siguiente">
+        <button className="cal-nav-btn" onClick={() => shiftMonth(1)} aria-label={t('tabs.calendario.mesSiguiente')}>
           <Back style={{ transform: 'rotate(180deg)' }} />
         </button>
       </div>
 
       <div className="cal-weekbar">
         {WEEKDAY_ORDER.map((d, i) => (
-          <span key={`h-${d}-${i}`}>{WEEKDAY_LABELS[d]}</span>
+          <span key={`h-${d}-${i}`}>{weekdayShort(d)}</span>
         ))}
       </div>
 
@@ -289,7 +282,7 @@ export default function CalendarScreen() {
                       .filter(Boolean)
                       .join(' ')}
                     onClick={() => setSelected(key)}
-                    aria-label={`${date.getDate()}${hasEvents ? ', con eventos' : ''}${isRiver ? ', racha' : ''}`}
+                    aria-label={`${date.getDate()}${hasEvents ? `, ${t('tabs.calendario.conEventos')}` : ''}${isRiver ? `, ${t('tabs.calendario.conRacha')}` : ''}`}
                     aria-pressed={isSelected}
                   >
                     {isRiver && isToday ? (
@@ -320,18 +313,18 @@ export default function CalendarScreen() {
     <div className="cal-typefilter">
       {(
         [
-          ['all', 'Todos'],
-          ['rutinas', 'Rutinas'],
-          ['habitos', 'Hábitos'],
-          ['eventos', 'Eventos'],
+          ['all', 'tabs.calendario.filtros.all'],
+          ['rutinas', 'tabs.calendario.filtros.rutinas'],
+          ['habitos', 'tabs.calendario.filtros.habitos'],
+          ['eventos', 'tabs.calendario.filtros.eventos'],
         ] as const
-      ).map(([k, label]) => (
+      ).map(([k, labelKey]) => (
         <button
           key={k}
           className={`pill ${typeFilter === k ? 'active' : ''}`}
           onClick={() => setTypeFilter(k)}
         >
-          {label}
+          {t(labelKey)}
         </button>
       ))}
     </div>
@@ -340,7 +333,7 @@ export default function CalendarScreen() {
   // Filtro (escritorio): tags como PUNTO de color + nombre, clicables.
   const filterDesktop = allTags.length > 0 && (
     <div className="cal-filter">
-      <h3 className="cal-filter__head">Filtrar</h3>
+      <h3 className="cal-filter__head">{t('tabs.rutinas.filtros.filtrar')}</h3>
       {allTags.map((t) => (
         <button
           key={t}
@@ -359,7 +352,7 @@ export default function CalendarScreen() {
       <div className="cal-agenda__head">
         <h2 className="cal-agenda__title">{dayTitle}</h2>
         <div className="cal-agenda__sub">
-          {dayDone} de {dayTotal} hechos
+          {t('general.hechos', { done: dayDone, total: dayTotal })}
         </div>
         <div className="cal-agenda__bar">
           <span style={{ width: `${dayPct}%` }} />
@@ -368,12 +361,12 @@ export default function CalendarScreen() {
 
       {dayTotal === 0 ? (
         <EmptyMini>
-          {activeTag ? `Nada con #${activeTag} este día.` : 'Nada agendado este día.'}
+          {activeTag ? t('tabs.calendario.sinNadaConTag', { tag: activeTag }) : t('tabs.calendario.sinNada')}
         </EmptyMini>
       ) : (
         groups.map((g) => (
-          <section className="cal-fr" key={g.label}>
-            <h3 className="cal-fr__head">{g.label}</h3>
+          <section className="cal-fr" key={g.key}>
+            <h3 className="cal-fr__head">{t(g.labelKey)}</h3>
             {g.items.map((it) => {
               const tgt = timesPerDayOf(it);
               const cnt = completionCountOf(it.id, selected, completions);
@@ -405,7 +398,7 @@ export default function CalendarScreen() {
                     <div className="cal-ev__meta">
                       {it.date && (
                         <span className="cal-ev__event">
-                          <Calendar style={{ width: 12, height: 12, verticalAlign: '-2px' }} /> evento
+                          <Calendar style={{ width: 12, height: 12, verticalAlign: '-2px' }} /> {t('routines.item.evento')}
                         </span>
                       )}
                       {it.startTime && it.endTime && (
@@ -425,8 +418,8 @@ export default function CalendarScreen() {
                       {hasDays(it) && (
                         <span
                           className="cal-ev__repeat"
-                          title={`se repite ${recurrenceLabel(it.days!)}`}
-                          aria-label="se repite"
+                          title={t('tabs.calendario.seRepite', { dias: recurrenceLabel(it.days!) })}
+                          aria-label={t('tabs.calendario.seRepite', { dias: recurrenceLabel(it.days!) })}
                         >
                           <Repeat />
                         </span>
@@ -443,13 +436,13 @@ export default function CalendarScreen() {
 
       {activeTag && taggedNotes.length > 0 && (
         <section className="cal-fr">
-          <h3 className="cal-fr__head">Notas con #{activeTag}</h3>
+          <h3 className="cal-fr__head">{t('tabs.calendario.notasConTag', { tag: activeTag })}</h3>
           {taggedNotes.map((n) => (
             <button key={n.id} className="cal-ev cal-ev--note" onClick={() => navigate(`/notas/${n.id}`)}>
               <div className="cal-ev__time">—</div>
               <div className="cal-ev__body">
                 <div className="cal-ev__name">
-                  {n.body.split('\n')[0].replace(/^#+\s*/, '').slice(0, 60) || 'Nota'}
+                  {n.body.split('\n')[0].replace(/^#+\s*/, '').slice(0, 60) || t('tabs.calendario.notaSinTitulo')}
                 </div>
               </div>
             </button>
@@ -497,12 +490,12 @@ export default function CalendarScreen() {
 
           {dayEvents.length === 0 ? (
             <EmptyMini>
-              {activeTag ? `Nada con #${activeTag} este día.` : 'Nada agendado este día.'}
+              {activeTag ? t('tabs.calendario.sinNadaConTag', { tag: activeTag }) : t('tabs.calendario.sinNada')}
             </EmptyMini>
           ) : (
             groupByDaypart(dayEvents).map((g) => (
-            <section className="daypart" key={g.label}>
-              <h3 className="daypart-head">{g.label}</h3>
+            <section className="daypart" key={g.key}>
+              <h3 className="daypart-head">{t(g.labelKey)}</h3>
               <div className="cal-events">
               {g.items.map((it) => {
                 const tgt = timesPerDayOf(it);
@@ -543,12 +536,12 @@ export default function CalendarScreen() {
                         )}
                         {it.isHabit && (
                           <span className="habit-dot">
-                            <Flame style={{ width: 13, height: 13 }} /> hábito
+                            <Flame style={{ width: 13, height: 13 }} /> {t('routines.item.habito')}
                           </span>
                         )}
                         {it.date && (
                           <span className="event-dot">
-                            <Calendar style={{ width: 13, height: 13 }} /> evento
+                            <Calendar style={{ width: 13, height: 13 }} /> {t('routines.item.evento')}
                           </span>
                         )}
                         {(it.tags ?? []).map((tag) => (
@@ -556,7 +549,7 @@ export default function CalendarScreen() {
                         ))}
                       </div>
                       {hasDays(it) && (
-                        <div className="cal-recur">se repite {recurrenceLabel(it.days!)}</div>
+                        <div className="cal-recur">{t('tabs.calendario.seRepite', { dias: recurrenceLabel(it.days!) })}</div>
                       )}
                     </div>
                   </div>
@@ -570,7 +563,7 @@ export default function CalendarScreen() {
 
           {activeTag && taggedNotes.length > 0 && (
             <>
-              <div className="cal-day-head">Notas con #{activeTag}</div>
+              <div className="cal-day-head">{t('tabs.calendario.notasConTag', { tag: activeTag })}</div>
               <div className="cal-events">
                 {taggedNotes.map((n) => (
                   <button
@@ -581,7 +574,7 @@ export default function CalendarScreen() {
                   >
                     <div className="card-body">
                       <div className="card-text">
-                        {n.body.split('\n')[0].replace(/^#+\s*/, '').slice(0, 60) || 'Nota'}
+                        {n.body.split('\n')[0].replace(/^#+\s*/, '').slice(0, 60) || t('tabs.calendario.notaSinTitulo')}
                       </div>
                     </div>
                   </button>
@@ -597,7 +590,7 @@ export default function CalendarScreen() {
       <button
         className="fab"
         onClick={() => setEventSheetOpen(true)}
-        aria-label="Crear evento"
+        aria-label={t('tabs.calendario.crearEvento')}
       >
         <Plus />
       </button>

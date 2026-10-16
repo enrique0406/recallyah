@@ -13,7 +13,7 @@ import { AdminUserLookupService } from './admin-user-lookup.service';
 export interface GeckoStatus {
   type: GeckoType;
   owned: boolean;
-  source: 'purchase' | 'manual' | null;
+  source: 'purchase' | 'manual' | 'chest' | null;
   paidAmount: number | null;
   paidIn: Currency | null;
   createdAt: Date | null;

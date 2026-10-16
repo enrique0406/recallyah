@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
+import { intlLocale } from '@/i18n/appI18n';
+import { weekdayShort } from '@/shared/utils/dateFormatters';
 import { Back, ChevronDown } from './icons';
 import type { DayKey } from '@/domain/types';
 import {
-  WEEKDAY_LABELS,
   WEEKDAY_ORDER,
   addDays,
   dayKeyToDate,
@@ -37,6 +39,7 @@ function buildCells(viewMonth: Date): Date[] {
 // Un campo discreto muestra la fecha; al tocarlo cae un popover flotante con el
 // mini-calendario. Cierra al elegir un día o al tocar fuera.
 export default function DatePicker({ value, onChange }: Props) {
+  const { t } = useTranslation();
   const base = value ? dayKeyToDate(value) : new Date();
   const [open, setOpen] = useState(false);
   const [viewMonth, setViewMonth] = useState(
@@ -56,14 +59,14 @@ export default function DatePicker({ value, onChange }: Props) {
 
   const today = todayKey();
   const cells = buildCells(viewMonth);
-  const monthLabel = viewMonth.toLocaleDateString('es-CR', { month: 'long', year: 'numeric' });
+  const monthLabel = viewMonth.toLocaleDateString(intlLocale(), { month: 'long', year: 'numeric' });
   const fieldLabel = value
-    ? cap(dayKeyToDate(value).toLocaleDateString('es-CR', {
+    ? cap(dayKeyToDate(value).toLocaleDateString(intlLocale(), {
         weekday: 'long',
         day: 'numeric',
         month: 'long',
       }))
-    : 'Elegí una fecha';
+    : t('general.elegirFecha');
 
   const shift = (delta: number) =>
     setViewMonth((m) => new Date(m.getFullYear(), m.getMonth() + delta, 1));
@@ -102,7 +105,7 @@ export default function DatePicker({ value, onChange }: Props) {
                 type="button"
                 className="datepick__arrow"
                 onClick={() => shift(-1)}
-                aria-label="Mes anterior"
+                aria-label={t('tabs.calendario.mesAnterior')}
               >
                 <Back />
               </button>
@@ -111,7 +114,7 @@ export default function DatePicker({ value, onChange }: Props) {
                 type="button"
                 className="datepick__arrow"
                 onClick={() => shift(1)}
-                aria-label="Mes siguiente"
+                aria-label={t('tabs.calendario.mesSiguiente')}
               >
                 <Back style={{ transform: 'rotate(180deg)' }} />
               </button>
@@ -119,7 +122,7 @@ export default function DatePicker({ value, onChange }: Props) {
 
             <div className="datepick__dow">
               {WEEKDAY_ORDER.map((d, i) => (
-                <span key={`${d}-${i}`}>{WEEKDAY_LABELS[d]}</span>
+                <span key={`${d}-${i}`}>{weekdayShort(d)}</span>
               ))}
             </div>
 
@@ -143,7 +146,7 @@ export default function DatePicker({ value, onChange }: Props) {
                       .join(' ')}
                     onClick={() => pick(key)}
                     aria-pressed={isSelected}
-                    aria-label={date.toLocaleDateString('es-CR', {
+                    aria-label={date.toLocaleDateString(intlLocale(), {
                       weekday: 'long',
                       day: 'numeric',
                       month: 'long',

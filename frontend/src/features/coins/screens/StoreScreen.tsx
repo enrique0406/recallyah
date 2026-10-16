@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { intlLocale } from '@/i18n/appI18n';
 import { ArrowLeft, Check } from 'lucide-react';
 import gcoinImg from '@/assets/coins/gcoin.png';
 import geckcoinImg from '@/assets/coins/geckcoin.png';
@@ -47,6 +49,7 @@ function StoreCard({
   swatches?: ReactNode;
   onBuy: () => Promise<void>;
 }) {
+  const { t } = useTranslation();
   const [ocupado, setOcupado] = useState(false);
   const saldo = currency === 'gcoin' ? balances.gcoin : balances.geckcoin;
   const coinImg = currency === 'gcoin' ? gcoinImg : geckcoinImg;
@@ -68,7 +71,7 @@ function StoreCard({
         <span className="store-card__name">{name}</span>
         {owned ? (
           <span className="store-card__owned">
-            <Check size={14} /> Tuyo
+            <Check size={14} /> {t('store.tuyo')}
           </span>
         ) : (
           <span className="store-card__price">
@@ -88,16 +91,16 @@ function StoreCard({
           className={`store-card__buy${currency === 'gcoin' ? ' is-gold' : ''}`}
           onClick={() => void comprar()}
           disabled={ocupado || !alcanza}
-          aria-label={`Conseguir ${name} por ${price}`}
+          aria-label={t('general.tienda.conseguirA11y', { name, price })}
         >
           {alcanza ? (
             <>
-              Conseguir por
+              {t('general.tienda.conseguirPor')}
               <img className="store-card__buy-coin" src={coinImg} alt="" aria-hidden="true" />
               {price}
             </>
           ) : (
-            'No te alcanza'
+            t('store.noAlcanza')
           )}
         </button>
       ) : null}
@@ -107,9 +110,10 @@ function StoreCard({
 
 // Preview de un paquete de color: un evento de ejemplo con el primer color.
 function ColorPreview({ sku }: { sku: string }) {
+  const { t } = useTranslation();
   const [ejemplo] = PAID_COLORS.filter((c) => c.sku === sku);
   if (!ejemplo) return null;
-  return <ExampleEvent color={ejemplo.value} rgb={ejemplo.rgb} title="Gimnasio" tag="salud" />;
+  return <ExampleEvent color={ejemplo.value} rgb={ejemplo.rgb} title={t('store.eventPreview.tituloDemo')} tag="salud" />;
 }
 
 // Tienda. Todo va dentro del MUEBLE de madera (marco + panel + cartel colgante
@@ -117,6 +121,7 @@ function ColorPreview({ sku }: { sku: string }) {
 // Pro abajo. El saldo va ENTERO (no compacto): esta es la pantalla donde el
 // usuario viene a ver cuánto tiene exactamente.
 export default function StoreScreen() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const { balances } = useCoins();
@@ -125,15 +130,15 @@ export default function StoreScreen() {
   const onBuy = async (sku: string) => {
     try {
       await comprar(sku);
-      notifySuccess('¡Listo! Aplicalo a una etiqueta desde Rutinas → #tags.');
+      notifySuccess(t('general.tienda.compraLista'));
     } catch (e) {
       const code = e instanceof ApiError ? e.code : undefined;
       if (code === 'insufficient') {
-        notifyError('No te alcanzan las monedas para eso.');
+        notifyError(t('general.tienda.sinMonedas'));
       } else if (code === 'already-owned') {
-        notifyError('Ya tenés eso.');
+        notifyError(t('general.tienda.yaComprado'));
       } else {
-        notifyError('No se pudo completar la compra. Probá de nuevo.');
+        notifyError(t('general.tienda.errorCompra'));
       }
     }
   };
@@ -180,8 +185,8 @@ export default function StoreScreen() {
     });
 
   const sections: StoreSection[] = [
-    { title: 'Colores de etiqueta', items: colorCards },
-    { title: 'Skins de evento', items: skinCards },
+    { title: t('store.seccionColores'), items: colorCards },
+    { title: t('store.seccionSkins'), items: skinCards },
   ];
 
   const screen = (
@@ -191,12 +196,12 @@ export default function StoreScreen() {
         <div className="store-mueble__signmount">
           <span className="store-mueble__rope is-left" aria-hidden="true" />
           <span className="store-mueble__rope is-right" aria-hidden="true" />
-          <div className="store-mueble__sign">TIENDA</div>
+          <div className="store-mueble__sign">{t('store.letrero').toLocaleUpperCase(intlLocale())}</div>
         </div>
 
         <div className="store-mueble__pane">
           <div className="store-head">
-            <button type="button" className="icon-btn" onClick={() => navigate(-1)} aria-label="Volver">
+            <button type="button" className="icon-btn" onClick={() => navigate(-1)} aria-label={t('common.volver')}>
               <ArrowLeft size={20} />
             </button>
           </div>
@@ -205,18 +210,18 @@ export default function StoreScreen() {
             <div className="store-wallet__card">
               <img src={geckcoinImg} alt="" aria-hidden="true" />
               <div>
-                <div className="store-wallet__n">{balances.geckcoin.toLocaleString('es-CR')}</div>
+                <div className="store-wallet__n">{balances.geckcoin.toLocaleString(intlLocale())}</div>
                 <div className="store-wallet__label">geckcoin</div>
-                <div className="store-wallet__hint">Se ganan cumpliendo tu día</div>
+                <div className="store-wallet__hint">{t('general.tienda.geckcoinHint')}</div>
               </div>
             </div>
 
             <div className="store-wallet__card">
               <img src={gcoinImg} alt="" aria-hidden="true" />
               <div>
-                <div className="store-wallet__n">{balances.gcoin.toLocaleString('es-CR')}</div>
+                <div className="store-wallet__n">{balances.gcoin.toLocaleString(intlLocale())}</div>
                 <div className="store-wallet__label">gcoin</div>
-                <div className="store-wallet__hint">Vienen con Pro</div>
+                <div className="store-wallet__hint">{t('general.tienda.gcoinHint')}</div>
               </div>
             </div>
           </div>
@@ -224,7 +229,7 @@ export default function StoreScreen() {
           {listo ? (
             <StoreFrame sections={sections} />
           ) : (
-            <div className="store-packs__loading">Cargando la tienda…</div>
+            <div className="store-packs__loading">{t('general.tienda.cargando')}</div>
           )}
 
           <GeckoOffer />
@@ -247,7 +252,7 @@ export default function StoreScreen() {
         className="store-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="Tienda"
+        aria-label={t('store.letrero')}
         onClick={(e) => e.stopPropagation()}
       >
         {screen}

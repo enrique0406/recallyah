@@ -31,6 +31,44 @@ export interface Item {
   order: number; // orden manual (drag)
   createdAt: ISODate;
   archived: boolean; // soft delete / "pausar"
+  // Congelado por el plan (downgrade Pro → Free): se ve pero no se completa ni edita.
+  frozen?: boolean;
+  // Minutos del cronómetro por repetición (igual que la app). Con valor, completar
+  // abre el cronómetro en vez de marcar directo.
+  repDurationMin?: number | null;
+}
+
+// Mini hábito de una RUTINA (Oscar, oct 2026), como un ejercicio de gimnasio:
+//   series × repeticiones (3 × 12) · series × tiempo (3 × 30 s) · check simple
+//   (1 serie sin reps ni tiempo); peso y descanso opcionales. Se ve en la
+//   pantalla de la rutina. Vive aparte de los items (tabla routine_steps).
+export interface RoutineStep {
+  id: ID;
+  itemId: ID; // la rutina
+  text: string;
+  order: number;
+  sets: number;
+  reps: number | null;
+  durationSec: number | null;
+  weightKg: number | null;
+  restSec: number | null;
+  note: string | null;
+}
+
+export type StepFields = Partial<Omit<RoutineStep, 'id' | 'itemId' | 'order'>>;
+
+// Series hechas de un mini hábito un día. Completo = count >= sets.
+export interface StepCompletion {
+  stepId: ID;
+  day: DayKey;
+  count: number;
+}
+
+// Tipo de elemento según sus datos: evento = fecha fija, hábito = isHabit, rutina = el resto.
+export type ItemKind = 'routine' | 'habit' | 'event';
+export function itemKind(it: Pick<Item, 'date' | 'isHabit'>): ItemKind {
+  if (it.date) return 'event';
+  return it.isHabit ? 'habit' : 'routine';
 }
 
 // Un registro por (item, día). Sirve para "palomeé el bloque de hoy"
@@ -40,6 +78,7 @@ export interface Completion {
   itemId: ID;
   day: DayKey;
   count: number; // veces hechas ese día (hábitos con varias veces/día; normal = 1)
+  timerEndsAt?: string; // cronómetro en curso (ISO); sin valor = no hay sesión
 }
 
 export interface Note {

@@ -1,6 +1,12 @@
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../shared/prisma/prisma.service';
-import { FREE_ITEM_LIMIT } from '../../../../core/domain/plan-limits';
+import {
+  FREE_ITEM_LIMIT,
+  FREE_LIMITS,
+  ITEM_KIND_LABEL,
+  itemKind,
+  type ItemKind,
+} from '../../../../core/domain/plan-limits';
 import { PlanService } from '../../../billing/application/plan.service';
 import { RecalcPetPointsUseCase } from '../../../pet/application/use-cases/pet.use-cases';
 import { ITEM_REPOSITORY, type ItemRepository } from '../../domain/item.repository.port';
@@ -25,7 +31,7 @@ export class CreateItemUseCase {
   async execute(userId: string, data: ItemData): Promise<ItemEntity> {
     // Solo cuenta para items NUEVOS activos (no para re-crear uno archivado). El
     // cliente genera ids únicos: un retry con el mismo id colisiona por PK, no acá.
-    if (!data.archived) await assertFreeSlot(this.prisma, this.repo, userId);
+    if (!data.archived) await assertFreeSlot(this.prisma, this.repo, userId, itemKind(data));
     return this.repo.create(userId, data);
   }
 }
@@ -38,19 +44,25 @@ function esSoloArchivar(patch: ItemData): boolean {
   return campos.length === 1 && campos[0] === 'archived' && patch.archived === true;
 }
 
-// Chequeo del cupo compartido por crear y desarchivar: las dos acciones suman un
-// item ACTIVO, así que las dos tienen que pasar por acá (si no, desarchivar sería
-// la puerta de atrás para tener 20 items en el plan gratis).
-async function assertFreeSlot(prisma: PrismaService, repo: ItemRepository, userId: string) {
+// Chequeo del cupo del plan gratis, POR TIPO (2 rutinas · 5 hábitos · 3 eventos).
+// Lo usan crear, desarchivar y cambiar de tipo: las tres acciones suman un item
+// ACTIVO a un tipo, así que las tres tienen que pasar por acá (si no, desarchivar
+// o convertir una rutina en hábito sería la puerta de atrás para pasar el tope).
+async function assertFreeSlot(
+  prisma: PrismaService,
+  repo: ItemRepository,
+  userId: string,
+  kind: ItemKind,
+) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { isPro: true },
   });
   if (user?.isPro) return; // Pro no tiene tope
-  const active = await repo.countActiveByUser(userId);
-  if (active >= FREE_ITEM_LIMIT) {
+  const active = await repo.countActiveByUserAndKind(userId, kind);
+  if (active >= FREE_LIMITS[kind]) {
     throw new ForbiddenException(
-      `Llegaste al límite del plan gratis (${FREE_ITEM_LIMIT} elementos activos). Archivá alguno o pasá a Pro.`,
+      `Llegaste al límite del plan gratis (${FREE_LIMITS[kind]} ${ITEM_KIND_LABEL[kind]}). Archivá alguno o pasá a Pro.`,
     );
   }
 }
@@ -72,8 +84,24 @@ export class UpdateItemUseCase {
     // para saltarse el guard y editar el item igual — el bypass exacto que esto
     // venía a impedir.
     if (!esSoloArchivar(patch)) await this.plan.assertNotFrozen(userId, id);
-    // Un PATCH { archived: false } es un desarchivado: cuenta para el cupo.
-    if (patch.archived === false) await assertFreeSlot(this.prisma, this.repo, userId);
+    // Un PATCH { archived: false } es un desarchivado: cuenta para el cupo. Y
+    // cambiar el tipo de un item activo (rutina → hábito, etc.) lo suma al cupo
+    // del tipo nuevo.
+    const tocaTipo =
+      patch.archived === false || patch.date !== undefined || patch.isHabit !== undefined;
+    if (tocaTipo) {
+      const actual = await this.repo.findById(userId, id);
+      if (actual) {
+        const nuevo = itemKind({
+          date: patch.date !== undefined ? patch.date : actual.date,
+          isHabit: patch.isHabit ?? actual.isHabit,
+        });
+        const quedaActivo = patch.archived === false || (patch.archived === undefined && !actual.archived);
+        // Suma al cupo si estaba archivado (desarchivar) o si cambia de tipo.
+        const sumaAlTipo = actual.archived || nuevo !== itemKind(actual);
+        if (quedaActivo && sumaAlTipo) await assertFreeSlot(this.prisma, this.repo, userId, nuevo);
+      }
+    }
     return this.repo.update(userId, id, patch);
   }
 }
@@ -93,7 +121,8 @@ export class RestoreItemUseCase {
     private readonly prisma: PrismaService,
   ) {}
   async execute(userId: string, id: string): Promise<ItemEntity> {
-    await assertFreeSlot(this.prisma, this.repo, userId);
+    const actual = await this.repo.findById(userId, id);
+    await assertFreeSlot(this.prisma, this.repo, userId, itemKind(actual ?? {}));
     return this.repo.update(userId, id, { archived: false });
   }
 }

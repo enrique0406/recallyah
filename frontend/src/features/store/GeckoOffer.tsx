@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import gcoinImg from '@/assets/coins/gcoin.png';
 import geckcoinImg from '@/assets/coins/geckcoin.png';
 import { ApiError } from '@/data/http';
@@ -25,10 +26,11 @@ const ALL_GECKOS: GeckoType[] = ['princesa', 'mago', 'ninja'];
 
 // Color de cada personaje (tomado de su arte) + una línea de gancho. El color
 // tiñe el marco, el switch activo y los acentos de la tarjeta.
+// `tagline` es la clave de traducción de la línea de gancho.
 const GECKO_META: Record<GeckoType, { color: string; color2: string; tagline: string }> = {
-  mago: { color: '#7A2E86', color2: '#A24FB0', tagline: 'Un hechicero para acompañar tu racha.' },
-  princesa: { color: '#C93A6E', color2: '#9B3FC4', tagline: 'La realeza de tu constancia.' },
-  ninja: { color: '#3E9B34', color2: '#B0413F', tagline: 'Disciplina silenciosa, día tras día.' },
+  mago: { color: '#7A2E86', color2: '#A24FB0', tagline: 'store.geckoOffer.taglineMago' },
+  princesa: { color: '#C93A6E', color2: '#9B3FC4', tagline: 'store.geckoOffer.taglinePrincesa' },
+  ninja: { color: '#3E9B34', color2: '#B0413F', tagline: 'store.geckoOffer.taglineNinja' },
   // 'duende' no se vende todavía (no está en ALL_GECKOS) — entrada solo para
   // que el Record<GeckoType, ...> compile.
   duende: { color: '#2E8B7A', color2: '#4FB0A2', tagline: '' },
@@ -71,6 +73,7 @@ function BuyPill({
   color: string;
   onClick: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
@@ -78,7 +81,7 @@ function BuyPill({
       style={{ background: color, borderColor: color }}
       disabled={busy}
       onClick={onClick}
-      aria-label={`Comprar por ${price} ${label}`}
+      aria-label={t('store.geckoOffer.comprarPor', { amount: price, currency: label })}
     >
       <img src={img} alt="" aria-hidden="true" />
       <span className="gko-buy__n">{price}</span>
@@ -92,6 +95,8 @@ function BuyPill({
 // El switch alterna entre los dos personajes disponibles; cada uno es su propio
 // "modal" horizontal con retrato, gancho y las dos formas de pago.
 export default function GeckoOffer() {
+  const { t } = useTranslation();
+  const nombre = (g: GeckoType) => t(`habits.geckoNombres.${g}`, { defaultValue: geckoName(g) });
   const appDays = useStore((s) => s.appDays);
   const completions = useStore((s) => s.completions);
   const pet = useStore((s) => s.pet);
@@ -122,21 +127,19 @@ export default function GeckoOffer() {
     setBusy(true);
     try {
       await comprar(activo, currency);
-      notifySuccess(`¡${geckoName(activo)} desbloqueado! Ya lo tenés en tu colección de geckos.`);
+      notifySuccess(t('store.geckoOffer.desbloqueadoMensaje', { name: nombre(activo) }));
     } catch (e) {
       const code = e instanceof ApiError ? e.code : undefined;
-      if (code === 'insufficient') notifyError('No te alcanzan las monedas para eso.');
-      else if (code === 'already-owned') notifyError('Ya tenés ese personaje.');
-      else notifyError('No se pudo completar la compra. Probá de nuevo.');
+      if (code === 'insufficient') notifyError(t('general.tienda.sinMonedas'));
+      else if (code === 'already-owned') notifyError(t('general.tienda.yaPersonaje'));
+      else notifyError(t('general.tienda.errorCompra'));
     } finally {
       setBusy(false);
     }
   };
 
   const verProgreso = () =>
-    notifyInfo(
-      'También podés desbloquearlos gratis: se abren solos al progresar tus geckos (en orden aleatorio). Comprarlos es solo el atajo.',
-    );
+    notifyInfo(t('store.geckoOffer.tambienGratisMensaje'));
 
   return (
     <section
@@ -148,15 +151,15 @@ export default function GeckoOffer() {
       }}
     >
       <div className="gko-card__top">
-        <span className="gko-card__eyebrow">Personajes de racha</span>
-        <button type="button" className="gko-info" onClick={verProgreso} aria-label="Cómo se desbloquean">
+        <span className="gko-card__eyebrow">{t('store.geckoOffer.eyebrow')}</span>
+        <button type="button" className="gko-info" onClick={verProgreso} aria-label={t('store.geckoOffer.comoSeDesbloquean')}>
           <Info size={16} />
         </button>
       </div>
 
       {/* Switch entre los personajes en venta (uno solo si ya tenés dos). */}
       {enVenta.length > 1 && (
-        <div className="gko-switch" role="tablist" aria-label="Elegir personaje">
+        <div className="gko-switch" role="tablist" aria-label={t('general.tienda.elegirPersonaje')}>
           {enVenta.map((g) => (
             <button
               key={g}
@@ -167,7 +170,7 @@ export default function GeckoOffer() {
               style={g === activo ? { background: GECKO_META[g].color } : undefined}
               onClick={() => setSel(g)}
             >
-              {geckoName(g)}
+              {nombre(g)}
             </button>
           ))}
         </div>
@@ -177,8 +180,8 @@ export default function GeckoOffer() {
         <GeckoPortrait key={activo} tipo={activo} color={meta.color} />
 
         <div className="gko-info-col">
-          <h3 className="gko-name">{geckoName(activo)}</h3>
-          <p className="gko-tag">{meta.tagline}</p>
+          <h3 className="gko-name">{nombre(activo)}</h3>
+          <p className="gko-tag">{t(meta.tagline)}</p>
 
           <div className="gko-buys">
             <BuyPill
@@ -200,7 +203,7 @@ export default function GeckoOffer() {
           </div>
 
           <button type="button" className="gko-progress-hint" onClick={verProgreso}>
-            <Info size={13} /> o desbloquealo gratis por progreso
+            <Info size={13} /> {t('store.geckoOffer.desbloquearGratis')}
           </button>
         </div>
       </div>

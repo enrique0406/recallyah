@@ -5,12 +5,13 @@
 //
 // El montaje/desmontaje y los tiempos los controla BootGate (en main.tsx): este
 // componente solo pinta y reacciona a `leaving`.
+import i18n from '@/i18n/appI18n';
 export default function SplashScreen({ leaving }: { leaving: boolean }) {
   return (
     <div
       className={`splash${leaving ? ' is-leaving' : ''}`}
       role="status"
-      aria-label="Abriendo Recallyah"
+      aria-label={i18n.t('common.cargando')}
     >
       <div className="splash-stage">
         <div className="splash-icon">

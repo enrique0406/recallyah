@@ -1,5 +1,6 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Reorder } from 'framer-motion';
 import { useStore } from '@/data/store';
 import { useTags } from '@/data/tagStore';
@@ -9,7 +10,8 @@ import { useStoreCatalog } from '@/features/store/useStoreCatalog';
 import ColorPickerModal from '@/features/store/ColorPickerModal';
 import type { Item, RoutineFilter } from '@/domain/types';
 import { byTime, isScheduledOn } from '@/domain/lens';
-import { weekdayOf } from '@/domain/dates';
+import { dayKeyToDate, weekdayOf } from '@/domain/dates';
+import { connectionStreak } from '@/domain/pet';
 import { groupByDaypart } from '@/domain/dayparts';
 import { TEMPLATES, type TemplateBlock } from '@/domain/templates';
 import RoutineRow from '@/features/routines/components/RoutineRow';
@@ -17,11 +19,20 @@ import ItemCard from '@/features/routines/components/ItemCard';
 import SwipeRow from '@/shared/ui/SwipeRow';
 import CreateSheet from '@/features/routines/components/CreateSheet';
 import EmptyMini from '@/shared/ui/EmptyMini';
-import { Plus, Sparkles, Sunrise, Sunset, Dumbbell, Trash, Palette } from '@/shared/ui/icons';
+import { Plus, Sparkles, Sunrise, Sunset, Dumbbell, Palette } from '@/shared/ui/icons';
+import TagOptionsModal from '@/features/routines/components/TagOptionsModal';
 import { useDoneToday } from '@/shared/hooks/useDoneToday';
 import { useCompleteCheck } from '@/shared/hooks/useCompleteCheck';
 import { playRemove } from '@/data/sound';
-import { formatToday } from '@/shared/utils/dateFormatters';
+import { formatDayLine } from '@/shared/utils/dateFormatters';
+import { useToday } from '@/shared/hooks/useToday';
+import { FlameIcon } from '@/shared/ui/FlameIcon';
+import WeekStrip from '@/features/routines/components/WeekStrip';
+import { notifyInfo } from '@/shared/ui/toast';
+import GestureTutorial from '@/features/routines/components/GestureTutorial';
+import ItemOptionsModal from '@/features/routines/components/ItemOptionsModal';
+import { useOnboardingGoalCard } from '@/features/onboarding/useOnboardingGoalCard';
+import { GoalToast, NextHorizonCard } from '@/features/onboarding/GoalCard';
 
 // Ícono por plantilla (SVG, no emoji). Por id de TEMPLATES.
 const TPL_ICONS: Record<string, typeof Sparkles> = {
@@ -31,19 +42,20 @@ const TPL_ICONS: Record<string, typeof Sparkles> = {
 };
 
 type Lens = RoutineFilter | 'tags';
-const FILTERS: { key: Lens; label: string }[] = [
-  { key: 'hoy', label: 'Hoy' },
-  { key: 'semana', label: 'Semana' },
-  { key: 'horario', label: 'Horario' },
-  { key: 'libre', label: 'Libre' },
-  { key: 'tags', label: '#tags' },
+// Opciones en columnas (Oscar, oct 2026): Horario · Libre · Filtrar. Se quitaron
+// las pastillas Hoy y Semana: la vista del día es la de siempre (ninguna opción
+// marcada) y tocar la opción activa vuelve a ella. "Filtrar" es la vista de
+// #etiquetas de siempre. Igual que el móvil.
+const FILTERS: { key: Lens; labelKey: string }[] = [
+  { key: 'horario', labelKey: 'tabs.rutinas.filtros.horario' },
+  { key: 'libre', labelKey: 'tabs.rutinas.filtros.libre' },
+  { key: 'tags', labelKey: 'tabs.rutinas.filtros.filtrar' },
 ];
 
 export default function RoutinesScreen() {
+  const { t } = useTranslation();
   const items = useStore((s) => s.items);
   const addItem = useStore((s) => s.addItem);
-  const updateItem = useStore((s) => s.updateItem);
-  const setItemTags = useStore((s) => s.setItemTags);
   const archiveItem = useStore((s) => s.archiveItem);
   const reorderItems = useStore((s) => s.reorderItems);
   // Mismo gesto que Hábitos y Calendario: swipe a la derecha abre el medio-modal
@@ -52,26 +64,25 @@ export default function RoutinesScreen() {
 
   const tags = useTags((s) => s.tags);
   const colorOf = useTags((s) => s.colorOf);
-  const deleteTag = useTags((s) => s.deleteTag);
   const updateTagColor = useTags((s) => s.updateTagColor);
   const updateTagSkin = useTags((s) => s.updateTagSkin);
   const { ownedSkus } = useStoreCatalog();
   const navigate = useNavigate();
 
-  // Borra una etiqueta. Si hay eventos con ese tag, PREGUNTA aparte si también
-  // querés borrarlos (Aceptar) o solo quitarles la etiqueta (Cancelar).
-  const removeTag = (name: string) => {
-    if (!window.confirm(`¿Eliminar la etiqueta #${name}?`)) return;
-    const tagged = items.filter((it) => !it.archived && (it.tags ?? []).includes(name));
-    if (tagged.length > 0) {
-      const alsoDelete = window.confirm(
-        `${tagged.length} ${tagged.length === 1 ? 'evento tiene' : 'eventos tienen'} #${name}.\n\n` +
-          `Aceptar: borrar también ${tagged.length === 1 ? 'ese evento' : 'esos eventos'}.\n` +
-          `Cancelar: mantenerlos (solo se les quita la etiqueta).`,
-      );
-      if (alsoDelete) tagged.forEach((it) => archiveItem(it.id));
-    }
-    deleteTag(name);
+  // Mantener presionada una etiqueta abre su menú (igual que la app).
+  const [tagMenu, setTagMenu] = useState<string | null>(null);
+  const pressTimer = useRef<number | null>(null);
+  const pressFired = useRef(false);
+  const startPress = (name: string) => {
+    pressFired.current = false;
+    pressTimer.current = window.setTimeout(() => {
+      pressFired.current = true;
+      setTagMenu(name);
+    }, 350);
+  };
+  const endPress = () => {
+    if (pressTimer.current != null) window.clearTimeout(pressTimer.current);
+    pressTimer.current = null;
   };
 
   const [filter, setFilter] = useState<Lens>('hoy');
@@ -79,21 +90,58 @@ export default function RoutinesScreen() {
   const [sheetOpen, setSheetOpen] = useState(false);
   // Etiqueta cuyo estilo se está editando (abre el picker de color). Null = cerrado.
   const [stylingTag, setStylingTag] = useState<string | null>(null);
+  // Menú de mantener presionado y pedido de edición (id + contador para re-pedir).
+  const [optionsFor, setOptionsFor] = useState<Item | null>(null);
+  // Item que se edita en el formulario (igual que la app). Null = crear.
+  const [editItem, setEditItem] = useState<Item | null>(null);
+  // Tarjeta semanal de la meta del cuestionario (igual que la app).
+  const goal = useOnboardingGoalCard();
 
-  const wd = weekdayOf(new Date());
-  const doneToday = useDoneToday();
+  // Día que se mira. Hoy se actualiza solo a medianoche; si estaba mirando hoy,
+  // la selección sigue al día nuevo.
+  const today = useToday();
+  const [selectedDay, setSelectedDay] = useState(today);
+  const prevToday = useRef(today);
+  useEffect(() => {
+    if (prevToday.current === today) return;
+    const before = prevToday.current;
+    setSelectedDay((sel) => (sel === before ? today : sel));
+    prevToday.current = today;
+  }, [today]);
+  const isSelectedToday = selectedDay === today;
+  // Derivados del string (no de un Date guardado): un Date es mutable y el React
+  // Compiler no puede memoizar sobre él.
+  const selectedDate = useMemo(() => dayKeyToDate(selectedDay), [selectedDay]);
+  const wd = useMemo(() => weekdayOf(dayKeyToDate(selectedDay)), [selectedDay]);
 
-  // Los EVENTOS de fecha fija (it.date) viven SOLO en el calendario: se excluyen
-  // de todas las lentes de Rutinas.
-  const active = useMemo(() => items.filter((it) => !it.archived && !it.date), [items]);
+  // Racha de la llama: días SEGUIDOS abriendo la app (como Duolingo).
+  const appDays = useStore((s) => s.appDays);
+  // Sin memo: es una cuenta corta y así también se recalcula al pasar la medianoche.
+  const streak = connectionStreak(appDays);
+
+  // Días con algún hábito completado → círculo naranja en la tira (igual que el móvil).
+  const completions = useStore((s) => s.completions);
+  const fireDays = useMemo(() => {
+    const habitIds = new Set(items.filter((it) => it.isHabit).map((it) => it.id));
+    return new Set(completions.filter((c) => habitIds.has(c.itemId)).map((c) => c.day));
+  }, [items, completions]);
+
+  const doneToday = useDoneToday(selectedDay);
+  // Igual que el móvil: no se completa en el futuro, y un hábito solo hoy.
+  const lockedFor = (it: Item) => (it.isHabit ? selectedDay !== today : selectedDay > today);
+
+  // Igual que la app: `active` = rutinas/hábitos (sin fecha fija) para las lentes;
+  // la vista del día ("hoy") suma los EVENTOS con fecha de ese día.
+  const scheduled = useMemo(() => items.filter((it) => !it.archived), [items]);
+  const active = useMemo(() => scheduled.filter((it) => !it.date), [scheduled]);
 
   // Progreso de HOY por etiqueta: de los ítems con ese tag programados hoy,
   // cuántos están hechos. Alimenta los cuadros de la sección de tags.
   const tagStats = useMemo(() => {
-    const today = active.filter((it) => isScheduledOn(it, wd));
+    const todays = active.filter((it) => isScheduledOn(it, wd));
     return tags.map((t) => {
       const c = colorOf(t.name);
-      const its = today.filter((it) => (it.tags ?? []).includes(t.name));
+      const its = todays.filter((it) => (it.tags ?? []).includes(t.name));
       const done = its.filter((it) => doneToday.has(it.id)).length;
       return { name: t.name, color: c.value, rgb: c.rgb, ink: tagInk(c.rgb), done, total: its.length };
     });
@@ -105,7 +153,7 @@ export default function RoutinesScreen() {
     let list: Item[];
     switch (filter) {
       case 'hoy':
-        list = active.filter((it) => isScheduledOn(it, wd));
+        list = scheduled.filter((it) => (it.date ? it.date === selectedDay : isScheduledOn(it, wd)));
         break;
       case 'semana':
         list = active.filter((it) => it.days && it.days.length > 0);
@@ -119,10 +167,9 @@ export default function RoutinesScreen() {
     }
     if (tagFilter) list = list.filter((it) => (it.tags ?? []).includes(tagFilter));
     return [...list].sort(filter === 'libre' ? (a, b) => a.order - b.order : byTime);
-  }, [active, filter, wd, tagFilter]);
+  }, [active, scheduled, filter, wd, selectedDay, tagFilter]);
 
   const nextOrder = active.length;
-  const showEmpty = active.length === 0;
   // "Hoy" y "Horario" se dividen por franja (Mañana/Tarde/Noche/Sin hora) y van
   // ordenadas por hora (sin hora al final). Las demás lentes quedan en lista.
   const grouped = filter === 'hoy' || filter === 'horario';
@@ -135,21 +182,23 @@ export default function RoutinesScreen() {
   const renderCard = (item: Item) => (
     <SwipeRow
       key={item.id}
-      onSwipeRight={() => completeCheck(item)}
-      onSwipeLeft={() => {
-        playRemove();
-        archiveItem(item.id);
+      onSwipeRight={() => {
+        if (!lockedFor(item)) completeCheck(item, selectedDay);
+        else if (selectedDay > today) notifyInfo(t('rutina.diaFuturo'), { duration: 2500 });
       }}
+      onSwipeLeft={() => confirmArchive(item)}
+      onLongPress={() => setOptionsFor(item)}
     >
-      <ItemCard
-        item={item}
-        done={doneToday.has(item.id)}
-        onUpdate={(patch) => updateItem(item.id, patch)}
-        onSetTags={(names) => setItemTags(item.id, names)}
-        showLens={filter !== 'hoy'}
-      />
+      <ItemCard item={item} showLens={filter !== 'hoy'} day={selectedDay} locked={lockedFor(item)} />
     </SwipeRow>
   );
+
+  // Deslizar a la izquierda pausa (archiva) con confirmación, como la app.
+  const confirmArchive = (item: Item) => {
+    if (!window.confirm(`${t('routines.item.pausarTitulo')}\n\n${t('routines.item.pausarMensaje')}`)) return;
+    playRemove();
+    archiveItem(item.id);
+  };
 
   // Aplica una plantilla: rutea los tags al sistema NUEVO (crea el tag si hay
   // cupo y lo adjunta vía item.tags), en vez del campo `tag` legado. Cada bloque
@@ -162,7 +211,7 @@ export default function RoutinesScreen() {
     blocks.forEach((b, i) => {
       const tags = b.tag && tagsApi.find(b.tag) ? [b.tag] : undefined;
       addItem({
-        text: b.text,
+        text: t(b.text),
         startTime: b.startTime,
         days: b.days,
         isHabit: false,
@@ -175,32 +224,70 @@ export default function RoutinesScreen() {
 
   return (
     <div className="screen">
+      {/* Fila superior única: Hoy · Racha · (Monedas · IA, globales y flotantes
+          a la derecha). En otro día "Hoy" desaparece y no se reemplaza; la racha
+          no depende del día. La zona mide SIEMPRE lo mismo. */}
       <header className="screen-header">
-        <div className="screen-title">Hoy</div>
-        <div className="screen-sub">{formatToday()}</div>
+        <div className="rt-top">
+          {isSelectedToday && <div className="screen-title">{t('common.hoy')}</div>}
+          {/* TODO(Fase 5): tocar la racha abre la pantalla de rachas y amigos. */}
+          <div className="rt-streak" aria-label={t('tabs.rutinas.rachaA11y', { count: streak })}>
+            <FlameIcon size={32} />
+            <span aria-hidden="true">{streak}</span>
+          </div>
+        </div>
+        <div className="rt-dateline">
+          {isSelectedToday
+            ? t('tabs.rutinas.hoyEs', { fecha: formatDayLine(selectedDate) })
+            : formatDayLine(selectedDate)}
+        </div>
       </header>
 
-      <div className="pills">
-        {FILTERS.map((f) => (
-          <button
-            key={f.key}
-            className={`pill ${filter === f.key ? 'active' : ''}`}
-            onClick={() => {
-              setFilter(f.key);
-              setTagFilter(null); // cambiar de lente limpia el filtro por tag
-            }}
-          >
-            {f.label}
-          </button>
-        ))}
+      <WeekStrip
+        today={today}
+        selected={selectedDay}
+        onSelect={(day) => {
+          setSelectedDay(day);
+          setFilter('hoy');
+        }}
+        items={scheduled}
+        fireDays={fireDays}
+      />
+
+      <div className="pills pills--cols">
+        {FILTERS.map((f) => {
+          const on = filter === f.key;
+          return (
+            <button
+              key={f.key}
+              className={`pill ${on ? 'active' : ''}`}
+              aria-pressed={on}
+              onClick={() => {
+                // Tocar la activa vuelve a la vista del día.
+                setFilter(on ? 'hoy' : f.key);
+                setTagFilter(null); // cambiar de lente limpia el filtro por tag
+              }}
+            >
+              {t(f.labelKey)}
+            </button>
+          );
+        })}
       </div>
+
+      {goal.visible && goal.progress ? (
+        <GoalToast progress={goal.progress} line={goal.line} leaving={goal.leaving} onDismiss={goal.dismiss} />
+      ) : goal.askNext ? (
+        <NextHorizonCard onPick={goal.pickNext} picking={goal.picking} />
+      ) : null}
 
       {filter === 'tags' ? (
         // Sección #tags: un cuadro grande por etiqueta (fondo del color del tag)
         // con su progreso de hoy. Tocar uno muestra sus ítems en la lente "Hoy".
         tagStats.length === 0 ? (
-          <EmptyMini>Todavía no tenés etiquetas.</EmptyMini>
+          <EmptyMini>{t('tabs.rutinas.sinEtiquetas')}</EmptyMini>
         ) : (
+          <>
+          <p className="tag-hint">{t('tabs.rutinas.hintEtiquetas')}</p>
           <div className="tag-grid">
             {tagStats.map((s) => {
               const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
@@ -215,7 +302,16 @@ export default function RoutinesScreen() {
                   style={{ ...colorBackground(s.color, s.rgb), color: s.ink } as CSSProperties}
                   role="button"
                   tabIndex={0}
-                  onClick={goToTag}
+                  onClick={() => {
+                    if (!pressFired.current) goToTag();
+                  }}
+                  onPointerDown={() => startPress(s.name)}
+                  onPointerUp={endPress}
+                  onPointerLeave={endPress}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    setTagMenu(s.name);
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
@@ -231,23 +327,10 @@ export default function RoutinesScreen() {
                       e.stopPropagation();
                       setStylingTag(s.name);
                     }}
-                    aria-label={`Estilo de #${s.name}`}
-                    title="Cambiar color y estilo"
+                    aria-label={t('tabs.rutinas.estiloDe', { name: s.name })}
+                    title={t('rutina.etiqueta.cambiarEstilo')}
                   >
                     <Palette size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    className="tag-bigcard__del"
-                    style={{ color: s.ink }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      removeTag(s.name);
-                    }}
-                    aria-label={`Eliminar #${s.name}`}
-                    title="Eliminar etiqueta"
-                  >
-                    <Trash size={15} />
                   </button>
                   <span className="tag-bigcard__name">#{s.name}</span>
                   <span className="tag-bigcard__count">
@@ -260,11 +343,12 @@ export default function RoutinesScreen() {
               );
             })}
           </div>
+          </>
         )
-      ) : showEmpty ? (
+      ) : scheduled.length === 0 ? (
         <EmptyTemplates onPick={applyTemplate} />
       ) : visible.length === 0 ? (
-        <EmptyMini>Nada en esta lente todavía.</EmptyMini>
+        <EmptyMini>{t('tabs.rutinas.sinNada')}</EmptyMini>
       ) : filter === 'libre' ? (
         // Libre: lista reordenable (drag).
         <Reorder.Group
@@ -278,24 +362,19 @@ export default function RoutinesScreen() {
             <RoutineRow
               key={item.id}
               item={item}
-              done={doneToday.has(item.id)}
               showLens
               reorderable
               onComplete={() => completeCheck(item)}
-              onArchive={() => {
-                playRemove();
-                archiveItem(item.id);
-              }}
-              onUpdate={(patch) => updateItem(item.id, patch)}
-              onSetTags={(names) => setItemTags(item.id, names)}
+              onArchive={() => confirmArchive(item)}
+              onOptions={() => setOptionsFor(item)}
             />
           ))}
         </Reorder.Group>
       ) : grouped ? (
         // Hoy / Horario: dividido por franja del día.
         groupByDaypart(visible).map((g) => (
-          <section className="daypart" key={g.label}>
-            <h3 className="daypart-head">{g.label}</h3>
+          <section className="daypart" key={g.key}>
+            <h3 className="daypart-head">{t(g.labelKey)}</h3>
             <div className="routine-list">{g.items.map(renderCard)}</div>
           </section>
         ))
@@ -304,20 +383,51 @@ export default function RoutinesScreen() {
         <div className="routine-list">{visible.map(renderCard)}</div>
       )}
 
-      <button className="fab" onClick={() => setSheetOpen(true)} aria-label="Crear">
+      {optionsFor && (
+        <ItemOptionsModal
+          item={optionsFor}
+          onClose={() => setOptionsFor(null)}
+          onEdit={(it) => {
+            setEditItem(it);
+            setSheetOpen(true);
+          }}
+        />
+      )}
+
+      {/* Mini tutorial de gestos: solo la primera vez. */}
+      <GestureTutorial />
+
+      <button
+        className="fab"
+        onClick={() => {
+          setEditItem(null);
+          setSheetOpen(true);
+        }} aria-label={t('tabs.rutinas.crear')}>
         <Plus />
       </button>
 
       <CreateSheet
         open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
+        onClose={() => {
+          setSheetOpen(false);
+          setEditItem(null);
+        }}
         onCreate={addItem}
         nextOrder={nextOrder}
+        item={editItem}
       />
+
+      {tagMenu && (
+        <TagOptionsModal
+          name={tagMenu}
+          itemCount={scheduled.filter((it) => (it.tags ?? []).includes(tagMenu)).length}
+          onClose={() => setTagMenu(null)}
+        />
+      )}
 
       {stylingTag && (
         <ColorPickerModal
-          title={`Estilo de #${stylingTag}`}
+          title={t('tabs.rutinas.estiloDe', { name: stylingTag })}
           tagName={stylingTag}
           current={colorOf(stylingTag).value}
           takenColors={new Set(tags.map((t) => t.color))}
@@ -344,29 +454,30 @@ function EmptyTemplates({
 }: {
   onPick: (blocks: typeof TEMPLATES[number]['blocks']) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="empty rt-empty">
       <div className="rt-empty__head">
         <div className="rt-empty__title-row">
-          <div className="empty-lead">Arrancá en un toque</div>
+          <div className="empty-lead">{t('tabs.rutinas.plantillas.titulo')}</div>
           <img src="/chatbot-icon.png" alt="" aria-hidden="true" className="rt-empty__mark" />
         </div>
-        <div className="empty-sub">
-          Elegí una plantilla y soltá bloques ya armados. Todo es editable después.
-        </div>
+        <div className="empty-sub">{t('tabs.rutinas.plantillas.subtitulo')}</div>
       </div>
 
       <div className="rt-empty__tpls">
-        {TEMPLATES.map((t) => {
-          const Icon = TPL_ICONS[t.id] ?? Sparkles;
+        {TEMPLATES.map((tpl) => {
+          const Icon = TPL_ICONS[tpl.id] ?? Sparkles;
           return (
-            <button key={t.id} className="tpl-card" onClick={() => onPick(t.blocks)}>
+            <button key={tpl.id} className="tpl-card" onClick={() => onPick(tpl.blocks)}>
               <span className="tpl-ico" aria-hidden="true">
                 <Icon size={22} />
               </span>
               <span className="tpl-body">
-                <div className="tpl-title">{t.title}</div>
-                <div className="tpl-count">{t.blocks.length} bloques</div>
+                <div className="tpl-title">{t(tpl.title)}</div>
+                <div className="tpl-count">
+                  {t('tabs.rutinas.plantillas.bloques', { count: tpl.blocks.length })}
+                </div>
               </span>
               <span className="tpl-add" aria-hidden="true">
                 <Plus size={20} />

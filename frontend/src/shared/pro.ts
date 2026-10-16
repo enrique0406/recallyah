@@ -3,12 +3,17 @@ import { getUser } from '@/data/auth';
 
 // Límites del PLAN GRATIS, centralizados (un solo lugar para enforcar + el copy
 // del modal de Pro). Quién los aplica:
-//   - events: rutinas + hábitos ACTIVOS combinados → data/store.addItem
+//   - routines / habits / events: cupo POR TIPO de elementos activos
+//     (2 rutinas · 5 hábitos · 3 eventos, Oscar, oct 2026) → data/store.addItem
+//   - stepsPerRoutine: mini hábitos por rutina → data/store.addStep
 //   - tags:   tope del plan gratis; Pro sube a MAX_TAGS_PRO (data/tagStore), que
 //             es el tamaño de la paleta: el color es único por tag, no hay más
 //   - aiWords: palabras por pedido de la IA por voz/texto → el asistente
 export const FREE_LIMITS = {
-  events: 10, // cupo ÚNICO: hábitos + rutinas + eventos de calendario (FREE_ITEM_LIMIT)
+  routines: 2,
+  habits: 5,
+  events: 3, // eventos de fecha fija (calendario)
+  stepsPerRoutine: 3,
   tags: 5,
   aiPerDay: 3, // pedidos diarios a la IA (lo aplica AiQuotaGuard en el backend)
   aiWords: 50,

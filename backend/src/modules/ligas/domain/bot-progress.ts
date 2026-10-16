@@ -36,3 +36,20 @@ export function rollBotHourlySeconds(tier: number, random: () => number = Math.r
   const [min, max] = range;
   return min + Math.floor(random() * (max - min + 1));
 }
+
+// XP por hora de un bot (las ligas compiten por XP desde el 15 oct). Una persona
+// constante gana ~45 XP al día (5 por hábito, 10 por rutina); los bots de rangos
+// altos rinden más. Promedio diario ≈ 24 × (min+max)/2: Bronce ~36, Plata ~48,
+// Oro ~60, Diamante ~72, Maestro ~84.
+export const BOT_HOURLY_XP: Record<number, readonly [number, number]> = {
+  1: [0, 3],
+  2: [1, 3],
+  3: [1, 4],
+  4: [2, 4],
+  5: [2, 5],
+};
+
+export function rollBotHourlyXp(tier: number, random: () => number = Math.random): number {
+  const [min, max] = BOT_HOURLY_XP[tier] ?? BOT_HOURLY_XP[BRONZE_TIER];
+  return min + Math.floor(random() * (max - min + 1));
+}

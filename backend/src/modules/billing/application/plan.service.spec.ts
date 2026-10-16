@@ -1,12 +1,22 @@
 import { ForbiddenException } from '@nestjs/common';
 import { PlanService } from './plan.service';
-import { FREE_ITEM_LIMIT } from '../../../core/domain/plan-limits';
+import { FREE_LIMITS } from '../../../core/domain/plan-limits';
+
+// La mayoría de los casos usa HÁBITOS (cupo de 5); el cupo es POR TIPO.
+const TOPE = FREE_LIMITS.habit;
 
 // Congelamiento del downgrade (D4). Acá un bug cuesta de las dos formas:
 //  · demasiado permisivo → todos usan Pro gratis;
 //  · demasiado agresivo  → le congelás items a alguien que PAGÓ.
 
-type Item = { id: string; createdAt: Date; frozenAt: Date | null; archived: boolean };
+type Item = {
+  id: string;
+  createdAt: Date;
+  frozenAt: Date | null;
+  archived: boolean;
+  date: string | null;
+  isHabit: boolean;
+};
 
 // Prisma falso, con estado real: los updateMany aplican de verdad sobre los items,
 // así podemos afirmar sobre el RESULTADO y no sobre "se llamó al método X".
@@ -62,11 +72,14 @@ function fakePrisma(opts: { isPro: boolean; items: Item[]; ultimoUso?: Record<st
   };
 }
 
-const item = (id: string, dias: number, frozen = false): Item => ({
+type Kind = 'routine' | 'habit' | 'event';
+const item = (id: string, dias: number, frozen = false, kind: Kind = 'habit'): Item => ({
   id,
   createdAt: new Date(Date.now() - dias * 86_400_000),
   frozenAt: frozen ? new Date() : null,
   archived: false,
+  date: kind === 'event' ? '2026-10-20' : null,
+  isHabit: kind === 'habit',
 });
 
 const svc = (prisma: ReturnType<typeof fakePrisma>) =>
@@ -92,18 +105,18 @@ describe('PlanService — congelamiento del downgrade', () => {
     expect(items.every((i) => i.frozenAt === null)).toBe(true);
   });
 
-  it('en Free, deja activos exactamente FREE_ITEM_LIMIT y congela el resto', async () => {
-    const items = Array.from({ length: FREE_ITEM_LIMIT + 3 }, (_, i) => item(`i${i}`, i));
+  it('en Free, deja activos exactamente el tope del tipo y congela el resto', async () => {
+    const items = Array.from({ length: TOPE + 3 }, (_, i) => item(`i${i}`, i));
     const prisma = fakePrisma({ isPro: false, items });
 
     await svc(prisma).syncPlan('u1');
 
-    expect(items.filter((i) => i.frozenAt === null)).toHaveLength(FREE_ITEM_LIMIT);
+    expect(items.filter((i) => i.frozenAt === null)).toHaveLength(TOPE);
     expect(items.filter((i) => i.frozenAt !== null)).toHaveLength(3);
   });
 
   it('en Free con items JUSTO en el límite, no congela ninguno', async () => {
-    const items = Array.from({ length: FREE_ITEM_LIMIT }, (_, i) => item(`i${i}`, i));
+    const items = Array.from({ length: TOPE }, (_, i) => item(`i${i}`, i));
     const prisma = fakePrisma({ isPro: false, items });
 
     await svc(prisma).syncPlan('u1');
@@ -113,8 +126,8 @@ describe('PlanService — congelamiento del downgrade', () => {
 
   it('conserva ACTIVOS los de uso más reciente (no los más viejos ni los primeros)', async () => {
     // 3 items, tope simulado por uso: el que se usó ayer sobrevive; el que no se usó
-    // nunca, cae. Con FREE_ITEM_LIMIT items de relleno recién usados.
-    const relleno = Array.from({ length: FREE_ITEM_LIMIT - 1 }, (_, i) => item(`r${i}`, 100));
+    // nunca, cae. Con TOPE items de relleno recién usados.
+    const relleno = Array.from({ length: TOPE - 1 }, (_, i) => item(`r${i}`, 100));
     const usadoAyer = item('reciente', 500);
     const nuncaUsado = item('viejo', 400);
     const items = [...relleno, usadoAyer, nuncaUsado];
@@ -130,7 +143,7 @@ describe('PlanService — congelamiento del downgrade', () => {
   });
 
   it('la selección del usuario respeta el tope (mandar de más es 403)', async () => {
-    const items = Array.from({ length: FREE_ITEM_LIMIT + 2 }, (_, i) => item(`i${i}`, i));
+    const items = Array.from({ length: TOPE + 2 }, (_, i) => item(`i${i}`, i));
     const prisma = fakePrisma({ isPro: false, items });
 
     await expect(
@@ -151,18 +164,42 @@ describe('PlanService — congelamiento del downgrade', () => {
   });
 
   it('el intercambio descongela el elegido y congela al que sale', async () => {
-    const activos = Array.from({ length: FREE_ITEM_LIMIT }, (_, i) => item(`a${i}`, i));
+    const activos = Array.from({ length: TOPE }, (_, i) => item(`a${i}`, i));
     const congelado = item('z', 99, true);
     const items = [...activos, congelado];
     const prisma = fakePrisma({ isPro: false, items });
 
-    // Elijo los 9 primeros activos + el congelado.
-    const seleccion = [...activos.slice(0, FREE_ITEM_LIMIT - 1).map((i) => i.id), 'z'];
+    // Elijo todos los activos menos uno + el congelado.
+    const seleccion = [...activos.slice(0, TOPE - 1).map((i) => i.id), 'z'];
     await svc(prisma).setActiveSelection('u1', seleccion);
 
     expect(congelado.frozenAt).toBeNull(); // entró
-    expect(activos[FREE_ITEM_LIMIT - 1].frozenAt).not.toBeNull(); // salió el que no elegí
-    expect(items.filter((i) => i.frozenAt === null)).toHaveLength(FREE_ITEM_LIMIT);
+    expect(activos[TOPE - 1].frozenAt).not.toBeNull(); // salió el que no elegí
+    expect(items.filter((i) => i.frozenAt === null)).toHaveLength(TOPE);
+  });
+
+  it('el tope es POR TIPO: congela solo el tipo que se pasa', async () => {
+    // 4 rutinas (tope 2), 5 hábitos (justo en el tope) y 1 evento (tope 3).
+    const rutinas = Array.from({ length: 4 }, (_, i) => item(`r${i}`, i, false, 'routine'));
+    const habitos = Array.from({ length: 5 }, (_, i) => item(`h${i}`, i, false, 'habit'));
+    const evento = item('e0', 1, false, 'event');
+    const items = [...rutinas, ...habitos, evento];
+    const prisma = fakePrisma({ isPro: false, items });
+
+    await svc(prisma).syncPlan('u1');
+
+    expect(rutinas.filter((i) => i.frozenAt === null)).toHaveLength(FREE_LIMITS.routine);
+    expect(habitos.every((i) => i.frozenAt === null)).toBe(true);
+    expect(evento.frozenAt).toBeNull();
+  });
+
+  it('la selección rechaza pasarse en UN tipo aunque el total entre', async () => {
+    const rutinas = Array.from({ length: 3 }, (_, i) => item(`r${i}`, i, false, 'routine'));
+    const prisma = fakePrisma({ isPro: false, items: rutinas });
+
+    await expect(
+      svc(prisma).setActiveSelection('u1', rutinas.map((i) => i.id)),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('un item congelado no se puede completar ni editar (403)', async () => {

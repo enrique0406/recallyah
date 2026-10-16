@@ -1,4 +1,4 @@
-import type { Gender, Item, Note, PetState, Tag } from '../domain/types';
+import type { Gender, Item, Note, PetState, Tag, RoutineStep, StepFields } from '../domain/types';
 import { apiFetch } from './http';
 import { type DataSnapshot, type Repository } from './repository';
 
@@ -23,6 +23,18 @@ export class ApiRepository implements Repository {
     return apiFetch(`/items/${id}/archive`, { method: 'PATCH' }).then(() => undefined);
   }
 
+  restoreItem(id: string): Promise<void> {
+    return apiFetch(`/items/${id}/restore`, { method: 'PATCH' }).then(() => undefined);
+  }
+
+  setActiveSelection(itemIds: string[]): Promise<void> {
+    return apiFetch('/billing/plan/selection', { method: 'POST', body: { itemIds } }).then(() => undefined);
+  }
+
+  deleteItem(id: string): Promise<void> {
+    return apiFetch(`/items/${id}`, { method: 'DELETE' }).then(() => undefined);
+  }
+
   reorderItems(orderedIds: string[]): Promise<void> {
     return apiFetch('/items/reorder', {
       method: 'PATCH',
@@ -37,11 +49,30 @@ export class ApiRepository implements Repository {
     }).then(() => undefined);
   }
 
-  setCompletionCount(itemId: string, day: string, count: number): Promise<void> {
+  setCompletionCount(itemId: string, day: string, count: number, timerEndsAt?: string | null): Promise<void> {
     return apiFetch('/completions/set', {
       method: 'POST',
-      body: { itemId, day, count },
+      body: timerEndsAt === undefined ? { itemId, day, count } : { itemId, day, count, timerEndsAt },
     }).then(() => undefined);
+  }
+
+  createStep(step: RoutineStep): Promise<void> {
+    // `order` lo asigna el servidor (al final de la lista).
+    const { itemId, ...rest } = step;
+    const body = { ...rest, order: undefined };
+    return apiFetch(`/items/${itemId}/steps`, { method: 'POST', body }).then(() => undefined);
+  }
+
+  updateStep(id: string, patch: StepFields & { order?: number }): Promise<void> {
+    return apiFetch(`/steps/${id}`, { method: 'PATCH', body: patch }).then(() => undefined);
+  }
+
+  deleteStep(id: string): Promise<void> {
+    return apiFetch(`/steps/${id}`, { method: 'DELETE' }).then(() => undefined);
+  }
+
+  setStepCount(id: string, day: string, count: number): Promise<void> {
+    return apiFetch(`/steps/${id}/count`, { method: 'PUT', body: { day, count } }).then(() => undefined);
   }
 
   createNote(note: Note): Promise<void> {
@@ -91,8 +122,8 @@ export class ApiRepository implements Repository {
     }).then(() => undefined);
   }
 
-  deleteTag(id: string): Promise<void> {
-    return apiFetch(`/tags/${id}`, { method: 'DELETE' }).then(() => undefined);
+  deleteTag(id: string, withItems = false): Promise<void> {
+    return apiFetch(`/tags/${id}${withItems ? '?withItems=true' : ''}`, { method: 'DELETE' }).then(() => undefined);
   }
 
   setItemTags(itemId: string, tagIds: string[]): Promise<void> {

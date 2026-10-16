@@ -50,6 +50,7 @@ export function toParticipant(row: LeagueParticipant): LeagueParticipantEntity {
     isBot: row.isBot,
     botName: row.botName,
     recoveredSeconds: row.recoveredSeconds,
+    xp: row.xp,
     lastSyncAt: row.lastSyncAt,
     result: row.result,
   };

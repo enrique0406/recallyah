@@ -36,6 +36,10 @@ export {
   Sunrise,
   Sunset,
   Dumbbell,
+  Folder,
+  Trophy,
+  Pencil,
+  Archive,
   // Aliases hacia los nombres internos del proyecto. Los íconos de navegación
   // siguen el SidebarLeft del proyecto anterior (Recallia).
   Trash2 as Trash,

@@ -17,6 +17,12 @@ import { CompletionsModule } from './modules/completions/completions.module';
 import { NotesModule } from './modules/notes/notes.module';
 import { PetModule } from './modules/pet/pet.module';
 import { CoinsModule } from './modules/coins/coins.module';
+import { ChestsModule } from './modules/chests/chests.module';
+import { InventoryModule } from './modules/inventory/inventory.module';
+import { StreakModule } from './modules/streak/streak.module';
+import { FriendsModule } from './modules/friends/friends.module';
+import { RetosModule } from './modules/retos/retos.module';
+import { DesafiosModule } from './modules/desafios/desafios.module';
 import { StoreModule } from './modules/store/store.module';
 import { DivisasModule } from './modules/divisas/divisas.module';
 import { GeckosModule } from './modules/geckos/geckos.module';
@@ -33,6 +39,8 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { LigasModule } from './modules/ligas/ligas.module';
 import { EmailModule } from './email/email.module';
 import { StoryModule } from './modules/story/story.module';
+import { GymsModule } from './modules/gyms/gyms.module';
+import { StepsModule } from './modules/steps/steps.module';
 
 @Module({
   imports: [
@@ -63,6 +71,12 @@ import { StoryModule } from './modules/story/story.module';
     NotesModule,
     PetModule,
     CoinsModule,
+    ChestsModule,
+    InventoryModule,
+    StreakModule,
+    FriendsModule,
+    RetosModule,
+    DesafiosModule,
     StoreModule,
     DivisasModule,
     GeckosModule,
@@ -78,6 +92,8 @@ import { StoryModule } from './modules/story/story.module';
     NotificationsModule,
     LigasModule,
     StoryModule,
+    GymsModule,
+    StepsModule,
   ],
   controllers: [HealthController],
   providers: [

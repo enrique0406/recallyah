@@ -20,6 +20,7 @@ import {
   ChangePasswordDto,
   ForgotPasswordDto,
   GoogleDto,
+  AppleDto,
   LoginDto,
   RegisterDto,
   ResetPasswordDto,
@@ -77,6 +78,18 @@ export class AuthController {
     @Headers('x-auth-mode') authMode?: string,
   ): Promise<PublicUser & { token?: string }> {
     const { user, token } = await this.auth.loginWithGoogle(dto.idToken);
+    this.setSessionCookie(res, token);
+    return this.maybeWithToken(user, token, authMode);
+  }
+
+  @Post('apple')
+  @HttpCode(200)
+  async apple(
+    @Body() dto: AppleDto,
+    @Res({ passthrough: true }) res: Response,
+    @Headers('x-auth-mode') authMode?: string,
+  ): Promise<PublicUser & { token?: string }> {
+    const { user, token } = await this.auth.loginWithApple(dto.identityToken, dto.name);
     this.setSessionCookie(res, token);
     return this.maybeWithToken(user, token, authMode);
   }

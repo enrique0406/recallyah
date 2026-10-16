@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import i18n from '@/i18n/appI18n';
 import {
   requestPasswordReset,
   signInEmail,
@@ -21,13 +23,14 @@ type Mode = 'login' | 'signup';
 
 function errorMessage(err: unknown): string {
   if (err instanceof ApiError || err instanceof Error) return err.message;
-  return 'No se pudo conectar. Probá de nuevo.';
+  return i18n.t('auth.errores.sinConexion');
 }
 
 // Pantalla de autenticación nativa: email + contraseña contra nuestro backend y
 // Google vía Google Identity Services (el backend verifica el ID token).
 // Términos solo al registrarse.
 export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => void }) {
+  const { t } = useTranslation();
   // La landing enlaza a /auth?mode=signup para abrir directo la pestaña de registro.
   const [params] = useSearchParams();
   const [mode, setMode] = useState<Mode>(params.get('mode') === 'signup' ? 'signup' : 'login');
@@ -69,7 +72,7 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
 
     const onCredential = (res: GoogleCredentialResponse) => {
       if (modeRef.current === 'signup' && !termsRef.current) {
-        setError('Tenés que aceptar los términos y la privacidad para registrarte.');
+        setError(i18n.t('auth.errores.aceptarTerminos'));
         return;
       }
       setError('');
@@ -95,7 +98,7 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
         });
       })
       .catch(() => {
-        if (!cancelled) setError('No se pudo cargar el inicio con Google.');
+        if (!cancelled) setError(i18n.t('general.auth.errorGoogle'));
       });
 
     return () => {
@@ -107,15 +110,15 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
     e.preventDefault();
     setError('');
     if (mode === 'signup' && !acceptedTerms) {
-      setError('Tenés que aceptar los términos y la privacidad para registrarte.');
+      setError(i18n.t('auth.errores.aceptarTerminos'));
       return;
     }
     if (!email.trim() || !password) {
-      setError('Completá correo y contraseña.');
+      setError(t('auth.errores.completarCampos'));
       return;
     }
     if (mode === 'signup' && captcha.required && !captcha.token) {
-      setError('Completá la verificación anti-bot para registrarte.');
+      setError(t('general.auth.captchaRegistro'));
       return;
     }
     setLoading(true);
@@ -137,7 +140,7 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
   }
 
   return (
-    <main className="auth-page" aria-label="Inicio de sesión">
+    <main className="auth-page" aria-label={t('auth.iniciarSesion')}>
       <section className="auth-shell">
         <aside className="auth-visual" aria-hidden="true">
           <video
@@ -158,9 +161,9 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
           </div>
 
           <h1 className="auth-title">
-            {mode === 'signup' ? 'Creá tu cuenta' : 'Entrá a tu cuenta'}
+            {mode === 'signup' ? t('auth.crearCuenta') : t('auth.entrarCuenta')}
           </h1>
-          <p className="auth-subtitle">Rutinas, hábitos y notas. Sin fricción.</p>
+          <p className="auth-subtitle">{t('auth.subtitulo')}</p>
 
           <div className="auth-switch" role="tablist">
             <button
@@ -170,7 +173,7 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
               className={`auth-switch__btn${mode === 'login' ? ' is-active' : ''}`}
               onClick={() => switchMode('login')}
             >
-              Iniciar sesión
+              {t('auth.iniciarSesion')}
             </button>
             <button
               type="button"
@@ -179,7 +182,7 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
               className={`auth-switch__btn${mode === 'signup' ? ' is-active' : ''}`}
               onClick={() => switchMode('signup')}
             >
-              Crear cuenta
+              {t('auth.crearCuentaCorta')}
             </button>
           </div>
 
@@ -193,21 +196,21 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
                 onChange={(e) => setAcceptedTerms(e.target.checked)}
               />
               <span className="auth-terms__text">
-                Acepto los{' '}
+                {t('auth.acepto')}{' '}
                 <button
                   type="button"
                   className="auth-terms__link"
                   onClick={() => setShowPolicy(true)}
                 >
-                  términos
+                  {t('auth.terminos')}
                 </button>{' '}
-                y la{' '}
+                {t('auth.yLa')}{' '}
                 <button
                   type="button"
                   className="auth-terms__link"
                   onClick={() => setShowPolicy(true)}
                 >
-                  política de privacidad
+                  {t('auth.politicaPrivacidad')}
                 </button>
                 .
               </span>
@@ -219,7 +222,7 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
               <div className="auth-oauth">
                 <div ref={googleBtnRef} className="auth-oauth__google" />
               </div>
-              <div className="auth-divider">o con tu correo</div>
+              <div className="auth-divider">{t('general.auth.oConCorreo')}</div>
             </>
           )}
 
@@ -227,26 +230,26 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
             {mode === 'signup' && (
               <>
                 <label className="auth-label" htmlFor="auth-firstName">
-                  Nombre
+                  {t('auth.nombre')}
                 </label>
                 <input
                   id="auth-firstName"
                   className="auth-input"
                   type="text"
                   autoComplete="given-name"
-                  placeholder="Tu nombre"
+                  placeholder={t('auth.nombrePlaceholder')}
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                 />
                 <label className="auth-label" htmlFor="auth-lastName">
-                  Apellido
+                  {t('auth.apellido')}
                 </label>
                 <input
                   id="auth-lastName"
                   className="auth-input"
                   type="text"
                   autoComplete="family-name"
-                  placeholder="Tu apellido (opcional)"
+                  placeholder={t('auth.apellidoPlaceholder')}
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                 />
@@ -254,20 +257,20 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
             )}
 
             <label className="auth-label" htmlFor="auth-email">
-              Correo
+              {t('auth.correo')}
             </label>
             <input
               id="auth-email"
               className="auth-input"
               type="email"
               autoComplete="email"
-              placeholder="vos@correo.com"
+              placeholder={t('auth.correoPlaceholder')}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
 
             <label className="auth-label" htmlFor="auth-password">
-              Contraseña
+              {t('auth.contrasena')}
             </label>
             <input
               id="auth-password"
@@ -281,7 +284,7 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
             {captcha.widget}
 
             <button className="auth-submit" type="submit" disabled={loading}>
-              {loading ? 'Procesando…' : mode === 'signup' ? 'Crear cuenta' : 'Entrar'}
+              {loading ? t('general.auth.procesando') : mode === 'signup' ? t('auth.crearCuentaCorta') : t('auth.entrar')}
             </button>
 
             {mode === 'login' && (
@@ -290,7 +293,7 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
                 className="auth-forgot-link"
                 onClick={() => setShowForgot(true)}
               >
-                ¿Olvidaste tu contraseña?
+                {t('auth.olvidasteContrasena')}
               </button>
             )}
           </form>
@@ -309,6 +312,7 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
 // enlace (POST /api/auth/forgot-password). El backend responde igual exista o
 // no la cuenta, así que siempre mostramos el mismo mensaje de éxito.
 function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [state, setState] = useState<'idle' | 'loading' | 'done'>('idle');
   const [error, setError] = useState('');
@@ -318,11 +322,11 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
     e.preventDefault();
     setError('');
     if (!email.trim()) {
-      setError('Ingresá tu correo.');
+      setError(t('auth.errores.escribirCorreo'));
       return;
     }
     if (captcha.required && !captcha.token) {
-      setError('Completá la verificación anti-bot.');
+      setError(t('general.auth.captcha'));
       return;
     }
     setState('loading');
@@ -340,12 +344,12 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
     <div className="auth-policy-modal" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="auth-policy-modal__shell" onClick={(e) => e.stopPropagation()}>
         <header className="auth-policy-modal__header">
-          <h2 className="auth-policy-modal__title">Restablecer contraseña</h2>
+          <h2 className="auth-policy-modal__title">{t('auth.recuperar.titulo')}</h2>
           <button
             type="button"
             className="auth-policy-modal__close"
             onClick={onClose}
-            aria-label="Cerrar"
+            aria-label={t('common.cerrar')}
           >
             ✕
           </button>
@@ -353,30 +357,29 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
         <div className="auth-policy-modal__body">
           {state === 'done' ? (
             <p className="auth-subtitle" style={{ margin: 0 }}>
-              Si hay una cuenta con ese correo, te enviamos un enlace para restablecer la
-              contraseña. Revisá tu bandeja de entrada (y la carpeta de spam).
+              {t('auth.recuperar.enviadoMensaje')}
             </p>
           ) : (
             <form className="auth-form" onSubmit={submit} style={{ marginTop: 0 }}>
               <p className="auth-subtitle" style={{ margin: '0 0 4px' }}>
-                Ingresá tu correo y te enviamos un enlace para elegir una nueva.
+                {t('auth.recuperar.subtitulo')}
               </p>
               <label className="auth-label" htmlFor="fp-email">
-                Correo
+                {t('auth.correo')}
               </label>
               <input
                 id="fp-email"
                 className="auth-input"
                 type="email"
                 autoComplete="email"
-                placeholder="vos@correo.com"
+                placeholder={t('auth.correoPlaceholder')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
               {captcha.widget}
               {error ? <p className="auth-error">{error}</p> : null}
               <button className="auth-submit" type="submit" disabled={state === 'loading'}>
-                {state === 'loading' ? 'Enviando…' : 'Enviar enlace'}
+                {state === 'loading' ? t('general.auth.enviando') : t('auth.recuperar.enviarEnlace')}
               </button>
             </form>
           )}
@@ -387,43 +390,35 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
 }
 
 function PolicyModal({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
   return (
     <div className="auth-policy-modal" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="auth-policy-modal__shell" onClick={(e) => e.stopPropagation()}>
         <header className="auth-policy-modal__header">
-          <h2 className="auth-policy-modal__title">Términos y privacidad</h2>
+          <h2 className="auth-policy-modal__title">{t('auth.politica.titulo')}</h2>
           <button
             type="button"
             className="auth-policy-modal__close"
             onClick={onClose}
-            aria-label="Cerrar"
+            aria-label={t('common.cerrar')}
           >
             ✕
           </button>
         </header>
         <div className="auth-policy-modal__body">
-          <h3 className="auth-policy-modal__section-title">Privacidad</h3>
+          <h3 className="auth-policy-modal__section-title">{t('auth.politica.privacidad')}</h3>
           <div className="auth-policy-modal__card">
-            <h4>Tus datos</h4>
-            <p>
-              Guardamos tus rutinas, hábitos y notas en tu cuenta para sincronizarlas entre
-              dispositivos. No vendemos ni compartimos tu información con terceros.
-            </p>
+            <h4>{t('auth.politica.datosTitulo')}</h4>
+            <p>{t('auth.politica.datosTexto')}</p>
           </div>
           <div className="auth-policy-modal__card">
-            <h4>Almacenamiento</h4>
-            <p>
-              Tu información se guarda en tu cuenta en el servidor. Recallyah necesita conexión a
-              internet para funcionar.
-            </p>
+            <h4>{t('auth.politica.almacenamientoTitulo')}</h4>
+            <p>{t('auth.politica.almacenamientoTexto')}</p>
           </div>
-          <h3 className="auth-policy-modal__section-title">Términos de uso</h3>
+          <h3 className="auth-policy-modal__section-title">{t('auth.politica.terminosDeUso')}</h3>
           <div className="auth-policy-modal__card">
-            <h4>Cuenta</h4>
-            <p>
-              Sos responsable de tu cuenta y del contenido que creás. Recallyah es una herramienta
-              personal de organización, sin garantías.
-            </p>
+            <h4>{t('auth.politica.cuentaTitulo')}</h4>
+            <p>{t('auth.politica.cuentaTexto')}</p>
           </div>
         </div>
       </div>

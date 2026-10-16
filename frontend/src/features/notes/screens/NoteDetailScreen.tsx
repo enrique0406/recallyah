@@ -1,10 +1,12 @@
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useStore } from '@/data/store';
 import NoteEditor from '@/features/notes/components/NoteEditor';
 import { Back, Pin, Trash } from '@/shared/ui/icons';
 import { noteColor, relTime } from '@/shared/utils/noteHelpers';
 
 export default function NoteDetailScreen() {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const notes = useStore((s) => s.notes);
@@ -18,11 +20,11 @@ export default function NoteDetailScreen() {
     return (
       <div className="screen">
         <div className="nrme-bar">
-          <button className="nrme-iconbtn" onClick={() => navigate(-1)} aria-label="Volver">
+          <button className="nrme-iconbtn" onClick={() => navigate(-1)} aria-label={t('common.volver')}>
             <Back />
           </button>
         </div>
-        <div className="empty-mini">Esta nota ya no existe.</div>
+        <div className="empty-mini">{t('tabs.nota.noExiste')}</div>
       </div>
     );
   }
@@ -32,7 +34,7 @@ export default function NoteDetailScreen() {
       <span className="nrme-accent" style={{ background: noteColor(note.id) }} aria-hidden="true" />
 
       <div className="nrme-bar">
-        <button className="nrme-iconbtn" onClick={() => navigate(-1)} aria-label="Volver">
+        <button className="nrme-iconbtn" onClick={() => navigate(-1)} aria-label={t('common.volver')}>
           <Back />
         </button>
         <div style={{ flex: 1 }} />
@@ -40,7 +42,7 @@ export default function NoteDetailScreen() {
           className="nrme-iconbtn"
           style={{ color: note.pinned ? 'var(--accent)' : undefined }}
           onClick={() => togglePin(note.id)}
-          aria-label="Fijar"
+          aria-label={t('tabs.nota.fijar')}
         >
           <Pin />
         </button>
@@ -51,7 +53,7 @@ export default function NoteDetailScreen() {
             deleteNote(note.id);
             navigate(-1);
           }}
-          aria-label="Borrar"
+          aria-label={t('common.borrar')}
         >
           <Trash />
         </button>
@@ -66,7 +68,7 @@ export default function NoteDetailScreen() {
         />
         <input
           className="nrme-tag"
-          placeholder="# etiqueta"
+          placeholder={`# ${t('tabs.nota.etiqueta')}`}
           value={note.tag ? `#${note.tag}` : ''}
           onChange={(e) =>
             updateNote(note.id, { tag: e.target.value.replace(/^#/, '').trim() || undefined })

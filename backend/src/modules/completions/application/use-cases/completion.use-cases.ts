@@ -9,6 +9,10 @@ import type {
   ToggleResultWithPoints,
 } from '../../domain/completion.entity';
 import { RecalcPetPointsUseCase } from '../../../pet/application/use-cases/pet.use-cases';
+import { CompletionCoinsService } from '../completion-coins.service';
+import { ChestsService } from '../../../chests/chests.service';
+import { InventoryService } from '../../../inventory/inventory.service';
+import { LeagueXpService } from '../../../ligas/application/league-xp.service';
 
 // Un item CONGELADO (exceso del plan gratis tras bajar de Pro) no se puede
 // completar. El chequeo vive acá, en el servidor, y no solo en la UI: si no,
@@ -24,6 +28,10 @@ export class ToggleCompletionUseCase {
     @Inject(COMPLETION_REPOSITORY) private readonly repo: CompletionRepository,
     private readonly plan: PlanService,
     private readonly recalcPoints: RecalcPetPointsUseCase,
+    private readonly coins: CompletionCoinsService,
+    private readonly chests: ChestsService,
+    private readonly inventory: InventoryService,
+    private readonly ligaXp: LeagueXpService,
   ) {}
   async execute(
     userId: string,
@@ -32,8 +40,12 @@ export class ToggleCompletionUseCase {
   ): Promise<ToggleResultWithPoints> {
     await this.plan.assertNotFrozen(userId, itemId);
     const result = await this.repo.toggle(userId, itemId, day);
+    await this.inventory.applyBoost(userId, itemId, day);
     const pet = await this.recalcPoints.execute(userId);
-    return { ...result, puntos: pet.puntos, fase: pet.fase };
+    const monedas = await this.coins.grant(userId, itemId, day);
+    const cofres = await this.chests.grantForRoutines(userId);
+    await this.ligaXp.syncUser(userId);
+    return { ...result, puntos: pet.puntos, fase: pet.fase, monedas, cofres };
   }
 }
 
@@ -43,6 +55,10 @@ export class SetCompletionCountUseCase {
     @Inject(COMPLETION_REPOSITORY) private readonly repo: CompletionRepository,
     private readonly plan: PlanService,
     private readonly recalcPoints: RecalcPetPointsUseCase,
+    private readonly coins: CompletionCoinsService,
+    private readonly chests: ChestsService,
+    private readonly inventory: InventoryService,
+    private readonly ligaXp: LeagueXpService,
   ) {}
   async execute(
     userId: string,
@@ -53,8 +69,12 @@ export class SetCompletionCountUseCase {
   ): Promise<ToggleResultWithPoints> {
     await this.plan.assertNotFrozen(userId, itemId);
     const result = await this.repo.setCount(userId, itemId, day, count, timerEndsAt);
+    await this.inventory.applyBoost(userId, itemId, day);
     const pet = await this.recalcPoints.execute(userId);
-    return { ...result, puntos: pet.puntos, fase: pet.fase };
+    const monedas = await this.coins.grant(userId, itemId, day);
+    const cofres = await this.chests.grantForRoutines(userId);
+    await this.ligaXp.syncUser(userId);
+    return { ...result, puntos: pet.puntos, fase: pet.fase, monedas, cofres };
   }
 }
 

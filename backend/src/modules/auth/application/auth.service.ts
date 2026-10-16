@@ -8,6 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { OAuth2Client } from 'google-auth-library';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 import * as bcrypt from 'bcryptjs';
 import type { User, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
@@ -62,10 +63,22 @@ export interface AuthResult {
 // Techo de la verificación del id_token contra Google (ver el constructor).
 const GOOGLE_TIMEOUT_MS = 10_000;
 
+// Llaves públicas de Apple para verificar el identityToken de "Iniciar sesión
+// con Apple" (jose las cachea y las rota solo).
+const APPLE_ISSUER = 'https://appleid.apple.com';
+const APPLE_JWKS = createRemoteJWKSet(new URL('https://appleid.apple.com/auth/keys'));
+
+/** Lista separada por comas de una variable de entorno (vacíos fuera). */
+const listOf = (v: string | undefined) => (v ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger('Auth');
   private readonly googleClientId: string;
+  /** Todos los client IDs válidos de Google (web + Android + iOS). */
+  private readonly googleAudiences: string[];
+  /** Audiencias válidas de Apple: bundle id de la app (y Service ID de la web). */
+  private readonly appleAudiences: string[];
   private readonly google: OAuth2Client;
 
   constructor(
@@ -77,6 +90,10 @@ export class AuthService {
     private readonly backoff: LoginBackoffService,
   ) {
     this.googleClientId = this.config.get<string>('GOOGLE_CLIENT_ID') ?? '';
+    // Cada plataforma tiene su client ID (web, Android, iOS); el token que manda
+    // la app trae el suyo como audiencia. GOOGLE_CLIENT_IDS los suma al de la web.
+    this.googleAudiences = [...new Set([this.googleClientId, ...listOf(this.config.get<string>('GOOGLE_CLIENT_IDS'))].filter(Boolean))];
+    this.appleAudiences = listOf(this.config.get<string>('APPLE_AUDIENCES') ?? 'com.recallyah.app');
     // `verifyIdToken` sale a la red (baja los certificados públicos de Google), y
     // sin timeout esa llamada puede quedar colgada ocupando el proceso. La lib no
     // usa `fetch`, así que el techo va por gaxios (su transporte), donde sí aborta
@@ -260,7 +277,7 @@ export class AuthService {
   }
 
   async loginWithGoogle(idToken: string): Promise<AuthResult> {
-    if (!this.googleClientId) {
+    if (!this.googleAudiences.length) {
       throw new UnauthorizedException('Google no está configurado en el backend.');
     }
     let email: string | undefined;
@@ -269,7 +286,7 @@ export class AuthService {
     try {
       const ticket = await this.google.verifyIdToken({
         idToken,
-        audience: this.googleClientId,
+        audience: this.googleAudiences,
       });
       const payload = ticket.getPayload();
       email = payload?.email;
@@ -287,14 +304,52 @@ export class AuthService {
       throw new UnauthorizedException('Tu correo de Google no está verificado.');
     }
 
+    return this.result(await this.linkByEmail(email, name));
+  }
+
+  /**
+   * "Iniciar sesión con Apple". `identityToken` es el JWT que devuelve Apple en
+   * el teléfono; `name` solo llega la PRIMERA vez (Apple no lo repite).
+   */
+  async loginWithApple(identityToken: string, name?: string): Promise<AuthResult> {
+    if (!this.appleAudiences.length) throw new UnauthorizedException('Apple no está configurado en el backend.');
+    let email: string | undefined;
+    let verified = false;
+    try {
+      const { payload } = await jwtVerify(identityToken, APPLE_JWKS, { issuer: APPLE_ISSUER, audience: this.appleAudiences });
+      email = typeof payload.email === 'string' ? payload.email : undefined;
+      verified = payload.email_verified === true || payload.email_verified === 'true';
+    } catch {
+      throw new UnauthorizedException('No se pudo verificar la sesión de Apple.');
+    }
+    if (!email) throw new UnauthorizedException('Apple no devolvió un correo.');
+    // Igual que Google: solo se liga por un correo que Apple garantiza.
+    if (!verified) throw new UnauthorizedException('Su correo de Apple no está verificado.');
+    return this.result(await this.linkByEmail(email, name));
+  }
+
+  /**
+   * MISMO CORREO = MISMA CUENTA (Oscar, 16 oct): si ya existe una cuenta con ese
+   * correo (creada con contraseña, con Google o con Apple), se entra a esa. El
+   * proveedor ya verificó el correo, así que la cuenta queda verificada. El
+   * nombre solo se completa si la cuenta no tenía uno (nunca pisa el que eligió).
+   */
+  private async linkByEmail(email: string, name?: string): Promise<User> {
     const e = this.normalizeEmail(email);
-    // Liga por correo: si la cuenta ya existe (email/contraseña), la reusa.
-    const user = await this.prisma.user.upsert({
-      where: { email: e },
-      update: name ? { name } : {},
-      create: { email: e, name: name?.trim() || null, characterId: randomCharacterId() },
+    const nombre = name?.trim() || null;
+    const existing = await this.prisma.user.findUnique({ where: { email: e } });
+    if (existing) {
+      const data: Prisma.UserUpdateInput = {};
+      if (!existing.name && nombre) data.name = nombre;
+      if (!existing.emailVerified) {
+        data.emailVerified = true;
+        data.emailVerifiedAt = new Date();
+      }
+      return Object.keys(data).length ? this.prisma.user.update({ where: { id: existing.id }, data }) : existing;
+    }
+    return this.prisma.user.create({
+      data: { email: e, name: nombre, characterId: randomCharacterId(), emailVerified: true, emailVerifiedAt: new Date() },
     });
-    return this.result(user);
   }
 
   async me(userId: string): Promise<PublicUser | null> {

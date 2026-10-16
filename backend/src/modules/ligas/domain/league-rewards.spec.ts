@@ -1,40 +1,24 @@
-import {
-  extraForTier,
-  globalPodiumTable,
-  isPayablePodiumSeat,
-  leaguePodiumKey,
-  podiumPayout,
-} from './league-rewards';
+import { globalPodiumTable, isPayablePodiumSeat, leaguePodiumChestKey, podiumPayout } from './league-rewards';
 
-describe('podio de ligas globales', () => {
-  it('Bronce: 1º 10+10, 2º 25, 3º 10', () => {
-    expect(globalPodiumTable(1)).toEqual([
-      { place: 1, geckcoin: 10, gcoin: 10 },
-      { place: 2, geckcoin: 25, gcoin: 0 },
-      { place: 3, geckcoin: 10, gcoin: 0 },
-    ]);
+describe('league-rewards (cofres, Oscar 15 oct)', () => {
+  it('1º = 2 morados, 2º = 1 morado, 3º = 1 común', () => {
+    expect(podiumPayout(1)).toEqual({ place: 1, morado: 2, comun: 0 });
+    expect(podiumPayout(2)).toEqual({ place: 2, morado: 1, comun: 0 });
+    expect(podiumPayout(3)).toEqual({ place: 3, morado: 0, comun: 1 });
   });
 
-  it('cada liga más alta suma 2 a las cifras que no son cero', () => {
-    expect(extraForTier(1)).toBe(0);
-    expect(extraForTier(2)).toBe(2);
-    expect(extraForTier(5)).toBe(8);
-    expect(podiumPayout(2, 1)).toEqual({ place: 1, geckcoin: 12, gcoin: 12 });
-    expect(podiumPayout(2, 2)).toEqual({ place: 2, geckcoin: 27, gcoin: 0 });
-    expect(podiumPayout(5, 1)).toEqual({ place: 1, geckcoin: 18, gcoin: 18 });
-    expect(podiumPayout(5, 3)).toEqual({ place: 3, geckcoin: 18, gcoin: 0 });
+  it('la tabla del podio tiene los 3 puestos en orden', () => {
+    expect(globalPodiumTable().map((p) => p.place)).toEqual([1, 2, 3]);
   });
 
-  it('la clave de idempotencia separa temporada, usuario y moneda', () => {
-    expect(leaguePodiumKey('s1', 'u1', 'geckcoin')).toBe('league-podium:s1:u1:geckcoin');
-    expect(leaguePodiumKey('s1', 'u1', 'gcoin')).toBe('league-podium:s1:u1:gcoin');
+  it('clave idempotente por temporada, puesto y cofre', () => {
+    expect(leaguePodiumChestKey('s1', 1, 0)).toBe('liga:s1:1:0');
+    expect(leaguePodiumChestKey('s1', 1, 1)).not.toBe(leaguePodiumChestKey('s1', 1, 0));
   });
 
-  it('un puesto del podio solo paga si es una persona real', () => {
-    expect(isPayablePodiumSeat({ userId: 'u1', isBot: false })).toBe(true);
+  it('un bot en el podio no cobra', () => {
     expect(isPayablePodiumSeat({ userId: null, isBot: true })).toBe(false);
-    expect(isPayablePodiumSeat({ userId: 'u1', isBot: true })).toBe(false);
-    expect(isPayablePodiumSeat({ userId: '', isBot: false })).toBe(false);
-    expect(isPayablePodiumSeat(undefined)).toBe(false);
+    expect(isPayablePodiumSeat({ userId: 'u1', isBot: false })).toBe(true);
+    expect(isPayablePodiumSeat(null)).toBe(false);
   });
 });

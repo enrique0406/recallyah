@@ -12,6 +12,7 @@ import VerifyEmailScreen from '@/features/auth/screens/VerifyEmailScreen';
 import DeleteAccountScreen from '@/features/auth/screens/DeleteAccountScreen';
 import DeleteAccountRequestScreen from '@/features/auth/screens/DeleteAccountRequestScreen';
 import LandingPage from '@/features/landing/LandingPage';
+import OpenAppPage from '@/features/landing/OpenAppPage';
 import WhitelistPage from '@/features/landing/WhitelistPage';
 import PrivacyScreen from '@/features/legal/screens/PrivacyScreen';
 import TermsScreen from '@/features/legal/screens/TermsScreen';
@@ -242,6 +243,9 @@ function Root() {
             un 404, porque parece que anda. */}
         <Route path="/borrar-cuenta" element={<DeleteAccountRequestScreen />} />
         <Route path="/soporte" element={<SupportScreen />} />
+        {/* Enlaces de amigo y QR del gimnasio: abren la app o mandan a descargarla. */}
+        <Route path="/amigo/:code" element={<OpenAppPage kind="amigo" />} />
+        <Route path="/gym/:token" element={<OpenAppPage kind="gym" />} />
         <Route path="*" element={<LandingPage />} />
       </Routes>
     );
@@ -257,7 +261,9 @@ function Root() {
     pathname === '/restablecer-contrasena' ||
     pathname === '/verificar-correo' ||
     pathname === '/borrar-cuenta' ||
-    pathname === '/soporte'
+    pathname === '/soporte' ||
+    pathname.startsWith('/amigo/') ||
+    pathname.startsWith('/gym/')
   ) {
     return (
       <Routes>
@@ -265,6 +271,8 @@ function Root() {
         <Route path="/verificar-correo" element={<VerifyEmailScreen />} />
         <Route path="/borrar-cuenta" element={<DeleteAccountScreen />} />
         <Route path="/soporte" element={<SupportScreen />} />
+        <Route path="/amigo/:code" element={<OpenAppPage kind="amigo" />} />
+        <Route path="/gym/:token" element={<OpenAppPage kind="gym" />} />
       </Routes>
     );
   }

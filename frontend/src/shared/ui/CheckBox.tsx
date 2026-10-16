@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { playToggle } from '@/data/sound';
 import { tapHaptic } from '@/data/haptics';
+import i18n from '@/i18n/appI18n';
 
 // Checkbox CIRCULAR: vacío = aro; hecho = círculo lleno con un check que se
 // dibuja. Mantiene la animación de "explosión" + sonido. Misma lógica de toggle.
@@ -42,9 +43,11 @@ export default function CheckBox({
       disabled={disabled}
       aria-pressed={done}
       aria-label={
-        disabled ? 'No se puede marcar un día futuro' : (label ?? (done ? 'Desmarcar' : 'Palomear'))
+        disabled
+          ? i18n.t('rutina.diaFuturo')
+          : (label ?? i18n.t(done ? 'rutina.serie.desmarcar' : 'rutina.serie.marcar'))
       }
-      title={disabled ? 'No podés marcar eventos de un día que aún no llega' : undefined}
+      title={disabled ? i18n.t('rutina.diaFuturo') : undefined}
     >
       <span className="check__burst" aria-hidden="true" />
       <svg className="check__tick" viewBox="0 0 24 24" fill="none" aria-hidden="true">

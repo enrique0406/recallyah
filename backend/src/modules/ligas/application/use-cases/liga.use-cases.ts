@@ -15,12 +15,18 @@ import { isCleanName } from '../../domain/name-moderation';
 import { applyTierMultiplier, BRONZE_TIER } from '../../domain/league.constants';
 import { globalPodiumTable } from '../../domain/league-rewards';
 import type { LeaguePodiumPayout } from '../../domain/league.entity';
+import { LeagueXpService } from '../league-xp.service';
 
 @Injectable()
 export class GetMyLeagueStatusUseCase {
-  constructor(@Inject(LEAGUE_REPOSITORY) private readonly repo: LeagueRepository) {}
+  constructor(
+    private readonly xp: LeagueXpService,
+    @Inject(LEAGUE_REPOSITORY) private readonly repo: LeagueRepository,
+  ) {}
 
   async execute(userId: string): Promise<MyLeagueStatus> {
+    // XP de la semana al día antes de armar la tabla.
+    await this.xp.syncUser(userId);
     const [globalSeat, privates, lifetimeRecoveredSeconds] = await Promise.all([
       this.repo.findGlobalParticipation(userId),
       this.repo.findPrivateParticipations(userId),
@@ -42,7 +48,18 @@ export class GetMyLeagueStatusUseCase {
       privateBoards.push(await this.board(userId, seat.participant, seat.group, null, null));
     }
 
-    return { lifetimeRecoveredSeconds, global, privates: privateBoards };
+    return { lifetimeRecoveredSeconds, global, privates: privateBoards, proximaLiga: global ? null : await this.nextStart() };
+  }
+
+  /** Próximo lunes: fin de la temporada activa de Bronce o, si no hay, el lunes que viene. */
+  private async nextStart(): Promise<string> {
+    const bronze = (await this.repo.listAllLeagues()).find((l) => l.tier === BRONZE_TIER);
+    const active = bronze ? await this.repo.findActiveSeason(bronze.id) : null;
+    if (active) return active.endsAt.toISOString();
+    const d = new Date();
+    d.setUTCHours(0, 0, 0, 0);
+    d.setUTCDate(d.getUTCDate() + (((8 - d.getUTCDay()) % 7) || 7));
+    return d.toISOString();
   }
 
   private async board(
@@ -52,10 +69,16 @@ export class GetMyLeagueStatusUseCase {
     league: LeagueEntity | null,
     season: LeagueSeasonEntity | null,
   ): Promise<LeagueBoard> {
-    const ranked = rankParticipants(await this.repo.listMembers(group.id));
+    const ranked0 = rankParticipants(await this.repo.listMembers(group.id));
+    // Cada persona con el nombre que eligió y su foto (spec 5.1), nunca "Participante".
+    const profiles = await this.repo.profilesOf(ranked0.flatMap((r) => (r.userId ? [r.userId] : [])));
+    const ranked = ranked0.map((r) => {
+      const pr = r.userId ? profiles.get(r.userId) : undefined;
+      return pr ? { ...r, displayName: pr.name, avatar: pr.avatar } : r;
+    });
     const me = ranked.find((p) => p.userId === userId) ?? null;
     const isGlobal = group.type === 'global' && league != null;
-    const payouts: LeaguePodiumPayout[] = isGlobal ? globalPodiumTable(league.tier) : [];
+    const payouts: LeaguePodiumPayout[] = isGlobal ? globalPodiumTable() : [];
     return {
       group,
       league,
@@ -91,10 +114,8 @@ export class SyncRecoveredTimeUseCase {
 
     // Sin asiento en ninguna liga: entra a Bronce (x1.0). Si ya tiene privadas
     // y todavía no global, no inventamos Bronce: ese caso ya existía.
-    if (!globalSeat && privates.length === 0) {
-      globalSeat = await this.repo.ensureBronzeGlobalSeat(userId);
-      globalTier = BRONZE_TIER;
-    }
+    // Ya NO se crea un lugar a mitad de semana (spec 5.1): quien llega espera al
+    // lunes (cuenta regresiva) y entra en el reasiento de la temporada nueva.
 
     const updated = [];
     if (globalSeat) {

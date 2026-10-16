@@ -9,6 +9,8 @@ import ChatSheet from '@/features/assistant/components/ChatSheet';
 import HabitCounterSheet from '@/features/habits/components/HabitCounterSheet';
 import HabitDrawer from '@/features/habits/components/HabitDrawer';
 import RoutinesScreen from '@/features/routines/screens/RoutinesScreen';
+import RoutineDetailScreen from '@/features/routines/screens/RoutineDetailScreen';
+import LigasScreen from '@/features/ligas/screens/LigasScreen';
 import HabitsScreen from '@/features/habits/screens/HabitsScreen';
 import HabitDetailScreen from '@/features/habits/screens/HabitDetailScreen';
 import NotesScreen from '@/features/notes/screens/NotesScreen';
@@ -25,6 +27,10 @@ import ProModalHost from '@/features/config/ProModalHost';
 import CoinBar from '@/features/coins/CoinBar';
 import DailyRewardCard from '@/features/coins/DailyRewardCard';
 import StoreScreen from '@/features/coins/screens/StoreScreen';
+import ConfettiLayer from '@/features/celebration/ConfettiLayer';
+import OnboardingScreen from '@/features/onboarding/OnboardingScreen';
+import { needsOnboarding } from '@/features/onboarding/status';
+import { useSessionUser } from '@/shared/hooks/useSessionUser';
 
 export default function App() {
   const isDesktop = useMediaQuery('(min-width: 768px)');
@@ -43,6 +49,7 @@ export default function App() {
     ? (location.state as { backgroundLocation?: Location } | null)?.backgroundLocation
     : undefined;
   const items = useStore((s) => s.items);
+  const sessionUser = useSessionUser();
   const hydrated = useStore((s) => s.hydrated);
 
   // Cada cambio de ruta vuelve el scroll arriba: el contenedor `.screen` se
@@ -59,6 +66,17 @@ export default function App() {
   // motor backend y las muestra como toasts.
   useGeckoFeed(hydrated);
 
+  // Primer uso: igual que la app, sin el cuestionario completo no se entra.
+  if (needsOnboarding(sessionUser)) {
+    return (
+      <>
+        <OnboardingScreen />
+        <Toaster />
+        <ProModalHost />
+      </>
+    );
+  }
+
   return (
     <div className="app-shell app-enter">
       <DesktopShell />
@@ -68,10 +86,13 @@ export default function App() {
       <CoinBar />
       <Routes location={backgroundLocation ?? location}>
         <Route path="/" element={<RoutinesScreen />} />
+        <Route path="/rutinas/:id" element={<RoutineDetailScreen />} />
         <Route path="/habitos" element={<HabitsScreen />} />
         <Route path="/habitos/:id" element={<HabitDetailScreen />} />
         <Route path="/notas" element={<NotesScreen />} />
         <Route path="/notas/:id" element={<NoteDetailScreen />} />
+        <Route path="/ligas" element={<LigasScreen />} />
+        {/* Fuera de la barra (igual que la app), pero la ruta sigue funcionando. */}
         <Route path="/calendario" element={<CalendarScreen />} />
         <Route path="/config" element={<ConfigScreen />} />
         <Route path="/tienda" element={<StoreScreen />} />
@@ -93,6 +114,8 @@ export default function App() {
       <GeckoToaster />
       <ProModalHost />
       <DailyRewardCard />
+      {/* Confeti al completar: arriba de todo, sin interceptar toques. */}
+      <ConfettiLayer />
     </div>
   );
 }

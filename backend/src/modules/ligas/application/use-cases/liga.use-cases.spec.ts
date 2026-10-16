@@ -36,6 +36,8 @@ function p(
     userId,
     isBot: !userId,
     recoveredSeconds,
+    // En los tests la tabla ordena por XP: se usa la misma cifra.
+    xp: recoveredSeconds,
     lastSyncAt: new Date(),
     result: null,
   };
@@ -98,6 +100,11 @@ function fakeRepo(overrides: Partial<LeagueRepository> = {}): LeagueRepository {
     addBotsToGroup: async () => undefined,
     listActiveBotsWithTier: async () => [],
     bumpRecoveredSeconds: async () => undefined,
+    bumpXp: async () => undefined,
+    setXp: async () => undefined,
+    ensureAllLeagues: async () => undefined,
+    profilesOf: async () => new Map(),
+    listActiveUnseatedUserIds: async () => [],
     ...overrides,
   };
 }
@@ -119,6 +126,7 @@ describe('GetMyLeagueStatusUseCase', () => {
       status: 'active',
     };
     const uc = new GetMyLeagueStatusUseCase(
+      { syncUser: async () => undefined } as never,
       fakeRepo({
         findGlobalParticipation: async () => ({
           participant: p('d', 'u4', 20),
@@ -161,9 +169,9 @@ describe('GetMyLeagueStatusUseCase', () => {
     expect(status.privates[0].league).toBeNull();
     expect(status.global?.hoursReset).toBe('weekly');
     expect(status.global?.payouts).toEqual([
-      { place: 1, geckcoin: 10, gcoin: 10 },
-      { place: 2, geckcoin: 25, gcoin: 0 },
-      { place: 3, geckcoin: 10, gcoin: 0 },
+      { place: 1, morado: 2, comun: 0 },
+      { place: 2, morado: 1, comun: 0 },
+      { place: 3, morado: 0, comun: 1 },
     ]);
     expect(status.privates[0].hoursReset).toBe('never');
     expect(status.privates[0].payouts).toEqual([]);
@@ -265,12 +273,10 @@ describe('SyncRecoveredTimeUseCase', () => {
     expect(out.updated).toBe(2);
   });
 
-  it('sienta en Bronce si nunca tuvo liga', async () => {
+  it('NO sienta a mitad de semana: espera al lunes (spec 5.1)', async () => {
     const uc = new SyncRecoveredTimeUseCase(fakeRepo());
     const out = await uc.execute('u1', 3);
-    expect(out.updated).toBe(1);
-    expect(out.participants[0].id).toBe('new');
-    expect(out.participants[0].recoveredSeconds).toBe(3);
+    expect(out.updated).toBe(0);
   });
 });
 

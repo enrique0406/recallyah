@@ -33,12 +33,17 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     // Mensaje: el de la HttpException (validación, 401, etc.); genérico para 5xx.
     let message: string | string[] = 'Error interno del servidor';
+    // Código tipado opcional (p. ej. 'insufficient', 'boost-active'): la UI decide con él.
+    let code: string | undefined;
     if (isHttp) {
       const body = exception.getResponse();
       message =
         typeof body === 'string'
           ? body
           : ((body as { message?: string | string[] }).message ?? exception.message);
+      if (typeof body === 'object' && body && typeof (body as { code?: unknown }).code === 'string') {
+        code = (body as { code: string }).code;
+      }
     }
 
     if (status >= 500) {
@@ -74,6 +79,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     res.status(status).json({
       statusCode: status,
       message,
+      ...(code ? { code } : {}),
       path: req.url,
     });
   }

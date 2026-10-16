@@ -41,6 +41,8 @@ export interface CoinsState {
 // Motivos del movimiento en el libro mayor. Constantes y no strings sueltos: son lo
 // que se va a filtrar el día que haya que auditar de dónde salió el saldo de alguien.
 export const REASON_DAILY_CLAIM = 'daily_claim';
+/** Primer día en que las geckoins entran al completar (ver CompletionCoinsService). */
+export const INSTANT_COINS_START = '2026-10-15';
 export const REASON_AD_BONUS = 'ad_bonus';
 export const REASON_AD_REWARD = 'ad_reward';
 
@@ -93,6 +95,9 @@ export class GetCoinsUseCase {
     });
     const hoy = localNow(user?.timezone ?? 'UTC').day;
     const ayer = prevDayKey(hoy);
+    // Desde INSTANT_COINS_START las monedas entran al completar (Oscar, 15 oct):
+    // ya no hay cobro del día siguiente, para no pagar dos veces lo mismo.
+    if (ayer >= INSTANT_COINS_START) return { ...SIN_PENDIENTE, adsHabilitados: this.adsEnabled() };
 
     const [items, completions] = await Promise.all([
       this.listItems.execute(userId),

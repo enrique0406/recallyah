@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useTags } from '@/data/tagStore';
 import { MAX_TAGS_PRO } from '@/data/tagStore';
 import { useProModal } from '@/data/proModal';
@@ -31,6 +32,7 @@ type PickerState =
   | null;
 
 export default function TagPicker({ selected, onChange }: Props) {
+  const { t } = useTranslation();
   const tags = useTags((s) => s.tags);
   const createTag = useTags((s) => s.createTag);
   const updateTagColor = useTags((s) => s.updateTagColor);
@@ -79,9 +81,9 @@ export default function TagPicker({ selected, onChange }: Props) {
       // Tope del plan gratis → el modal de Pro (igual que al crear el evento 16).
       // Un Pro que llena la paleta sí ve el aviso: ahí no hay nada que vender.
       if (isPro()) {
-        setNotice(`Llegaste al máximo de ${MAX_TAGS_PRO} etiquetas.`);
+        setNotice(t('routines.tagPicker.maximo', { maxTags: MAX_TAGS_PRO }));
       } else {
-        setNotice(`Llegaste a las ${FREE_LIMITS.tags} etiquetas del plan gratis`);
+        setNotice(t('routines.tagPicker.limiteGratis', { maxTags: FREE_LIMITS.tags }));
         useProModal.getState().show();
       }
     } else {
@@ -92,7 +94,7 @@ export default function TagPicker({ selected, onChange }: Props) {
   const applyColor = (name: string, color: string) => {
     const res = updateTagColor(name, color);
     if (!res.ok && res.reason === 'color-taken') {
-      setNotice('Ese color ya está en uso');
+      setNotice(t('rutina.etiqueta.colorEnUso'));
     } else {
       setNotice(null);
       setPicker(null);
@@ -133,32 +135,32 @@ export default function TagPicker({ selected, onChange }: Props) {
   return (
     <div className="field">
       <span className="field-label">
-        <TagIco size={14} /> Etiquetas
+        <TagIco size={14} /> {t('habits.detalle.etiquetas')}
       </span>
 
       {tags.length > 0 && (
         <div className="tagpick__chips">
-          {tags.map((t) => {
-            const on = isAttached(t.name);
-            const ink = tagInk(toTagColor(t.color).rgb);
+          {tags.map((tag) => {
+            const on = isAttached(tag.name);
+            const ink = tagInk(toTagColor(tag.color).rgb);
             return (
-              <span key={t.name} className={`tagpick-chip ${on ? 'on' : ''}`}>
+              <span key={tag.name} className={`tagpick-chip ${on ? 'on' : ''}`}>
                 <button
                   type="button"
                   className="tagpick-chip__dot"
-                  style={colorBackground(t.color, toTagColor(t.color).rgb)}
-                  onClick={() => setPicker({ mode: 'recolor', name: t.name })}
-                  aria-label={`Cambiar color de #${t.name}`}
+                  style={colorBackground(tag.color, toTagColor(tag.color).rgb)}
+                  onClick={() => setPicker({ mode: 'recolor', name: tag.name })}
+                  aria-label={t('rutina.etiqueta.cambiarColorA11y', { name: tag.name })}
                 />
                 <button
                   type="button"
                   className="tagpick-chip__label"
-                  style={on ? { background: t.color, color: ink } : undefined}
-                  onClick={() => toggleAttach(t.name)}
+                  style={on ? { background: tag.color, color: ink } : undefined}
+                  onClick={() => toggleAttach(tag.name)}
                   aria-pressed={on}
                 >
                   {on && <Check className="tagpick-chip__check" />}
-                  #{t.name}
+                  #{tag.name}
                 </button>
               </span>
             );
@@ -169,7 +171,7 @@ export default function TagPicker({ selected, onChange }: Props) {
       <div className="tagpick__new">
         <input
           className="tag-input"
-          placeholder="Escribí #nueva etiqueta…"
+          placeholder={t('routines.tagPicker.placeholder')}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
@@ -187,7 +189,7 @@ export default function TagPicker({ selected, onChange }: Props) {
             className="tagpick__pick"
             onClick={() => setPicker({ mode: 'new', name: pending })}
           >
-            Elegir color
+            {t('rutina.etiqueta.elegirColor')}
           </button>
         )}
       </div>
@@ -196,7 +198,7 @@ export default function TagPicker({ selected, onChange }: Props) {
 
       {picker && (
         <ColorPickerModal
-          title={picker.mode === 'new' ? `Color de #${pickerName}` : `Color de #${pickerName}`}
+          title={t('rutina.etiqueta.colorDe', { name: pickerName })}
           tagName={pickerName}
           current={pickerCurrent}
           takenColors={takenColors}

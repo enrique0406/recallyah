@@ -6,13 +6,11 @@ import SwipeRow from '@/shared/ui/SwipeRow';
 
 interface Props {
   item: Item;
-  done: boolean;
   showLens: boolean;
   reorderable: boolean;
   onComplete: () => void;
   onArchive: () => void;
-  onUpdate: (patch: Partial<Item>) => void;
-  onSetTags: (names: string[]) => void;
+  onOptions: () => void;
 }
 
 const LONG_PRESS_MS = 240;
@@ -22,13 +20,11 @@ const LONG_PRESS_MS = 240;
 // long-press apaga el swipe mientras dura el arrastre.
 function RoutineRow({
   item,
-  done,
   showLens,
   reorderable,
   onComplete,
   onArchive,
-  onUpdate,
-  onSetTags,
+  onOptions,
 }: Props) {
   const controls = useDragControls();
   const [dragging, setDragging] = useState(false);
@@ -64,14 +60,8 @@ function RoutineRow({
       style={{ position: 'relative', zIndex: dragging ? 5 : 1 }}
       whileDrag={{ scale: 1.03, boxShadow: 'var(--shadow-pop)' }}
     >
-      <SwipeRow disabled={dragging} onSwipeRight={onComplete} onSwipeLeft={onArchive}>
-        <ItemCard
-          item={item}
-          done={done}
-          onUpdate={onUpdate}
-          onSetTags={onSetTags}
-          showLens={showLens}
-        />
+      <SwipeRow disabled={dragging} onSwipeRight={onComplete} onSwipeLeft={onArchive} onLongPress={reorderable ? undefined : onOptions}>
+        <ItemCard item={item} showLens={showLens} />
       </SwipeRow>
     </Reorder.Item>
   );

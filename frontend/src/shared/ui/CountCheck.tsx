@@ -1,4 +1,5 @@
 import { tapHaptic } from '@/data/haptics';
+import i18n from '@/i18n/appI18n';
 
 // Botón CONTADOR para hábitos de varias veces/día: anillo SEGMENTADO tipo
 // "activity ring" que muestra el avance (X de N segmentos) con el número/▼check
@@ -49,7 +50,7 @@ export default function CountCheck({
       className={`countcheck ${done ? 'on' : ''} ${disabled ? 'is-locked' : ''}`.trim()}
       onClick={handle}
       disabled={disabled}
-      aria-label={`${count} de ${target} veces. Tocá para registrar.`}
+      aria-label={i18n.t('habits.countCheck.a11y', { count, target })}
       title={`${count}/${target}`}
     >
       <svg className="countcheck__svg" viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">

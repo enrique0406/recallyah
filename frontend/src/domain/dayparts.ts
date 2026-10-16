@@ -3,11 +3,12 @@ import type { Item } from './types';
 // Franja del día según la hora de inicio. Sin hora = "sinhora" (va al final).
 export type Daypart = 'manana' | 'tarde' | 'noche' | 'sinhora';
 
-export const DAYPARTS: { key: Daypart; label: string }[] = [
-  { key: 'manana', label: 'Mañana' },
-  { key: 'tarde', label: 'Tarde' },
-  { key: 'noche', label: 'Noche' },
-  { key: 'sinhora', label: 'Sin hora' },
+// `labelKey` es la clave de traducción del nombre de la franja (igual que la app).
+export const DAYPARTS: { key: Daypart; labelKey: string }[] = [
+  { key: 'manana', labelKey: 'tabs.dayparts.manana' },
+  { key: 'tarde', labelKey: 'tabs.dayparts.tarde' },
+  { key: 'noche', labelKey: 'tabs.dayparts.noche' },
+  { key: 'sinhora', labelKey: 'tabs.dayparts.sinhora' },
 ];
 
 export function daypartOf(item: Item): Daypart {
@@ -20,9 +21,12 @@ export function daypartOf(item: Item): Daypart {
 
 // Agrupa items ya ordenados en Mañana / Tarde / Noche / Sin hora (en ese orden,
 // los sin hora al final). Devuelve solo las franjas con items.
-export function groupByDaypart<T extends Item>(items: T[]): { label: string; items: T[] }[] {
+export function groupByDaypart<T extends Item>(
+  items: T[],
+): { key: Daypart; labelKey: string; items: T[] }[] {
   return DAYPARTS.map((d) => ({
-    label: d.label,
+    key: d.key,
+    labelKey: d.labelKey,
     items: items.filter((it) => daypartOf(it) === d.key),
   })).filter((g) => g.items.length > 0);
 }

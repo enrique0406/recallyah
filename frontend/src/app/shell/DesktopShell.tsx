@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Calendar, IconHabits, IconNotes, IconRoutines, Settings, Back } from '@/shared/ui/icons';
+import { useTranslation } from 'react-i18next';
+import TabIcon, { type TabName } from './TabIcon';
+import { Back } from '@/shared/ui/icons';
 import SettingsFlyout from '@/features/config/SettingsFlyout';
 
 // Armazón de ESCRITORIO: barra lateral izquierda fija (estilo Notion/Linear).
@@ -10,10 +12,10 @@ import SettingsFlyout from '@/features/config/SettingsFlyout';
 // modales (Perfil/Tema/…) o la página legal completa (privacidad/términos/…).
 
 const NAV = [
-  { to: '/', label: 'Rutinas', Icon: IconRoutines, end: true },
-  { to: '/habitos', label: 'Hábitos', Icon: IconHabits, end: false },
-  { to: '/notas', label: 'Notas', Icon: IconNotes, end: false },
-  { to: '/calendario', label: 'Calendario', Icon: Calendar, end: false },
+  { to: '/', labelKey: 'tabs.tabbar.rutinas', tab: 'rutinas' as TabName, end: true },
+  { to: '/habitos', labelKey: 'tabs.tabbar.habitos', tab: 'habitos' as TabName, end: false },
+  { to: '/notas', labelKey: 'tabs.tabbar.notas', tab: 'notas' as TabName, end: false },
+  { to: '/ligas', labelKey: 'tabs.tabbar.ligas', tab: 'ligas' as TabName, end: false },
 ];
 
 const KEY = 'recallyah:sidebar';
@@ -31,6 +33,7 @@ function initialCollapsed(): boolean {
 }
 
 export default function DesktopShell() {
+  const { t } = useTranslation();
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const [menuOpen, setMenuOpen] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
@@ -68,7 +71,7 @@ export default function DesktopShell() {
   return (
     <aside
       className={`dsk-nav ${collapsed ? 'is-collapsed' : 'is-expanded'}`}
-      aria-label="Navegación principal"
+      aria-label={t('general.nav.principal')}
     >
       <div className="dsk-top">
         <div className="dsk-brand">
@@ -78,25 +81,29 @@ export default function DesktopShell() {
         <button
           className="dsk-toggle"
           onClick={toggle}
-          aria-label={collapsed ? 'Desplegar barra lateral' : 'Colapsar barra lateral'}
+          aria-label={collapsed ? t('general.nav.desplegarA11y') : t('general.nav.colapsarA11y')}
           aria-expanded={!collapsed}
-          title={collapsed ? 'Desplegar' : 'Colapsar'}
+          title={collapsed ? t('general.nav.desplegar') : t('general.nav.colapsar')}
         >
           <Back className="dsk-chevron" />
         </button>
       </div>
 
-      <nav className="dsk-links" aria-label="Secciones">
-        {NAV.map(({ to, label, Icon, end }) => (
+      <nav className="dsk-links" aria-label={t('general.nav.secciones')}>
+        {NAV.map(({ to, labelKey, tab, end }) => (
           <NavLink
             key={to}
             to={to}
             end={end}
-            title={label}
+            title={t(labelKey)}
             className={({ isActive }) => `dsk-link ${isActive ? 'active' : ''}`}
           >
-            <Icon className="dsk-ico" aria-hidden />
-            <span className="dsk-label">{label}</span>
+            {({ isActive }) => (
+              <>
+                <TabIcon name={tab} active={isActive} className="dsk-ico" />
+                <span className="dsk-label">{t(labelKey)}</span>
+              </>
+            )}
           </NavLink>
         ))}
       </nav>
@@ -104,14 +111,14 @@ export default function DesktopShell() {
       <div className="dsk-settings" ref={settingsRef}>
         <button
           type="button"
-          title="Ajustes"
+          title={t('tabs.tabbar.ajustes')}
           className={`dsk-link dsk-link--bottom ${menuOpen ? 'active' : ''}`}
           onClick={() => setMenuOpen((o) => !o)}
           aria-haspopup="menu"
           aria-expanded={menuOpen}
         >
-          <Settings className="dsk-ico" aria-hidden />
-          <span className="dsk-label">Ajustes</span>
+          <TabIcon name="ajustes" active={menuOpen} className="dsk-ico" />
+          <span className="dsk-label">{t('tabs.tabbar.ajustes')}</span>
         </button>
         <SettingsFlyout menuOpen={menuOpen} onCloseMenu={() => setMenuOpen(false)} />
       </div>

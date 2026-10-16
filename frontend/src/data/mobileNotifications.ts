@@ -1,6 +1,7 @@
 import { LocalNotifications } from '@capacitor/local-notifications';
 import type { Item, Weekday } from '@/domain/types';
 import { stripTags } from '@/domain/tags';
+import i18n from '@/i18n/appI18n';
 import { IS_NATIVE } from './native';
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -63,7 +64,7 @@ export async function syncReminders(items: Item[]): Promise<void> {
     await LocalNotifications.schedule({
       notifications: due.map((it) => ({
         id: numericId(it.id),
-        title: 'Recallyah · recordatorio',
+        title: i18n.t('general.recordatorioTitulo'),
         body: stripTags(it.text) || it.text,
         schedule: { at: atToday(it.reminderTime!) },
       })),

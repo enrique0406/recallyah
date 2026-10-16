@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
+import { intlLocale } from '@/i18n/appI18n';
 import type { Item } from '@/domain/types';
 import { Clock, Calendar, X, Bell } from '@/shared/ui/icons';
 import { dayKeyToDate } from '@/domain/dates';
@@ -25,6 +27,7 @@ type TimeMode = 'none' | 'morning' | 'afternoon' | 'exact';
 // hábito). A diferencia de CreateSheet: lleva FECHA (no días de la semana), no
 // hay toggle de hábito ni plantillas. Comparte hora/recordatorio/etiquetas.
 export default function EventSheet({ open, onClose, onCreate, nextOrder, defaultDate }: Props) {
+  const { t } = useTranslation();
   const [text, setText] = useState('');
   const [date, setDate] = useState(defaultDate);
   const [timeMode, setTimeMode] = useState<TimeMode>('none');
@@ -78,7 +81,7 @@ export default function EventSheet({ open, onClose, onCreate, nextOrder, default
 
   // Etiqueta legible del día elegido para el footer ("Evento del jue 25 jun").
   const dateLabel = date
-    ? dayKeyToDate(date).toLocaleDateString('es-CR', {
+    ? dayKeyToDate(date).toLocaleDateString(intlLocale(), {
         weekday: 'short',
         day: 'numeric',
         month: 'short',
@@ -123,8 +126,8 @@ export default function EventSheet({ open, onClose, onCreate, nextOrder, default
             <div className="sheet-grip" />
 
             <div className="sheet-head">
-              <span className="sheet-title">Nuevo evento</span>
-              <button className="sheet-x" onClick={onClose} aria-label="Cerrar">
+              <span className="sheet-title">{t('routines.crear.tituloNuevoEvento')}</span>
+              <button className="sheet-x" onClick={onClose} aria-label={t('common.cerrar')}>
                 <X size={18} />
               </button>
             </div>
@@ -132,7 +135,7 @@ export default function EventSheet({ open, onClose, onCreate, nextOrder, default
             <div className="sheet-scroll">
               <input
                 className="big-input"
-                placeholder="¿Qué evento?"
+                placeholder={t('routines.crear.placeholderEvento')}
                 value={text}
                 autoFocus
                 onChange={(e) => setText(e.target.value)}
@@ -143,30 +146,30 @@ export default function EventSheet({ open, onClose, onCreate, nextOrder, default
 
               <div className="field">
                 <span className="field-label">
-                  <Calendar size={14} /> Fecha
+                  <Calendar size={14} /> {t('routines.crear.fecha')}
                 </span>
                 <DatePicker value={date} onChange={setDate} />
               </div>
 
               <div className="field">
                 <span className="field-label">
-                  <Clock size={14} /> Hora
+                  <Clock size={14} /> {t('routines.crear.hora')}
                 </span>
                 <div className="chip-row">
                   {(
                     [
-                      ['none', 'Sin hora'],
-                      ['morning', 'Mañana'],
-                      ['afternoon', 'Tarde'],
-                      ['exact', 'Exacta'],
+                      ['none', 'routines.crear.horaModo.sinHora'],
+                      ['morning', 'routines.crear.horaModo.manana'],
+                      ['afternoon', 'routines.crear.horaModo.tarde'],
+                      ['exact', 'routines.crear.horaModo.exacta'],
                     ] as [TimeMode, string][]
-                  ).map(([mode, label]) => (
+                  ).map(([mode, labelKey]) => (
                     <button
                       key={mode}
                       className={`chip ${timeMode === mode ? 'on' : ''}`}
                       onClick={() => setTimeMode(mode)}
                     >
-                      {label}
+                      {t(labelKey)}
                     </button>
                   ))}
                 </div>
@@ -175,25 +178,26 @@ export default function EventSheet({ open, onClose, onCreate, nextOrder, default
                     <TimePicker
                       value={exactTime}
                       onChange={setExactTime}
-                      label="Hora de inicio"
-                      placeholder="Empieza"
+                      label={t('rutina.crear.horaInicio')}
+                      placeholder={t('rutina.crear.empieza')}
                     />
                     <span className="time-range__sep">–</span>
                     <TimePicker
                       value={exactEnd}
                       onChange={setExactEnd}
-                      label="Hora de fin"
-                      placeholder="Termina"
+                      label={t('routines.crear.horaDeFin')}
+                      placeholder={t('rutina.crear.termina')}
                       min={exactTime}
                     />
-                    <span className="time-range__hint">fin opcional</span>
+                    <span className="time-range__hint">{t('rutina.crear.finOpcional')}</span>
                   </div>
                 )}
               </div>
 
               <div className="field">
                 <span className="field-label">
-                  <Bell size={14} /> Recordatorio <em className="field-soon">· pronto en la app</em>
+                  <Bell size={14} /> {t('routines.crear.recordatorio')}{' '}
+                  <em className="field-soon">· {t('rutina.crear.prontoEnApp')}</em>
                 </span>
                 <ReminderField
                   mode={reminderMode}
@@ -209,10 +213,10 @@ export default function EventSheet({ open, onClose, onCreate, nextOrder, default
 
             <div className="sheet-footer">
               <div className="live-label">
-                {dateLabel ? `Evento del ${dateLabel}` : 'Elegí una fecha'}
+                {dateLabel ? t('routines.crear.liveEvento', { fecha: dateLabel }) : t('general.elegirFecha')}
               </div>
               <button className="btn-primary" disabled={!text.trim() || !date} onClick={save}>
-                Guardar
+                {t('common.guardar')}
               </button>
             </div>
           </motion.div>

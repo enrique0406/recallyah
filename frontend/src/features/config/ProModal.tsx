@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import Modal from '@/shared/ui/Modal';
 import { Check, Sparkles } from '@/shared/ui/icons';
 import { FREE_LIMITS, PRO_AI_DAILY } from '@/shared/pro';
@@ -9,24 +10,26 @@ import { MAX_TAGS_PRO } from '@/data/tagStore';
 // se apilan en pantallas angostas.
 // Las dos listas dicen lo MISMO en el mismo orden, con el número de cada plan:
 // así el beneficio se lee de un vistazo (15 → sin tope · 5 → 12 · 3 → 100).
-const FREE_FEATURES = [
-  `${FREE_LIMITS.events} eventos activos (entre rutinas y hábitos)`,
-  `${FREE_LIMITS.tags} etiquetas (#tags) con color`,
-  `${FREE_LIMITS.aiPerDay} pedidos a la IA por día`,
-  `Dictado de hasta ${FREE_LIMITS.aiWords} palabras por pedido`,
-  'Recordatorios, calendario y notas',
+// [clave de traducción, valores]
+const FREE_FEATURES: [string, Record<string, number>?][] = [
+  ['general.tienda.pro.freeTipos', { routines: FREE_LIMITS.routines, habits: FREE_LIMITS.habits, events: FREE_LIMITS.events }],
+  ['general.tienda.pro.freeMini', { count: FREE_LIMITS.stepsPerRoutine }],
+  ['pro.free.etiquetas', { tags: FREE_LIMITS.tags }],
+  ['pro.free.iaPorDia', { aiPerDay: FREE_LIMITS.aiPerDay }],
+  ['pro.free.dictado', { aiWords: FREE_LIMITS.aiWords }],
+  ['pro.compartidoLista'],
 ];
 
 // NADA de "skins exclusivos" ni "gecko a tope": el gecko, las rachas y los skins
 // se ganan con HÁBITOS, no se compran. Pro solo levanta topes de uso.
 // Y las etiquetas NO son ilimitadas ni pagando: el color es único por tag
 // (@@unique([userId, color]) en la DB), así que el techo es la paleta.
-const PRO_FEATURES = [
-  'Eventos activos ilimitados (rutinas + hábitos)',
-  `${MAX_TAGS_PRO} etiquetas (#tags): todos los colores`,
-  `${PRO_AI_DAILY} pedidos a la IA por día`,
-  'Dictado sin límite de palabras',
-  'Recordatorios, calendario y notas',
+const PRO_FEATURES: [string, Record<string, number>?][] = [
+  ['general.tienda.pro.proTipos'],
+  ['pro.pro.etiquetas', { maxTagsPro: MAX_TAGS_PRO }],
+  ['pro.pro.iaPorDia', { proAiDaily: PRO_AI_DAILY }],
+  ['pro.pro.dictado'],
+  ['pro.compartidoLista'],
 ];
 
 // La activación self-serve se fue de acá y del backend (`POST /auth/pro` quedó
@@ -34,20 +37,21 @@ const PRO_FEATURES = [
 // mantenerla mientras se cobra en el móvil sería regalar el producto. En la web, hasta
 // que exista checkout, este modal SOLO informa qué incluye Pro.
 export default function ProModal({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
   return (
-    <Modal title="Mejorá tu plan" onClose={onClose}>
+    <Modal title={t('general.tienda.pro.titulo')} onClose={onClose}>
       <div className="pro-modal">
         <div className="pro-plans">
           <div className="pro-plan">
-            <div className="pro-plan__name">Gratis</div>
+            <div className="pro-plan__name">{t('general.tienda.pro.gratis')}</div>
             <div className="pro-plan__price">
-              $0<span>/mes</span>
+              $0<span>{t('pro.porMes')}</span>
             </div>
-            <div className="pro-plan__tag">Tu plan actual</div>
+            <div className="pro-plan__tag">{t('general.tienda.pro.planActual')}</div>
             <ul className="pro-feats">
-              {FREE_FEATURES.map((f) => (
-                <li key={f}>
-                  <Check size={16} /> {f}
+              {FREE_FEATURES.map(([key, vars]) => (
+                <li key={key}>
+                  <Check size={16} /> {t(key, vars)}
                 </li>
               ))}
             </ul>
@@ -62,22 +66,22 @@ export default function ProModal({ onClose }: { onClose: () => void }) {
                 cobro que no existe — y el botón, además, activaba Pro GRATIS. El
                 precio real lo pone la tienda (móvil); en la web, hasta que haya
                 checkout, esto es un anuncio, no una venta. */}
-            <div className="pro-plan__tag">Todo lo de Gratis, sin límites</div>
+            <div className="pro-plan__tag">{t('general.tienda.pro.todoSinLimites')}</div>
             <ul className="pro-feats">
-              {PRO_FEATURES.map((f) => (
-                <li key={f}>
-                  <Check size={16} /> {f}
+              {PRO_FEATURES.map(([key, vars]) => (
+                <li key={key}>
+                  <Check size={16} /> {t(key, vars)}
                 </li>
               ))}
             </ul>
             <button className="cfg-pro-btn" disabled>
-              Próximamente
+              {t('store.proximamenteTitulo')}
             </button>
           </div>
         </div>
 
         <button className="pro-modal__later" onClick={onClose}>
-          Quizás después
+          {t('pro.quizasDespues')}
         </button>
       </div>
     </Modal>

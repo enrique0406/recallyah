@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { X } from '@/shared/ui/icons';
+import i18n from '@/i18n/appI18n';
 
 // Modal centrado al frente (con backdrop). Cierra con la X, click afuera o Esc.
 // Pensado para escritorio (p. ej. el mini-menú de Configuración), pero genérico.
@@ -31,7 +32,7 @@ export default function Modal({
       >
         <header className="modal-head">
           <h2 className="modal-title">{title}</h2>
-          <button type="button" className="modal-close" onClick={onClose} aria-label="Cerrar">
+          <button type="button" className="modal-close" onClick={onClose} aria-label={i18n.t('common.cerrar')}>
             <X size={18} />
           </button>
         </header>

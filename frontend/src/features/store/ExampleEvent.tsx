@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { catalogColor, tagInk } from '@/domain/tags';
 import { colorBackground } from '@/shared/tagBg';
 
@@ -26,6 +27,7 @@ export function ExampleEvent({
   onPick?: () => void;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation();
   const ink = tagInk(rgb);
   const clickable = !!onPick && !disabled;
 
@@ -54,7 +56,7 @@ export function ExampleEvent({
         style={style}
         onClick={onPick}
         aria-pressed={selected}
-        aria-label={`Usar ${catalogColor(color)?.name ?? color}`}
+        aria-label={t('general.tienda.usar', { name: catalogColor(color)?.name ?? color })}
       >
         {content}
       </button>

@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import i18n from '@/i18n/appI18n';
 
 interface Props {
   children: ReactNode;
@@ -35,16 +36,16 @@ export default class ErrorBoundary extends Component<Props, State> {
             textAlign: 'center',
           }}
         >
-          <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>Algo salió mal</div>
+          <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{i18n.t('general.algoSalioMal')}</div>
           <div style={{ color: 'var(--ink-soft)', maxWidth: '22rem', lineHeight: 1.5 }}>
-            Ocurrió un error inesperado. Probá recargar Recallyah.
+            {i18n.t('general.errorInesperado')}
           </div>
           <button
             className="btn-primary"
             style={{ width: 'auto' }}
             onClick={() => window.location.reload()}
           >
-            Recargar
+            {i18n.t('general.recargar')}
           </button>
         </div>
       );

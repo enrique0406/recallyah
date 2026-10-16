@@ -13,12 +13,14 @@ import {
 } from './application/use-cases/liga.use-cases';
 import { LeagueBotsScheduler } from './infrastructure/scheduler/league-bots.scheduler';
 import { LeagueSeasonScheduler } from './infrastructure/scheduler/league-season.scheduler';
-import { CoinsModule } from '../coins/coins.module';
+import { ChestsModule } from '../chests/chests.module';
+import { LeagueXpService } from './application/league-xp.service';
 
 const repoProvider = { provide: LEAGUE_REPOSITORY, useClass: PrismaLeagueRepository };
 
 @Module({
-  imports: [CoinsModule],
+  // ChestsModule: el podio de la liga global premia con cofres (Oscar, 15 oct).
+  imports: [ChestsModule],
   controllers: [LigasController],
   providers: [
     repoProvider,
@@ -31,7 +33,8 @@ const repoProvider = { provide: LEAGUE_REPOSITORY, useClass: PrismaLeagueReposit
     CloseLeagueSeasonUseCase,
     LeagueSeasonScheduler,
     LeagueBotsScheduler,
+    LeagueXpService,
   ],
-  exports: [repoProvider],
+  exports: [repoProvider, LeagueXpService],
 })
 export class LigasModule {}

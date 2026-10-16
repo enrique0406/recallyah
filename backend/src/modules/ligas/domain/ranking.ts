@@ -3,7 +3,7 @@ import type { LeagueParticipantEntity, RankedParticipant } from './league.entity
 // Ranking estable: más recoveredSeconds primero; empate por id.
 export function rankParticipants(members: LeagueParticipantEntity[]): RankedParticipant[] {
   const sorted = [...members].sort((a, b) => {
-    if (b.recoveredSeconds !== a.recoveredSeconds) return b.recoveredSeconds - a.recoveredSeconds;
+    if (b.xp !== a.xp) return b.xp - a.xp;
     return a.id.localeCompare(b.id);
   });
   return sorted.map((p, i) => ({
@@ -11,6 +11,7 @@ export function rankParticipants(members: LeagueParticipantEntity[]): RankedPart
     userId: p.userId,
     isBot: p.isBot,
     recoveredSeconds: p.recoveredSeconds,
+    xp: p.xp,
     rank: i + 1,
     displayName: p.botName ?? null,
   }));

@@ -1,6 +1,6 @@
 import { AdvanceBotProgressUseCase } from './advance-bot-progress.use-case';
 import { FillLeagueGroupsWithBotsUseCase } from './fill-league-groups-with-bots.use-case';
-import { BOT_HOURLY_SECONDS, rollBotHourlySeconds } from '../../domain/bot-progress';
+import { BOT_HOURLY_SECONDS, BOT_HOURLY_XP, rollBotHourlySeconds, rollBotHourlyXp } from '../../domain/bot-progress';
 import type {
   LeagueEntity,
   LeagueGroupEntity,
@@ -64,7 +64,7 @@ class BotMemoryRepo implements LeagueRepository {
         leagueGroupId: groupId,
         userId: null,
         isBot: true,
-        recoveredSeconds: 0,
+        recoveredSeconds: 0, xp: 0,
         lastSyncAt: now,
         result: null,
       });
@@ -83,6 +83,26 @@ class BotMemoryRepo implements LeagueRepository {
       out.push({ participantId: p.id, tier: l.tier });
     }
     return out;
+  }
+
+  async bumpXp(participantId: string, delta: number) {
+    const p = this.participants.find((x) => x.id === participantId);
+    if (p) p.xp += delta;
+  }
+
+  async setXp(participantId: string, xp: number) {
+    const p = this.participants.find((x) => x.id === participantId);
+    if (p) p.xp = xp;
+  }
+
+  async ensureAllLeagues() {}
+
+  async profilesOf() {
+    return new Map<string, { name: string | null; avatar: string | null }>();
+  }
+
+  async listActiveUnseatedUserIds() {
+    return [];
   }
 
   async bumpRecoveredSeconds(participantId: string, delta: number) {
@@ -123,7 +143,7 @@ function human(id: string, seconds = 10): LeagueParticipantEntity {
     leagueGroupId: 'g1',
     userId: id,
     isBot: false,
-    recoveredSeconds: seconds,
+    recoveredSeconds: seconds, xp: seconds,
     lastSyncAt: new Date(),
     result: null,
   };
@@ -160,15 +180,24 @@ describe('AdvanceBotProgressUseCase', () => {
         leagueGroupId: 'g1',
         userId: null,
         isBot: true,
-        recoveredSeconds: 0,
+        recoveredSeconds: 0, xp: 0,
         lastSyncAt: new Date(),
         result: null,
       },
     ]);
     await new AdvanceBotProgressUseCase(repo).execute(() => 0);
-    expect(repo.participants.find((p) => p.id === 'u1')?.recoveredSeconds).toBe(100);
-    const [min] = BOT_HOURLY_SECONDS[1];
-    expect(repo.participants.find((p) => p.id === 'b1')?.recoveredSeconds).toBe(min);
+    // Las ligas compiten por XP: solo el bot sube; la persona no se toca.
+    expect(repo.participants.find((p) => p.id === 'u1')?.xp).toBe(100);
+    const [min] = BOT_HOURLY_XP[1];
+    expect(repo.participants.find((p) => p.id === 'b1')?.xp).toBe(min);
+  });
+});
+
+describe('rollBotHourlyXp', () => {
+  it('cae dentro del rango del tier', () => {
+    const [min, max] = BOT_HOURLY_XP[5];
+    expect(rollBotHourlyXp(5, () => 0)).toBe(min);
+    expect(rollBotHourlyXp(5, () => 0.999)).toBe(max);
   });
 });
 

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '@/i18n/appI18n';
 import { Play } from 'lucide-react';
 import gcoinImg from '@/assets/coins/gcoin.png';
 import geckcoinImg from '@/assets/coins/geckcoin.png';
@@ -27,27 +29,27 @@ const GECKCOIN_TIER: Record<DivisaTier, string> = {
 
 // Aviso suave: la recarga (RevenueCat) y los anuncios (ads) todavía no están
 // conectados; por ahora avisan "Próximamente" (igual que la app).
-const proximamente = (que: string) =>
-  notifyInfo(`${que} está casi listo — lo estamos terminando de conectar.`);
+const proximamente = (que: string) => notifyInfo(i18n.t('store.proximamenteMensaje', { que }));
 
 // Tarjeta de anuncio premiado: mirar un anuncio → geckcoins gratis. La acción real
 // (AdMob) aún no está.
 function AdCard({ reward }: { reward: number }) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
       className="div-ad"
-      onClick={() => proximamente('Ganar geckcoins por anuncios')}
+      onClick={() => proximamente(t('general.tienda.anunciosQue'))}
     >
       <span className="div-ad__icon">
         <Play size={20} />
       </span>
       <span className="div-ad__body">
-        <span className="div-ad__title">Ver un anuncio</span>
-        <span className="div-ad__sub">Ganá geckcoins gratis</span>
+        <span className="div-ad__title">{t('store.adCard.titulo')}</span>
+        <span className="div-ad__sub">{t('store.adCard.subtitulo')}</span>
       </span>
       <span className="div-ad__reward">
-        <span className="div-ad__free">GRATIS</span>
+        <span className="div-ad__free">{t('store.adCard.gratis')}</span>
         <span className="div-ad__amount">
           <img src={geckcoinImg} alt="" aria-hidden="true" />+{reward}
         </span>
@@ -58,9 +60,10 @@ function AdCard({ reward }: { reward: number }) {
 
 // Pack de recarga de gcoin (IAP). La compra real aún no está → "Próximamente".
 function IapPackCard({ pack }: { pack: IapGcoinPack }) {
+  const { t } = useTranslation();
   return (
     <div className={`div-pack${pack.popular ? ' is-best' : ''}`}>
-      {pack.popular ? <span className="div-pack__badge">MÁS POPULAR</span> : null}
+      {pack.popular ? <span className="div-pack__badge">{t('store.masPopular')}</span> : null}
       <img className="div-pack__art" src={GCOIN_TIER[pack.tier]} alt="" aria-hidden="true" />
       <div className="div-pack__amount">
         <span>{pack.gcoin}</span>
@@ -70,7 +73,7 @@ function IapPackCard({ pack }: { pack: IapGcoinPack }) {
       <button
         type="button"
         className="div-pack__buy"
-        onClick={() => proximamente('La recarga de gcoin')}
+        onClick={() => proximamente(t('store.laRecargaDeGcoin'))}
       >
         {pack.priceHint}
       </button>
@@ -91,6 +94,7 @@ function ConvertCard({
   bloqueado: boolean;
   onConvert: () => Promise<unknown>;
 }) {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const alcanza = saldoGcoin >= pack.gcoinCost;
 
@@ -99,9 +103,9 @@ function ConvertCard({
     setBusy(true);
     try {
       await onConvert();
-      notifySuccess(`Cambiaste ${pack.gcoinCost} gcoin por ${pack.geckcoinOut} geckcoin.`);
+      notifySuccess(t('store.convertCard.cambiado', { gcoin: pack.gcoinCost, geckcoin: pack.geckcoinOut }));
     } catch (e) {
-      notifyError(e instanceof ApiError ? e.message : 'No se pudo hacer el cambio.');
+      notifyError(e instanceof ApiError ? e.message : t('store.convertCard.errorCambio'));
     } finally {
       setBusy(false);
     }
@@ -124,7 +128,7 @@ function ConvertCard({
         onClick={() => void cambiar()}
         disabled={busy || bloqueado || !alcanza}
       >
-        {busy ? '…' : alcanza ? 'Cambiar' : 'Sin gcoin'}
+        {busy ? '…' : alcanza ? t('store.convertCard.cambiar') : t('store.convertCard.sinGcoin')}
       </button>
     </div>
   );
@@ -133,6 +137,7 @@ function ConvertCard({
 // Sección Divisas de la tienda: anuncio premiado, recarga de gcoin (IAP) y cambio
 // gcoin → geckcoin. Espejo de la sección Divisas de la app móvil.
 export function DivisasSection() {
+  const { t } = useTranslation();
   const { balances } = useCoins();
   const { iapPacks, conversionPacks, listo, cambiando, cambiar } = useDivisas();
 
@@ -142,21 +147,21 @@ export function DivisasSection() {
     <section className="store-section div-section">
       <div className="store-sign">
         <span className="store-sign__screw is-left" aria-hidden="true" />
-        Divisas
+        {t('store.seccionDivisas')}
         <span className="store-sign__screw is-right" aria-hidden="true" />
       </div>
-      <p className="store-section__sub">Cambiá gcoin por geckcoin, recargá gcoin, o mirá un anuncio.</p>
+      <p className="store-section__sub">{t('store.seccionDivisasSubConAnuncio')}</p>
 
       <AdCard reward={7} />
 
-      <h4 className="div-title">Recargar gcoin</h4>
+      <h4 className="div-title">{t('store.recargarGcoin')}</h4>
       <div className="div-grid">
         {iapPacks.map((p) => (
           <IapPackCard key={p.id} pack={p} />
         ))}
       </div>
 
-      <h4 className="div-title">Cambiar gcoin por geckcoin</h4>
+      <h4 className="div-title">{t('store.cambiarGcoinPorGeckcoin')}</h4>
       <div className="div-grid">
         {conversionPacks.map((p) => (
           <ConvertCard

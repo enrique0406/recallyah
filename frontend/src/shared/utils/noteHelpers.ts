@@ -1,5 +1,6 @@
 import type { Note } from '@/domain/types';
 import { extractTags } from '@/domain/tags';
+import i18n, { intlLocale } from '@/i18n/appI18n';
 
 // Helpers de notas compartidos por NotesScreen, NoteDetailScreen y Calendar.
 // (Antes estaban DUPLICADOS literalmente en varias pantallas.)
@@ -55,11 +56,11 @@ export function bodyLines(body: string): string[] {
 }
 
 export function deriveTitle(body: string): string {
-  return bodyLines(body)[0] || 'Nueva nota';
+  return bodyLines(body)[0] || i18n.t('tabs.nota.nuevaNota');
 }
 
 export function derivePreview(body: string): string {
-  return bodyLines(body).slice(1).join('  ') || 'Sin texto adicional';
+  return bodyLines(body).slice(1).join('  ') || i18n.t('tabs.nota.sinTextoAdicional');
 }
 
 // Tags de una nota: el campo tag + los #hashtags del cuerpo.
@@ -78,11 +79,11 @@ export function matchesQuery(n: Note, q: string): boolean {
   return tagsOf(n).some((t) => t.includes(needle));
 }
 
-// Tiempo relativo en español ("ahora", "hace 5 min", "ayer"…).
+// Tiempo relativo en el idioma activo ("ahora", "hace 5 min", "ayer"…).
 export function relTime(iso: string): string {
   const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
-  const rtf = new Intl.RelativeTimeFormat('es', { numeric: 'auto' });
-  if (Math.abs(s) < 60) return 'ahora';
+  const rtf = new Intl.RelativeTimeFormat(intlLocale(), { numeric: 'auto' });
+  if (Math.abs(s) < 60) return i18n.t('tabs.notas.relTime.ahora');
   const m = Math.round(s / 60);
   if (Math.abs(m) < 60) return rtf.format(-m, 'minute');
   const h = Math.round(s / 3600);
@@ -102,8 +103,9 @@ export function groupOf(iso: string): NoteGroupKey {
   return 'earlier';
 }
 
-export const NOTE_GROUP_LABEL: Record<NoteGroupKey, string> = {
-  today: 'Hoy',
-  week: 'Esta semana',
-  earlier: 'Antes',
+// Clave de traducción del título de cada grupo.
+export const NOTE_GROUP_LABEL_KEY: Record<NoteGroupKey, string> = {
+  today: 'tabs.notas.grupos.today',
+  week: 'tabs.notas.grupos.week',
+  earlier: 'tabs.notas.grupos.earlier',
 };

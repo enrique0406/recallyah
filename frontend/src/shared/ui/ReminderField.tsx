@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import TimePicker from '@/shared/ui/TimePicker';
 import { REMINDER_OFFSETS, type ReminderMode } from '@/domain/reminder';
 
@@ -20,6 +21,7 @@ export default function ReminderField({
   onModeChange,
   onExactChange,
 }: Props) {
+  const { t } = useTranslation();
   return (
     <>
       <div className="chip-row">
@@ -27,7 +29,7 @@ export default function ReminderField({
           className={`chip ${mode === 'none' ? 'on' : ''}`}
           onClick={() => onModeChange('none')}
         >
-          Sin aviso
+          {t('routines.crear.sinAviso')}
         </button>
         {REMINDER_OFFSETS.map((o) => (
           <button
@@ -35,16 +37,16 @@ export default function ReminderField({
             className={`chip ${mode === o.key ? 'on' : ''}`}
             onClick={() => onModeChange(o.key)}
             disabled={!hasStart}
-            title={hasStart ? undefined : 'Necesita una hora de inicio'}
+            title={hasStart ? undefined : t('rutina.crear.necesitaHora')}
           >
-            {o.label}
+            {t(o.labelKey)}
           </button>
         ))}
         <button
           className={`chip ${mode === 'exact' ? 'on' : ''}`}
           onClick={() => onModeChange('exact')}
         >
-          Hora exacta
+          {t('routines.crear.horaExacta')}
         </button>
       </div>
       {mode === 'exact' && (
@@ -52,14 +54,14 @@ export default function ReminderField({
           <TimePicker
             value={exact}
             onChange={onExactChange}
-            label="Hora del recordatorio"
-            placeholder="Avisar a las"
+            label={t('rutina.crear.horaRecordatorio')}
+            placeholder={t('rutina.crear.avisarA')}
           />
         </div>
       )}
       {!hasStart && mode !== 'none' && mode !== 'exact' && (
         <div className="tpk-warn" style={{ marginTop: 6 }}>
-          Elegí una hora de inicio para avisar “antes”.
+          {t('routines.crear.avisoNecesitaHora')}
         </div>
       )}
     </>

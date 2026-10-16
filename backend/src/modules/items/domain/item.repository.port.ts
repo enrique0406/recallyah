@@ -1,4 +1,5 @@
 import type { ItemData, ItemEntity } from './item.entity';
+import type { ItemKind } from '../../../core/domain/plan-limits';
 
 // PUERTO de persistencia de items.
 export interface ItemRepository {
@@ -13,6 +14,8 @@ export interface ItemRepository {
   findAllByUser(userId: string): Promise<ItemEntity[]>;
   // Cantidad de items activos (no archivados) del usuario. Para el cupo del plan gratis.
   countActiveByUser(userId: string): Promise<number>;
+  // Igual, pero solo de un tipo (rutina, hábito o evento): el cupo es por tipo.
+  countActiveByUserAndKind(userId: string, kind: ItemKind): Promise<number>;
   reorder(userId: string, orderedIds: string[]): Promise<void>;
   // Reemplaza el set de tags del item (filas item_tags) por los tagIds dados.
   setTags(userId: string, itemId: string, tagIds: string[]): Promise<void>;

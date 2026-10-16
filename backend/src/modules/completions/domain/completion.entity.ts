@@ -22,4 +22,8 @@ export interface ToggleResult {
 export interface ToggleResultWithPoints extends ToggleResult {
   puntos: number;
   fase: number;
+  /** Geckoins acreditadas por este completado (0 si no correspondía). */
+  monedas?: number;
+  /** Cofres NUEVOS ganados con este completado (rutinas). */
+  cofres?: { id: string; kind: 'comun' | 'morado' }[];
 }

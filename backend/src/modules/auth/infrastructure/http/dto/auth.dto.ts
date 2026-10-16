@@ -56,6 +56,19 @@ export class GoogleDto {
   idToken!: string;
 }
 
+export class AppleDto {
+  // identityToken (JWT) que devuelve "Iniciar sesión con Apple" en el teléfono.
+  @IsString()
+  @MaxLength(4096)
+  identityToken!: string;
+
+  // Nombre completo: Apple solo lo entrega la primera vez que se inicia sesión.
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  name?: string;
+}
+
 export class ForgotPasswordDto {
   @IsEmail({}, { message: 'Correo inválido.' })
   @MaxLength(254)

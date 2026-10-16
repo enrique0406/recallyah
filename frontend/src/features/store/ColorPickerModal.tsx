@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import Modal from '@/shared/ui/Modal';
 import { Check, Lock } from 'lucide-react';
 import {
@@ -22,16 +23,16 @@ import { ExampleEvent } from './ExampleEvent';
 // Los diseños, en orden. Básicos es el primero: gratis y sin textura.
 interface Diseno {
   key: string;
-  label: string;
+  labelKey: string;
   sku?: string; // básicos no tiene sku (es gratis)
   colors: TagColor[];
 }
 const DISENOS: Diseno[] = [
-  { key: 'base', label: 'Básicos', colors: BASE_COLORS },
-  { key: SKU_CONFETI, label: 'Confeti', sku: SKU_CONFETI, colors: PAID_COLORS.filter((c) => c.sku === SKU_CONFETI) },
-  { key: SKU_TIERRA, label: 'Tierra', sku: SKU_TIERRA, colors: PAID_COLORS.filter((c) => c.sku === SKU_TIERRA) },
-  { key: SKU_NOCHE, label: 'Noche', sku: SKU_NOCHE, colors: PAID_COLORS.filter((c) => c.sku === SKU_NOCHE) },
-  { key: SKU_RAYAS, label: 'Rayas', sku: SKU_RAYAS, colors: PAID_COLORS.filter((c) => c.sku === SKU_RAYAS) },
+  { key: 'base', labelKey: 'store.disenos.basicos', colors: BASE_COLORS },
+  { key: SKU_CONFETI, labelKey: 'store.disenos.confeti', sku: SKU_CONFETI, colors: PAID_COLORS.filter((c) => c.sku === SKU_CONFETI) },
+  { key: SKU_TIERRA, labelKey: 'store.disenos.tierra', sku: SKU_TIERRA, colors: PAID_COLORS.filter((c) => c.sku === SKU_TIERRA) },
+  { key: SKU_NOCHE, labelKey: 'store.disenos.noche', sku: SKU_NOCHE, colors: PAID_COLORS.filter((c) => c.sku === SKU_NOCHE) },
+  { key: SKU_RAYAS, labelKey: 'store.disenos.rayas', sku: SKU_RAYAS, colors: PAID_COLORS.filter((c) => c.sku === SKU_RAYAS) },
 ];
 
 function Panel({
@@ -55,8 +56,9 @@ function Panel({
   onSelect: (color: string) => void;
   onLocked: (sku: string) => void;
 }) {
+  const { t } = useTranslation();
   const [ejemplo, ...resto] = diseno.colors;
-  const chip = tagName || 'etiqueta';
+  const chip = tagName || t('store.stylePicker.etiquetaGenerica');
   const estaTomado = (value: string) => takenColors.has(value) && value !== currentColor;
 
   return (
@@ -69,7 +71,7 @@ function Panel({
             <ExampleEvent
               color={ejemplo.value}
               rgb={ejemplo.rgb}
-              title="Gimnasio"
+              title={t('store.eventPreview.tituloDemo')}
               tag={chip}
               selected={sel === ejemplo.value}
               disabled={!owned || tomado}
@@ -81,7 +83,7 @@ function Panel({
 
       {owned ? (
         resto.length > 0 && (
-          <div className="cpk-more" role="radiogroup" aria-label={`Más colores ${diseno.label}`}>
+          <div className="cpk-more" role="radiogroup" aria-label={t('general.tienda.masColores', { name: t(diseno.labelKey) })}>
             {resto.map((c) => {
               const tomado = estaTomado(c.value);
               return (
@@ -94,7 +96,7 @@ function Panel({
                   className={`cpk-dot ${sel === c.value ? 'on' : ''} ${tomado ? 'is-taken' : ''}`}
                   style={colorBackground(c.value, c.rgb)}
                   onClick={() => onSelect(c.value)}
-                  aria-label={tomado ? 'Color ya en uso' : c.name ?? c.value}
+                  aria-label={tomado ? t('rutina.etiqueta.colorEnUso') : c.name ?? c.value}
                 />
               );
             })}
@@ -102,7 +104,7 @@ function Panel({
         )
       ) : (
         <button type="button" className="btn-primary cpk-get" onClick={() => diseno.sku && onLocked(diseno.sku)}>
-          <Lock size={14} /> Conseguir en la tienda
+          <Lock size={14} /> {t('store.stylePicker.conseguirEnTienda')}
         </button>
       )}
     </div>
@@ -126,10 +128,11 @@ function SkinRow({
   onEquip: (skinId: string | null) => void;
   onLocked: (sku: string) => void;
 }) {
+  const { t } = useTranslation();
   const hue = hueOf(baseColor);
   const inkSin = tagInk(rgbOf(baseColor));
   return (
-    <div className="cpk-skins" role="radiogroup" aria-label="Skin del evento">
+    <div className="cpk-skins" role="radiogroup" aria-label={t('store.stylePicker.skinDelEvento')}>
       <button
         type="button"
         role="radio"
@@ -139,7 +142,7 @@ function SkinRow({
       >
         <span className="cpk-skin__art" style={{ background: baseColor }}>
           <span className="cpk-skin__sin" style={{ color: inkSin }}>
-            Sin skin
+            {t('store.stylePicker.sinSkin')}
           </span>
         </span>
       </button>
@@ -154,7 +157,7 @@ function SkinRow({
             aria-checked={on}
             className={`cpk-skin ${on ? 'on' : ''}`}
             onClick={() => (owned ? onEquip(sk.id) : onLocked(skinSku(sk.id)))}
-            aria-label={owned ? sk.name : `${sk.name} (en la tienda)`}
+            aria-label={owned ? t(`store.skins.${sk.id}`) : t('general.tienda.enLaTienda', { name: t(`store.skins.${sk.id}`) })}
           >
             <span className="cpk-skin__art">
               <SkinBackground skin={sk} hue={hue} />
@@ -200,6 +203,7 @@ export default function ColorPickerModal({
   onClose: () => void;
   onLocked: (sku: string) => void;
 }) {
+  const { t } = useTranslation();
   // Selección LOCAL: switchear entre colores no toca la app; solo cambia el
   // marcado y el ejemplo de este modal. Recién "Aplicar" confirma (onPick).
   const [sel, setSel] = useState<string | undefined>(current);
@@ -219,7 +223,7 @@ export default function ColorPickerModal({
       <div className="cpk">
         {/* Pestañas de diseño. Se ENVUELVEN (flex-wrap): nunca hay scroll
             horizontal. Se ve uno a la vez, elegido acá arriba. */}
-        <div className="cpk-tabs" role="tablist" aria-label="Diseños de color">
+        <div className="cpk-tabs" role="tablist" aria-label={t('general.tienda.disenosColor')}>
           {DISENOS.map((d) => (
             <button
               key={d.key}
@@ -229,7 +233,7 @@ export default function ColorPickerModal({
               className={`cpk-tab ${d.key === activo ? 'on' : ''}`}
               onClick={() => setActivo(d.key)}
             >
-              {d.label}
+              {t(d.labelKey)}
               {!owned(d) && <Lock size={11} />}
             </button>
           ))}
@@ -239,7 +243,7 @@ export default function ColorPickerModal({
             miniatura sigue al color elegido, así se ve cómo tintaría. */}
         {onEquipSkin && currentSkinId !== undefined && (
           <>
-            <span className="cpk-skins__label">Skin del evento</span>
+            <span className="cpk-skins__label">{t('store.stylePicker.skinDelEvento')}</span>
             <SkinRow
               baseColor={sel ?? current ?? BASE_COLORS[0].value}
               equipped={currentSkinId ?? null}
@@ -263,11 +267,11 @@ export default function ColorPickerModal({
 
         <div className="cpk-foot">
           <span className="cpk-foot__hint">
-            {cambio ? `Elegido: ${nombreSel ?? sel}` : 'Elegí un color y tocá Aplicar'}
+            {cambio ? t('store.stylePicker.elegido', { name: nombreSel ?? sel }) : t('store.stylePicker.elegirYAplicar')}
           </span>
           <div className="cpk-foot__actions">
             <button type="button" className="btn-ghost" onClick={onClose}>
-              Cancelar
+              {t('common.cancelar')}
             </button>
             <button
               type="button"
@@ -275,7 +279,7 @@ export default function ColorPickerModal({
               disabled={!cambio}
               onClick={() => sel && onPick(sel)}
             >
-              Aplicar
+              {t('store.stylePicker.aplicar')}
             </button>
           </div>
         </div>

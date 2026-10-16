@@ -1,0 +1,83 @@
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { IsBoolean, IsIn, IsOptional, IsString, Matches } from 'class-validator';
+import { JwtAuthGuard } from '../../../../shared/auth/jwt-auth.guard';
+import { CurrentUser } from '../../../../shared/auth/current-user.decorator';
+import type { AuthUser } from '../../../../shared/auth/jwt-auth.guard';
+import { GymJoinService } from '../../application/gym-join.service';
+import { CurrentGym, GymGuard, GymPerm, type GymContext } from './gym.guard';
+
+const TOKEN_RE = /^[A-Za-z0-9_-]{8,64}$/;
+
+export class GymJoinDto {
+  @IsString()
+  @Matches(TOKEN_RE)
+  token!: string;
+
+  /** true = quiere la rutina del gimnasio. */
+  @IsBoolean()
+  rutinas!: boolean;
+
+  /** Objetivo elegido en las preguntas del gimnasio. */
+  @IsOptional()
+  @IsIn(['bajar', 'musculo', 'condicion', 'fuerza', 'salud', 'constancia'])
+  objetivo?: string;
+}
+
+// Lado de la APP del QR del gimnasio. Solo pide sesión de Recallyah.
+@Controller('gym-join')
+@UseGuards(JwtAuthGuard)
+export class GymJoinController {
+  constructor(private readonly join: GymJoinService) {}
+
+  // GET /gym-join/status → el gym ya decidió una solicitud (aprobó/rechazó).
+  @Get('status')
+  status(@CurrentUser() user: AuthUser) {
+    return this.join.status(user.userId);
+  }
+
+  @Post('status/:id/seen')
+  @HttpCode(204)
+  async seen(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    await this.join.markSeen(user.userId, id);
+  }
+
+  @Get(':token')
+  preview(@CurrentUser() user: AuthUser, @Param('token') token: string) {
+    return this.join.preview(user.userId, token);
+  }
+
+  @Post()
+  @Throttle({ default: { ttl: 60000, limit: 10 } })
+  @HttpCode(200)
+  redeem(@CurrentUser() user: AuthUser, @Body() dto: GymJoinDto) {
+    return this.join.redeem(user.userId, dto.token, dto.rutinas, dto.objetivo ?? null);
+  }
+}
+
+// Lado del PANEL: personas que escanearon el QR pero no están en la lista.
+@Controller('gym/requests')
+@UseGuards(JwtAuthGuard, GymGuard)
+export class GymRequestsController {
+  constructor(private readonly join: GymJoinService) {}
+
+  @Get()
+  @GymPerm('members:read')
+  list(@CurrentGym() gym: GymContext) {
+    return this.join.listRequests(gym);
+  }
+
+  @Post(':id/approve')
+  @GymPerm('members:write')
+  @HttpCode(200)
+  approve(@CurrentGym() gym: GymContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.join.approve(gym, id);
+  }
+
+  @Post(':id/reject')
+  @GymPerm('members:write')
+  @HttpCode(200)
+  reject(@CurrentGym() gym: GymContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.join.reject(gym, id);
+  }
+}

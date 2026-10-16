@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import { Clock, Check } from '@/shared/ui/icons';
 
 // Selector de hora propio (mapeado de MiniPestaña/TimePickerModal de Recallia,
@@ -93,13 +94,14 @@ interface Props {
 export default function TimePicker({
   value,
   onChange,
-  label = 'Hora',
+  label,
   placeholder = '--:--',
   minuteStep = 5,
-  confirmLabel = 'Listo',
-  cancelLabel = 'Cancelar',
+  confirmLabel,
+  cancelLabel,
   min,
 }: Props) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Parts>(
     () => parseValue(value) || { h12: 9, min: 0, ampm: 'am' },
@@ -150,19 +152,19 @@ export default function TimePicker({
       >
         <div className="tpk-modal__header">
           <Clock size={18} className="tpk-modal__icon" />
-          <span>{label}</span>
+          <span>{label ?? t('general.hora')}</span>
         </div>
         <div className="tpk-modal__body">
           <div className="tpk-preview">{formatHora(draftValue)}</div>
           <div className="tpk-cols">
             <PickerColumn
-              ariaLabel="Hora"
+              ariaLabel={t('general.hora')}
               selected={draft.h12}
               onSelect={(h12) => setDraft((d) => ({ ...d, h12 }))}
               items={HOURS.map((h) => ({ value: h, label: h }))}
             />
             <PickerColumn
-              ariaLabel="Minutos"
+              ariaLabel={t('general.minutos')}
               selected={draft.min}
               onSelect={(m) => setDraft((d) => ({ ...d, min: m }))}
               items={minutes.map((m) => ({ value: m, label: pad(m) }))}
@@ -181,12 +183,12 @@ export default function TimePicker({
             </div>
           </div>
           {tooEarly && (
-            <div className="tpk-warn">La hora de fin debe ser posterior al inicio.</div>
+            <div className="tpk-warn">{t('routines.crear.avisoHoraFin')}</div>
           )}
         </div>
         <div className="tpk-modal__footer">
           <button type="button" className="tpk-btn tpk-btn--cancel" onClick={() => setOpen(false)}>
-            {cancelLabel}
+            {cancelLabel ?? t('common.cancelar')}
           </button>
           <button
             type="button"
@@ -195,7 +197,7 @@ export default function TimePicker({
             disabled={tooEarly}
           >
             <Check size={16} />
-            {confirmLabel}
+            {confirmLabel ?? t('common.listo')}
           </button>
         </div>
       </div>

@@ -1,554 +1,169 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-} from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, useMotionValue, animate, type PanInfo } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { useStore } from '@/data/store';
+import { useTags } from '@/data/tagStore';
 import type { Note } from '@/domain/types';
-import TagChip from '@/shared/ui/TagChip';
-import NoteEditor from '@/features/notes/components/NoteEditor';
-import { Plus, Search, Trash, X, Pin } from '@/shared/ui/icons';
+import { Calendar, Pin, Plus, Search } from '@/shared/ui/icons';
+import { LayoutGrid, List } from 'lucide-react';
 import geckoNotas from '@/assets/gecko_notas.png';
 import {
-  derivePreview,
+  bodyLines,
   deriveTitle,
   groupOf,
   matchesQuery,
-  noteColor,
+  NOTE_COLORS,
   relTime,
   tagsOf,
-  NOTE_GROUP_LABEL as GROUP_LABEL,
-  type NoteGroupKey as GroupKey,
+  NOTE_GROUP_LABEL_KEY,
+  type NoteGroupKey,
 } from '@/shared/utils/noteHelpers';
 
-// ===========================================================================
-// Sección de Notas — diseño PORTADO de Recallia (Pr/Recallia):
-//   · Escritorio (>=768px): "Espacio 3D" (panel izquierdo + tarjetas flotantes
-//     con parallax y profundidad por recencia, rayita de color por nota).
-//   · Móvil (<=767px): lista agrupada (Hoy / Esta semana / Antes) con puntito
-//     de color, FAB y swipe-para-borrar con deshacer.
-// Adaptado a mi modelo Note { body, tag, pinned, createdAt, updatedAt }:
-//   título y preview se derivan del body; el color se deriva del id.
-// ===========================================================================
+// Notas (spec Parte 4, notas-v4-ejemplo.png): tarjeta pastel cuyo color sale del
+// #hashtag de la nota (sin hashtag: neutro según el tema), adorno en la esquina,
+// fila con fecha relativa y pin, título en negrita y el texto. Filtro por
+// hashtags (Todas · #tag…) y dos vistas: Lineal y Cuadrado (2 columnas).
+// TODO(Oscar, [PENDIENTE]): colores de hashtag no elegibles, líneas visibles,
+// formato de fecha y color con varios hashtags (hoy: el primero).
+type View = 'lineal' | 'cuadrado';
+const VIEW_KEY = 'recallyah:notas-vista';
+const NEUTRAL = '#c9b79c';
 
-// Helpers de notas (color, título/preview, tags, tiempo relativo, agrupación)
-// viven en @/shared/utils/noteHelpers — antes estaban duplicados aquí y en
-// NoteDetailScreen.
-
-const ts = (n: Note) => new Date(n.updatedAt).getTime();
-
-// PRNG determinístico por id (tarjetas estables entre renders).
-function makeRng(idStr: string) {
-  let h = 2166136261;
-  for (let i = 0; i < idStr.length; i++) {
-    h ^= idStr.charCodeAt(i);
-    h = Math.imul(h, 16777619);
+function readView(): View {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'cuadrado' ? 'cuadrado' : 'lineal';
+  } catch {
+    return 'lineal';
   }
-  return () => {
-    h += 0x6d2b79f5;
-    let t = h;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
-function useIsDesktop(): boolean {
-  const [desk, setDesk] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches,
-  );
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 768px)');
-    const on = () => setDesk(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
-  return desk;
+// Hash estable para dar color a un hashtag que no es una etiqueta guardada.
+function hashColor(name: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 16777619);
+  return NOTE_COLORS[(h >>> 0) % NOTE_COLORS.length];
 }
 
 export default function NotesScreen() {
+  const { t } = useTranslation();
   const notes = useStore((s) => s.notes);
   const addNote = useStore((s) => s.addNote);
-  const deleteNote = useStore((s) => s.deleteNote);
+  const tags = useTags((s) => s.tags);
   const navigate = useNavigate();
-  const isDesktop = useIsDesktop();
-
-  // Soft-delete con deshacer (igual que Recallia).
-  const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
-  const [pending, setPending] = useState<string | null>(null);
-  const timer = useRef<number | null>(null);
-
-  const requestDelete = useCallback(
-    (id: string) => {
-      if (timer.current) {
-        window.clearTimeout(timer.current);
-        // confirmar el borrado anterior pendiente
-        if (pending) deleteNote(pending);
-      }
-      setHiddenIds((prev) => new Set(prev).add(id));
-      setPending(id);
-      timer.current = window.setTimeout(() => {
-        deleteNote(id);
-        setPending(null);
-        setHiddenIds((prev) => {
-          const next = new Set(prev);
-          next.delete(id);
-          return next;
-        });
-        timer.current = null;
-      }, 5000);
-    },
-    [deleteNote, pending],
-  );
-
-  const undo = useCallback(() => {
-    if (timer.current) window.clearTimeout(timer.current);
-    timer.current = null;
-    if (pending) {
-      setHiddenIds((prev) => {
-        const next = new Set(prev);
-        next.delete(pending);
-        return next;
-      });
-    }
-    setPending(null);
-  }, [pending]);
-
   const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<string | null>(null);
+  const [view, setView] = useState<View>(readView);
 
-  const visible = useMemo(
-    () =>
-      notes
-        .filter((n) => !hiddenIds.has(n.id))
-        .filter((n) => matchesQuery(n, query))
-        .sort((a, b) => {
-          if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-          return ts(b) - ts(a);
-        }),
-    [notes, hiddenIds, query],
-  );
+  const colorOfTag = (name: string) => tags.find((tg) => tg.name === name)?.color ?? hashColor(name);
 
-  // En escritorio la nota abierta es un "papel" contenido (no pantalla completa);
-  // en móvil se navega a la pantalla de detalle (igual que siempre).
-  const [openId, setOpenId] = useState<string | null>(null);
-  const open = (id: string) => {
-    if (isDesktop) setOpenId(id);
-    else navigate(`/notas/${id}`);
-  };
-  const crear = () => {
-    const n = addNote('');
-    if (isDesktop) setOpenId(n.id);
-    else navigate(`/notas/${n.id}`);
-  };
-
-  return (
-    <div className="screen nre-screen">
-      {isDesktop ? (
-        <DesktopSpace
-          notes={visible}
-          query={query}
-          onQuery={setQuery}
-          onOpen={open}
-          onAdd={crear}
-          onDelete={requestDelete}
-          openId={openId}
-          onClose={() => setOpenId(null)}
-        />
-      ) : (
-        <MobileList
-          notes={visible}
-          query={query}
-          onQuery={setQuery}
-          onOpen={open}
-          onAdd={crear}
-          onDelete={requestDelete}
-        />
-      )}
-
-      {!isDesktop && (
-        <button className="fab" onClick={crear} aria-label="Nueva nota">
-          <Plus />
-        </button>
-      )}
-
-      {pending && (
-        <div className="nre-snack" role="status">
-          <span className="nre-snack__text">Nota eliminada</span>
-          <button type="button" className="nre-snack__undo" onClick={undo}>
-            Deshacer
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Escritorio: Espacio 3D
-// ---------------------------------------------------------------------------
-interface SpaceProps {
-  notes: Note[];
-  query: string;
-  onQuery: (q: string) => void;
-  onOpen: (id: string) => void;
-  onAdd: () => void;
-  onDelete: (id: string) => void;
-  openId?: string | null;
-  onClose?: () => void;
-}
-
-function DesktopSpace({ notes, query, onQuery, onOpen, onAdd, onDelete, openId, onClose }: SpaceProps) {
-  const fieldRef = useRef<HTMLDivElement>(null);
-  const planeRef = useRef<HTMLDivElement>(null);
-  const rafRef = useRef(0);
-  const pending = useRef({ nx: 0, ny: 0 });
-  const reduce = useRef(false);
-
-  useEffect(() => {
-    reduce.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    };
-  }, []);
-
-  const layout = useMemo(() => {
-    const arr = [...notes].sort((a, b) => ts(b) - ts(a));
-    const N = arr.length;
-    if (!N) return [];
-    const cols = Math.max(1, Math.min(4, Math.round(Math.sqrt(N * 1.2)) || 1));
-    const rows = Math.max(1, Math.ceil(N / cols));
-    const xMin = 20, xMax = 80, yMin = 24, yMax = 78;
-    const cellW = (xMax - xMin) / cols;
-    const cellH = (yMax - yMin) / rows;
-    return arr.map((n, i) => {
-      const rnd = makeRng(n.id);
-      const col = i % cols;
-      const row = Math.floor(i / cols);
-      let x = xMin + (col + 0.5) * cellW + (rnd() - 0.5) * cellW * 0.3;
-      let y = yMin + (row + 0.5) * cellH + (rnd() - 0.5) * cellH * 0.3;
-      x = Math.max(xMin, Math.min(xMax, x));
-      y = Math.max(yMin, Math.min(yMax, y));
-      const rot = (rnd() - 0.5) * 10;
-      const tNorm = N > 1 ? i / (N - 1) : 0;
-      const z = 40 - tNorm * 170;
-      const scale = 1 - tNorm * 0.2;
-      const opacity = 1 - tNorm * 0.28;
-      const blur = tNorm * 0.7;
-      return { n, x, y, rot, z, scale, opacity, blur };
-    });
-  }, [notes]);
-
-  const applyTilt = useCallback(() => {
-    rafRef.current = 0;
-    const plane = planeRef.current;
-    if (!plane) return;
-    const { nx, ny } = pending.current;
-    plane.style.setProperty('--rx', (nx * 7).toFixed(2) + 'deg');
-    plane.style.setProperty('--ry', (-ny * 7).toFixed(2) + 'deg');
-  }, []);
-
-  const onMove = useCallback(
-    (e: React.PointerEvent) => {
-      if (reduce.current || !fieldRef.current) return;
-      const r = fieldRef.current.getBoundingClientRect();
-      pending.current = {
-        nx: (e.clientX - r.left) / r.width - 0.5,
-        ny: (e.clientY - r.top) / r.height - 0.5,
-      };
-      if (!rafRef.current) rafRef.current = requestAnimationFrame(applyTilt);
-    },
-    [applyTilt],
-  );
-
-  const reset = useCallback(() => {
-    const plane = planeRef.current;
-    if (plane) {
-      plane.style.setProperty('--rx', '0deg');
-      plane.style.setProperty('--ry', '0deg');
+  const changeView = (v: View) => {
+    setView(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      // sin storage: solo dura esta sesión
     }
-  }, []);
+  };
 
-  return (
-    <div className="nre-root">
-      <aside className="nre-panel">
-        <div className="nre-panel__head">
-          <h2 className="nre-panel__title">Notas</h2>
-          <button className="nre-panel__add" onClick={onAdd} aria-label="Nueva nota">
-            <Plus />
-          </button>
-        </div>
-        <div className="notes-search">
-          <Search />
-          <input
-            placeholder="Buscar notas"
-            value={query}
-            onChange={(e) => onQuery(e.target.value)}
-          />
-        </div>
-        <ul className="nre-panel__list">
-          {notes.map((n) => (
-            <li key={n.id} className="nre-panel__item" onClick={() => onOpen(n.id)}>
-              <span className="nre-dot" style={{ background: noteColor(n.id) }} aria-hidden="true" />
-              <span className="nre-panel__item-title">{deriveTitle(n.body)}</span>
-              <button
-                className="nre-panel__del"
-                aria-label="Eliminar"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete(n.id);
-                }}
-              >
-                <Trash />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </aside>
+  const allTags = useMemo(() => [...new Set(notes.flatMap(tagsOf))].sort(), [notes]);
 
-      <div className="nre-stage">
-        <div className="nre-field" ref={fieldRef} onPointerMove={onMove} onPointerLeave={reset}>
-          <div className="nre-plane" ref={planeRef}>
-            {layout.map(({ n, x, y, rot, z, scale, opacity, blur }) => (
-              <div
-                key={n.id}
-                className="nre-card"
-                style={
-                  {
-                    left: `${x}%`,
-                    top: `${y}%`,
-                    opacity,
-                    filter: blur ? `blur(${blur.toFixed(2)}px)` : 'none',
-                    transform: `translate(-50%, -50%) translateZ(${z.toFixed(1)}px) scale(${scale.toFixed(3)}) rotate(${rot.toFixed(2)}deg)`,
-                  } as CSSProperties
-                }
-                onClick={() => onOpen(n.id)}
-              >
-                <span className="nre-card__hair" style={{ background: noteColor(n.id) }} aria-hidden="true" />
-                <div className="nre-card__title">{deriveTitle(n.body)}</div>
-                <div className="nre-card__preview">{derivePreview(n.body)}</div>
-                {tagsOf(n).length > 0 && (
-                  <div className="nre-card__tags">
-                    {tagsOf(n).slice(0, 3).map((t) => (
-                      <TagChip key={t} tag={t} />
-                    ))}
-                  </div>
-                )}
-                <button
-                  className="nre-card__del"
-                  aria-label="Eliminar"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onDelete(n.id);
-                  }}
-                >
-                  <Trash />
-                </button>
-              </div>
-            ))}
-          </div>
-          {notes.length === 0 && (
-            <div className="nre-empty">
-              <img src={geckoNotas} alt="" className="nre-empty__img" />
-              <p className="nre-empty__text">Creá tu primera nota.</p>
-            </div>
-          )}
-        </div>
-
-        {/* Nota abierta = "papel" contenido centrado (no a pantalla completa). */}
-        {openId && onClose && <NotePaper id={openId} onClose={onClose} />}
-      </div>
-    </div>
-  );
-}
-
-// "Papel" de la nota abierta en ESCRITORIO: tarjeta contenida y centrada en el
-// stage (no pantalla completa). Reusa el editor TipTap (NoteEditor) y el store.
-function NotePaper({ id, onClose }: { id: string; onClose: () => void }) {
-  const notes = useStore((s) => s.notes);
-  const updateNote = useStore((s) => s.updateNote);
-  const deleteNote = useStore((s) => s.deleteNote);
-  const togglePin = useStore((s) => s.togglePin);
-  const note = notes.find((n) => n.id === id);
-
-  // Esc cierra el papel.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  if (!note) return null;
-
-  return (
-    <div className="nre-paperwrap" onClick={onClose}>
-      <div className="nre-paper-card" role="dialog" aria-label="Nota" onClick={(e) => e.stopPropagation()}>
-        <span className="nre-card__hair" style={{ background: noteColor(note.id) }} aria-hidden="true" />
-        <div className="nre-paper-bar">
-          <span className="nre-paper-date">{relTime(note.updatedAt)}</span>
-          <div style={{ flex: 1 }} />
-          <button
-            className="nrme-iconbtn"
-            style={{ color: note.pinned ? 'var(--accent)' : undefined }}
-            onClick={() => togglePin(note.id)}
-            aria-label="Fijar"
-          >
-            <Pin />
-          </button>
-          <button
-            className="nrme-iconbtn"
-            style={{ color: 'var(--danger)' }}
-            onClick={() => {
-              deleteNote(note.id);
-              onClose();
-            }}
-            aria-label="Borrar"
-          >
-            <Trash />
-          </button>
-          <button className="nrme-iconbtn" onClick={onClose} aria-label="Cerrar">
-            <X />
-          </button>
-        </div>
-        <div className="nre-paper-body">
-          <NoteEditor key={note.id} value={note.body} onChange={(html) => updateNote(note.id, { body: html })} />
-          <input
-            className="nrme-tag"
-            placeholder="# etiqueta"
-            value={note.tag ? `#${note.tag}` : ''}
-            onChange={(e) =>
-              updateNote(note.id, { tag: e.target.value.replace(/^#/, '').trim() || undefined })
-            }
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Móvil: lista agrupada con swipe-para-borrar
-// ---------------------------------------------------------------------------
-function MobileList({ notes, query, onQuery, onOpen, onDelete }: SpaceProps) {
   const groups = useMemo(() => {
-    const buckets: Record<GroupKey, Note[]> = { today: [], week: [], earlier: [] };
-    notes.forEach((n) => buckets[groupOf(n.updatedAt)].push(n));
-    return (['today', 'week', 'earlier'] as GroupKey[])
-      .filter((k) => buckets[k].length)
-      .map((k) => ({ key: k, items: buckets[k] }));
-  }, [notes]);
+    const list = notes
+      .filter((n) => matchesQuery(n, query))
+      .filter((n) => !filter || tagsOf(n).includes(filter))
+      .sort((a, b) => (a.pinned !== b.pinned ? (a.pinned ? -1 : 1) : Date.parse(b.updatedAt) - Date.parse(a.updatedAt)));
+    const buckets: Record<NoteGroupKey, Note[]> = { today: [], week: [], earlier: [] };
+    list.forEach((n) => buckets[groupOf(n.updatedAt)].push(n));
+    return (['today', 'week', 'earlier'] as NoteGroupKey[]).filter((k) => buckets[k].length).map((k) => ({ key: k, items: buckets[k] }));
+  }, [notes, query, filter]);
+
+  const crear = () => navigate(`/notas/${addNote('').id}`);
 
   return (
-    <div className="nrm-root">
-      <header className="nrm-header">
-        <h1 className="nrm-title">Notas</h1>
-        <div className="notes-search">
-          <Search />
-          <input
-            placeholder="Buscar notas"
-            value={query}
-            onChange={(e) => onQuery(e.target.value)}
-          />
-        </div>
+    <div className="screen notes4">
+      <header className="screen-header">
+        <div className="screen-title">{t('tabs.tabbar.notas')}</div>
       </header>
 
-      <div className="nrm-scroll">
-        {notes.length === 0 ? (
-          <div className="nrm-empty">
-            {!query && <img src={geckoNotas} alt="" className="nrm-empty__img" />}
-            <p className="nrm-empty__text">
-              {query ? 'No hay notas que coincidan.' : 'Tocá + para crear tu primera nota.'}
-            </p>
-          </div>
-        ) : (
-          groups.map((g) => (
-            <section className="nrm-group" key={g.key}>
-              <h2 className="nrm-group__title">{GROUP_LABEL[g.key]}</h2>
-              <ul className="nrm-list">
-                {g.items.map((n) => (
-                  <NoteRowMobile key={n.id} nota={n} onOpen={onOpen} onDelete={onDelete} />
-                ))}
-              </ul>
-            </section>
-          ))
-        )}
+      <div className="notes-search">
+        <Search />
+        <input placeholder={t('tabs.notas.buscar')} value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
-    </div>
-  );
-}
 
-const SWIPE_OPEN = 80;
-const SWIPE_THRESHOLD = 40;
+      <div className="notes4-bar">
+        <div className="notes4-filters">
+          <button type="button" className={`notes4-pill ${filter === null ? 'on' : ''}`} onClick={() => setFilter(null)}>
+            {t('tabs.calendario.filtros.all')}
+          </button>
+          {allTags.map((tag) => (
+            <button
+              key={tag}
+              type="button"
+              className={`notes4-pill ${filter === tag ? 'on' : ''}`}
+              style={{ '--nc': colorOfTag(tag) } as CSSProperties}
+              onClick={() => setFilter(filter === tag ? null : tag)}
+            >
+              #{tag}
+            </button>
+          ))}
+        </div>
+        <div className="notes4-views" role="group">
+          <button type="button" className={view === 'lineal' ? 'on' : ''} aria-pressed={view === 'lineal'} onClick={() => changeView('lineal')}>
+            <List size={16} />
+          </button>
+          <button type="button" className={view === 'cuadrado' ? 'on' : ''} aria-pressed={view === 'cuadrado'} onClick={() => changeView('cuadrado')}>
+            <LayoutGrid size={16} />
+          </button>
+        </div>
+      </div>
 
-function NoteRowMobile({
-  nota,
-  onOpen,
-  onDelete,
-}: {
-  nota: Note;
-  onOpen: (id: string) => void;
-  onDelete: (id: string) => void;
-}) {
-  const x = useMotionValue(0);
-  const moved = useRef(false);
+      {groups.length === 0 ? (
+        <div className="nrm-empty">
+          {!query && <img src={geckoNotas} alt="" className="nrm-empty__img" />}
+          <p className="nrm-empty__text">{query || filter ? t('tabs.notas.sinCoincidencias') : t('tabs.notas.sinNotasSub')}</p>
+        </div>
+      ) : (
+        groups.map((g) => (
+          <section key={g.key}>
+            <h3 className="daypart-head">{t(NOTE_GROUP_LABEL_KEY[g.key])}</h3>
+            <div className={view === 'cuadrado' ? 'notes4-grid' : 'notes4-list'}>
+              {g.items.map((n) => {
+                const ntags = tagsOf(n);
+                const color = ntags.length ? colorOfTag(ntags[0]) : NEUTRAL;
+                const preview = bodyLines(n.body).slice(1).join(' ');
+                return (
+                  <button
+                    key={n.id}
+                    type="button"
+                    className={`notes4-card ${ntags.length ? '' : 'is-neutral'}`}
+                    style={{ '--nc': color } as CSSProperties}
+                    onClick={() => navigate(`/notas/${n.id}`)}
+                  >
+                    <span className="notes4-card__corner" aria-hidden="true" />
+                    <span className="notes4-card__top">
+                      <Calendar size={14} /> {relTime(n.updatedAt)}
+                      {n.pinned && <Pin size={14} className="notes4-card__pin" />}
+                    </span>
+                    <span className="notes4-card__title">{deriveTitle(n.body)}</span>
+                    {preview && <span className="notes4-card__text">{preview}</span>}
+                    {ntags.length > 0 && (
+                      <span className="notes4-card__tags">
+                        {ntags.map((tg) => (
+                          <span key={tg} className="notes4-card__tag">#{tg}</span>
+                        ))}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ))
+      )}
 
-  const onDragEnd = (_: unknown, info: PanInfo) => {
-    const open = info.offset.x < -SWIPE_THRESHOLD || x.get() < -SWIPE_THRESHOLD;
-    animate(x, open ? -SWIPE_OPEN : 0, { type: 'spring', stiffness: 500, damping: 40 });
-    moved.current = Math.abs(info.offset.x) > 6;
-  };
-
-  const handleClick = () => {
-    if (moved.current) {
-      moved.current = false;
-      return;
-    }
-    if (x.get() < -SWIPE_THRESHOLD) {
-      animate(x, 0, { type: 'spring', stiffness: 500, damping: 40 });
-      return;
-    }
-    onOpen(nota.id);
-  };
-
-  return (
-    <li className="nrm-row">
-      <button
-        className="nrm-row__delete"
-        aria-label="Eliminar"
-        onClick={() => onDelete(nota.id)}
-      >
-        <Trash style={{ width: 20, height: 20 }} />
-        <span>Borrar</span>
+      <button className="fab" onClick={crear} aria-label={t('tabs.notas.nuevaNota')}>
+        <Plus />
       </button>
-      <motion.div
-        className="nrm-row__fg"
-        style={{ x }}
-        drag="x"
-        dragConstraints={{ left: -SWIPE_OPEN, right: 0 }}
-        dragElastic={0.06}
-        onDragEnd={onDragEnd}
-        onClick={handleClick}
-      >
-        <span className="nrm-row__dot" style={{ background: noteColor(nota.id) }} aria-hidden="true" />
-        <span className="nrm-row__body">
-          <span className="nrm-row__title">{deriveTitle(nota.body)}</span>
-          <span className="nrm-row__preview">{derivePreview(nota.body)}</span>
-          {tagsOf(nota).length > 0 && (
-            <span className="nrm-row__tags">
-              {tagsOf(nota).slice(0, 3).map((t) => (
-                <TagChip key={t} tag={t} />
-              ))}
-            </span>
-          )}
-        </span>
-        <span className="nrm-row__time">{relTime(nota.updatedAt)}</span>
-      </motion.div>
-    </li>
+    </div>
   );
 }

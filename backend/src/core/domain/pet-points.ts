@@ -81,3 +81,27 @@ export function geckoPhase(withinPoints: number): number {
   if (withinPoints >= PHASE_BOUNDS[1]) return 2;
   return 1;
 }
+
+// ── XP (Oscar, 15 oct 2026) ──────────────────────────────────────────────────
+// Las XP son LO MISMO que los puntos de la barra del personaje. Desde XP_START_DAY
+// cada completado suma XP por tipo: 5 por hábito y 10 por rutina (se cuenta al
+// quedar COMPLETO: count >= veces por día). Lo anterior a esa fecha conserva los
+// puntos que ya tenía (tramos de arriba): nadie gana ni pierde fase de golpe.
+// TODO(Oscar): confirmar si los EVENTOS (fecha fija) dan XP; hoy 0.
+export const XP_START_DAY = '2026-10-15';
+export type XpKind = 'habit' | 'routine' | 'event';
+export const XP_BY_KIND: Readonly<Record<XpKind, number>> = { habit: 5, routine: 10, event: 0 };
+
+export function xpForKind(kind: XpKind): number {
+  return XP_BY_KIND[kind];
+}
+
+/**
+ * Último día que cuenta para XP y cofres: mañana en UTC (holgura de zona horaria).
+ * Completar días FUTUROS no da premios (la app no deja, pero la API sí acepta).
+ */
+export function maxRewardDay(now: Date = new Date()): string {
+  const d = new Date(now);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}

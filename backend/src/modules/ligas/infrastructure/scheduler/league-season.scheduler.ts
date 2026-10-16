@@ -16,6 +16,9 @@ export class LeagueSeasonScheduler {
 
     try {
       const reports = await this.closeSeason.closeDue(new Date());
+      // Los que llegaron a mitad de semana (y el primer lunes de todos) entran ahora.
+      const nuevos = await this.closeSeason.seatNewcomers();
+      if (nuevos > 0) this.logger.log(`Ligas: ${nuevos} personas nuevas entraron a Bronce`);
       if (reports.length === 0) {
         this.logger.log('Cierre de ligas: ninguna temporada vencida');
         return;

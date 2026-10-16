@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { DEFAULT_LANG, isLang, type Lang } from './language';
+import appI18n, { toAppLanguage } from './appI18n';
 
 // Idioma del sitio público (landing + legal). Deliberadamente separado del resto
 // de la app, que sigue siendo solo en español: esto NO decide el idioma de
@@ -41,6 +42,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     } catch {
       /* ignore */
     }
+    // Un solo idioma para todo: la landing y las legales (este contexto) y la app (i18next).
+    void appI18n.changeLanguage(toAppLanguage(lang));
   }, [lang]);
 
   const setLang = useCallback(

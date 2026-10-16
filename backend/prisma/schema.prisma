@@ -23,6 +23,7 @@ enum GeckoType {
 enum ItemSource {
   purchase
   manual
+  chest
 }
 
 enum HabitTargetType {
@@ -71,6 +72,10 @@ model User {
   email           String    @unique
   passwordHash    String? // null para usuarios de Supabase (identidad externa)
   name            String?
+  // Foto de perfil = uno de los personajes de La historia (memo|chispa|coral|roxi), gratis.
+  avatar          String?   @db.VarChar(16)
+  // Código del enlace para agregar amigos (recallyah.com/amigo/<código>). Se crea al pedirlo.
+  friendCode      String?   @unique @db.VarChar(24)
   // Revocación de sesiones: el JWT lleva `tv`; si no coincide con este valor, el
   // token queda inválido. Incrementar = cerrar TODAS las sesiones (otros
   // dispositivos / token robado). Se incrementa en "cerrar todo".
@@ -99,37 +104,47 @@ model User {
   // characterId = VOZ del copy, asignada al azar al registrarse (no es el tipo
   // del pet). null => se usa el copy 'default'. locale/timezone deciden idioma y
   // franja horaria local para los slots (mañana/tarde/semanal).
-  characterId String?
-  locale      String  @default("es")
-  timezone    String  @default("America/Costa_Rica")
+  characterId       String?
+  locale            String  @default("es")
+  timezone          String  @default("America/Costa_Rica")
   // Respuestas del cuestionario de onboarding (categoría, obstáculo, meta, etc.).
   // null = todavía no lo completó. Completarlo = PATCH /auth/me con este objeto.
   onboardingProfile Json?
 
-  items         Item[]
-  completions   Completion[]
-  notes         Note[]
-  appDays       AppDay[]
-  pet           PetState?
-  tags          Tag[]
-  notifState    NotificationState?
-  notifEvents   NotificationEvent[]
-  skins         UserSkin[]
-  pushSubs      PushSubscription[]
-  pushTokens    PushToken[]
-  aiReports     AiReport[]
-  subscriptions Subscription[]
-  coinBalances  CoinBalance[]
-  coinLedger    CoinLedger[]
-  storeItems    UserItem[]
+  items                    Item[]
+  completions              Completion[]
+  notes                    Note[]
+  appDays                  AppDay[]
+  pet                      PetState?
+  tags                     Tag[]
+  notifState               NotificationState?
+  notifEvents              NotificationEvent[]
+  skins                    UserSkin[]
+  pushSubs                 PushSubscription[]
+  pushTokens               PushToken[]
+  aiReports                AiReport[]
+  subscriptions            Subscription[]
+  coinBalances             CoinBalance[]
+  coinLedger               CoinLedger[]
+  storeItems               UserItem[]
   // Ligas: solo relaciones inversas (Prisma las exige). Sin campos nuevos en User.
-  leagueGroupsCreated  LeagueGroup[]        @relation("LeagueGroupCreator")
-  leagueParticipations LeagueParticipant[]
-  leagueTransitions    LeagueTransition[]
+  leagueGroupsCreated      LeagueGroup[]       @relation("LeagueGroupCreator")
+  leagueParticipations     LeagueParticipant[]
+  leagueTransitions        LeagueTransition[]
+  chests                   Chest[]
+  inventory                InventoryItem[]
+  xpBonuses                XpBonus[]
+  xpBoosts                 XpBoost[]
+  streakSaves              StreakSave[]
+  gymRedemption            GymProRedemption?
+  gymJoinRequests          GymJoinRequest[]
+  retoPlayers              RetoPlayer[]
+  friends                  Friendship[]        @relation("FriendsOf")
+  friendOf                 Friendship[]        @relation("FriendsWith")
   // Tiempo salvado del scroll / redes. Se incrementa en cada sync con el delta
   // CRUDO (sin el multiplicador de liga). NUNCA se reinicia: es el acumulador
   // de por vida que muestra la tabla de arriba en Global y Amigos.
-  lifetimeRecoveredSeconds Int @default(0)
+  lifetimeRecoveredSeconds Int                 @default(0)
 
   @@map("users")
 }
@@ -396,15 +411,17 @@ model Item {
   deletedAt DateTime?
 
   // HabitTarget aplanado (solo cuando isHabit)
-  targetType  HabitTargetType?
-  targetCount Int?
-  targetDays  Json? // Weekday[]
+  targetType     HabitTargetType?
+  targetCount    Int?
+  targetDays     Json? // Weekday[]
   // Duración opcional de cada repetición, en minutos. Null = palomeo normal, sin cronómetro.
   repDurationMin Int?
 
-  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   completions Completion[]
   itemTags    ItemTag[]
+  // Mini hábitos de una RUTINA (solo relación inversa: no agrega columnas a items).
+  steps       RoutineStep[]
 
   @@index([userId, archived, order])
   // El snapshot (GET /data) hace `where userId` + `order by order`, SIN filtrar por
@@ -649,11 +666,11 @@ enum LeagueResult {
 }
 
 model League {
-  id               String  @id @default(uuid())
-  name             String
-  tier             Int // 1=Bronce … 5=Maestro
-  allowsPromotion  Boolean
-  allowsDemotion   Boolean
+  id              String  @id @default(uuid())
+  name            String
+  tier            Int // 1=Bronce … 5=Maestro
+  allowsPromotion Boolean
+  allowsDemotion  Boolean
 
   seasons     LeagueSeason[]
   transitions LeagueTransition[]
@@ -663,15 +680,15 @@ model League {
 }
 
 model LeagueSeason {
-  id        String             @id @default(uuid())
-  leagueId  String
-  startsAt  DateTime
-  endsAt    DateTime
-  status    LeagueSeasonStatus @default(active)
+  id       String             @id @default(uuid())
+  leagueId String
+  startsAt DateTime
+  endsAt   DateTime
+  status   LeagueSeasonStatus @default(active)
 
-  league       League              @relation(fields: [leagueId], references: [id], onDelete: Cascade)
-  groups       LeagueGroup[]
-  transitions  LeagueTransition[]
+  league      League             @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+  groups      LeagueGroup[]
+  transitions LeagueTransition[]
 
   @@index([leagueId])
   @@index([status])
@@ -682,12 +699,12 @@ model LeagueSeason {
 // Private: leagueSeasonId null, inviteCode único, name requerido en app, sin bots
 // ni promoción ni recompensas. recoveredSeconds de cada miembro NO se reinicia.
 model LeagueGroup {
-  id               String          @id @default(uuid())
-  leagueSeasonId   String?
-  type             LeagueGroupType
-  name             String? // requerido si type=private; null en grupos globales
-  inviteCode       String?         @unique
-  createdByUserId  String?
+  id              String          @id @default(uuid())
+  leagueSeasonId  String?
+  type            LeagueGroupType
+  name            String? // requerido si type=private; null en grupos globales
+  inviteCode      String?         @unique
+  createdByUserId String?
 
   season    LeagueSeason?       @relation(fields: [leagueSeasonId], references: [id], onDelete: Cascade)
   createdBy User?               @relation("LeagueGroupCreator", fields: [createdByUserId], references: [id], onDelete: Cascade)
@@ -700,14 +717,17 @@ model LeagueGroup {
 }
 
 model LeagueParticipant {
-  id                String        @id @default(uuid())
-  leagueGroupId     String
-  userId            String? // null si isBot
-  isBot             Boolean       @default(false)
-  botName           String? // nombre a mostrar del bot (null en participantes reales)
-  recoveredSeconds  Int           @default(0)
-  lastSyncAt        DateTime
-  result            LeagueResult?
+  id               String        @id @default(uuid())
+  leagueGroupId    String
+  userId           String? // null si isBot
+  isBot            Boolean       @default(false)
+  botName          String? // nombre a mostrar del bot (null en participantes reales)
+  recoveredSeconds Int           @default(0)
+  // XP ganados en la semana de la liga (Oscar, 15 oct: se compite por XP, ya no
+  // por tiempo sin usar el celular). Se recalcula al completar y al ver la liga.
+  xp               Int           @default(0)
+  lastSyncAt       DateTime
+  result           LeagueResult?
 
   group LeagueGroup @relation(fields: [leagueGroupId], references: [id], onDelete: Cascade)
   user  User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -734,4 +754,562 @@ model LeagueTransition {
   @@index([leagueSeasonId])
   @@index([leagueId])
   @@map("league_transitions")
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// PANEL DE GIMNASIO
+// El gym administra socios, mensualidades, rutinas y medidas InBody desde su
+// panel; las rutinas llegan a la app del socio. Aislamiento: TODO cuelga de
+// gymId, y el gymId de una petición lo valida GymGuard contra GymStaff (nunca se
+// confía en el cliente).
+//
+// Ninguna tabla tiene FK a users, a propósito: el gym registra al socio (y a su
+// personal) por CORREO antes de que esa persona tenga cuenta en Recallyah. El
+// vínculo con User se resuelve por email al leer — así no hay que tocar `users`
+// ni sincronizar nada cuando alguien se registra después.
+// ════════════════════════════════════════════════════════════════════════════
+
+enum GymStaffRole {
+  OWNER // Dueño: todo
+  MANAGER // Encargado: todo menos borrar
+  TRAINER // Entrenador: rutinas y medidas, sin pagos
+}
+
+enum GymMuscleGroup {
+  CHEST
+  BACK
+  LEGS
+  SHOULDERS
+  ARMS
+  CORE
+  CARDIO
+}
+
+enum GymQuestionType {
+  TEXT
+  CHOICE
+  NUMBER
+}
+
+model Gym {
+  id           String    @id @default(uuid())
+  name         String
+  location     String?
+  ownerName    String?
+  ownerPhone   String?
+  managerName  String?
+  managerPhone String?
+  // Zona horaria del gym: decide qué es "hoy" para los vencimientos.
+  timezone     String    @default("America/Costa_Rica")
+  // Token del QR. Revocar = generar uno nuevo (el viejo deja de servir).
+  qrToken      String    @unique @db.VarChar(64)
+  // Precio de la mensualidad en colones (entero). Se propone al marcar un pago.
+  monthlyFee   Int?
+  createdAt    DateTime  @default(now())
+  // Gym suspendido desde el backoffice de Recallyah: su personal no entra.
+  disabledAt   DateTime?
+
+  staff     GymStaff[]
+  members   GymMember[]
+  exercises GymExercise[]
+  routines  GymRoutine[]
+  questions GymQuestion[]
+
+  @@map("gyms")
+}
+
+model GymStaff {
+  id        String       @id @default(uuid())
+  gymId     String
+  // Correo de la cuenta Recallyah con la que entra al panel (minúsculas).
+  email     String
+  name      String?
+  role      GymStaffRole
+  createdAt DateTime     @default(now())
+  removedAt DateTime?
+
+  gym Gym @relation(fields: [gymId], references: [id], onDelete: Cascade)
+
+  @@unique([gymId, email])
+  @@index([email])
+  @@map("gym_staff")
+}
+
+model GymMember {
+  id             String    @id @default(uuid())
+  gymId          String
+  fullName       String
+  // Obligatorio: con él se valida el Pro gratis en la app. Minúsculas.
+  email          String
+  phone          String?
+  birthDate      String?   @db.VarChar(10) // "YYYY-MM-DD"
+  emergencyName  String?
+  emergencyPhone String?
+  startDate      String    @db.VarChar(10) // "YYYY-MM-DD"
+  dueDate        String    @db.VarChar(10) // "YYYY-MM-DD" — vence la mensualidad
+  notes          String?   @db.Text
+  // "Dar de baja al fin de mes": último día como socio. Pasada esa fecha deja de
+  // contar como activo y recién ahí se puede eliminar.
+  leaveDate      String?   @db.VarChar(10)
+  // Eliminado (tombstone): no se borra físico para no perder pagos ni medidas.
+  deletedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  gym          Gym                    @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  payments     GymPayment[]
+  assignments  GymRoutineAssignment[]
+  answers      GymMemberAnswer[]
+  measurements GymMeasurement[]
+
+  @@unique([gymId, email])
+  @@index([gymId, dueDate])
+  @@index([email])
+  @@map("gym_members")
+}
+
+// "Marcar como pagado". Sin montos: la app no maneja precios. Cada pago guarda el
+// vencimiento anterior para poder deshacerlo (1 minuto).
+model GymPayment {
+  id             String    @id @default(uuid())
+  gymId          String
+  memberId       String
+  prevDueDate    String    @db.VarChar(10)
+  newDueDate     String    @db.VarChar(10)
+  // Monto cobrado en colones. Null en los pagos anteriores a que existiera.
+  amount         Int?
+  createdByEmail String
+  createdAt      DateTime  @default(now())
+  undoneAt       DateTime?
+
+  member GymMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId, createdAt])
+  @@index([gymId, createdAt])
+  @@map("gym_payments")
+}
+
+model GymExercise {
+  id          String         @id @default(uuid())
+  gymId       String
+  name        String
+  muscleGroup GymMuscleGroup
+  mediaUrl    String?        @db.VarChar(1024)
+  createdAt   DateTime       @default(now())
+  deletedAt   DateTime?
+
+  gym      Gym                @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  inBlocks GymBlockExercise[]
+
+  @@index([gymId, muscleGroup])
+  @@map("gym_exercises")
+}
+
+// Una rutina es plantilla (isTemplate) o la copia asignada a un socio. Asignar
+// COPIA la plantilla: editar después la plantilla no cambia lo que ya tiene cada
+// socio, y cambiarle la rutina a un socio no toca la de los demás.
+model GymRoutine {
+  id         String    @id @default(uuid())
+  gymId      String
+  name       String
+  isTemplate Boolean   @default(true)
+  // Plantilla de la que salió esta copia (solo informativo).
+  sourceId   String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  archivedAt DateTime?
+
+  gym         Gym                    @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  blocks      GymRoutineBlock[]
+  assignments GymRoutineAssignment[]
+
+  @@index([gymId, isTemplate, archivedAt])
+  @@map("gym_routines")
+}
+
+model GymRoutineBlock {
+  id        String @id @default(uuid())
+  routineId String
+  name      String
+  order     Int    @default(0)
+
+  routine   GymRoutine         @relation(fields: [routineId], references: [id], onDelete: Cascade)
+  exercises GymBlockExercise[]
+
+  @@index([routineId, order])
+  @@map("gym_routine_blocks")
+}
+
+model GymBlockExercise {
+  id         String  @id @default(uuid())
+  blockId    String
+  exerciseId String
+  order      Int     @default(0)
+  sets       Int     @default(3)
+  reps       Int     @default(12)
+  restSec    Int     @default(60)
+  note       String? @db.VarChar(500)
+
+  block    GymRoutineBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  exercise GymExercise     @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+
+  @@index([blockId, order])
+  @@index([exerciseId])
+  @@map("gym_block_exercises")
+}
+
+// Rutina vigente de un socio = la asignación con endedAt null.
+model GymRoutineAssignment {
+  id              String    @id @default(uuid())
+  gymId           String
+  memberId        String
+  routineId       String
+  assignedByEmail String
+  assignedAt      DateTime  @default(now())
+  endedAt         DateTime?
+
+  member  GymMember  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  routine GymRoutine @relation(fields: [routineId], references: [id], onDelete: Cascade)
+
+  @@index([memberId, endedAt])
+  @@index([gymId, endedAt])
+  @@map("gym_routine_assignments")
+}
+
+// Cuestionario inicial, configurable por gym.
+model GymQuestion {
+  id         String          @id @default(uuid())
+  gymId      String
+  text       String
+  type       GymQuestionType @default(TEXT)
+  options    Json? // string[] para CHOICE
+  order      Int             @default(0)
+  archivedAt DateTime?
+
+  gym     Gym               @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  answers GymMemberAnswer[]
+
+  @@index([gymId, order])
+  @@map("gym_questions")
+}
+
+model GymMemberAnswer {
+  id         String   @id @default(uuid())
+  memberId   String
+  questionId String
+  value      String   @db.Text
+  updatedAt  DateTime @updatedAt
+
+  member   GymMember   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  question GymQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, questionId])
+  @@map("gym_member_answers")
+}
+
+// Medición InBody, anotada a mano en el MVP. Dato de salud: solo personal del gym.
+model GymMeasurement {
+  id             String    @id @default(uuid())
+  gymId          String
+  memberId       String
+  date           String    @db.VarChar(10) // "YYYY-MM-DD"
+  weightKg       Decimal?  @db.Decimal(5, 1)
+  bodyFatPct     Decimal?  @db.Decimal(4, 1)
+  muscleMassKg   Decimal?  @db.Decimal(5, 1)
+  bmi            Decimal?  @db.Decimal(4, 1)
+  visceralFat    Decimal?  @db.Decimal(4, 1)
+  notes          String?   @db.Text
+  createdByEmail String
+  createdAt      DateTime  @default(now())
+  deletedAt      DateTime?
+
+  member GymMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId, date])
+  @@map("gym_measurements")
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// MINI HÁBITOS DE RUTINA (Oscar, oct 2026)
+// Pasos hijos de una rutina que se ven al tocarla ("ir de bloque en bloque").
+// Viven en tablas PROPIAS, a propósito: no son items, así que no entran en nada
+// de lo que recorre `items`/`completions` (monedas del día, puntos del gecko,
+// racha, recordatorios, notificaciones, cupo por tipo). Plan gratis: 3 por
+// rutina (FREE_STEPS_PER_ROUTINE).
+// ════════════════════════════════════════════════════════════════════════════
+
+// Como un ejercicio de una rutina de gimnasio (mismo modelo que el panel del gym):
+//   series × repeticiones (3 × 12) · series × tiempo (3 × 30 s) · check simple
+//   (sin reps ni tiempo), con peso y descanso opcionales.
+model RoutineStep {
+  id          String   @id @default(uuid())
+  userId      String
+  itemId      String
+  text        String   @db.VarChar(200)
+  order       Int      @default(0)
+  sets        Int      @default(1) // series
+  reps        Int? // repeticiones por serie (null = no se cuenta por reps)
+  durationSec Int? // o tiempo por serie, en segundos
+  weightKg    Decimal? @db.Decimal(6, 1)
+  restSec     Int? // descanso entre series
+  note        String?  @db.VarChar(300)
+  createdAt   DateTime @default(now())
+
+  item        Item                    @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  completions RoutineStepCompletion[]
+
+  @@index([itemId, order])
+  @@index([userId])
+  @@map("routine_steps")
+}
+
+// Series hechas de un mini hábito en un día. Una fila por (paso, día); count=0 la
+// borra. Completo = count >= sets.
+model RoutineStepCompletion {
+  id        String   @id @default(uuid())
+  userId    String
+  stepId    String
+  day       String   @db.VarChar(10) // "YYYY-MM-DD"
+  count     Int      @default(1) // series hechas ese día
+  createdAt DateTime @default(now())
+
+  step RoutineStep @relation(fields: [stepId], references: [id], onDelete: Cascade)
+
+  @@unique([stepId, day])
+  @@index([userId, day])
+  @@map("routine_step_completions")
+}
+
+// ── Cofres (spec Parte 8; Oscar, 15 oct 2026) ────────────────────────────────
+// Un cofre ganado. Se abre con POST /chests/:id/open y el PREMIO LO SORTEA EL
+// SERVIDOR (no el teléfono, para que no se pueda manipular); queda guardado en
+// el campo prize. El campo sourceKey hace idempotente el otorgamiento (ej. "rutinas:3" =
+// el 3er cofre por rutinas): reintentar no da dos cofres.
+enum ChestKind {
+  comun
+  morado
+}
+
+model Chest {
+  id        String    @id @default(uuid())
+  userId    String
+  kind      ChestKind
+  source    String    @db.VarChar(32) // rutinas | desafio | liga | anuncio | admin
+  sourceKey String    @db.VarChar(191)
+  prize     Json?
+  openedAt  DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, sourceKey])
+  @@index([userId, openedAt])
+  @@map("chests")
+}
+
+// Consumibles que salen de cofres o de la tienda: pociones de XP, recuperar
+// racha / protector, cupos extra (evento/rutina/hábito) y usos extra de la IA.
+model InventoryItem {
+  userId    String
+  kind      String   @db.VarChar(32) // pocion_1_1 | pocion_1_5 | pocion_2 | protector | cupo_event | cupo_routine | cupo_habit | ia_extra
+  qty       Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, kind])
+  @@map("inventory_items")
+}
+
+// XP extra que NO sale de completar (premio de cofre, etc.). Suma a los puntos
+// de la barra del personaje. Append-only con clave de idempotencia.
+model XpBonus {
+  id             String   @id @default(uuid())
+  userId         String
+  delta          Int
+  reason         String   @db.VarChar(32)
+  idempotencyKey String   @db.VarChar(191)
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, idempotencyKey])
+  @@map("xp_bonuses")
+}
+
+// Poción de XP activa (Parte 10, Oscar: 8 horas). Mientras dure, cada hábito o
+// rutina completado HOY suma el XP extra como XpBonus (`boost:<día>:<item>`).
+model XpBoost {
+  id         String   @id @default(uuid())
+  userId     String
+  kind       String   @db.VarChar(32) // pocion_1_1 | pocion_1_5 | pocion_2 | pocion_3
+  multiplier Float
+  startsAt   DateTime @default(now())
+  endsAt     DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, endsAt])
+  @@map("xp_boosts")
+}
+
+// Día de racha SALVADO (Parte 11): cuenta como si hubiera abierto la app. Lo salva
+// un protector (automático), un video (1 por semana) o pagar (Oscar, 15 oct).
+model StreakSave {
+  id        String   @id @default(uuid())
+  userId    String
+  day       String   @db.VarChar(10) // YYYY-MM-DD salvado
+  method    String   @db.VarChar(16) // protector | video | geckcoin | gcoin
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day])
+  @@map("streak_saves")
+}
+
+// Canje del QR del gimnasio en la app (spec Parte 1.4): UNA vez por cuenta. Guarda
+// de qué gym y socio vino (cobro de $1 por persona, panel) y si usó sus rutinas.
+model GymProRedemption {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  gymId        String
+  memberId     String
+  usedRoutines Boolean
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([gymId])
+  @@map("gym_pro_redemptions")
+}
+
+// Escaneó el QR pero su correo NO está en la lista del gimnasio (Oscar, 15 oct):
+// se le pregunta al gimnasio desde el panel. Al aprobar se lo da de alta como
+// socio y recibe el Pro; al rechazar, la app le avisa. Una por gym y persona.
+model GymJoinRequest {
+  id        String    @id @default(uuid())
+  gymId     String
+  userId    String
+  email     String
+  name      String?
+  objetivo  String?   @db.VarChar(64)
+  rutinas   Boolean   @default(false)
+  status    String    @default("pending") @db.VarChar(16) // pending | approved | rejected
+  createdAt DateTime  @default(now())
+  decidedAt DateTime?
+  // La app ya le mostró el resultado (aprobado / rechazado).
+  seenAt    DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([gymId, userId])
+  @@index([gymId, status])
+  @@map("gym_join_requests")
+}
+
+// Retos entre amigos (spec 5.3 + decisiones de Oscar del 15 oct): apuesta de
+// monedas, gana UNO (empate → se reparte), la app no cobra nada, mínimo 20
+// geckoins o 10 gcoins, sin máximo. Quien sale pierde lo apostado.
+model Reto {
+  id          String    @id @default(uuid())
+  name        String    @db.VarChar(60)
+  type        String    @db.VarChar(16) // xp | completados | racha | primero
+  meta        Int? // "primero": XP a alcanzar
+  currency    String    @db.VarChar(8) // geckcoin | gcoin
+  bet         Int
+  maxPlayers  Int
+  startsAt    DateTime
+  endsAt      DateTime? // null en "racha" (termina cuando queda uno)
+  status      String    @default("open") @db.VarChar(12) // open | active | finished | canceled
+  inviteCode  String    @unique @db.VarChar(12)
+  createdById String
+  winners     Json?
+  createdAt   DateTime  @default(now())
+  finishedAt  DateTime?
+
+  players RetoPlayer[]
+  invites RetoInvite[]
+
+  @@index([status, startsAt])
+  @@map("retos")
+}
+
+model RetoPlayer {
+  id       String    @id @default(uuid())
+  retoId   String
+  userId   String
+  joinedAt DateTime  @default(now())
+  leftAt   DateTime?
+  score    Int       @default(0)
+  // "racha": ya rompió su racha durante el reto.
+  out      Boolean   @default(false)
+
+  reto Reto @relation(fields: [retoId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([retoId, userId])
+  @@index([userId])
+  @@map("reto_players")
+}
+
+// Invitación dentro de la app (el invitado acepta o rechaza al entrar). Mientras
+// el reto no empiece, se puede volver a invitar a quien rechazó.
+model RetoInvite {
+  id         String   @id @default(uuid())
+  retoId     String
+  fromUserId String
+  toUserId   String
+  status     String   @default("pending") @db.VarChar(12) // pending | accepted | rejected
+  createdAt  DateTime @default(now())
+
+  reto Reto @relation(fields: [retoId], references: [id], onDelete: Cascade)
+
+  @@unique([retoId, toUserId])
+  @@index([toUserId, status])
+  @@map("reto_invites")
+}
+
+// Amistad (spec Parte 6.3): se agrega por ENLACE (como Duolingo), sin buscar por
+// nombre. Simétrica: se guardan las dos filas (A→B y B→A).
+model Friendship {
+  id        String   @id @default(uuid())
+  userId    String
+  friendId  String
+  createdAt DateTime @default(now())
+
+  user   User @relation("FriendsOf", fields: [userId], references: [id], onDelete: Cascade)
+  friend User @relation("FriendsWith", fields: [friendId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, friendId])
+  @@index([friendId])
+  @@map("friendships")
+}
+
+// Desafío en DÚO (Oscar, 16 oct): uno invita a un amigo; al aceptar, los dos
+// comparten UN desafío semanal (suman entre los dos) y cada uno reclama su cofre.
+model DesafioDuo {
+  id         String   @id @default(uuid())
+  fromUserId String
+  toUserId   String
+  semana     String   @db.VarChar(10) // lunes "YYYY-MM-DD" de la semana del dúo
+  status     String   @default("pending") @db.VarChar(12) // pending | active | rejected | canceled
+  createdAt  DateTime @default(now())
+
+  @@index([fromUserId, semana])
+  @@index([toUserId, semana])
+  @@map("desafio_duos")
+}
+
+// Rutinas completadas, PARA SIEMPRE (Oscar, 16 oct): los cofres de rutinas se
+// acumulan como el progreso — borrar una rutina ya completada no le quita lo
+// ganado. Sin FK al item a propósito (el item puede borrarse).
+model RoutineMark {
+  userId    String
+  itemId    String
+  day       String   @db.VarChar(10)
+  createdAt DateTime @default(now())
+
+  @@id([userId, itemId, day])
+  @@map("routine_marks")
 }

@@ -1,5 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
-import { SetItemTagsUseCase, UpdateItemUseCase } from './item.use-cases';
+import { CreateItemUseCase, SetItemTagsUseCase, UpdateItemUseCase } from './item.use-cases';
 
 // El congelamiento tiene que aguantar a alguien con curl, no solo a la UI.
 //
@@ -56,5 +56,53 @@ describe('SetItemTagsUseCase — cambiar tags también es editar', () => {
 
     await expect(uc.execute('u1', 'i1', ['t1'])).rejects.toBeInstanceOf(ForbiddenException);
     expect(r.setTags).not.toHaveBeenCalled();
+  });
+});
+
+// Cupo del plan gratis POR TIPO: 2 rutinas · 5 hábitos · 3 eventos.
+describe('Cupo por tipo del plan gratis', () => {
+  // Repo falso que cuenta cuántos activos hay de cada tipo.
+  const repoConConteo = (porTipo: Record<string, number>, actual?: { date: string | null; isHabit: boolean; archived: boolean }) => ({
+    countActiveByUserAndKind: jest.fn((_u: string, kind: string) => Promise.resolve(porTipo[kind] ?? 0)),
+    findById: jest.fn().mockResolvedValue(actual ?? null),
+    create: jest.fn().mockResolvedValue({}),
+    update: jest.fn().mockResolvedValue({}),
+  });
+  const planLibre = () => ({ assertNotFrozen: jest.fn().mockResolvedValue(undefined) });
+
+  it('con 2 rutinas no deja crear una tercera', async () => {
+    const r = repoConConteo({ routine: 2 });
+    const uc = new CreateItemUseCase(r as never, prisma() as never);
+    await expect(uc.execute('u1', { text: 'otra', isHabit: false })).rejects.toBeInstanceOf(ForbiddenException);
+    expect(r.create).not.toHaveBeenCalled();
+  });
+
+  it('con 2 rutinas SÍ deja crear un hábito (el cupo es por tipo)', async () => {
+    const r = repoConConteo({ routine: 2, habit: 4 });
+    const uc = new CreateItemUseCase(r as never, prisma() as never);
+    await uc.execute('u1', { text: 'agua', isHabit: true });
+    expect(r.create).toHaveBeenCalled();
+  });
+
+  it('un evento (con fecha) cuenta en el cupo de eventos', async () => {
+    const r = repoConConteo({ event: 3 });
+    const uc = new CreateItemUseCase(r as never, prisma() as never);
+    await expect(uc.execute('u1', { text: 'cita', date: '2026-10-20', isHabit: false })).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
+
+  it('convertir una rutina en hábito revisa el cupo de hábitos', async () => {
+    const r = repoConConteo({ habit: 5 }, { date: null, isHabit: false, archived: false });
+    const uc = new UpdateItemUseCase(r as never, prisma() as never, planLibre() as never);
+    await expect(uc.execute('u1', 'i1', { isHabit: true })).rejects.toBeInstanceOf(ForbiddenException);
+    expect(r.update).not.toHaveBeenCalled();
+  });
+
+  it('editar el texto de un item activo no toca el cupo', async () => {
+    const r = repoConConteo({ routine: 9 }, { date: null, isHabit: false, archived: false });
+    const uc = new UpdateItemUseCase(r as never, prisma() as never, planLibre() as never);
+    await uc.execute('u1', 'i1', { text: 'nuevo nombre' });
+    expect(r.update).toHaveBeenCalled();
   });
 });

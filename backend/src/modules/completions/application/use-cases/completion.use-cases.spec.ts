@@ -27,6 +27,10 @@ const planCongelado = () => ({
   assertNotFrozen: jest.fn().mockRejectedValue(new ForbiddenException('congelado')),
 });
 
+const coinsMock = () => ({ grant: jest.fn().mockResolvedValue(0) });
+const chestsMock = () => ({ grantForRoutines: jest.fn().mockResolvedValue([]) });
+const inventoryMock = () => ({ applyBoost: jest.fn().mockResolvedValue(undefined) });
+
 const recalc = () => ({
   execute: jest.fn().mockResolvedValue({ puntos: 1250, fase: 2 }),
 });
@@ -35,7 +39,7 @@ describe('ToggleCompletionUseCase', () => {
   it('recalcula los puntos después de marcar y los devuelve', async () => {
     const r = repo();
     const rc = recalc();
-    const uc = new ToggleCompletionUseCase(r as never, planLibre() as never, rc as never);
+    const uc = new ToggleCompletionUseCase(r as never, planLibre() as never, rc as never, coinsMock() as never, chestsMock() as never, inventoryMock() as never, { syncUser: jest.fn() } as never);
 
     const res = await uc.execute('u1', 'i1', '2026-07-19');
 
@@ -48,7 +52,7 @@ describe('ToggleCompletionUseCase', () => {
     const r = repo();
     r.toggle.mockResolvedValue({ status: 'off', completion: null });
     const rc = recalc();
-    const uc = new ToggleCompletionUseCase(r as never, planLibre() as never, rc as never);
+    const uc = new ToggleCompletionUseCase(r as never, planLibre() as never, rc as never, coinsMock() as never, chestsMock() as never, inventoryMock() as never, { syncUser: jest.fn() } as never);
 
     const res = await uc.execute('u1', 'i1', '2026-07-19');
 
@@ -63,6 +67,7 @@ describe('ToggleCompletionUseCase', () => {
       r as never,
       planCongelado() as never,
       rc as never,
+      coinsMock() as never, chestsMock() as never, inventoryMock() as never, { syncUser: jest.fn() } as never,
     );
 
     await expect(uc.execute('u1', 'i1', '2026-07-19')).rejects.toBeInstanceOf(
@@ -81,6 +86,7 @@ describe('SetCompletionCountUseCase — el camino que usa de verdad el palomeo',
       r as never,
       planLibre() as never,
       rc as never,
+      coinsMock() as never, chestsMock() as never, inventoryMock() as never, { syncUser: jest.fn() } as never,
     );
 
     const res = await uc.execute('u1', 'i1', '2026-07-19', 3);
@@ -98,6 +104,7 @@ describe('SetCompletionCountUseCase — el camino que usa de verdad el palomeo',
       r as never,
       planLibre() as never,
       rc as never,
+      coinsMock() as never, chestsMock() as never, inventoryMock() as never, { syncUser: jest.fn() } as never,
     );
 
     await uc.execute('u1', 'i1', '2026-07-19', 0);
@@ -112,6 +119,7 @@ describe('SetCompletionCountUseCase — el camino que usa de verdad el palomeo',
       r as never,
       planCongelado() as never,
       rc as never,
+      coinsMock() as never, chestsMock() as never, inventoryMock() as never, { syncUser: jest.fn() } as never,
     );
 
     await expect(uc.execute('u1', 'i1', '2026-07-19', 2)).rejects.toBeInstanceOf(
@@ -128,6 +136,7 @@ describe('SetCompletionCountUseCase — el camino que usa de verdad el palomeo',
       r as never,
       planLibre() as never,
       rc as never,
+      coinsMock() as never, chestsMock() as never, inventoryMock() as never, { syncUser: jest.fn() } as never,
     );
     const ends = new Date('2026-09-10T12:30:00.000Z');
 

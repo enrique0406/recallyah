@@ -7,6 +7,9 @@ import type { GeckoType } from '../../../../core/domain/types';
 import {
   geckoPhase,
   totalPoints,
+  XP_START_DAY,
+  xpForKind,
+  maxRewardDay,
   withinGeckoPoints,
 } from '../../../../core/domain/pet-points';
 
@@ -44,13 +47,28 @@ export class PrismaPetRepository implements PetRepository {
   // es una sola query agrupada sobre el índice (userId, day) que ya existe, y es
   // auto-reparable: cualquier inconsistencia se corrige en la siguiente marca.
   async recalcPoints(userId: string): Promise<PetStateEntity> {
+    // Antes de XP_START_DAY: los puntos de siempre (tramos por día). Desde ahí: XP
+    // por tipo (5 hábito · 10 rutina), solo si el item quedó completo ese día.
     const porDia = await this.prisma.completion.groupBy({
       by: ['day'],
-      where: { userId },
+      where: { userId, day: { lt: XP_START_DAY } },
       _count: { _all: true },
     });
+    const nuevos = await this.prisma.completion.findMany({
+      where: { userId, day: { gte: XP_START_DAY, lte: maxRewardDay() }, count: { gt: 0 } },
+      select: { count: true, item: { select: { isHabit: true, date: true, targetType: true, targetCount: true } } },
+    });
+    const xp = nuevos.reduce((acc, c) => {
+      const it = c.item;
+      if (!it) return acc;
+      const veces = it.targetType === 'daily' && it.targetCount && it.targetCount > 1 ? it.targetCount : 1;
+      if (c.count < veces) return acc;
+      return acc + xpForKind(it.date ? 'event' : it.isHabit ? 'habit' : 'routine');
+    }, 0);
 
-    const puntos = totalPoints(porDia.map((d) => d._count._all));
+    // + XP de premio (cofres, etc.).
+    const bonus = await this.prisma.xpBonus.aggregate({ where: { userId }, _sum: { delta: true } });
+    const puntos = totalPoints(porDia.map((d) => d._count._all)) + xp + (bonus._sum.delta ?? 0);
 
     // `fase` 0 significa HUEVO en el dominio (ver EMPTY_PET). Se puede completar
     // eventos antes de que el gecko nazca —la eclosión pide 3 días de uso—, y esos

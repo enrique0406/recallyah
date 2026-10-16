@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import Modal from '@/shared/ui/Modal';
 import { ChevronRight } from '@/shared/ui/icons';
 import { MODAL_SECTIONS, LEGAL_SECTIONS } from './settings';
@@ -14,6 +15,7 @@ export default function SettingsFlyout({
   menuOpen: boolean;
   onCloseMenu: () => void;
 }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const active = MODAL_SECTIONS.find((s) => s.key === activeKey) ?? null;
@@ -21,8 +23,8 @@ export default function SettingsFlyout({
   return (
     <>
       {menuOpen && (
-        <div className="dsk-flyout" role="menu" aria-label="Ajustes">
-          {MODAL_SECTIONS.map(({ key, label, Icon }) => (
+        <div className="dsk-flyout" role="menu" aria-label={t('tabs.tabbar.ajustes')}>
+          {MODAL_SECTIONS.map(({ key, labelKey, Icon }) => (
             <button
               key={key}
               type="button"
@@ -34,13 +36,13 @@ export default function SettingsFlyout({
               }}
             >
               <Icon size={18} className="dsk-flyout__ico" />
-              <span className="dsk-flyout__label">{label}</span>
+              <span className="dsk-flyout__label">{t(labelKey)}</span>
             </button>
           ))}
 
           <div className="dsk-flyout__sep" />
 
-          {LEGAL_SECTIONS.map(({ key, label, Icon, to }) => (
+          {LEGAL_SECTIONS.map(({ key, labelKey, Icon, to }) => (
             <button
               key={key}
               type="button"
@@ -52,7 +54,7 @@ export default function SettingsFlyout({
               }}
             >
               <Icon size={18} className="dsk-flyout__ico" />
-              <span className="dsk-flyout__label">{label}</span>
+              <span className="dsk-flyout__label">{t(labelKey)}</span>
               <ChevronRight size={16} className="dsk-flyout__chev" />
             </button>
           ))}
@@ -60,7 +62,7 @@ export default function SettingsFlyout({
       )}
 
       {active && (
-        <Modal title={active.label} onClose={() => setActiveKey(null)}>
+        <Modal title={t(active.labelKey)} onClose={() => setActiveKey(null)}>
           <active.Component />
         </Modal>
       )}

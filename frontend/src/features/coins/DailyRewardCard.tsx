@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import geckcoinImg from '@/assets/coins/geckcoin.png';
 import { previewCredit, useCoins } from './useCoins';
 import { flyCoins } from './coinFlight';
@@ -38,6 +39,7 @@ const PREVIEW_PENDING = {
 // entre a la sección que entre, y es el único momento en que la app le pide algo
 // antes de dejarlo seguir.
 export default function DailyRewardCard() {
+  const { t } = useTranslation();
   const coins = useCoins();
   // En vista previa el contenido es de mentira y los botones NO le pegan al
   // servidor: cobrar de verdad gastaría el día cerrado real y no habría con qué
@@ -103,13 +105,13 @@ export default function DailyRewardCard() {
   };
 
   return (
-    <div className="reward-backdrop" role="dialog" aria-modal="true" aria-label="Monedas del día">
+    <div className="reward-backdrop" role="dialog" aria-modal="true" aria-label={t('store.recompensaDiaria.monedasDelDia')}>
       <div className="reward-card">
         <span className="reward-card__coin-wrap" ref={coinRef}>
           <img className="reward-card__coin" src={geckcoinImg} alt="" aria-hidden="true" />
         </span>
 
-        <div className="reward-card__eyebrow">Ayer</div>
+        <div className="reward-card__eyebrow">{t('store.recompensaDiaria.ayer')}</div>
         <div className="reward-card__amount">
           {pending.cobrable}
           <span className="reward-card__unit">geckcoin</span>
@@ -120,7 +122,7 @@ export default function DailyRewardCard() {
         <div
           className="reward-card__meter"
           role="img"
-          aria-label={`${pending.cumplidos} de ${pending.programados} cumplidos`}
+          aria-label={t('store.recompensaDiaria.cumplidosA11y', { cumplidos: pending.cumplidos, programados: pending.programados })}
         >
           <div
             className="reward-card__meter-fill"
@@ -134,8 +136,11 @@ export default function DailyRewardCard() {
           />
         </div>
         <div className="reward-card__detail" aria-hidden="true">
-          {pending.cumplidos} de {pending.programados}{' '}
-          {pending.programados === 1 ? 'evento' : 'eventos'}
+          {t('store.recompensaDiaria.deEventos', {
+            count: pending.programados,
+            cumplidos: pending.cumplidos,
+            programados: pending.programados,
+          })}
         </div>
 
         <button
@@ -144,7 +149,7 @@ export default function DailyRewardCard() {
           onClick={() => cobrar(aceptar)}
           disabled={ocupado}
         >
-          Cobrar {pending.cobrable}
+          {t('store.recompensaDiaria.cobrar', { cobrable: pending.cobrable })}
         </button>
 
         {/* Solo si el backend lo habilita (ADS_ENABLED). Con la bandera apagada,
@@ -157,7 +162,7 @@ export default function DailyRewardCard() {
             onClick={() => cobrar(duplicar)}
             disabled={ocupado}
           >
-            Ver anuncio ×2
+            {t('store.recompensaDiaria.verAnuncioX2')}
           </button>
         )}
 
@@ -167,7 +172,7 @@ export default function DailyRewardCard() {
           onClick={() => setCerrada(true)}
           disabled={ocupado}
         >
-          Ahora no
+          {t('store.recompensaDiaria.ahoraNo')}
         </button>
       </div>
     </div>

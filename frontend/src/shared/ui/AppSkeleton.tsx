@@ -1,4 +1,5 @@
 import { useLocation } from 'react-router-dom';
+import i18n from '@/i18n/appI18n';
 
 // Skeleton de carga CONSCIENTE DE LA RUTA y ESTRUCTURADO: cada sección calca la
 // posición real de sus elementos (cabecera, lentes, tarjetas, FAB, zona de la
@@ -207,7 +208,7 @@ function hasFab(pathname: string) {
 export default function AppSkeleton() {
   const { pathname } = useLocation();
   return (
-    <div className="app-skeleton" aria-busy="true" aria-label="Cargando Recallyah">
+    <div className="app-skeleton" aria-busy="true" aria-label={i18n.t('common.cargando')}>
       <aside className="sk-sidebar" aria-hidden="true">
         <span className="sk sk-logo sk-rise" style={rise(0)} />
         <div className="sk-navgroup">
