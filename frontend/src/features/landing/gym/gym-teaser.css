@@ -1,0 +1,317 @@
+/* Franja "¿Tenés un gimnasio?" dentro del landing (lleva a /gimnasios).
+   Usa la paleta formal de /gimnasios (noche ciruela, oro, marfil) sobre el coral del
+   landing, para que se lea como el producto para negocios. */
+
+.gt {
+  position: relative;
+  z-index: 1;
+  background: var(--coral);
+  padding: clamp(3rem, 7vw, 5.5rem) clamp(1rem, 3vw, 2.5rem);
+}
+.gt-card {
+  position: relative;
+  max-width: 76rem;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  align-items: center;
+  gap: clamp(2rem, 4vw, 3.5rem);
+  background:
+    radial-gradient(36rem 24rem at 100% 0%, rgba(142, 47, 75, 0.45), transparent 70%),
+    #1b1018;
+  color: #fffbf3;
+  border-radius: 2rem;
+  padding: clamp(2rem, 5vw, 4rem) 0 clamp(2rem, 5vw, 4rem) clamp(1.5rem, 5vw, 4rem);
+  overflow: hidden;
+  font-family: 'Schibsted Grotesk', system-ui, sans-serif;
+  box-shadow: 0 1rem 0 rgba(142, 47, 75, 0.4);
+}
+.gt-glow {
+  position: absolute;
+  width: 46rem;
+  height: 30rem;
+  right: -10rem;
+  top: -6rem;
+  background: radial-gradient(closest-side, rgba(217, 164, 65, 0.12), transparent 70%);
+  pointer-events: none;
+}
+.gt-copy {
+  position: relative;
+}
+.gt-eyebrow {
+  display: inline-block;
+  font-family: 'Space Grotesk', monospace;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #efcd8c;
+  margin-bottom: 1rem;
+}
+.gt-eyebrow b {
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: #d9a441;
+  color: #1b1018;
+  border-radius: 0.35rem;
+  padding: 0.2rem 0.4rem;
+  vertical-align: 0.1em;
+}
+.gt h2 {
+  font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+  font-size: clamp(2rem, 4.2vw, 3.2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+}
+.gt h2 span {
+  color: #efcd8c;
+}
+.gt-copy > p {
+  margin-top: 1.1rem;
+  font-size: clamp(0.95rem, 1.4vw, 1.05rem);
+  line-height: 1.65;
+  color: rgba(255, 251, 243, 0.75);
+  max-width: 34rem;
+}
+.gt-points {
+  list-style: none;
+  padding: 0;
+  margin: 1.4rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.gt-points li {
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.45rem 0.85rem;
+  border-radius: 99px;
+  background: rgba(255, 251, 243, 0.07);
+  border: 1px solid rgba(255, 251, 243, 0.14);
+}
+.gt-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem 1.4rem;
+  margin-top: 2rem;
+}
+.gt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  background: #fffbf3;
+  color: #1b1018 !important;
+  font-weight: 700;
+  font-size: 1rem;
+  padding: 0.95rem 1.5rem;
+  border-radius: 99px;
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.5);
+  transition: background 0.15s, transform 0.15s;
+}
+.gt-pill svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s;
+}
+.gt-pill:hover {
+  background: #fff;
+  transform: translateY(-1px);
+}
+.gt-pill:hover svg {
+  transform: translateX(3px);
+}
+.gt-wa {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: rgba(255, 251, 243, 0.78);
+  transition: color 0.15s;
+}
+.gt-wa svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  color: #25d366;
+}
+.gt-wa:hover {
+  color: #fff;
+}
+.gt-shot {
+  position: relative;
+  display: block;
+  align-self: stretch;
+  min-height: 22rem;
+}
+.gt-shot img {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 46rem;
+  max-width: none;
+  height: auto;
+  transform: translateY(-50%);
+  border-radius: 1rem;
+  border: 1px solid rgba(255, 251, 243, 0.16);
+  box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.55);
+  transition: transform 0.4s ease;
+}
+.gt-card:hover .gt-shot img {
+  transform: translateY(-50%) translateX(-0.5rem);
+}
+
+/* ----- extras del landing: link del nav, aviso del hero, botón flotante ----- */
+.lpw-header-nav {
+  gap: 1.15rem;
+  align-items: center;
+}
+.lpw-header-nav a {
+  white-space: nowrap;
+}
+.lpw-header-nav a.lpw-nav-gym {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: #1b1018;
+  color: #fff;
+  border-radius: 99px;
+  padding: 0.35rem 0.85rem;
+}
+.lpw-header-nav a.lpw-nav-gym::before {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #d9a441;
+}
+@media (max-width: 1360px) {
+  .lpw-header-nav a[href='#hashtags'],
+  .lpw-header-nav a[href='#porque'] {
+    display: none;
+  }
+}
+.lpw-gym-banner {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  margin-top: 1.4rem;
+  padding: 0.45rem 0.5rem 0.45rem 1rem;
+  border-radius: 99px;
+  background: rgba(27, 16, 24, 0.85);
+  color: #fff;
+  font-size: 0.9rem;
+  transition: background 0.15s;
+}
+.lpw-gym-banner:hover {
+  background: #1b1018;
+}
+.lpw-gym-banner-q {
+  font-weight: 600;
+  opacity: 0.8;
+}
+.lpw-gym-banner-cta {
+  background: #fffbf3;
+  color: #1b1018;
+  font-weight: 700;
+  border-radius: 99px;
+  padding: 0.3rem 0.85rem;
+}
+.lpw-wa-float {
+  position: fixed;
+  right: clamp(1rem, 2.5vw, 1.4rem);
+  bottom: clamp(1rem, 2.5vw, 1.4rem);
+  z-index: 50;
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #25d366;
+  color: #fff !important;
+  box-shadow: 0 0.6rem 1.5rem -0.3rem rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s;
+}
+.lpw-wa-float svg {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+.lpw-wa-float:hover {
+  transform: scale(1.07);
+}
+
+@media (max-width: 880px) {
+  .gt-card {
+    grid-template-columns: 1fr;
+    padding-right: clamp(1.5rem, 5vw, 4rem);
+    padding-bottom: 0;
+  }
+  .gt-shot {
+    min-height: 0;
+    margin-right: calc(-1 * clamp(1.5rem, 5vw, 4rem));
+  }
+  .gt-shot img {
+    position: static;
+    width: 100%;
+    transform: none;
+    border-radius: 1rem 0 0 0;
+    border-right: 0;
+    border-bottom: 0;
+  }
+  .gt-card:hover .gt-shot img {
+    transform: none;
+  }
+}
+
+/* ----- landing: dos teléfonos con capturas reales (sección "En tu teléfono") ----- */
+.lpw-phones {
+  position: relative;
+  height: clamp(30rem, 52vw, 36rem);
+  max-width: 26rem;
+  margin: 0 auto;
+}
+.lpw-phone {
+  position: absolute;
+  top: 0;
+  --app-phone-w: clamp(13rem, 21vw, 15.5rem);
+}
+.lpw-phone--back {
+  left: 0;
+  top: 2.5rem;
+  transform: rotate(-6deg);
+  opacity: 0.92;
+}
+.lpw-phone--front {
+  right: 0;
+  transform: rotate(3deg);
+  box-shadow:
+    0 0 0 1.5px #3a2a34,
+    0 1rem 0 rgba(142, 47, 75, 0.45),
+    0 40px 70px -25px rgba(27, 16, 24, 0.55);
+}
+@media (max-width: 600px) {
+  .lpw-phones {
+    height: auto;
+    max-width: none;
+    display: flex;
+    justify-content: center;
+    padding-bottom: 1rem;
+  }
+  .lpw-phone--back {
+    display: none;
+  }
+  .lpw-phone--front {
+    position: relative;
+    right: auto;
+    --app-phone-w: min(15rem, 68vw);
+  }
+}

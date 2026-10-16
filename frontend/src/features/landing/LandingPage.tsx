@@ -10,20 +10,23 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import LanguageSwitcher from '@/i18n/LanguageSwitcher';
 import { getLandingCopy } from './i18n';
 // Ilustraciones (extraídas del diseño de marca). Geckos + mockups.
-import heroGecko from '@/assets/landing/waitlist/hero-gecko-medalla.png';
-import phoneHabitos from '@/assets/landing/waitlist/phone-habitos.webp';
-import step1 from '@/assets/landing/waitlist/step-1-anota.png';
-import step2 from '@/assets/landing/waitlist/step-2-cumple.png';
-import step3 from '@/assets/landing/waitlist/step-3-gana.png';
-import closerPeek from '@/assets/landing/waitlist/closer-peek.png';
-import closerSticker from '@/assets/landing/waitlist/closer-sticker.png';
+import heroGecko from '@/assets/landing/waitlist/hero-gecko-medalla.webp';
+import step1 from '@/assets/landing/waitlist/step-1-anota.webp';
+import step2 from '@/assets/landing/waitlist/step-2-cumple.webp';
+import step3 from '@/assets/landing/waitlist/step-3-gana.webp';
+import closerPeek from '@/assets/landing/waitlist/closer-peek.webp';
+import closerSticker from '@/assets/landing/waitlist/closer-sticker.webp';
 import { FlameIcon } from '@/shared/ui/FlameIcon';
 import gcoinImg from '@/assets/coins/gcoin.png';
 import geckcoinImg from '@/assets/coins/geckcoin.png';
 // Recorte ajustado de /logo.png (esa versión tiene ~28% de margen transparente
 // a cada lado, pensado para ícono de app/favicon) — sin ese aire, para que
 // funcione pegado al texto como inicial del wordmark.
-import logoMark from '@/assets/landing/logo-mark.png';
+import logoMark from '@/assets/landing/logo-mark.webp';
+import GymTeaser from './gym/GymTeaser';
+import AppPhone from './shared/AppPhone';
+import WhatsAppIcon from './gym/WhatsAppIcon';
+import { waLink } from './gym/contact';
 import './landing.css';
 
 // Los 4 pilares del producto (coinciden con la barra de la app real). Solo lo
@@ -326,6 +329,9 @@ export default function LandingPage() {
             <a href="#porque" className={activeSec === 'porque' ? 'is-active' : ''} onClick={scrollTo('porque')}>
               {t.nav.porQueFunciona}
             </a>
+            <Link to="/board/gimnasios" className="lpw-nav-gym">
+              {t.gym.navLabel}
+            </Link>
             <a href="#faq" className={activeSec === 'faq' ? 'is-active' : ''} onClick={scrollTo('faq')}>
               {t.nav.preguntas}
             </a>
@@ -353,6 +359,10 @@ export default function LandingPage() {
             </a>
           </div>
           <p className="lpw-hero-micro">{t.hero.micro}</p>
+          <Link className="lpw-gym-banner" to="/board/gimnasios">
+            <span className="lpw-gym-banner-q">{t.gym.heroBanner}</span>
+            <span className="lpw-gym-banner-cta">{t.gym.heroBannerCta} →</span>
+          </Link>
           <a className="lpw-scroll-hint" href="#mascota" onClick={scrollTo('mascota')} aria-label={t.hero.verMasAria}>
             <span aria-hidden="true">↓</span>
           </a>
@@ -555,17 +565,17 @@ export default function LandingPage() {
             <StoreButtons labels={t.stores} />
           </div>
           <div className="lpw-reveal" style={{ '--reveal-delay': '0.12s' } as React.CSSProperties}>
-            <div className="lpw-phone-card">
-              <img
-                src={phoneHabitos}
-                alt={t.mobile.phoneAlt}
-                loading="lazy"
-                decoding="async"
-              />
+            {/* Capturas reales de la app: "Hoy" atrás, "Hábitos" adelante. */}
+            <div className="lpw-phones">
+              <AppPhone shot="hoy" alt="" className="lpw-phone lpw-phone--back" />
+              <AppPhone shot="habitos" alt={t.mobile.phoneAlt} className="lpw-phone lpw-phone--front" />
             </div>
           </div>
         </div>
       </section>
+
+      {/* ===== Bloque para gimnasios (Recallyah Board) ===== */}
+      <GymTeaser t={t.gym} />
 
       {/* ===== Preguntas frecuentes (acordeón) ===== */}
       <section className="lpw-faq" id="faq" aria-label={t.faq.ariaLabel}>
@@ -612,6 +622,16 @@ export default function LandingPage() {
           decoding="async"
         />
       </section>
+
+      <a
+        className="lpw-wa-float"
+        href={waLink(t.gym.waQuickMessage)}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={t.gym.floatAria}
+      >
+        <WhatsAppIcon />
+      </a>
 
       <footer className="lpw-footer">
         <nav className="lpw-footer-links" aria-label={t.footer.ariaEnlaces}>
