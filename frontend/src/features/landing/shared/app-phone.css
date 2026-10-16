@@ -1,0 +1,37 @@
+/* Marco de teléfono para capturas reales de la app (landing y /board/gimnasios). */
+.app-phone {
+  --app-phone-w: 260px;
+  width: var(--app-phone-w);
+  padding: calc(var(--app-phone-w) * 0.035);
+  border-radius: calc(var(--app-phone-w) * 0.16);
+  background: #1c1018;
+  box-shadow:
+    0 0 0 1.5px #3a2a34,
+    0 40px 70px -25px rgba(27, 16, 24, 0.55);
+}
+.app-phone-screen {
+  position: relative;
+  overflow: hidden;
+  border-radius: calc(var(--app-phone-w) * 0.13);
+  /* mismo tono que el marco: si queda un borde subpíxel, no se ve una línea clara */
+  background: #1c1018;
+  /* recorta bien las esquinas al rotar el teléfono (Chrome/Safari) */
+  isolation: isolate;
+  transform: translateZ(0);
+}
+.app-phone-island {
+  position: absolute;
+  top: calc(var(--app-phone-w) * 0.035);
+  z-index: 1;
+  left: 50%;
+  width: 30%;
+  height: calc(var(--app-phone-w) * 0.07);
+  border-radius: 99px;
+  background: #1c1018;
+  transform: translateX(-50%);
+}
+.app-phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+}

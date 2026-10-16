@@ -1,4 +1,5 @@
 import type { LandingCopy } from './types';
+import { gymDe } from './gym';
 
 const de: LandingCopy = {
   nav: {
@@ -185,6 +186,7 @@ const de: LandingCopy = {
     microLink: 'lieber warten? Trag dich in die Liste ein',
     peekAlt: 'Gelber Gecko lugt hervor, träumt von Gewichten, Sport und gesundem Essen',
   },
+  gym: gymDe,
   footer: {
     iniciarSesion: 'Anmelden',
     crearCuenta: 'Konto erstellen',

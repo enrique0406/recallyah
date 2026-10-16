@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- archivo de entrada, sin HMR de componentes */
-import { StrictMode, useCallback, useEffect, useState } from 'react';
+import { StrictMode, Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import '@/index.css';
@@ -13,6 +13,14 @@ import DeleteAccountScreen from '@/features/auth/screens/DeleteAccountScreen';
 import DeleteAccountRequestScreen from '@/features/auth/screens/DeleteAccountRequestScreen';
 import LandingPage from '@/features/landing/LandingPage';
 import WhitelistPage from '@/features/landing/WhitelistPage';
+
+// /board/gimnasios va en su propio chunk: el landing normal no lo descarga.
+const GymPage = lazy(() => import('@/features/landing/gym/GymPage'));
+const gymPage = (
+  <Suspense fallback={<div style={{ minHeight: '100vh', background: '#1b1018' }} />}>
+    <GymPage />
+  </Suspense>
+);
 import PrivacyScreen from '@/features/legal/screens/PrivacyScreen';
 import TermsScreen from '@/features/legal/screens/TermsScreen';
 import RefundScreen from '@/features/legal/screens/RefundScreen';
@@ -242,6 +250,8 @@ function Root() {
             un 404, porque parece que anda. */}
         <Route path="/borrar-cuenta" element={<DeleteAccountRequestScreen />} />
         <Route path="/soporte" element={<SupportScreen />} />
+        <Route path="/board/gimnasios" element={gymPage} />
+        <Route path="/gimnasios" element={<Navigate to="/board/gimnasios" replace />} />
         <Route path="*" element={<LandingPage />} />
       </Routes>
     );
@@ -282,6 +292,8 @@ function Root() {
             que esta ruta se cae del bundle — no cambia el comportamiento
             productivo descripto arriba. */}
         {import.meta.env.DEV && <Route path="/" element={<LandingPage />} />}
+        <Route path="/board/gimnasios" element={gymPage} />
+        <Route path="/gimnasios" element={<Navigate to="/board/gimnasios" replace />} />
         <Route path="/auth" element={<AuthScreen onAuthed={handleAuthed} />} />
         <Route path="/waitlist" element={<WhitelistPage />} />
         <Route path="/legal/privacidad" element={<PrivacyScreen />} />

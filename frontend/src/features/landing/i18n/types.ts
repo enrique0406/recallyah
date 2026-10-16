@@ -108,6 +108,8 @@ export interface LandingCopy {
     microLink: string;
     peekAlt: string;
   };
+  /** Bloque B2B para gimnasios (Recallyah Board). */
+  gym: GymCopy;
   footer: {
     iniciarSesion: string;
     crearCuenta: string;
@@ -120,4 +122,23 @@ export interface LandingCopy {
     ariaEnlaces: string;
     copyright: string;
   };
+}
+
+export interface GymCopy {
+  navLabel: string;
+  heroBanner: string;
+  heroBannerCta: string;
+  teaser: {
+    ariaLabel: string;
+    eyebrow: string;
+    title: string;
+    titleAccent: string;
+    body: string;
+    cta: string;
+    ctaWa: string;
+    points: string[];
+    shotAlt: string;
+  };
+  waQuickMessage: string;
+  floatAria: string;
 }

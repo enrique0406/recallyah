@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { joinWhitelist } from '@/data/whitelist';
 import { useTurnstile } from '@/shared/ui/useTurnstile';
-import heroGecko from '@/assets/landing/waitlist/hero-gecko-medalla.png';
+import heroGecko from '@/assets/landing/waitlist/hero-gecko-medalla.webp';
 import './landing.css';
 
 // Base "social" del contador (igual que el landing). El número asignado a quien
