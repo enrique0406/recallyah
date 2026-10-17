@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "@recallyah/api-client";
@@ -40,6 +40,8 @@ const INK = "#4A2E1A";
 
 export function Potenciadores({ renderBuy }: { renderBuy: RenderBuy }) {
   const { t, i18n } = useTranslation();
+  // Ancho de tarjeta proporcional a la pantalla: la siguiente asoma y se nota que se desliza.
+  const CARD_W = Math.round(useWindowDimensions().width * 0.68);
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: INVENTORY_KEY, queryFn: fetchInventory });
   const [busy, setBusy] = useState<string | null>(null);
@@ -100,12 +102,20 @@ export function Potenciadores({ renderBuy }: { renderBuy: RenderBuy }) {
   return (
     <View style={styles.wrap}>
       <ActiveBoost boost={data?.boost ?? null} label={(m, tiempo) => t("inventario.activa", { m: fmt(m), tiempo })} />
+      {/* Carrusel horizontal (Oscar, 17 oct): antes eran tarjetas apiladas hacia abajo. */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        decelerationRate="fast"
+        snapToInterval={CARD_W + 10}
+        contentContainerStyle={styles.carousel}
+      >
       {CONSUMABLES.map((kind) => {
         const qty = data?.items[kind] ?? 0;
         const precio = data?.precios[kind];
         const esPocion = kind.startsWith("pocion");
         return (
-          <View key={kind} style={styles.card}>
+          <View key={kind} style={[styles.card, { width: CARD_W }]}>
             <View style={styles.top}>
               <PrizeIcon prize={{ type: "item", kind, amount: 1 }} size={52} />
               <View style={styles.info}>
@@ -143,6 +153,7 @@ export function Potenciadores({ renderBuy }: { renderBuy: RenderBuy }) {
           </View>
         );
       })}
+      </ScrollView>
       {extras.map((kind) => (
         <View key={kind} style={styles.card}>
           <View style={styles.top}>
@@ -214,6 +225,7 @@ function ActiveBoost({
 
 const styles = StyleSheet.create({
   wrap: { gap: 10 },
+  carousel: { gap: 10, paddingRight: 8, paddingVertical: 2 },
   card: {
     backgroundColor: "#FFF6E6",
     borderRadius: 16,

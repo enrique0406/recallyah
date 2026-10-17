@@ -186,6 +186,7 @@ const FX = {
   "protector-hielo": () => require("../../assets/sounds/fx/protector-hielo.mp3"),
   "protector-modal": () => require("../../assets/sounds/fx/protector-modal.mp3"),
   "racha-sube": () => require("../../assets/sounds/fx/racha-sube.mp3"),
+  "racha-fuego": () => require("../../assets/sounds/fx/racha-fuego.mp3"),
   "racha-insignia": () => require("../../assets/sounds/fx/racha-insignia.mp3"),
   "racha-pierde": () => require("../../assets/sounds/fx/racha-pierde.mp3"),
   "racha-recupera": () => require("../../assets/sounds/fx/racha-recupera.mp3"),
@@ -204,7 +205,7 @@ const fxPlayers: Partial<Record<FxName, AudioPlayer | null>> = {};
 
 // Vibración (Oscar, 16 oct): todo lo que da recompensa vibra el celular. Cada
 // efecto de sonido trae su vibración; vibra aunque el sonido esté silenciado.
-const FUERTE = new Set<FxName>(["premio", "personaje", "racha-insignia", "racha-recupera", "reto-gana", "pocion-aparece"]);
+const FUERTE = new Set<FxName>(["premio", "personaje", "racha-insignia", "racha-fuego", "racha-recupera", "reto-gana", "pocion-aparece"]);
 const MEDIA = new Set<FxName>(["cofre-toque", "cofre-abre", "cofre-aparece", "ruleta-para", "protector-hielo", "racha-sube"]);
 const AVISO = new Set<FxName>(["aviso", "racha-pierde", "reto-pierde"]);
 export function vibrar(name: FxName): void {

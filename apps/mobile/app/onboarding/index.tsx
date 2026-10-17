@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,7 +10,16 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft } from "lucide-react-native";
+import { Check, ChevronLeft, Sparkles } from "lucide-react-native";
+import Animated, {
+  Easing,
+  FadeInDown,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { brandFonts } from "../../src/theme/fonts";
 import { Button } from "../../src/components/Button";
@@ -18,7 +28,7 @@ import { useRoutines } from "../../src/features/routines/useRoutines";
 import { useAuth } from "../../src/auth/AuthContext";
 import { api } from "../../src/lib/api";
 import { dialogError } from "../../src/shell/dialog";
-import { showPro, usePlan } from "../../src/features/config/pro";
+import { FREE_KIND_LIMITS, FREE_LIMITS, PRO_AI_DAILY, showPro, usePlan } from "../../src/features/config/pro";
 import { normalizeTagName } from "../../src/domain/tags";
 import {
   CATEGORIA_SLUG,
@@ -45,23 +55,33 @@ import type { OnboardingProfile } from "@recallyah/schemas";
 
 // Oscar (15 oct): 1 = "¿Qué quiere ser?" … 6 = hábitos sugeridos, 7 = Pro o gratis.
 const STEPS = 7;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const LOGO = require("../../assets/icon.png");
 
 export default function OnboardingScreen() {
   const t = useTheme();
   const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
-  const { setUser } = useAuth();
+  const { user, setUser } = useAuth();
   const { active, tags, isLoading } = useRoutines();
   const { canAddItems } = usePlan();
 
+  const [welcome, setWelcome] = useState(true);
   const [step, setStep] = useState(1);
-  const [plan, setPlan] = useState<"pro" | "gratis" | null>(null);
-  const [categoria, setCategoria] = useState<Categoria | null>(null);
-  const [obstaculo, setObstaculo] = useState<Obstaculo | null>(null);
+  const [cicloDias, setCicloDias] = useState<7 | 15 | 30 | 90>(90);
+  // Lo ideal es que arranque con Pro: viene preseleccionado, pero puede cambiarlo.
+  const [plan, setPlan] = useState<"pro" | "gratis" | null>("pro");
+  // Preguntas de varias respuestas (Oscar, 16 oct): enfoques, obstáculos y momentos.
+  // El perfil guardado sigue usando la primera elegida como principal.
+  const [categorias, setCategorias] = useState<Categoria[]>([]);
+  const [obstaculos, setObstaculos] = useState<Obstaculo[]>([]);
+  const [momentos, setMomentos] = useState<MomentoDelDia[]>([]);
+  const categoria = categorias[0] ?? null;
+  const obstaculo = obstaculos[0] ?? null;
   const [metaPreset, setMetaPreset] = useState<string | null>(null);
   const [metaLibre, setMetaLibre] = useState("");
   const [usandoOtraMeta, setUsandoOtraMeta] = useState(false);
-  const [momentoDia, setMomentoDia] = useState<MomentoDelDia | null>(null);
+  const momentoDia = momentos[0] ?? null;
   const [diasPorSemana, setDiasPorSemana] = useState(3);
   const [saving, setSaving] = useState(false);
 
@@ -73,9 +93,22 @@ export default function OnboardingScreen() {
   const [pendingRecId, setPendingRecId] = useState<string | null>(null);
 
   const tag = categoria ? TAG_POR_CATEGORIA[categoria] : null;
-  const recomendaciones =
-    categoria && obstaculo && momentoDia
-      ? generarRecomendaciones(categoria, obstaculo, momentoDia, diasPorSemana)
+  const recomendaciones: Recomendacion[] =
+    categorias.length && obstaculos.length && momentos.length
+      ? categorias.flatMap((c) => {
+          const propios = obstaculos.filter((o) => OBSTACULOS_POR_CATEGORIA[c].includes(o));
+          const lista = propios.length ? propios : [obstaculos[0]];
+          const out = generarRecomendaciones(c, lista[0], momentos[0], diasPorSemana);
+          lista.slice(1).forEach((o, i) => {
+            generarRecomendaciones(c, o, momentos[(i + 1) % momentos.length], diasPorSemana)
+              .filter((r) => r.origen === "antidoto")
+              .forEach((r) => {
+                if (out.some((x) => x.titulo === r.titulo)) return;
+                out.push({ ...r, id: `${r.id}-${slugObstaculo(o)}` });
+              });
+          });
+          return out;
+        })
       : [];
   const insignia = categoria && momentoDia ? getInsignia(categoria, momentoDia) : "";
   const insigniaLabel =
@@ -91,10 +124,10 @@ export default function OnboardingScreen() {
   const listCopy = step6Copy(snapshotReady, active.length);
 
   const canContinue =
-    (step === 1 && !!categoria) ||
-    (step === 2 && !!obstaculo) ||
+    (step === 1 && categorias.length > 0) ||
+    (step === 2 && obstaculos.length > 0) ||
     (step === 3 && metaTresMeses.length > 0) ||
-    (step === 4 && !!momentoDia) ||
+    (step === 4 && momentos.length > 0) ||
     step === 5 ||
     step === 6 ||
     (step === 7 && !!plan);
@@ -117,7 +150,7 @@ export default function OnboardingScreen() {
       insignia,
       completadoEn: ahora,
       cicloInicio: ahora,
-      cicloDias: 90,
+      cicloDias,
     };
     try {
       const updated = await api.updateProfile({ onboardingProfile: profile });
@@ -138,11 +171,12 @@ export default function OnboardingScreen() {
   };
 
   const openCreate = (rec?: Recomendacion) => {
-    if (!tag || !snapshotReady) return;
+    const tg = rec ? { nombre: rec.tagNombre, color: rec.tagColor } : tag;
+    if (!tg || !snapshotReady) return;
     if (rec && addedRecIds.includes(rec.id)) return;
     if (!canAddItems()) return;
-    const name = normalizeTagName(tag.nombre);
-    setPreferredTagColors({ [name]: tag.color });
+    const name = normalizeTagName(tg.nombre);
+    setPreferredTagColors({ [name]: tg.color });
     setPendingRecId(rec?.id ?? null);
     if (rec) {
       const rango = parseRangoHora(rec.rangoHoraSugerido);
@@ -211,6 +245,28 @@ export default function OnboardingScreen() {
     }
   };
 
+  if (welcome) {
+    const nombre = (user?.name ?? "").trim().split(/\s+/)[0] ?? "";
+    return (
+      <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+        <View style={styles.welcome}>
+          <Animated.View entering={FadeInDown.duration(700).easing(SOFT)}>
+            <Image source={LOGO} style={styles.welcomeLogo} />
+          </Animated.View>
+          <Animated.Text entering={FadeInDown.duration(700).delay(250).easing(SOFT)} style={styles.welcomeTitle}>
+            {nombre ? tr("onboarding.bienvenida.titulo", { name: nombre }) : tr("onboarding.bienvenida.tituloSin")}
+          </Animated.Text>
+          <Animated.Text entering={FadeInDown.duration(700).delay(500).easing(SOFT)} style={styles.welcomeSub}>
+            {tr("onboarding.bienvenida.sub")}
+          </Animated.Text>
+        </View>
+        <Animated.View entering={FadeInDown.duration(600).delay(800).easing(SOFT)} style={styles.footer}>
+          <Button title={tr("onboarding.bienvenida.comenzar")} onPress={() => setWelcome(false)} />
+        </Animated.View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
       <View style={styles.top}>
@@ -242,9 +298,19 @@ export default function OnboardingScreen() {
         ))}
       </View>
 
-      <Text style={styles.title}>{titleFor()}</Text>
-      <Text style={styles.sub}>{subtitleFor()}</Text>
+      <Animated.View key={step} entering={FadeInDown.duration(420).easing(Easing.out(Easing.cubic))}>
+        <Text style={styles.title}>{titleFor()}</Text>
+        <Text style={styles.sub}>
+          {subtitleFor()}
+          {MULTI_STEPS.includes(step) ? ` ${tr("onboarding.variasHint", { defaultValue: "Puede elegir varias." })}` : ""}
+        </Text>
+      </Animated.View>
 
+      {step === 7 ? (
+        <View style={styles.planOuter}>
+          <PlanStep plan={plan} setPlan={setPlan} styles={styles} />
+        </View>
+      ) : (
       <ScrollView
         style={styles.flex}
         contentContainerStyle={styles.body}
@@ -252,50 +318,57 @@ export default function OnboardingScreen() {
         showsVerticalScrollIndicator={false}
       >
         {step === 1 &&
-          CATEGORIAS.map((c) => (
+          CATEGORIAS.map((c, i) => (
             <OptionCard
               key={c}
+              index={i}
+              multi
               label={`${tr(`onboarding.arquetipos.${CATEGORIA_SLUG[c]}`)} · ${tr(`onboarding.categorias.${CATEGORIA_SLUG[c]}`)}`}
-              selected={categoria === c}
+              selected={categorias.includes(c)}
               onPress={() => {
-                setCategoria(c);
-                setObstaculo(null);
-                setMetaPreset(null);
-                setUsandoOtraMeta(false);
-                setMetaLibre("");
+                const next = toggle(categorias, c);
+                setCategorias(next);
+                const validos = obstaculosDe(next);
+                setObstaculos((o) => o.filter((x) => validos.includes(x)));
+                const metas = next.flatMap((k) => METAS_PREDEFINIDAS_POR_CATEGORIA[k] as readonly string[]);
+                if (metaPreset && !metas.includes(metaPreset)) setMetaPreset(null);
               }}
               styles={styles}
             />
           ))}
 
         {step === 2 &&
-          categoria &&
-          OBSTACULOS_POR_CATEGORIA[categoria].map((o) => (
+          obstaculosDe(categorias).map((o, i) => (
             <OptionCard
               key={o}
+              index={i}
+              multi
               label={tr(`onboarding.obstaculos.${slugObstaculo(o)}`)}
-              selected={obstaculo === o}
-              onPress={() => setObstaculo(o)}
+              selected={obstaculos.includes(o)}
+              onPress={() => setObstaculos(toggle(obstaculos, o))}
               styles={styles}
             />
           ))}
 
-        {step === 3 && categoria && (
+        {step === 3 && categorias.length > 0 && (
           <>
-            {METAS_PREDEFINIDAS_POR_CATEGORIA[categoria].map((m, i) => (
-              <OptionCard
-                key={m}
-                label={tr(`onboarding.metas.${CATEGORIA_SLUG[categoria]}.${i}`, {
-                  defaultValue: m,
-                })}
-                selected={!usandoOtraMeta && metaPreset === m}
-                onPress={() => {
-                  setUsandoOtraMeta(false);
-                  setMetaPreset(m);
-                }}
-                styles={styles}
-              />
-            ))}
+            {categorias.flatMap((c) =>
+              METAS_PREDEFINIDAS_POR_CATEGORIA[c].map((m, i) => (
+                <OptionCard
+                  key={`${c}-${m}`}
+                  index={i}
+                  label={tr(`onboarding.metas.${CATEGORIA_SLUG[c]}.${i}`, {
+                    defaultValue: m,
+                  })}
+                  selected={!usandoOtraMeta && metaPreset === m}
+                  onPress={() => {
+                    setUsandoOtraMeta(false);
+                    setMetaPreset(m);
+                  }}
+                  styles={styles}
+                />
+              )),
+            )}
             <OptionCard
               label={tr("onboarding.meta.otra")}
               selected={usandoOtraMeta}
@@ -315,18 +388,40 @@ export default function OnboardingScreen() {
                 maxLength={200}
               />
             )}
+            <Text style={styles.section}>{tr("onboarding.duracion.titulo")}</Text>
+            <View style={[styles.chipRow, { flexWrap: "nowrap" }]}>
+              {([7, 15, 30, 90] as const).map((n) => {
+                const on = cicloDias === n;
+                return (
+                  <Pressable
+                    key={n}
+                    style={[styles.chip, { flex: 1, paddingHorizontal: 4 }, on && styles.chipOn]}
+                    onPress={() => {
+                      playTap();
+                      setCicloDias(n);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                  >
+                    <Text style={[styles.chipText, on && styles.chipTextOn]}>{tr("onboarding.duracion.dias", { n })}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </>
         )}
 
         {step === 4 && (
           <>
             <Text style={styles.section}>{tr("onboarding.ritmo.momento")}</Text>
-            {MOMENTOS_DEL_DIA.map((m) => (
+            {MOMENTOS_DEL_DIA.map((m, i) => (
               <OptionCard
                 key={m}
+                index={i}
+                multi
                 label={tr(`onboarding.momentos.${slugMomento(m)}`)}
-                selected={momentoDia === m}
-                onPress={() => setMomentoDia(m)}
+                selected={momentos.includes(m)}
+                onPress={() => setMomentos(toggle(momentos, m))}
                 styles={styles}
               />
             ))}
@@ -422,30 +517,15 @@ export default function OnboardingScreen() {
           </>
         )}
 
-        {step === 7 && (
-          <>
-            <OptionCard
-              label={`${tr("modales.planPro")} — ${tr("modales.planProSub")}`}
-              selected={plan === "pro"}
-              onPress={() => setPlan("pro")}
-              styles={styles}
-            />
-            <OptionCard
-              label={`${tr("modales.planGratis")} — ${tr("modales.planGratisSub")}`}
-              selected={plan === "gratis"}
-              onPress={() => setPlan("gratis")}
-              styles={styles}
-            />
-          </>
-        )}
       </ScrollView>
+      )}
 
       <View style={styles.footer}>
         {step < STEPS ? (
           <Button title={tr("common.continuar")} onPress={goNext} disabled={!canContinue} />
         ) : (
           <Button
-            title={tr("onboarding.resultados.empezar")}
+            title={plan === "pro" ? tr("modales.planPro") : tr("onboarding.resultados.empezar")}
             onPress={() => void finish()}
             loading={saving}
             disabled={!canContinue}
@@ -475,29 +555,139 @@ export default function OnboardingScreen() {
   );
 }
 
+const MULTI_STEPS = [1, 2, 4];
+
+function toggle<T>(arr: T[], v: T): T[] {
+  return arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v];
+}
+
+function obstaculosDe(cats: Categoria[]): Obstaculo[] {
+  return Array.from(new Set(cats.flatMap((c) => OBSTACULOS_POR_CATEGORIA[c])));
+}
+
+const SOFT = Easing.out(Easing.cubic);
+
 function OptionCard({
   label,
   selected,
   onPress,
   styles,
+  multi,
+  index = 0,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   styles: ReturnType<typeof makeStyles>;
+  multi?: boolean;
+  index?: number;
 }) {
+  const press = useSharedValue(1);
+  const anim = useAnimatedStyle(() => ({ transform: [{ scale: press.value }] }));
   return (
-    <Pressable
-      onPress={() => {
-        playTap();
-        onPress();
-      }}
-      style={[styles.option, selected && styles.optionOn]}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-    >
-      <Text style={[styles.optionText, selected && styles.optionTextOn]}>{label}</Text>
-    </Pressable>
+    <Animated.View entering={FadeInDown.duration(380).delay(Math.min(index, 8) * 45).easing(SOFT)} style={anim}>
+      <Pressable
+        onPressIn={() => (press.value = withTiming(0.975, { duration: 110, easing: SOFT }))}
+        onPressOut={() => (press.value = withTiming(1, { duration: 220, easing: SOFT }))}
+        onPress={() => {
+          playTap();
+          onPress();
+        }}
+        style={[styles.option, selected && styles.optionOn]}
+        accessibilityRole={multi ? "checkbox" : "button"}
+        accessibilityState={{ selected, checked: multi ? selected : undefined }}
+      >
+        <View style={styles.optionRow}>
+          <Text style={[styles.optionText, styles.optionLabel, selected && styles.optionTextOn]}>{label}</Text>
+          {multi ? (
+            <View style={[styles.box, selected && styles.boxOn]}>{selected ? <Check size={15} color="#fff" strokeWidth={3.2} /> : null}</View>
+          ) : null}
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+function PlanStep({
+  plan,
+  setPlan,
+  styles,
+}: {
+  plan: "pro" | "gratis" | null;
+  setPlan: (p: "pro" | "gratis") => void;
+  styles: ReturnType<typeof makeStyles>;
+}) {
+  const { t: tr } = useTranslation();
+  const pulse = useSharedValue(1);
+  useEffect(() => {
+    pulse.value = withRepeat(
+      withSequence(withTiming(1.07, { duration: 1100, easing: Easing.inOut(Easing.sin) }), withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.sin) })),
+      -1,
+    );
+  }, [pulse]);
+  const pulseStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
+  const pro = plan === "pro";
+  const gratis = plan === "gratis";
+  // Lo mismo que dice la hoja de planes (ProUpgrade): mismas claves, mismo orden.
+  // Pro solo levanta topes de uso; la IA de Pro no es ilimitada (100 por día).
+  const proLines = [
+    tr("pro.planes.p.rutinas"),
+    tr("pro.planes.p.habitos"),
+    tr("pro.planes.p.eventos"),
+    tr("pro.pro.iaPorDia", { proAiDaily: PRO_AI_DAILY }),
+  ];
+  const freeLines = [
+    tr("pro.planes.f.rutinas", { n: FREE_KIND_LIMITS.routine }),
+    tr("pro.planes.f.habitos", { n: FREE_KIND_LIMITS.habit }),
+    tr("pro.planes.f.eventos", { n: FREE_KIND_LIMITS.event }),
+    tr("pro.free.iaPorDia", { aiPerMonth: FREE_LIMITS.aiPerMonth }),
+  ];
+  return (
+    <View style={styles.planWrap}>
+      {/* Las dos tarjetas miden lo mismo (flex: 1): se ve el plan básico completo. */}
+      <Animated.View entering={FadeInDown.duration(480).delay(60).easing(SOFT)} style={styles.planFlex}>
+        <Pressable onPress={() => { playTap(); setPlan("pro"); }} style={[styles.planCard, styles.proCard, pro && styles.proCardOn]} accessibilityRole="button" accessibilityState={{ selected: pro }}>
+          <Animated.View style={[styles.proBadge, styles.proBadgeFloat, pulseStyle]}>
+            <Sparkles size={12} color="#2B1D2E" />
+            <Text style={styles.proBadgeTxt} numberOfLines={1}>{tr("onboarding.proRecomendado")}</Text>
+          </Animated.View>
+          <View style={styles.planHead}>
+            <View style={styles.planTitleRow}>
+              <Text style={styles.proName} numberOfLines={1}>Recallyah Pro</Text>
+            </View>
+            <View style={[styles.radio, { borderColor: "#FFD166" }, pro && { backgroundColor: "#FFD166" }]}>{pro ? <Check size={14} color="#2B1D2E" strokeWidth={3.5} /> : null}</View>
+          </View>
+          <View style={styles.planLines}>
+            {proLines.map((b, i) => (
+              <Animated.View key={b} entering={FadeInDown.duration(360).delay(240 + i * 80).easing(SOFT)} style={styles.proRow}>
+                <View style={styles.proCheck}>
+                  <Check size={11} color="#2B1D2E" strokeWidth={3.5} />
+                </View>
+                <Text style={styles.proLine}>{b}</Text>
+              </Animated.View>
+            ))}
+          </View>
+        </Pressable>
+      </Animated.View>
+      <Animated.View entering={FadeInDown.duration(480).delay(180).easing(SOFT)} style={styles.planFlex}>
+        <Pressable onPress={() => { playTap(); setPlan("gratis"); }} style={[styles.planCard, styles.freeCard, gratis && styles.freeCardOn]} accessibilityRole="button" accessibilityState={{ selected: gratis }}>
+          <View style={styles.planHead}>
+            <Text style={styles.freeName}>{tr("pro.planes.gratis")}</Text>
+            <View style={[styles.radio, styles.radioFree, gratis && styles.radioFreeOn]}>{gratis ? <Check size={14} color="#fff" strokeWidth={3.5} /> : null}</View>
+          </View>
+          <View style={styles.planLines}>
+            {freeLines.map((b) => (
+              <View key={b} style={styles.proRow}>
+                <View style={styles.freeCheck}>
+                  <Check size={11} color="#fff" strokeWidth={3.5} />
+                </View>
+                <Text style={styles.freeLine}>{b}</Text>
+              </View>
+            ))}
+          </View>
+        </Pressable>
+      </Animated.View>
+    </View>
   );
 }
 
@@ -570,6 +760,49 @@ const makeStyles = (t: Theme) =>
       color: t.colors.text,
     },
     optionTextOn: { fontFamily: brandFonts.h700, color: t.colors.accentText },
+    optionRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+    optionLabel: { flex: 1 },
+    box: { width: 24, height: 24, borderRadius: 8, borderWidth: 2, borderColor: t.colors.border, alignItems: "center", justifyContent: "center" },
+    boxOn: { backgroundColor: t.colors.accent, borderColor: t.colors.accent },
+    planOuter: { flex: 1, paddingHorizontal: t.spacing.lg, paddingBottom: t.spacing.md },
+    planWrap: { flex: 1, gap: 12 },
+    planFlex: { flex: 1 },
+    planCard: { flex: 1, borderRadius: 20, borderWidth: 2, padding: 16, justifyContent: "space-between", overflow: "hidden" },
+    planHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+    planTitleRow: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
+    planLines: { gap: 7 },
+    radio: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+    radioFree: { borderColor: t.colors.border },
+    radioFreeOn: { backgroundColor: t.colors.accent, borderColor: t.colors.accent },
+    proCard: {
+      overflow: "visible",
+      backgroundColor: "#1E1530",
+      borderColor: "rgba(255,209,102,0.45)",
+      borderBottomWidth: 5,
+      borderBottomColor: "#B8872A",
+    },
+    proCardOn: { borderColor: "#FFD166", borderBottomColor: "#FFD166" },
+    freeCard: {
+      backgroundColor: t.colors.surface,
+      borderColor: t.colors.border,
+      borderBottomWidth: 5,
+      borderBottomColor: t.colors.cardLip,
+    },
+    freeCardOn: { borderColor: t.colors.accent, borderBottomColor: t.colors.accentDeep, backgroundColor: t.colors.accentSoft },
+    proBadge: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#FFD166", borderRadius: 999, paddingVertical: 3, paddingHorizontal: 8, flexShrink: 0 },
+    proBadgeFloat: { position: "absolute", top: -13, left: 16, zIndex: 2 },
+    proBadgeTxt: { fontFamily: brandFonts.h800, fontSize: 10, letterSpacing: 0.5, color: "#2B1D2E", textTransform: "uppercase" },
+    proName: { fontFamily: brandFonts.h800, fontSize: 22, flexShrink: 1, color: "#fff", letterSpacing: -0.4 },
+    freeName: { fontFamily: brandFonts.h800, fontSize: 22, color: t.colors.text, letterSpacing: -0.4 },
+    proRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+    proCheck: { width: 19, height: 19, borderRadius: 10, backgroundColor: "#FFD166", alignItems: "center", justifyContent: "center" },
+    freeCheck: { width: 19, height: 19, borderRadius: 10, backgroundColor: t.colors.textFaint, alignItems: "center", justifyContent: "center" },
+    proLine: { flex: 1, fontFamily: brandFonts.body600, fontSize: 14.5, color: "#fff" },
+    freeLine: { flex: 1, fontFamily: brandFonts.body600, fontSize: 14.5, color: t.colors.textSoft },
+    welcome: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: t.spacing.xl, gap: 14 },
+    welcomeLogo: { width: 112, height: 112, borderRadius: 28, marginBottom: 14 },
+    welcomeTitle: { fontSize: 30, fontFamily: brandFonts.h800, color: t.colors.text, textAlign: "center", letterSpacing: -0.5 },
+    welcomeSub: { fontSize: t.fontSize.body + 1, fontFamily: brandFonts.body, color: t.colors.textSoft, textAlign: "center", lineHeight: 24 },
     input: {
       backgroundColor: t.colors.surface,
       borderWidth: 1,

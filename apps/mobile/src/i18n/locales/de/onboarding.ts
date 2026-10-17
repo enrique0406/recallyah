@@ -1,6 +1,19 @@
 export default {
   onboarding: {
     progreso: "Schritt {{current}} von {{total}}",
+    bienvenida: {
+      titulo: "Willkommen bei Recallyah, {{name}}",
+      tituloSin: "Willkommen bei Recallyah",
+      sub: "Bevor wir beginnen, stellen wir Ihnen ein paar Fragen.",
+      comenzar: "Los geht's",
+    },
+    duracion: {
+      titulo: "In wie vielen Tagen möchten Sie es erreichen?",
+      dias: "{{n}} Tage",
+    },
+    variasHint: "Sie können mehrere wählen.",
+    proRecomendado: "Empfohlen",
+    proElegido: "Pro gewählt",
     errorGuardar: "Der Fragebogen konnte nicht gespeichert werden. Bitte erneut versuchen.",
     categoria: {
       titulo: "Worauf möchten Sie sich fokussieren?",
@@ -11,7 +24,7 @@ export default {
       subtitulo: "Daraus wird eine Gegen-Gewohnheit vorgeschlagen.",
     },
     meta: {
-      titulo: "Ihr 3-Monats-Ziel",
+      titulo: "Ihr Ziel",
       subtitulo: "Eine konkrete Richtung. Sie sehen sie später im Profil wieder.",
       otra: "Anderes Ziel",
       placeholder: "Ziel aufschreiben",
@@ -224,6 +237,7 @@ export default {
         titulo: "Was ist Ihr nächstes Datum?",
         error: "Das nächste Datum konnte nicht gespeichert werden. Nochmal versuchen.",
         opciones: {
+          7: "7 Tage",
           15: "15 Tage",
           30: "30 Tage",
           90: "3 Monate",

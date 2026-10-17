@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const cicloDiasSchema = z.union([
+  z.literal(7),
   z.literal(15),
   z.literal(30),
   z.literal(90),

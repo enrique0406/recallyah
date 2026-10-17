@@ -6,7 +6,7 @@ import { COINS_KEY } from "../coins/api";
 import { showReward } from "../../shell/RewardToast";
 import { xpOfItem, XP_START_DAY } from "../../domain/pet";
 import { timesPerDayOf } from "../../domain/lens";
-import { CHESTS_KEY, fetchChests } from "../chests/api";
+import { CHESTS_KEY, fetchChests, type ChestsState } from "../chests/api";
 import { showChests } from "../chests/ChestScreen";
 import { writeStepCount } from "../routines/steps";
 import { INVENTORY_KEY, activeMultiplier, type InventoryState } from "../inventory/api";
@@ -114,8 +114,15 @@ export function useSetCount(): (
         setTimeout(() => showChests(cofres.map((c) => ({ ...c, source: "rutinas" }))), 900);
         void qc.invalidateQueries({ queryKey: CHESTS_KEY });
       } else if (context?.routineDone) {
+        // Las rutinas se acumulan en el servidor (routine_marks): si se desmarca y se
+        // vuelve a completar, no suma. Solo se avisa si el avance hacia el próximo
+        // cofre realmente cambió.
+        const antes = qc.getQueryData<ChestsState>(CHESTS_KEY)?.rutinas.hechas;
         void qc.fetchQuery({ queryKey: CHESTS_KEY, queryFn: fetchChests, staleTime: 0 }).then(
-          (s) => showReward({ chest: s.rutinas }),
+          (s) => {
+            if (antes !== undefined && s.rutinas.hechas === antes) return;
+            showReward({ chest: s.rutinas });
+          },
           () => undefined,
         );
       }

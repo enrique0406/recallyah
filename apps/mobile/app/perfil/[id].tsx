@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -13,20 +13,33 @@ import { geckoName } from "../../src/domain/pet";
 import { dialogConfirm } from "../../src/shell/dialog";
 import { useAuth } from "../../src/auth/AuthContext";
 import { FRIENDS_KEY, avatarImg, fetchFriend, removeFriend } from "../../src/features/friends/api";
+import { addLeagueFriend } from "../../src/features/ligas/retos";
+import { playFx } from "../../src/lib/sound";
 
 // Perfil de un amigo (spec 6.3 + decisiones de Oscar): encabezado (personaje,
 // nombre, día en que se unió) · resumen (racha, XP, liga, personajes con su
 // fase) · progreso él vs. usted (hábitos de hoy y totales) · eliminar.
 // TODO(Parte 5): "Retar" con apuesta y desafío en dúo, cuando estén las reglas.
 export default function PerfilAmigo() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, name, avatar, xp, bot } = useLocalSearchParams<{ id: string; name?: string; avatar?: string; xp?: string; bot?: string }>();
+  const esBot = bot === "1";
   const t = useTheme();
   const { t: tr } = useTranslation();
   const router = useRouter();
   const qc = useQueryClient();
   const { user } = useAuth();
   const styles = useMemo(() => makeStyles(t), [t]);
-  const { data } = useQuery({ queryKey: ["friend", id], queryFn: () => fetchFriend(id) });
+  const { data } = useQuery({ queryKey: ["friend", id], queryFn: () => fetchFriend(id), enabled: !esBot });
+  // Desde Ligas puede ser alguien que todavía no es amigo: se ofrece agregarlo.
+  const [agregado, setAgregado] = useState(false);
+  const noAmigo = data?.esAmigo === false && !agregado;
+  const agregar = async () => {
+    if (!data) return;
+    await addLeagueFriend(data.id).catch(() => undefined);
+    void qc.invalidateQueries({ queryKey: FRIENDS_KEY });
+    playFx("recibir");
+    setAgregado(true);
+  };
 
   const eliminar = async () => {
     if (!data) return;
@@ -49,7 +62,18 @@ export default function PerfilAmigo() {
           <ChevronLeft size={26} color={t.colors.text} />
         </Pressable>
       </View>
-      {!data ? (
+      {esBot ? (
+        // Jugador de la liga que no es una persona: solo nombre y XP.
+        <View style={styles.body}>
+          <View style={styles.head}>
+            <Image source={avatarImg(avatar)} style={styles.avatar} />
+            <Text style={styles.name}>{name || "—"}</Text>
+            <Text style={styles.joined}>
+              {tr("liga.jugadorLiga")} · {tr("liga.xp", { n: Number(xp ?? 0) })}
+            </Text>
+          </View>
+        </View>
+      ) : !data ? (
         <ActivityIndicator style={{ flex: 1 }} color={t.colors.accent} />
       ) : (
         <ScrollView contentContainerStyle={styles.body}>
@@ -97,9 +121,17 @@ export default function PerfilAmigo() {
           <Compare label={tr("amigos.rutinas")} yo={data.comparacion.yo.rutinas} el={data.comparacion.el.rutinas} name={data.name ?? "—"} styles={styles} t={t} you={user?.name ?? tr("amigos.tu")} />
           <Compare label={tr("amigos.eventos")} yo={data.comparacion.yo.eventos} el={data.comparacion.el.eventos} name={data.name ?? "—"} styles={styles} t={t} you={user?.name ?? tr("amigos.tu")} />
 
-          <Pressable onPress={() => void eliminar()} style={styles.remove} accessibilityRole="button">
-            <Text style={styles.removeTxt}>{tr("amigos.eliminar")}</Text>
-          </Pressable>
+          {noAmigo ? (
+            <Pressable onPress={() => void agregar()} style={styles.add} accessibilityRole="button">
+              <Text style={styles.addTxt}>{tr("liga.agregarAmigo")}</Text>
+            </Pressable>
+          ) : agregado ? (
+            <Text style={styles.joined}>{tr("liga.yaAmigos")}</Text>
+          ) : (
+            <Pressable onPress={() => void eliminar()} style={styles.remove} accessibilityRole="button">
+              <Text style={styles.removeTxt}>{tr("amigos.eliminar")}</Text>
+            </Pressable>
+          )}
         </ScrollView>
       )}
     </SafeAreaView>
@@ -167,6 +199,8 @@ const makeStyles = (t: Theme) =>
     cmpTrack: { flex: 1, height: 10, borderRadius: 5, backgroundColor: t.colors.surface2, overflow: "hidden" },
     cmpFill: { height: "100%", borderRadius: 5 },
     cmpN: { width: 36, textAlign: "right", fontFamily: brandFonts.h700, fontSize: 13, color: t.colors.text },
+    add: { alignSelf: "stretch", alignItems: "center", backgroundColor: t.colors.accent, borderRadius: 14, paddingVertical: 14, marginTop: 8 },
+    addTxt: { fontFamily: brandFonts.h800, fontSize: 16, color: t.colors.onAccent },
     remove: { alignSelf: "center", paddingVertical: 14 },
     removeTxt: { fontFamily: brandFonts.body600, fontSize: 14, color: "#C0392B", textDecorationLine: "underline" },
   });

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as SecureStore from "expo-secure-store";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { LayoutGrid, List, Plus, Search } from "lucide-react-native";
@@ -21,6 +21,10 @@ import { groupOf, matchesQuery, tagsOf, type NoteGroupKey } from "../../src/doma
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
 import { NotesSkeleton } from "../../src/features/boot/Skeletons";
 import { useSkeletonGate } from "../../src/features/boot/useSkeletonGate";
+
+// Mismo gecko de la pantalla vacía de Notas de la web.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const GECKO_NOTAS = require("../../assets/gecko-notas.png");
 
 const ts = (n: Note) => new Date(n.updatedAt).getTime();
 // Vista Lineal o Cuadrado (spec Parte 4); se recuerda la última elegida.
@@ -184,7 +188,7 @@ export default function NotasScreen() {
         </View>
       ) : visible.length === 0 ? (
         <View style={[styles.center, { paddingBottom: bottomPad }]}>
-          <Text style={styles.emptyMark}>🦎</Text>
+          {!query ? <Image source={GECKO_NOTAS} style={styles.emptyImg} resizeMode="contain" /> : null}
           <Text style={styles.stateLead}>
             {query ? tr("tabs.notas.sinCoincidencias") : tr("tabs.notas.sinNotas")}
           </Text>
@@ -294,7 +298,7 @@ const makeStyles = (t: Theme) =>
       gap: t.spacing.sm,
       paddingHorizontal: t.spacing.xl,
     },
-    emptyMark: { fontSize: 44 },
+    emptyImg: { width: 220, height: 270, opacity: 0.95 },
     stateLead: {
       fontSize: t.fontSize.card,
       fontFamily: brandFonts.h700,

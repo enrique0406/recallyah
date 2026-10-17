@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -10,7 +10,7 @@ import { useAuth } from "../../src/auth/AuthContext";
 import { setPendingGym } from "../../src/features/gym/pendingGym";
 import { SNAPSHOT_KEY } from "../../src/features/habits/api";
 import { CardModal, ModalButton, ModalText, ModalTitle } from "../../src/shell/CardModal";
-import { playFx } from "../../src/lib/sound";
+import { playFx, vibrar } from "../../src/lib/sound";
 import { brandFonts } from "../../src/theme/fonts";
 import { useTheme } from "../../src/theme/useTheme";
 
@@ -74,7 +74,7 @@ export default function GymScreen() {
       if (me) setUser(me);
       void qc.invalidateQueries({ queryKey: SNAPSHOT_KEY });
       if (r.estado === "aprobado" && r.vence) {
-        playFx("personaje");
+        vibrar("personaje");
         setRes({ tipo: "ok", vence: r.vence });
       } else {
         playFx("modal-abre");
@@ -103,7 +103,7 @@ export default function GymScreen() {
       {!user || (!data && !res) ? (
         <ActivityIndicator style={{ flex: 1 }} color={t.colors.accent} />
       ) : (
-        <View style={styles.body}>
+        <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
           <Text style={[styles.title, { color: t.colors.text }]}>
             {tr("modales.gymRegala", { gym: data?.gym.name ?? "" })}
           </Text>
@@ -123,7 +123,7 @@ export default function GymScreen() {
               <Opcion label={tr("modales.gymRutinaNo")} busy={busy === "mias"} disabled={!!busy} onPress={() => void canjear(false)} />
             </>
           )}
-        </View>
+        </ScrollView>
       )}
 
       {res ? (
@@ -203,10 +203,10 @@ function Opcion({
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  body: { flex: 1, justifyContent: "center", paddingHorizontal: 24, gap: 14 },
+  body: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 24, paddingVertical: 28, gap: 14 },
   title: { fontFamily: brandFonts.h800, fontSize: 28, textAlign: "center" },
   sub: { fontFamily: brandFonts.body600, fontSize: 16, textAlign: "center", marginBottom: 12 },
   q: { fontFamily: brandFonts.h800, fontSize: 22, textAlign: "center", marginTop: 8 },
-  opt: { borderRadius: 18, paddingVertical: 18, paddingHorizontal: 16, alignItems: "center", borderBottomWidth: 4 },
+  opt: { borderRadius: 18, paddingVertical: 15, paddingHorizontal: 16, alignItems: "center", borderBottomWidth: 4 },
   optTxt: { fontFamily: brandFonts.h800, fontSize: 17, textAlign: "center" },
 });

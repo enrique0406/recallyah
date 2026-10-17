@@ -172,16 +172,25 @@ function HabitMonth({ habit, counts, days, todayKey }: { habit: Item; counts: Ma
   );
 }
 
-// Todos cumplidos = el más oscuro (amarillo pleno); menos = más claro; nada = gris.
+// Todos cumplidos = el color pleno del tema; menos = más claro; nada = gris.
 const GAP = 5;
 
 function cellColor(t: Theme, r: number | null): string {
   // Gris visible desde el inicio (Oscar): el día sin cumplir o sin datos.
   // (t.colors.border casi no se distinguía del fondo crema de la tarjeta.)
   if (r == null || r <= 0) return t.scheme === "dark" ? "rgba(255,255,255,0.14)" : "rgba(90,78,100,0.16)";
-  if (r < 0.5) return "rgba(234,179,8,0.35)";
-  if (r < 1) return "rgba(234,179,8,0.65)";
-  return "#eab308";
+  // Color de acento del tema elegido en Ajustes (antes amarillo fijo).
+  if (r < 0.5) return withAlpha(t.colors.accent, 0.35);
+  if (r < 1) return withAlpha(t.colors.accent, 0.65);
+  return t.colors.accent;
+}
+
+function withAlpha(hex: string, a: number): string {
+  const h = hex.replace("#", "");
+  const full = h.length === 3 ? h.split("").map((ch) => ch + ch).join("") : h;
+  const n = parseInt(full, 16);
+  if (!Number.isFinite(n)) return hex;
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
 
 const makeStyles = (t: Theme) =>
@@ -200,7 +209,7 @@ const makeStyles = (t: Theme) =>
     grid: { flexDirection: "row", flexWrap: "wrap", gap: GAP },
     moreWrap: { alignSelf: "flex-end" },
     empty: { fontFamily: brandFonts.body600, fontSize: 14, color: t.colors.textFaint, textAlign: "center", marginTop: 24 },
-    more: { fontFamily: brandFonts.h700, fontSize: 13, color: "#b7791f", textDecorationLine: "underline" },
+    more: { fontFamily: brandFonts.h700, fontSize: 13, color: t.colors.accentText, textDecorationLine: "underline" },
     sheetTitle: { fontFamily: brandFonts.h800, fontSize: 20, color: t.colors.text, marginBottom: 12 },
     switch: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, marginBottom: 14 },
     switchBtn: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: t.colors.surface2 },

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Linking,
@@ -11,7 +11,8 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
+import { AppState } from "react-native";
 import { useTranslation } from "react-i18next";
 import {
   AlarmClock,
@@ -98,6 +99,33 @@ export default function AjustesScreen() {
   const [deleting, setDeleting] = useState(false);
   const [resending, setResending] = useState(false);
   const [resent, setResent] = useState(false);
+
+  // Mientras el correo no esté verificado, se vuelve a consultar al volver a la
+  // pantalla y a la app (la verificación se hace en el correo, afuera de la app):
+  // así el aviso desaparece apenas se completa.
+  const unverified = !!user && !user.emailVerified;
+  useFocusEffect(
+    useCallback(() => {
+      if (!unverified) return;
+      const check = () => {
+        api
+          .me()
+          .then((me) => {
+            if (me?.emailVerified) setUser(me);
+          })
+          .catch(() => undefined);
+      };
+      check();
+      const id = setInterval(check, 5000);
+      const sub = AppState.addEventListener("change", (s) => {
+        if (s === "active") check();
+      });
+      return () => {
+        clearInterval(id);
+        sub.remove();
+      };
+    }, [unverified, setUser]),
+  );
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
   const [savingName, setSavingName] = useState(false);
@@ -401,7 +429,7 @@ export default function AjustesScreen() {
               {tr("ajustes.plan.textoFree", {
                 events: FREE_LIMITS.events,
                 tags: FREE_LIMITS.tags,
-                ai: FREE_LIMITS.aiPerDay,
+                ai: FREE_LIMITS.aiPerMonth,
                 tagsPro: MAX_TAGS_PRO,
                 aiPro: PRO_AI_DAILY,
               })}

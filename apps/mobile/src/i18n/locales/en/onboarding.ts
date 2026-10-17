@@ -1,6 +1,19 @@
 export default {
   onboarding: {
     progreso: "Step {{current}} of {{total}}",
+    bienvenida: {
+      titulo: "Welcome to Recallyah, {{name}}",
+      tituloSin: "Welcome to Recallyah",
+      sub: "Before we start, we'll ask you a few questions.",
+      comenzar: "Let's go",
+    },
+    duracion: {
+      titulo: "In how many days do you want to achieve it?",
+      dias: "{{n}} days",
+    },
+    variasHint: "You can pick several.",
+    proRecomendado: "Recommended",
+    proElegido: "Pro selected",
     errorGuardar: "Couldn't save the questionnaire. Try again.",
     categoria: {
       titulo: "What do you want to focus on?",
@@ -11,7 +24,7 @@ export default {
       subtitulo: "We'll suggest an antidote habit from this.",
     },
     meta: {
-      titulo: "Your 3-month goal",
+      titulo: "Your goal",
       subtitulo: "A concrete direction. You'll see it again on your profile.",
       otra: "Another goal",
       placeholder: "Write your goal",
@@ -223,6 +236,7 @@ export default {
         titulo: "What's your next date?",
         error: "Couldn't save the next date. Try again.",
         opciones: {
+          7: "7 days",
           15: "15 days",
           30: "30 days",
           90: "3 months",

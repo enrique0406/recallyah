@@ -10,9 +10,14 @@ import type { GeckoNotification, ResolvedToast } from "./types";
 // A diferencia del web no hay preferencia de sonido: el chirrido usa Web Audio
 // y no se portó. `sound` queda en false (que es el default del web igual).
 
-const MAX_VISIBLE = 3;
+// Se acumulan (la más nueva abajo) en vez de reemplazarse; las que llegan juntas
+// entran escalonadas para no pegarse unas con otras.
+const MAX_VISIBLE = 5;
+const STAGGER_S = 0.22;
 
 let idCounter = 0;
+let lastShowAt = 0;
+let lastDelay = 0;
 
 interface GeckoToastState {
   toasts: ResolvedToast[];
@@ -27,6 +32,10 @@ export const useGeckoToasts = create<GeckoToastState>((set) => ({
   show: (n) => {
     const copy = resolveCopy(n.category, n.i18nKey, n.params, n.characterId ?? "default");
     const id = ++idCounter;
+    const now = Date.now();
+    const delay = now - lastShowAt < 1200 ? lastDelay + STAGGER_S : 0;
+    lastShowAt = now;
+    lastDelay = delay;
     const toast: ResolvedToast = {
       id,
       eventId: n.id,
@@ -37,7 +46,7 @@ export const useGeckoToasts = create<GeckoToastState>((set) => ({
       tag: copy.tag,
       corner: isCornerCategory(n.category),
       sound: false,
-      delay: 0,
+      delay,
       leaving: false,
     };
     set((s) => ({ toasts: [...s.toasts, toast].slice(-MAX_VISIBLE) }));

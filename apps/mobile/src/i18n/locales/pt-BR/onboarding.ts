@@ -1,6 +1,19 @@
 export default {
   onboarding: {
     progreso: "Passo {{current}} de {{total}}",
+    bienvenida: {
+      titulo: "Bem-vindo ao Recallyah, {{name}}",
+      tituloSin: "Bem-vindo ao Recallyah",
+      sub: "Antes de começar, faremos algumas perguntas.",
+      comenzar: "Começar",
+    },
+    duracion: {
+      titulo: "Em quantos dias você quer alcançar?",
+      dias: "{{n}} dias",
+    },
+    variasHint: "Você pode escolher várias.",
+    proRecomendado: "Recomendado",
+    proElegido: "Pro escolhido",
     errorGuardar: "Não foi possível salvar o questionário. Tente de novo.",
     categoria: {
       titulo: "Em que você quer focar?",
@@ -11,7 +24,7 @@ export default {
       subtitulo: "Vamos sugerir um hábito antídoto a partir disso.",
     },
     meta: {
-      titulo: "Sua meta em 3 meses",
+      titulo: "Sua meta",
       subtitulo: "Um rumo concreto. Você vai ver de novo no perfil.",
       otra: "Outra meta",
       placeholder: "Escreva sua meta",
@@ -224,6 +237,7 @@ export default {
         titulo: "Qual é a sua próxima data?",
         error: "Não deu para salvar a próxima data. Tentar de novo.",
         opciones: {
+          7: "7 dias",
           15: "15 dias",
           30: "30 dias",
           90: "3 meses",

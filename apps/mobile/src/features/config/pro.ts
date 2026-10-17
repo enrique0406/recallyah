@@ -9,7 +9,7 @@ import { useAuth } from "../../auth/AuthContext";
 // cambian acá.
 // `events` es un cupo ÚNICO de items activos: hábitos, rutinas y eventos de
 // calendario salen de la misma bolsa (espeja FREE_ITEM_LIMIT del backend).
-export const FREE_LIMITS = { events: 10, tags: 5, aiPerDay: 3, aiWords: 50 } as const;
+export const FREE_LIMITS = { events: 10, tags: 5, aiPerMonth: 5, aiWords: 50 } as const;
 
 // Cupo POR TIPO del plan gratis (Oscar, 7 oct 2026; espeja FREE_LIMITS de
 // backend/src/core/domain/plan-limits.ts): 2 rutinas · 5 hábitos · 3 eventos.

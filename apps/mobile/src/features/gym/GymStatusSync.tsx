@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/AuthContext";
 import { api } from "../../lib/api";
-import { playFx } from "../../lib/sound";
+import { playFx, vibrar } from "../../lib/sound";
 import { CardModal, ModalButton, ModalText, ModalTitle } from "../../shell/CardModal";
 
 // Resultado de la solicitud al gimnasio (no estaba en la lista y el gym decidió
@@ -27,7 +27,8 @@ export function GymStatusSync() {
           const me = await api.me().catch(() => null);
           if (me) setUser(me);
         }
-        playFx(resultado.estado === "aprobado" ? "personaje" : "aviso");
+        if (resultado.estado === "aprobado") vibrar("personaje");
+        else playFx("aviso");
         setRes(resultado);
       })
       .catch(() => undefined);

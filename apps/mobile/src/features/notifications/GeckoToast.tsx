@@ -4,6 +4,7 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   Easing,
   interpolate,
+  LinearTransition,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
@@ -185,7 +186,7 @@ export function GeckoToast({
 
   return (
     <GestureDetector gesture={gesture}>
-    <Animated.View style={[styles.wrap, animated]} pointerEvents={leaving ? "none" : "auto"}>
+    <Animated.View layout={LinearTransition.duration(280)} style={[styles.wrap, animated]} pointerEvents={leaving ? "none" : "auto"}>
       <View
         accessible
         accessibilityRole="button"
@@ -241,7 +242,7 @@ export function GeckoToast({
 }
 
 const styles = StyleSheet.create({
-  wrap: { width: "100%", marginBottom: 12 },
+  wrap: { width: "100%", marginBottom: 18 },
   card: {
     flexDirection: "row",
     alignItems: "center",

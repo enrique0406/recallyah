@@ -8,13 +8,12 @@ import { ChevronRight, Plus, Share2 } from "lucide-react-native";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
 import { brandFonts } from "../../src/theme/fonts";
 import { TAB_BAR_CLEARANCE } from "../../src/shell/AppTabBar";
-import { CardModal, ModalButton, ModalPill, ModalText, ModalTitle } from "../../src/shell/CardModal";
 import { useAuth } from "../../src/auth/AuthContext";
 import { MedalIcon } from "../../src/features/ligas/components/MedalIcon";
 import { ShinyTier } from "../../src/features/ligas/ShinyTier";
 import { LIGA_STATUS_KEY, fetchLigaStatus, type LigaBoard, type LigaRanked } from "../../src/features/ligas/api";
-import { RETOS_KEY, addLeagueFriend, answerInvite, estadoReto, fetchRetos, joinReto, retoError, type Reto } from "../../src/features/ligas/retos";
-import { AVATARS, avatarImg, fetchFriend } from "../../src/features/friends/api";
+import { RETOS_KEY, answerInvite, estadoReto, fetchRetos, joinReto, retoError, type Reto } from "../../src/features/ligas/retos";
+import { AVATARS, avatarImg } from "../../src/features/friends/api";
 import { playFx, tic } from "../../src/lib/sound";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -60,7 +59,13 @@ function GlobalTab({ styles }: { styles: Styles }) {
   const { t: tr } = useTranslation();
   const { user } = useAuth();
   const { data, isLoading } = useQuery({ queryKey: LIGA_STATUS_KEY, queryFn: fetchLigaStatus, refetchInterval: 60_000 });
-  const [perfil, setPerfil] = useState<LigaRanked | null>(null);
+  const router = useRouter();
+  // Tocar a alguien abre su perfil en una pantalla aparte (no un modal).
+  const abrirPerfil = (r: LigaRanked) => {
+    const persona = !!r.userId && !r.isBot;
+    const q = new URLSearchParams({ name: r.displayName ?? "", avatar: r.avatar ?? botAvatar(r.displayName), xp: String(r.xp), ...(persona ? {} : { bot: "1" }) });
+    router.push(`/perfil/${persona ? r.userId : r.participantId}?${q.toString()}` as unknown as Href);
+  };
 
   if (isLoading || !data) return <ActivityIndicator color={t.colors.accent} style={{ marginTop: 40 }} />;
 
@@ -108,7 +113,7 @@ function GlobalTab({ styles }: { styles: Styles }) {
               {sube && i === sube ? <ZoneLine label={tr("liga.sube")} color="#2F8F5B" styles={styles} up /> : null}
               {baja && i === n - baja ? <ZoneLine label={tr("liga.baja")} color="#C0392B" styles={styles} /> : null}
               <Pressable
-                onPress={() => !yo && setPerfil(r)}
+                onPress={() => !yo && abrirPerfil(r)}
                 style={({ pressed }) => [styles.row, yo && styles.rowMe, pressed && { opacity: 0.8 }]}
                 accessibilityRole="button"
               >
@@ -126,7 +131,6 @@ function GlobalTab({ styles }: { styles: Styles }) {
         })}
       </View>
 
-      {perfil ? <PerfilLiga row={perfil} onClose={() => setPerfil(null)} /> : null}
     </>
   );
 }
@@ -167,48 +171,6 @@ function ZoneLine({ label, color, styles, up }: { label: string; color: string; 
       </Text>
       <View style={[styles.zoneLine, { backgroundColor: color }]} />
     </View>
-  );
-}
-
-/** Perfil de alguien de la liga: persona (con "Agregar amigo") o bot. */
-function PerfilLiga({ row, onClose }: { row: LigaRanked; onClose: () => void }) {
-  const { t: tr } = useTranslation();
-  const qc = useQueryClient();
-  const persona = !!row.userId && !row.isBot;
-  const { data } = useQuery({ queryKey: ["friend", row.userId], queryFn: () => fetchFriend(row.userId!), enabled: persona });
-  const [agregado, setAgregado] = useState(false);
-  const esAmigo = agregado || !!data?.esAmigo;
-
-  const agregar = async () => {
-    if (!row.userId) return;
-    await addLeagueFriend(row.userId).catch(() => undefined);
-    void qc.invalidateQueries({ queryKey: ["friends"] });
-    playFx("recibir");
-    setAgregado(true);
-  };
-
-  return (
-    <CardModal art={<Image source={avatarImg(row.avatar ?? botAvatar(row.displayName))} style={{ width: 84, height: 84, borderRadius: 42 }} />}>
-      <ModalTitle>{row.displayName ?? "—"}</ModalTitle>
-      {persona && data ? (
-        <>
-          <ModalText>
-            {tr("amigos.racha")}: {data.racha} · {tr("amigos.xp")}: {data.xp}
-          </ModalText>
-          {data.liga ? <ModalPill>{data.liga}</ModalPill> : null}
-          {esAmigo ? <ModalText>{tr("liga.yaAmigos")}</ModalText> : <ModalButton label={tr("liga.agregarAmigo")} onPress={() => void agregar()} />}
-        </>
-      ) : !persona ? (
-        <ModalText>
-          {tr("liga.jugadorLiga")} · {tr("liga.xp", { n: row.xp })}
-        </ModalText>
-      ) : (
-        <ActivityIndicator />
-      )}
-      <Pressable onPress={onClose} hitSlop={10} style={{ paddingTop: 6 }}>
-        <Text style={{ fontFamily: brandFonts.body600, color: "#8A7E8C" }}>{tr("racha.listo")}</Text>
-      </Pressable>
-    </CardModal>
   );
 }
 

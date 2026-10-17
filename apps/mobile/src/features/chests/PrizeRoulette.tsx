@@ -13,7 +13,7 @@ import Animated, {
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 import { brandFonts } from "../../theme/fonts";
-import { playFx } from "../../lib/sound";
+import { vibrar } from "../../lib/sound";
 import { FrozenFlameIcon } from "../streak/FrozenFlameIcon";
 import { ROULETTE_DECOR, type ChestKind, type Prize } from "./api";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -124,7 +124,7 @@ function tic() {
   const now = Date.now();
   if (now - lastTic < 45) return;
   lastTic = now;
-  playFx("ruleta-tic");
+  vibrar("ruleta-tic"); // solo vibración, sin sonido (Oscar, 17 oct)
 }
 
 export function PrizeRoulette({

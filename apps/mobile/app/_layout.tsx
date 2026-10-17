@@ -152,7 +152,8 @@ function ThemedStack() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: t.colors.bg },
-          animation: "fade",
+          animation: "fade_from_bottom",
+          animationDuration: 320,
         }}
       />
     </>

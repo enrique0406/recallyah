@@ -178,7 +178,8 @@ const styles = StyleSheet.create({
   tuyo: { fontFamily: brandFonts.body700, fontSize: 13, color: "#2F8F5B", paddingVertical: 8, textAlign: "center" },
   buysCol: { gap: 6, marginTop: 4 },
   cofres: { gap: 10 },
-  cofre: { flexDirection: "row", alignItems: "center", borderRadius: 16, padding: 10, gap: 10 },
+  // Ambos con borde de 3 px (el común transparente): así el cofre y los botones quedan alineados.
+  cofre: { flexDirection: "row", alignItems: "center", borderRadius: 16, padding: 10, gap: 10, borderWidth: 3, borderColor: "transparent" },
   cofreEpico: { borderWidth: 3, borderColor: "#FFD166" },
   chest: { width: 78, height: 78 },
   cofreInfo: { flex: 1, gap: 8 },

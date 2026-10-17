@@ -47,7 +47,7 @@ const resources = {
 
 void i18n.use(initReactI18next).init({
   resources,
-  lng: resolveDeviceLanguage(),
+  lng: DEFAULT_LANGUAGE, // español primero (Oscar, 17 oct): ya no se toma del idioma del teléfono
   fallbackLng: DEFAULT_LANGUAGE,
   interpolation: { escapeValue: false },
   returnNull: false,

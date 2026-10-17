@@ -149,7 +149,7 @@ function ProSheetBody({
           tags: FREE_LIMITS.tags,
           maxTagsPro: MAX_TAGS_PRO,
           aiWords: FREE_LIMITS.aiWords,
-          aiPerDay: FREE_LIMITS.aiPerDay,
+          aiPerMonth: FREE_LIMITS.aiPerMonth,
           proAiDaily: PRO_AI_DAILY,
         }),
         body: tr(limitKeys.body, {
@@ -157,7 +157,7 @@ function ProSheetBody({
           tags: FREE_LIMITS.tags,
           maxTagsPro: MAX_TAGS_PRO,
           aiWords: FREE_LIMITS.aiWords,
-          aiPerDay: FREE_LIMITS.aiPerDay,
+          aiPerMonth: FREE_LIMITS.aiPerMonth,
           proAiDaily: PRO_AI_DAILY,
         }),
       }
@@ -173,7 +173,7 @@ function ProSheetBody({
       n: freeN[key],
       events: FREE_LIMITS.events,
       tags: FREE_LIMITS.tags,
-      aiPerDay: FREE_LIMITS.aiPerDay,
+      aiPerMonth: FREE_LIMITS.aiPerMonth,
       aiWords: FREE_LIMITS.aiWords,
     }),
   );

@@ -20,9 +20,9 @@ export default {
       pro: "Recallyah Pro",
       mejorar: "Assinar o Pro",
       textoPro:
-        "Eventos ilimitados, {{tags}} etiquetas e {{ai}} pedidos à IA por dia. Obrigado pelo apoio! ✨",
+        "Eventos ilimitados, {{tags}} etiquetas e {{ai}} pedidos à IA por mês. Obrigado pelo apoio! ✨",
       textoFree:
-        "Este plano inclui {{events}} eventos, {{tags}} etiquetas e {{ai}} pedidos à IA por dia. Com o Pro: eventos sem limite, {{tagsPro}} etiquetas e {{aiPro}} pedidos por dia.",
+        "Este plano inclui {{events}} eventos, {{tags}} etiquetas e {{ai}} pedidos à IA por mês. Com o Pro: eventos sem limite, {{tagsPro}} etiquetas e {{aiPro}} pedidos por dia.",
       verPro: "Ver o plano Pro",
     },
     eventos: {

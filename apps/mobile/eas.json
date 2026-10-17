@@ -12,7 +12,9 @@
       "env": {
         "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "appl_FRSQSsrlnyjZmyAvcsjVeTcrOpN",
         "EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY": "goog_KGpJTHnFIfRPoHhtdThYwiHDBfZ",
-        "EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_PRO": "pro"
+        "EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_PRO": "pro",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "270106247288-f5utemcqgb7reprqnt5b8hk5g0m7vm5i.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "270106247288-gjdnpknoigpbn34g8cvnitov2s31annr.apps.googleusercontent.com"
       }
     },
 
@@ -25,7 +27,9 @@
         "EXPO_PUBLIC_API_URL": "https://api.recallyah.com/api",
         "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "appl_FRSQSsrlnyjZmyAvcsjVeTcrOpN",
         "EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY": "goog_KGpJTHnFIfRPoHhtdThYwiHDBfZ",
-        "EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_PRO": "pro"
+        "EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_PRO": "pro",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "270106247288-f5utemcqgb7reprqnt5b8hk5g0m7vm5i.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "270106247288-gjdnpknoigpbn34g8cvnitov2s31annr.apps.googleusercontent.com"
       }
     },
 
@@ -38,7 +42,9 @@
         "EXPO_PUBLIC_API_URL": "https://api.recallyah.com/api",
         "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "appl_FRSQSsrlnyjZmyAvcsjVeTcrOpN",
         "EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY": "goog_KGpJTHnFIfRPoHhtdThYwiHDBfZ",
-        "EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_PRO": "pro"
+        "EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_PRO": "pro",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "270106247288-f5utemcqgb7reprqnt5b8hk5g0m7vm5i.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "270106247288-gjdnpknoigpbn34g8cvnitov2s31annr.apps.googleusercontent.com"
       }
     }
   },

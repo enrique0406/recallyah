@@ -33,7 +33,7 @@ import { useStylePicker } from "../../src/features/store/stylePicker";
 import { skinById } from "../../src/features/skins/catalog";
 import { hueOf, resolveRoles } from "../../src/features/skins/derive";
 import { CategoryCard } from "../../src/features/skins/CategoryCard";
-import { usePlan } from "../../src/features/config/pro";
+import { FREE_KIND_LIMITS, itemKind, usePlan } from "../../src/features/config/pro";
 import { RoutinesSkeleton } from "../../src/features/boot/Skeletons";
 import { useSkeletonGate } from "../../src/features/boot/useSkeletonGate";
 import { TEMPLATES } from "../../src/domain/templates";
@@ -97,7 +97,7 @@ export default function RutinasScreen() {
   const selectedDate = dayKeyToDate(selectedDay);
   const isSelectedToday = selectedDay === today;
   const { createItem, createItemsBatch } = useItemMutations();
-  const { canAddItems } = usePlan();
+  const { canAddItems, isPro } = usePlan();
   const openStyle = useStylePicker();
 
   const [filter, setFilter] = useState<Lens>("hoy");
@@ -243,15 +243,32 @@ export default function RutinasScreen() {
   // createItem(...)` bloque a bloque: cada uno pagaba su propio round-trip
   // secuencial, y en una red real (no localhost) 3-4 bloques del onboarding
   // se sentían como que la app no respondía por varios segundos.
-  const applyTemplate = async (blocks: (typeof TEMPLATES)[number]["blocks"]) => {
-    if (!canAddItems(blocks.length)) return;
+  // Plan gratis (2 rutinas · 5 hábitos · 3 eventos): cada plantilla crea 1 rutina y
+  // 2 hábitos (Oscar, 17 oct), sin pasar del cupo que quede; el resto de los bloques
+  // se deja afuera. Pro crea todos los bloques como rutinas.
+  const templateSlots = (n: number) => {
+    if (isPro) return { routines: n, habits: 0 };
+    const usedR = active.filter((it) => itemKind(it) === "routine").length;
+    const usedH = active.filter((it) => itemKind(it) === "habit").length;
+    const routines = Math.min(n, 1, Math.max(0, FREE_KIND_LIMITS.routine - usedR));
+    const habits = Math.min(n - routines, 2, Math.max(0, FREE_KIND_LIMITS.habit - usedH));
+    return { routines, habits };
+  };
+  const templateCount = (n: number) => {
+    const { routines, habits } = templateSlots(n);
+    return routines + habits;
+  };
+  const applyTemplate = async (all: (typeof TEMPLATES)[number]["blocks"]) => {
+    const { routines, habits } = templateSlots(all.length);
+    const blocks = all.slice(0, routines + habits);
+    if (!blocks.length || !canAddItems(blocks.length)) return;
     await createItemsBatch(
       blocks.map((b, i) => ({
         input: {
           text: tr(b.text),
           startTime: b.startTime,
           days: b.days,
-          isHabit: false,
+          isHabit: i >= routines,
           order: active.length + i,
           archived: false,
         },
@@ -453,7 +470,7 @@ export default function RutinasScreen() {
           removeClippedSubviews
           ListEmptyComponent={
             showEmpty ? (
-              <EmptyTemplates t={t} onPick={applyTemplate} />
+              <EmptyTemplates t={t} onPick={applyTemplate} countFor={templateCount} />
             ) : (
               <EmptyMini t={t}>{tr("tabs.rutinas.sinNada")}</EmptyMini>
             )
@@ -507,9 +524,11 @@ function EmptyMini({ t, children }: { t: Theme; children: React.ReactNode }) {
 function EmptyTemplates({
   t,
   onPick,
+  countFor,
 }: {
   t: Theme;
   onPick: (blocks: (typeof TEMPLATES)[number]["blocks"]) => void;
+  countFor: (n: number) => number;
 }) {
   const { t: tr } = useTranslation();
   const s = useMemo(() => makeStyles(t), [t]);
@@ -529,7 +548,7 @@ function EmptyTemplates({
             <View style={{ flex: 1 }}>
               <Text style={s.tplTitle}>{tr(tpl.title)}</Text>
               <Text style={s.tplCount}>
-                {tr("tabs.rutinas.plantillas.bloques", { count: tpl.blocks.length })}
+                {tr("tabs.rutinas.plantillas.bloques", { count: countFor(tpl.blocks.length) })}
               </Text>
             </View>
             <Plus size={20} color={t.colors.accentText} />
@@ -568,8 +587,9 @@ const makeStyles = (t: Theme, width = 390) => {
       gap: 14,
       paddingRight: 150,
     },
-    streak: { flexDirection: "row", alignItems: "center", gap: 4 },
+    streak: { flexDirection: "row", alignItems: "center", gap: 0 },
     streakNum: {
+      marginLeft: -3, // pegado a la llama, lejos de las monedas
       fontSize: streakFs,
       fontFamily: brandFonts.h800,
       color: t.colors.text,

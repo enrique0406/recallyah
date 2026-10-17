@@ -4,7 +4,6 @@ import Animated, {
   FadeIn,
   FadeInDown,
   FadeOut,
-  ZoomIn,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -18,7 +17,7 @@ import { useTranslation } from "react-i18next";
 import * as Haptics from "expo-haptics";
 import { create } from "zustand";
 import { brandFonts } from "../../theme/fonts";
-import { playFx } from "../../lib/sound";
+import { playCheck } from "../../lib/sound";
 import { useAuth } from "../../auth/AuthContext";
 import { useRewardedAds } from "../ads";
 import { COINS_KEY } from "../coins/api";
@@ -97,8 +96,6 @@ function ChestView({ chest }: { chest: ChestRef }) {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
-  useEffect(() => playFx("cofre-aparece"), []);
-
   // El botón atrás de Android no cierra el cofre a medias.
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => true);
@@ -132,12 +129,11 @@ function ChestView({ chest }: { chest: ChestRef }) {
     if (phase !== "cerrado") return;
     setPhase("abriendo");
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    playFx("cofre-toque");
     void pedirPremio(); // en paralelo con la animación
     bob.value = withTiming(0, { duration: 100 });
     pop.value = withSequence(withTiming(1.08, { duration: 110, easing: Easing.out(Easing.quad) }), withTiming(1, { duration: 220, easing: Easing.out(Easing.back(2)) }));
     setFrame("brillo");
-    timers.current.push(setTimeout(() => (setFrame("luz"), playFx("cofre-abre")), 120));
+    timers.current.push(setTimeout(() => (setFrame("luz"), playCheck()), 120));
     timers.current.push(setTimeout(() => setFrame("abierto"), 240));
     // Abierto a los ~0,35 s; se ve un instante y desaparece → ruleta.
     timers.current.push(setTimeout(() => setPhase("ruleta"), 650));
@@ -146,8 +142,6 @@ function ChestView({ chest }: { chest: ChestRef }) {
   function alDetenerse() {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setPhase("listo");
-    playFx("ruleta-para");
-    timers.current.push(setTimeout(() => playFx("premio"), 220));
   }
 
   function refrescar() {
@@ -157,7 +151,6 @@ function ChestView({ chest }: { chest: ChestRef }) {
   }
 
   function recibir() {
-    playFx("recibir");
     refrescar();
     useChestQueue.setState((s) => ({ queue: s.queue.slice(1) }));
   }
@@ -200,10 +193,10 @@ function ChestView({ chest }: { chest: ChestRef }) {
   const enRuleta = phase === "ruleta" || phase === "listo";
 
   return (
-    <Animated.View style={StyleSheet.absoluteFill} entering={FadeIn.duration(180)} exiting={FadeOut.duration(160)}>
+    <Animated.View style={StyleSheet.absoluteFill} entering={FadeIn.duration(360)} exiting={FadeOut.duration(220)}>
       <ChestBackground kind={chest.kind} />
       <View style={[styles.body, { paddingTop: insets.top + height * 0.08, paddingBottom: insets.bottom + 28 }]}>
-        <Animated.View key={enRuleta ? "premio" : "cofre"} entering={FadeInDown.duration(260).delay(60)} style={{ alignItems: "center" }}>
+        <Animated.View key={enRuleta ? "premio" : "cofre"} entering={FadeInDown.duration(520).delay(120).easing(Easing.out(Easing.cubic))} style={{ alignItems: "center" }}>
           <Text style={styles.title} adjustsFontSizeToFit numberOfLines={1}>
             {enRuleta ? t("cofre.tuPremio") : epico ? t("cofre.epico") : t("cofre.ganaste")}
           </Text>
@@ -212,7 +205,7 @@ function ChestView({ chest }: { chest: ChestRef }) {
 
         <View style={styles.middle}>
           {!enRuleta ? (
-            <Animated.View entering={ZoomIn.springify().damping(13).mass(0.55).stiffness(220)} exiting={FadeOut.duration(180)} style={{ alignItems: "center" }}>
+            <Animated.View entering={FadeInDown.duration(650).delay(180).easing(Easing.out(Easing.cubic))} exiting={FadeOut.duration(180)} style={{ alignItems: "center" }}>
               <Pressable onPress={abrir} hitSlop={20} accessibilityRole="button" accessibilityLabel={t("cofre.tocar")}>
                 <Animated.View style={bobStyle}>
                   {/* Los 4 cuadros montados a la vez (solo cambia la opacidad): cambiar el
@@ -223,7 +216,7 @@ function ChestView({ chest }: { chest: ChestRef }) {
                         key={k}
                         source={FRAMES[k]}
                         fadeDuration={0}
-                        style={[StyleSheet.absoluteFill, { opacity: k === frame ? 1 : 0 }]}
+                        style={{ position: "absolute", left: 0, top: 0, width: chestW, height: chestW, opacity: k === frame ? 1 : 0 }}
                         resizeMode="contain"
                       />
                     ))}

@@ -5,6 +5,7 @@ import type { AuthUser } from "@recallyah/schemas";
 import { api } from "../lib/api";
 import { brand } from "../theme/theme";
 import { brandFonts } from "../theme/fonts";
+import { AppleLogo, GoogleLogo } from "./SocialIcons";
 
 // "Continuar con Apple / Google" (Oscar, 16 oct). MISMO CORREO = MISMA CUENTA:
 // el backend liga por correo verificado, así que si alguien creó la cuenta con
@@ -102,7 +103,14 @@ export function SocialLogin({ onDone, onError }: { onDone: (u: AuthUser) => void
       </View>
       {showApple ? (
         <Pressable onPress={() => void conApple()} disabled={!!busy} style={[styles.btn, styles.apple]} accessibilityRole="button">
-          {busy === "apple" ? <ActivityIndicator color="#fff" /> : <Text style={[styles.txt, { color: "#fff" }]}>{tr("auth.social.apple")}</Text>}
+          {busy === "apple" ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <>
+              <AppleLogo size={20} />
+              <Text style={[styles.txt, { color: "#fff" }]}>{tr("auth.social.apple")}</Text>
+            </>
+          )}
         </Pressable>
       ) : null}
       {showGoogle ? (
@@ -111,7 +119,7 @@ export function SocialLogin({ onDone, onError }: { onDone: (u: AuthUser) => void
             <ActivityIndicator color={brand.tinta} />
           ) : (
             <>
-              <Text style={styles.g}>G</Text>
+              <GoogleLogo size={20} />
               <Text style={styles.txt}>{tr("auth.social.google")}</Text>
             </>
           )}
@@ -129,6 +137,5 @@ const styles = StyleSheet.create({
   btn: { height: 48, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
   apple: { backgroundColor: "#000" },
   google: { backgroundColor: "#fff", borderWidth: 1, borderColor: brand.tintaTrack },
-  g: { fontFamily: brandFonts.h800, fontSize: 18, color: "#4285F4" },
   txt: { fontFamily: brandFonts.h700, fontSize: 15, color: brand.tinta },
 });
