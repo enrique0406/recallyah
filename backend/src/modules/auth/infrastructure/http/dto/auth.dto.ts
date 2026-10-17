@@ -53,6 +53,7 @@ export class LoginDto {
 export class GoogleDto {
   // ID token (JWT) que devuelve Google Identity Services en el navegador.
   @IsString()
+  @MaxLength(4096)
   idToken!: string;
 }
 
@@ -138,8 +139,8 @@ export class OnboardingProfileDto {
 
   @IsOptional()
   @IsInt()
-  @IsIn([15, 30, 90, 180, 365])
-  cicloDias?: 15 | 30 | 90 | 180 | 365;
+  @IsIn([7, 15, 30, 90, 180, 365])
+  cicloDias?: 7 | 15 | 30 | 90 | 180 | 365;
 }
 
 export class UpdateProfileDto {

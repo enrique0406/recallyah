@@ -1,6 +1,6 @@
 // Copia de recallyah-mono/apps/mobile/src/features/onboarding (misma lógica en la app y la web).
 export const META_DIAS = 90;
-export const CICLO_DIAS = [15, 30, 90, 180, 365] as const;
+export const CICLO_DIAS = [7, 15, 30, 90, 180, 365] as const;
 export type CicloDias = (typeof CICLO_DIAS)[number];
 
 export interface GoalCycle {

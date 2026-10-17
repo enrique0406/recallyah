@@ -15,7 +15,7 @@ export const FREE_LIMITS = {
   events: 3, // eventos de fecha fija (calendario)
   stepsPerRoutine: 3,
   tags: 5,
-  aiPerDay: 3, // pedidos diarios a la IA (lo aplica AiQuotaGuard en el backend)
+  aiPerMonth: 5, // pedidos MENSUALES a la IA del plan gratis (lo aplica AiQuotaGuard en el backend)
   aiWords: 50,
 } as const;
 

@@ -1,6 +1,19 @@
 export default {
   onboarding: {
     progreso: "Étape {{current}} sur {{total}}",
+    bienvenida: {
+      titulo: "Bienvenue sur Recallyah, {{name}}",
+      tituloSin: "Bienvenue sur Recallyah",
+      sub: "Avant de commencer, nous allons vous poser quelques questions.",
+      comenzar: "Commencer",
+    },
+    duracion: {
+      titulo: "En combien de jours voulez-vous y arriver ?",
+      dias: "{{n}} jours",
+    },
+    variasHint: "Vous pouvez en choisir plusieurs.",
+    proRecomendado: "Recommandé",
+    proElegido: "Pro choisi",
     errorGuardar: "Impossible d'enregistrer le questionnaire. Réessayer.",
     categoria: {
       titulo: "Sur quoi voulez-vous vous concentrer ?",
@@ -11,7 +24,7 @@ export default {
       subtitulo: "On en déduira une habitude antidote.",
     },
     meta: {
-      titulo: "Votre objectif à 3 mois",
+      titulo: "Votre objectif",
       subtitulo: "Une direction concrète. Vous la reverrez dans votre profil.",
       otra: "Un autre objectif",
       placeholder: "Écrire votre objectif",
@@ -224,6 +237,7 @@ export default {
         titulo: "Quelle est votre prochaine date ?",
         error: "Impossible d'enregistrer la date. Réessayer.",
         opciones: {
+          7: "7 jours",
           15: "15 jours",
           30: "30 jours",
           90: "3 mois",

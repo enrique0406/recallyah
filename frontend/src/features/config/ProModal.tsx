@@ -15,7 +15,7 @@ const FREE_FEATURES: [string, Record<string, number>?][] = [
   ['general.tienda.pro.freeTipos', { routines: FREE_LIMITS.routines, habits: FREE_LIMITS.habits, events: FREE_LIMITS.events }],
   ['general.tienda.pro.freeMini', { count: FREE_LIMITS.stepsPerRoutine }],
   ['pro.free.etiquetas', { tags: FREE_LIMITS.tags }],
-  ['pro.free.iaPorDia', { aiPerDay: FREE_LIMITS.aiPerDay }],
+  ['pro.free.iaPorDia', { aiPerMonth: FREE_LIMITS.aiPerMonth }],
   ['pro.free.dictado', { aiWords: FREE_LIMITS.aiWords }],
   ['pro.compartidoLista'],
 ];

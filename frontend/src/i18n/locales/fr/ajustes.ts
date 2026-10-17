@@ -20,9 +20,9 @@ export default {
       pro: "Recallyah Pro",
       mejorar: "Passer à Pro",
       textoPro:
-        "Événements illimités, {{tags}} étiquettes et {{ai}} requêtes à l'IA par jour. Merci pour votre soutien ! ✨",
+        "Événements illimités, {{tags}} étiquettes et {{ai}} requêtes à l'IA par mois. Merci pour votre soutien ! ✨",
       textoFree:
-        "Ce forfait inclut {{events}} événements, {{tags}} étiquettes et {{ai}} requêtes à l'IA par jour. Avec Pro : événements illimités, {{tagsPro}} étiquettes et {{aiPro}} requêtes par jour.",
+        "Ce forfait inclut {{events}} événements, {{tags}} étiquettes et {{ai}} requêtes à l'IA par mois. Avec Pro : événements illimités, {{tagsPro}} étiquettes et {{aiPro}} requêtes par jour.",
       verPro: "Voir le forfait Pro",
     },
     eventos: {

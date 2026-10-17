@@ -20,9 +20,9 @@ export default {
       pro: "Recallyah Pro",
       mejorar: "Upgrade to Pro",
       textoPro:
-        "Unlimited events, {{tags}} tags, and {{ai}} AI requests per day. Thanks for the support! ✨",
+        "Unlimited events, {{tags}} tags, and {{ai}} AI requests per month. Thanks for the support! ✨",
       textoFree:
-        "This plan includes {{events}} events, {{tags}} tags, and {{ai}} AI requests per day. With Pro: unlimited events, {{tagsPro}} tags, and {{aiPro}} requests per day.",
+        "This plan includes {{events}} events, {{tags}} tags, and {{ai}} AI requests per month. With Pro: unlimited events, {{tagsPro}} tags, and {{aiPro}} requests per day.",
       verPro: "See the Pro plan",
     },
     eventos: {

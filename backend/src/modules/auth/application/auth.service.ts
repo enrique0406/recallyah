@@ -177,7 +177,9 @@ export class AuthService {
   async requestPasswordReset(email: string): Promise<void> {
     const e = this.normalizeEmail(email);
     const user = await this.prisma.user.findUnique({ where: { email: e } });
-    if (!user?.passwordHash) return; // sin cuenta con contraseña → no se manda nada
+    // Sin contraseña pero con correo verificado (entró con Google/Apple, o se le
+    // borró la clave al ligar) → también puede crearse una por este enlace.
+    if (!user || (!user.passwordHash && !user.emailVerified)) return;
     const token = this.jwt.sign(
       { sub: user.id, purpose: 'pwd-reset', tv: user.tokenVersion },
       { expiresIn: '1h' },
@@ -282,6 +284,7 @@ export class AuthService {
     }
     let email: string | undefined;
     let name: string | undefined;
+    let sub: string | undefined;
     let emailVerified = false;
     try {
       const ticket = await this.google.verifyIdToken({
@@ -289,12 +292,14 @@ export class AuthService {
         audience: this.googleAudiences,
       });
       const payload = ticket.getPayload();
+      sub = payload?.sub;
       email = payload?.email;
       name = payload?.name;
       emailVerified = payload?.email_verified === true;
     } catch {
       throw new UnauthorizedException('No se pudo verificar la sesión de Google.');
     }
+    if (!sub) throw new UnauthorizedException('No se pudo verificar la sesión de Google.');
     if (!email) throw new UnauthorizedException('Google no devolvió un correo.');
     // REQUISITO al encender Google login: el correo tiene que estar VERIFICADO por
     // Google. Sin esto, ligamos la cuenta por un correo que el titular de Google no
@@ -304,7 +309,7 @@ export class AuthService {
       throw new UnauthorizedException('Tu correo de Google no está verificado.');
     }
 
-    return this.result(await this.linkByEmail(email, name));
+    return this.result(await this.linkIdentity('googleSub', sub, email, name));
   }
 
   /**
@@ -314,42 +319,87 @@ export class AuthService {
   async loginWithApple(identityToken: string, name?: string): Promise<AuthResult> {
     if (!this.appleAudiences.length) throw new UnauthorizedException('Apple no está configurado en el backend.');
     let email: string | undefined;
+    let sub: string | undefined;
     let verified = false;
     try {
       const { payload } = await jwtVerify(identityToken, APPLE_JWKS, { issuer: APPLE_ISSUER, audience: this.appleAudiences });
+      sub = typeof payload.sub === 'string' ? payload.sub : undefined;
       email = typeof payload.email === 'string' ? payload.email : undefined;
       verified = payload.email_verified === true || payload.email_verified === 'true';
     } catch {
       throw new UnauthorizedException('No se pudo verificar la sesión de Apple.');
     }
+    if (!sub) throw new UnauthorizedException('No se pudo verificar la sesión de Apple.');
+    // Apple manda el correo SOLO si el token lo trae; con el `sub` ya ligado se
+    // entra igual aunque no venga.
+    const linked = await this.prisma.user.findUnique({ where: { appleSub: sub } });
+    if (linked) return this.result(await this.fillName(linked, name));
     if (!email) throw new UnauthorizedException('Apple no devolvió un correo.');
     // Igual que Google: solo se liga por un correo que Apple garantiza.
     if (!verified) throw new UnauthorizedException('Su correo de Apple no está verificado.');
-    return this.result(await this.linkByEmail(email, name));
+    return this.result(await this.linkIdentity('appleSub', sub, email, name));
   }
 
   /**
-   * MISMO CORREO = MISMA CUENTA (Oscar, 16 oct): si ya existe una cuenta con ese
-   * correo (creada con contraseña, con Google o con Apple), se entra a esa. El
-   * proveedor ya verificó el correo, así que la cuenta queda verificada. El
-   * nombre solo se completa si la cuenta no tenía uno (nunca pisa el que eligió).
+   * MISMO CORREO = MISMA CUENTA (Oscar, 16 oct). Orden:
+   *  1. Ya hay cuenta con este `sub` del proveedor → esa (aunque haya cambiado
+   *     el correo en Google/Apple; no se duplica).
+   *  2. Hay cuenta con el mismo correo (con contraseña, Google o Apple) → se liga
+   *     el `sub` y se entra. El proveedor verificó el correo, así que la cuenta
+   *     queda verificada. Si la cuenta tenía contraseña y su correo NUNCA se
+   *     verificó, alguien pudo registrarla antes que el dueño real del correo
+   *     (pre-registro): se borra esa contraseña y se cierran sus sesiones
+   *     (Oscar, 16 oct). El dueño puede crear una nueva con "olvidé mi contraseña".
+   *  3. Si no, se crea la cuenta.
+   * El nombre solo se completa si la cuenta no tenía uno (nunca pisa el que eligió).
    */
-  private async linkByEmail(email: string, name?: string): Promise<User> {
+  private async linkIdentity(
+    field: 'googleSub' | 'appleSub',
+    sub: string,
+    email: string,
+    name?: string,
+  ): Promise<User> {
+    const where: Prisma.UserWhereUniqueInput = field === 'googleSub' ? { googleSub: sub } : { appleSub: sub };
+    const bySub = await this.prisma.user.findUnique({ where });
+    if (bySub) return this.fillName(bySub, name);
+
     const e = this.normalizeEmail(email);
     const nombre = name?.trim() || null;
     const existing = await this.prisma.user.findUnique({ where: { email: e } });
     if (existing) {
-      const data: Prisma.UserUpdateInput = {};
+      // El correo ya está ligado a OTRA cuenta de este proveedor (p. ej. un correo
+      // de empresa reasignado a otra persona): no se entra por correo.
+      if (existing[field] && existing[field] !== sub) {
+        throw new UnauthorizedException('Este correo ya está ligado a otra cuenta. Entre con su contraseña.');
+      }
+      const data: Prisma.UserUpdateInput = { [field]: sub };
       if (!existing.name && nombre) data.name = nombre;
       if (!existing.emailVerified) {
         data.emailVerified = true;
         data.emailVerifiedAt = new Date();
+        if (existing.passwordHash) {
+          data.passwordHash = null;
+          data.tokenVersion = { increment: 1 };
+        }
       }
-      return Object.keys(data).length ? this.prisma.user.update({ where: { id: existing.id }, data }) : existing;
+      return this.prisma.user.update({ where: { id: existing.id }, data });
     }
     return this.prisma.user.create({
-      data: { email: e, name: nombre, characterId: randomCharacterId(), emailVerified: true, emailVerifiedAt: new Date() },
+      data: {
+        email: e,
+        name: nombre,
+        [field]: sub,
+        characterId: randomCharacterId(),
+        emailVerified: true,
+        emailVerifiedAt: new Date(),
+      },
     });
+  }
+
+  private async fillName(user: User, name?: string): Promise<User> {
+    const nombre = name?.trim();
+    if (user.name || !nombre) return user;
+    return this.prisma.user.update({ where: { id: user.id }, data: { name: nombre } });
   }
 
   async me(userId: string): Promise<PublicUser | null> {

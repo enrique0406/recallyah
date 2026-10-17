@@ -12,7 +12,7 @@ import { ReportAiDto } from './dto/report.dto';
 
 // La IA cuesta tokens de OpenAI. Dos capas:
 //   - @Throttle: 20 llamadas / 60s por IP (frena ráfagas).
-//   - AiQuotaGuard: cap DIARIO por usuario (frena el goteo caro; AI_DAILY_LIMIT).
+//   - AiQuotaGuard: cap por usuario (gratis: mensual · Pro: diario) (frena el goteo caro; AI_DAILY_LIMIT).
 // El orden importa: JwtAuthGuard primero (pone req.user), luego el cap por user.
 @Throttle({ default: { ttl: 60000, limit: 20 } })
 @UseGuards(JwtAuthGuard)

@@ -7,7 +7,7 @@ export interface OnboardingProfile {
   insignia: string;
   completadoEn: string;
   cicloInicio?: string;
-  cicloDias?: 15 | 30 | 90 | 180 | 365;
+  cicloDias?: 7 | 15 | 30 | 90 | 180 | 365;
 }
 
 // Cuentas viejas (columna JSON null) y payloads rotos → null.
@@ -47,7 +47,8 @@ export function parseOnboardingProfile(value: unknown): OnboardingProfile | null
     ...(typeof v.cicloInicio === 'string' && v.cicloInicio.trim()
       ? { cicloInicio: v.cicloInicio }
       : {}),
-    ...(v.cicloDias === 15 ||
+    ...(v.cicloDias === 7 ||
+    v.cicloDias === 15 ||
     v.cicloDias === 30 ||
     v.cicloDias === 90 ||
     v.cicloDias === 180 ||

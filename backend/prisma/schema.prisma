@@ -80,6 +80,11 @@ model User {
   // token queda inválido. Incrementar = cerrar TODAS las sesiones (otros
   // dispositivos / token robado). Se incrementa en "cerrar todo".
   tokenVersion    Int       @default(0)
+  // Identidad estable del proveedor (claim `sub` del token de Google / Apple).
+  // Se busca primero por acá: si el usuario cambia el correo de su cuenta de
+  // Google o Apple, sigue entrando a la misma cuenta (no se duplica).
+  googleSub       String?   @unique @db.VarChar(255)
+  appleSub        String?   @unique @db.VarChar(255)
   // Verificación de correo (no bloquea el login; informativa por ahora).
   emailVerified   Boolean   @default(false)
   emailVerifiedAt DateTime?
