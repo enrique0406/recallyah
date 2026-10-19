@@ -1,70 +1,336 @@
-/* Términos y privacidad de Recallyah Board: página de lectura simple. */
-.bl {
+/* ============================================================================
+   Términos y privacidad de Recallyah Board.
+   Misma identidad que /board/gimnasios: portada noche ciruela, texto en tinta
+   sobre marfil, acento vino. Dos columnas (índice fijo + documento) en pantallas
+   anchas; en celular el índice es un desplegable y el texto ocupa todo el ancho.
+   ========================================================================== */
+
+.gb.bl {
   min-height: 100vh;
-  background: #fffbf3;
-  color: #2a1220;
-  font-family: 'Schibsted Grotesk', system-ui, sans-serif;
+  /* #root fija la altura al viewport: sin esto el fondo se corta al hacer scroll. */
+  height: max-content;
+  background: var(--ivory);
 }
-.bl a {
-  color: inherit;
+
+/* ---------- barra ---------- */
+.bl-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(27, 16, 24, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding-top: env(safe-area-inset-top, 0px);
 }
-.bl-head {
-  max-width: 760px;
+.bl-bar-in {
+  max-width: var(--max);
   margin: 0 auto;
-  padding: calc(1rem + env(safe-area-inset-top, 0px)) 1.25rem 0;
+  padding: 0.75rem var(--gutter);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 1rem;
 }
-.bl-head > a:last-child {
+.bl-bar nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.8rem, 3vw, 1.6rem);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.bl-bar nav a {
+  color: rgba(255, 251, 243, 0.62);
+  transition: color 0.15s;
+}
+.bl-bar nav a:hover,
+.bl-bar nav a.is-on {
+  color: var(--ivory);
+}
+.bl-bar nav a.is-on {
+  box-shadow: 0 2px 0 var(--gold);
+  padding-bottom: 2px;
+}
+.bl-bar nav .bl-back {
+  padding: 0.4rem 0.9rem;
+  border-radius: 99px;
+  background: rgba(255, 251, 243, 0.1);
+  color: var(--ivory);
+}
+
+/* ---------- portada ---------- */
+.bl-hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--night);
+  color: var(--ivory);
+  text-align: center;
+  padding: clamp(3rem, 9vw, 5.5rem) var(--gutter) clamp(3.5rem, 10vw, 6rem);
+}
+.bl-hero-glow {
+  position: absolute;
+  inset: -30% 0 auto 0;
+  height: 120%;
+  background: radial-gradient(60% 60% at 50% 0%, rgba(142, 47, 75, 0.55), transparent 70%);
+  pointer-events: none;
+}
+.bl-kicker {
+  position: relative;
+  margin: 0 0 1rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  font-size: 0.95rem;
-  color: #8e2f4b;
-  text-decoration: none;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-light);
 }
-.bl-main {
-  max-width: 760px;
+.bl-hero h1 {
+  position: relative;
   margin: 0 auto;
-  padding: 2.5rem 1.25rem 5rem;
-  line-height: 1.65;
-}
-.bl-main h1 {
-  font-family: 'Bricolage Grotesque', sans-serif;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  font-size: clamp(1.9rem, 6vw, 2.8rem);
-  line-height: 1.08;
-  margin: 0;
+  max-width: 18ch;
+  font-size: clamp(2rem, 7vw, 3.8rem);
+  line-height: 1.04;
+  text-wrap: balance;
 }
 .bl-meta {
-  margin: 0.6rem 0 2rem;
-  color: #6b5563;
-  font-size: 0.92rem;
+  position: relative;
+  margin: 1.4rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
 }
-.bl-main h2 {
-  font-family: 'Bricolage Grotesque', sans-serif;
-  font-size: 1.35rem;
-  margin: 2.2rem 0 0.4rem;
+.bl-meta span {
+  padding: 0.4rem 0.9rem;
+  border-radius: 99px;
+  background: rgba(255, 251, 243, 0.09);
+  color: rgba(255, 251, 243, 0.8);
+  font-size: 0.85rem;
+  font-weight: 600;
 }
-.bl-main p {
-  margin: 0.7rem 0;
+
+/* ---------- cuerpo ---------- */
+.bl-layout {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vw, 3.5rem) var(--gutter) 5rem;
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
 }
-.bl-main ul {
+.bl-doc {
+  min-width: 0;
+}
+.bl-lead {
+  margin: 0 0 1rem;
+  font-size: clamp(1.08rem, 3.2vw, 1.25rem);
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+/* índice */
+.bl-toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.bl-toc a {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 12px;
+  font-size: 0.93rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--muted);
+  transition: background 0.15s, color 0.15s;
+}
+.bl-toc a span {
+  flex: 0 0 auto;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.74rem;
+  background: var(--wine-soft);
+  color: var(--wine);
+}
+.bl-toc a:hover {
+  background: var(--wine-soft);
+  color: var(--ink);
+}
+.bl-toc a.is-active {
+  background: var(--ink);
+  color: var(--ivory);
+}
+.bl-toc a.is-active span {
+  background: rgba(255, 251, 243, 0.16);
+  color: var(--gold-light);
+}
+.bl-toc-m {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+}
+.bl-toc-m summary {
+  padding: 0.95rem 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+}
+.bl-toc-m summary::-webkit-details-marker {
+  display: none;
+}
+.bl-toc-m summary::after {
+  content: '+';
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--wine);
+}
+.bl-toc-m[open] summary::after {
+  content: '–';
+}
+.bl-toc-m ol {
+  padding: 0 0.5rem 0.7rem;
+}
+.bl-toc-d {
+  display: none;
+}
+
+/* secciones */
+.bl-sec {
+  scroll-margin-top: 84px;
+  padding: clamp(1.3rem, 4vw, 2rem);
+  margin-top: 1rem;
+  border-radius: 24px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.bl-sec h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0 0 0.9rem;
+  font-size: clamp(1.25rem, 4vw, 1.6rem);
+  line-height: 1.15;
+}
+.bl-sec h2 span {
+  flex: 0 0 auto;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.95rem;
+  background: var(--ink);
+  color: var(--gold-light);
+}
+.bl-sec p,
+.bl-sec li {
+  font-size: 1.02rem;
+  line-height: 1.65;
+  color: #3b2733;
+}
+.bl-sec p {
   margin: 0.6rem 0;
-  padding-left: 1.2rem;
 }
-.bl-main li {
-  margin: 0.45rem 0;
+.bl-sec strong {
+  color: var(--ink);
 }
-.bl-other {
-  margin-top: 3rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid rgba(42, 18, 32, 0.1);
+.bl-sec ul {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+}
+.bl-sec li {
+  position: relative;
+  padding-left: 1.4rem;
+  margin: 0.55rem 0;
+}
+.bl-sec li::before {
+  content: '';
+  position: absolute;
+  left: 0.15rem;
+  top: 0.62em;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--wine);
+}
+
+/* ayuda y enlaces finales */
+.bl-help {
+  margin-top: 1.5rem;
+  padding: clamp(1.3rem, 4vw, 2rem);
+  border-radius: 24px;
+  background: var(--sand);
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.bl-help b {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 1.25rem;
+}
+.bl-help p {
+  margin: 0.3rem 0 0;
+  color: var(--muted);
+}
+.bl-other {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.6rem;
   font-weight: 700;
 }
 .bl-other a {
-  color: #8e2f4b;
+  color: var(--wine);
+}
+.bl-other a:hover {
+  text-decoration: underline;
+}
+
+/* ---------- pantallas anchas ---------- */
+@media (min-width: 900px) {
+  .bl-layout {
+    grid-template-columns: 270px minmax(0, 1fr);
+    gap: 3rem;
+  }
+  .bl-toc {
+    position: sticky;
+    top: 84px;
+    max-height: calc(100vh - 110px);
+    overflow-y: auto;
+  }
+  .bl-toc-m {
+    display: none;
+  }
+  .bl-toc-d {
+    display: block;
+  }
+  .bl-toc-d > b {
+    display: block;
+    margin: 0 0 0.6rem 0.7rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .bl-sec:first-of-type {
+    margin-top: 1.5rem;
+  }
+  .bl-help {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 480px) {
+  .bl-bar nav a:not(.bl-back):not(.is-on) {
+    display: none;
+  }
 }
