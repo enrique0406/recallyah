@@ -16,6 +16,12 @@ import WhitelistPage from '@/features/landing/WhitelistPage';
 
 // /board/gimnasios va en su propio chunk: el landing normal no lo descarga.
 const GymPage = lazy(() => import('@/features/landing/gym/GymPage'));
+const BoardLegalPage = lazy(() => import('@/features/landing/gym/BoardLegalPage'));
+const boardLegal = (doc: 'terminos' | 'privacidad') => (
+  <Suspense fallback={<div style={{ minHeight: '100vh', background: '#fffbf3' }} />}>
+    <BoardLegalPage doc={doc} />
+  </Suspense>
+);
 const gymPage = (
   <Suspense fallback={<div style={{ minHeight: '100vh', background: '#1b1018' }} />}>
     <GymPage />
@@ -255,6 +261,8 @@ function Root() {
         <Route path="/borrar-cuenta" element={<DeleteAccountRequestScreen />} />
         <Route path="/soporte" element={<SupportScreen />} />
         <Route path="/board/gimnasios" element={gymPage} />
+        <Route path="/board/terminos" element={boardLegal('terminos')} />
+        <Route path="/board/privacidad" element={boardLegal('privacidad')} />
         <Route path="/gimnasios" element={<Navigate to="/board/gimnasios" replace />} />
         <Route path="*" element={<LandingPage />} />
       </Routes>
