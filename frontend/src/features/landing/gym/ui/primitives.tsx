@@ -24,7 +24,14 @@ export function Button({
     return (
       <a className={cls} href={waLink(waText ?? '')} target="_blank" rel="noreferrer">
         <WhatsAppIcon />
-        {cta.label}
+        {cta.short ? (
+          <>
+            <span className="gb-btn-long">{cta.label}</span>
+            <span className="gb-btn-short">{cta.short}</span>
+          </>
+        ) : (
+          cta.label
+        )}
       </a>
     );
   }

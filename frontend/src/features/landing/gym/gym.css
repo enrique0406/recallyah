@@ -1827,3 +1827,130 @@ body.gb-theme {
     padding-top: calc(120px + env(safe-area-inset-top, 0px));
   }
 }
+
+/* ===== navegación en celular: menú desplegable, anclas y módulos compactos ===== */
+.gb section[id] {
+  scroll-margin-top: 88px;
+}
+.gb-menu-btn {
+  display: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(255, 251, 243, 0.12);
+  cursor: pointer;
+  position: relative;
+  flex: 0 0 auto;
+}
+.gb-header.is-scrolled .gb-menu-btn,
+.gb-header.is-menu .gb-menu-btn {
+  background: var(--wine-soft);
+}
+.gb-menu-btn span {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ivory);
+  transition: transform 0.25s var(--ease), top 0.25s var(--ease);
+}
+.gb-header.is-scrolled .gb-menu-btn span,
+.gb-header.is-menu .gb-menu-btn span {
+  background: var(--ink);
+}
+.gb-menu-btn span:nth-child(1) {
+  top: 16px;
+}
+.gb-menu-btn span:nth-child(2) {
+  top: 26px;
+}
+.gb-header.is-menu .gb-menu-btn span:nth-child(1) {
+  top: 21px;
+  transform: rotate(45deg);
+}
+.gb-header.is-menu .gb-menu-btn span:nth-child(2) {
+  top: 21px;
+  transform: rotate(-45deg);
+}
+.gb-menu {
+  pointer-events: auto;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  padding: calc(92px + env(safe-area-inset-top, 0px)) 1.25rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  background: var(--ivory);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5rem;
+  overflow-y: auto;
+}
+.gb-menu[hidden] {
+  display: none;
+}
+.gb-menu nav {
+  display: flex;
+  flex-direction: column;
+}
+.gb-menu nav a {
+  padding: 1.05rem 0.2rem;
+  border-bottom: 1px solid var(--line);
+  font: 800 1.5rem 'Bricolage Grotesque', sans-serif;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.gb-menu nav a.gb-menu-alt {
+  font: 600 1.05rem 'Schibsted Grotesk', sans-serif;
+  color: var(--muted);
+  border-bottom: 0;
+}
+.gb-menu .gb-btn {
+  width: 100%;
+}
+@media (max-width: 1100px) {
+  .gb-menu-btn {
+    display: block;
+  }
+}
+@media (min-width: 1101px) {
+  .gb-menu {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .gb-header-end {
+    gap: 0.5rem;
+  }
+  .gb-header-end .gb-btn-long {
+    display: none;
+  }
+  .gb-header-end .gb-btn-short {
+    display: inline;
+  }
+  .gb-modules ul {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .gb-modules li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.55rem;
+    padding: 0.9rem;
+    font-size: 0.88rem;
+    line-height: 1.25;
+  }
+}
+
+/* menú desplegable: lista a todo el ancho y sin el botón flotante encima */
+.gb-header .gb-menu nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  align-items: stretch;
+}
+body:has(.gb-header.is-menu) .gb-wa-float {
+  display: none;
+}
