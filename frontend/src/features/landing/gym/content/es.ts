@@ -270,8 +270,8 @@ const es: GymContent = {
   footer: {
     links: [
       { label: 'Recallyah para personas', to: '/' },
-      { label: 'Términos', to: '/legal/terminos' },
-      { label: 'Privacidad', to: '/legal/privacidad' },
+      { label: 'Términos', to: '/board/terminos' },
+      { label: 'Privacidad', to: '/board/privacidad' },
       { label: 'Soporte', to: '/soporte' },
     ],
     follow: 'Síganos',
