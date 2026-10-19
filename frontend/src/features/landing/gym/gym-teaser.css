@@ -180,17 +180,33 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  background: #1b1018;
-  color: #fff;
+  background: #f5b53f;
+  color: #2a1220;
+  font-weight: 800;
   border-radius: 99px;
-  padding: 0.35rem 0.85rem;
+  padding: 0.4rem 0.95rem;
+  box-shadow: 0 0 0 0 rgba(245, 181, 63, 0.7);
+  animation: lpw-gym-pulse 2.4s ease-out infinite;
 }
 .lpw-header-nav a.lpw-nav-gym::before {
   content: '';
   width: 0.45rem;
   height: 0.45rem;
   border-radius: 50%;
-  background: #d9a441;
+  background: #8e2f4b;
+}
+@keyframes lpw-gym-pulse {
+  70% {
+    box-shadow: 0 0 0 0.7rem rgba(245, 181, 63, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 181, 63, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lpw-header-nav a.lpw-nav-gym {
+    animation: none;
+  }
 }
 @media (max-width: 1360px) {
   .lpw-header-nav a[href='#hashtags'],
@@ -204,27 +220,28 @@
   justify-content: center;
   align-items: center;
   gap: 0.35rem 0.6rem;
-  margin-top: 1.4rem;
-  padding: 0.45rem 0.5rem 0.45rem 1rem;
+  margin-top: 1.6rem;
+  padding: 0.55rem 0.6rem 0.55rem 1.3rem;
   border-radius: 99px;
-  background: rgba(27, 16, 24, 0.85);
+  background: #1b1018;
   color: #fff;
-  font-size: 0.9rem;
-  transition: background 0.15s;
+  font-size: 1.02rem;
+  box-shadow: 0 0.45rem 0 rgba(142, 47, 75, 0.45);
+  transition: background 0.15s, transform 0.15s;
 }
 .lpw-gym-banner:hover {
-  background: #1b1018;
+  transform: translateY(-2px);
 }
 .lpw-gym-banner-q {
   font-weight: 600;
   opacity: 0.8;
 }
 .lpw-gym-banner-cta {
-  background: #fffbf3;
-  color: #1b1018;
-  font-weight: 700;
+  background: #f5b53f;
+  color: #2a1220;
+  font-weight: 800;
   border-radius: 99px;
-  padding: 0.3rem 0.85rem;
+  padding: 0.45rem 1.05rem;
 }
 .lpw-wa-float {
   position: fixed;
@@ -317,4 +334,24 @@
 }
 .lpw-wa-float {
   bottom: calc(clamp(1rem, 2.5vw, 1.4rem) + env(safe-area-inset-bottom, 0px));
+}
+
+/* ----- colores del scroll: coral con barra tinta, como la página ----- */
+html:has(body.lpw-theme) {
+  scrollbar-color: #2a1220 #ef5a78;
+  scrollbar-width: auto;
+}
+html:has(body.lpw-theme)::-webkit-scrollbar {
+  width: 14px;
+}
+html:has(body.lpw-theme)::-webkit-scrollbar-track {
+  background: #ef5a78;
+}
+html:has(body.lpw-theme)::-webkit-scrollbar-thumb {
+  background: #2a1220;
+  border-radius: 99px;
+  border: 3px solid #ef5a78;
+}
+html:has(body.lpw-theme)::-webkit-scrollbar-thumb:hover {
+  background: #8e2f4b;
 }

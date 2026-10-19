@@ -1954,3 +1954,22 @@ body.gb-theme {
 body:has(.gb-header.is-menu) .gb-wa-float {
   display: none;
 }
+
+/* ===== colores del scroll: noche ciruela con barra vino, como la página ===== */
+html:has(body.gb-theme) {
+  scrollbar-color: #8e2f4b #1b1018;
+}
+html:has(body.gb-theme)::-webkit-scrollbar {
+  width: 14px;
+}
+html:has(body.gb-theme)::-webkit-scrollbar-track {
+  background: #1b1018;
+}
+html:has(body.gb-theme)::-webkit-scrollbar-thumb {
+  background: #8e2f4b;
+  border-radius: 99px;
+  border: 3px solid #1b1018;
+}
+html:has(body.gb-theme)::-webkit-scrollbar-thumb:hover {
+  background: #d9a441;
+}

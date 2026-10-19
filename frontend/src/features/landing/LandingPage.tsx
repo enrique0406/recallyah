@@ -477,6 +477,9 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ===== Bloque para gimnasios (Recallyah Board): a mitad de página para que se vea ===== */}
+      <GymTeaser t={t.gym} />
+
       {/* ===== Hashtags: organización flexible en toda la app ===== */}
       <section className="lpw-hashtags" id="hashtags" aria-label={t.hashtags.ariaLabel}>
         <div className="lpw-hashtags-inner">
@@ -573,9 +576,6 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
-
-      {/* ===== Bloque para gimnasios (Recallyah Board) ===== */}
-      <GymTeaser t={t.gym} />
 
       {/* ===== Preguntas frecuentes (acordeón) ===== */}
       <section className="lpw-faq" id="faq" aria-label={t.faq.ariaLabel}>
