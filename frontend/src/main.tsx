@@ -17,6 +17,12 @@ import WhitelistPage from '@/features/landing/WhitelistPage';
 
 // /board/gimnasios va en su propio chunk: el landing normal no lo descarga.
 const GymPage = lazy(() => import('@/features/landing/gym/GymPage'));
+const PersonalLegalPage = lazy(() => import('@/features/legal/PersonalLegalPage'));
+const personalLegal = (doc: 'terminos' | 'privacidad' | 'reembolsos') => (
+  <Suspense fallback={<div style={{ minHeight: '100vh', background: '#1b1018' }} />}>
+    <PersonalLegalPage doc={doc} />
+  </Suspense>
+);
 const BoardLegalPage = lazy(() => import('@/features/landing/gym/BoardLegalPage'));
 const boardLegal = (doc: 'terminos' | 'privacidad') => (
   <Suspense fallback={<div style={{ minHeight: '100vh', background: '#fffbf3' }} />}>
@@ -28,9 +34,6 @@ const gymPage = (
     <GymPage />
   </Suspense>
 );
-import PrivacyScreen from '@/features/legal/screens/PrivacyScreen';
-import TermsScreen from '@/features/legal/screens/TermsScreen';
-import RefundScreen from '@/features/legal/screens/RefundScreen';
 import SupportScreen from '@/features/support/screens/SupportScreen';
 import { useStore } from '@/data/store';
 import { useTheme } from '@/data/theme';
@@ -249,9 +252,9 @@ function Root() {
         <Route path="/restablecer-contrasena" element={<ResetPasswordScreen />} />
         <Route path="/verificar-correo" element={<VerifyEmailScreen />} />
         <Route path="/waitlist" element={<WhitelistPage />} />
-        <Route path="/legal/privacidad" element={<PrivacyScreen />} />
-        <Route path="/legal/terminos" element={<TermsScreen />} />
-        <Route path="/legal/reembolsos" element={<RefundScreen />} />
+        <Route path="/legal/privacidad" element={personalLegal('privacidad')} />
+        <Route path="/legal/terminos" element={personalLegal('terminos')} />
+        <Route path="/legal/reembolsos" element={personalLegal('reembolsos')} />
         {/* Play exige que esta URL responda siempre, aunque el deploy esté en
             modo waitlist: si cae al landing, el revisor la marca como rota.
             Acá va la versión por CORREO, no DeleteAccountScreen: esa hace login
@@ -316,9 +319,9 @@ function Root() {
         <Route path="/gimnasios" element={<Navigate to="/board/gimnasios" replace />} />
         <Route path="/auth" element={<AuthScreen onAuthed={handleAuthed} />} />
         <Route path="/waitlist" element={<WhitelistPage />} />
-        <Route path="/legal/privacidad" element={<PrivacyScreen />} />
-        <Route path="/legal/terminos" element={<TermsScreen />} />
-        <Route path="/legal/reembolsos" element={<RefundScreen />} />
+        <Route path="/legal/privacidad" element={personalLegal('privacidad')} />
+        <Route path="/legal/terminos" element={personalLegal('terminos')} />
+        <Route path="/legal/reembolsos" element={personalLegal('reembolsos')} />
         <Route path="*" element={<Navigate to="/auth" replace />} />
       </Routes>
     );
