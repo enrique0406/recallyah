@@ -60,7 +60,7 @@ export const TERMS: TermsBlock[] = [
   { t: 'li', text: 'Si una cuenta de pago queda sin pagar, Recallyah puede pasarla a modo de solo lectura o suspenderla, siempre avisándole antes. Sus datos no se borran por eso.' },
 
   { t: 'h', text: 'Recallyah Pro para sus clientes' },
-  { t: 'p', text: 'Mientras un cliente esté activo en su gimnasio, recibe **Recallyah Pro incluido** en la app. Cuando deja de estar activo, esa cortesía termina.' },
+  { t: 'p', text: 'Mientras un cliente esté activo en su gimnasio, recibe **Recallyah Pro incluido** en la app. Cuando deja de estar activo, conserva el Pro **un mes más** y después termina.' },
 
   { t: 'h', text: 'Su contenido' },
   {

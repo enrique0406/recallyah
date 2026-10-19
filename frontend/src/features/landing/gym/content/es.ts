@@ -36,7 +36,7 @@ const es: GymContent = {
   band: {
     title: 'Todo lo que su gimnasio usa cada día, en un solo lugar',
     items: [
-      { icon: 'star', label: 'Pro incluido para sus clientes' },
+      { icon: 'star', label: 'Pro incluido mientras estén en su gimnasio' },
       { icon: 'monitor', label: 'Sin instalación' },
       { icon: 'chat', label: 'Le atiende el equipo de Recallyah' },
       { icon: 'card', label: 'Mensualidades al día' },
