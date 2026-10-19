@@ -16,6 +16,10 @@ const SITEMAP_ROUTES: { path: string; priority: number; changefreq: string }[] =
   { path: '/legal/privacidad', priority: 0.3, changefreq: 'yearly' },
   { path: '/legal/terminos', priority: 0.3, changefreq: 'yearly' },
   { path: '/legal/reembolsos', priority: 0.3, changefreq: 'yearly' },
+  // Recallyah Board (gimnasios): documentos propios, aparte de los de personas.
+  { path: '/board/gimnasios', priority: 0.8, changefreq: 'weekly' },
+  { path: '/board/terminos', priority: 0.3, changefreq: 'yearly' },
+  { path: '/board/privacidad', priority: 0.3, changefreq: 'yearly' },
 ];
 
 // Genera dist/sitemap.xml en el build (emitFile → queda como asset servido en
