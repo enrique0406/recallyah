@@ -58,7 +58,7 @@ export const CONTACTO = "recalliaofficial@gmail.com";
 export const PRIVACIDAD: Documento = {
   titulo: "Política de Privacidad",
   bloques: [
-    { tipo: "meta", texto: "Última actualización: 19 de octubre de 2026" },
+    { tipo: "meta", texto: "Última actualización: 5 de agosto de 2026" },
     {
       tipo: "p",
       texto:
@@ -266,12 +266,6 @@ export const PRIVACIDAD: Documento = {
       texto: `Si vivís en la Unión Europea y considerás que no tratamos tus datos correctamente, tenés derecho a presentar un reclamo ante la autoridad de protección de datos de tu país, además de poder escribirnos directamente a **${CONTACTO}** para resolverlo.`,
     },
 
-    { tipo: "h", texto: "Si tu gimnasio usa Recallyah Board" },
-    { tipo: "p", texto: "Si tu gimnasio usa **Recallyah Board** (su panel de administración), el gimnasio puede guardar y ver datos tuyos que él mismo registra: nombre, correo, teléfono, documento, fecha de nacimiento, contacto de emergencia, pagos de la mensualidad, rutinas asignadas y medidas (por ejemplo, de InBody). Esos datos los carga y gestiona el gimnasio." },
-    { tipo: "li", texto: "El gimnasio **no ve tus notas ni los hábitos que creás vos por tu cuenta**: solo lo que él te asigna y tu avance en esas rutinas." },
-    { tipo: "li", texto: "Solo accede el personal autorizado del gimnasio, cada quien con su propia cuenta y sus permisos." },
-    { tipo: "li", texto: `El gimnasio debe tener tu permiso para registrar tus datos. Si querés corregirlos o eliminarlos, pedíselo a tu gimnasio o escribinos a **${CONTACTO}**.` },
-
     { tipo: "h", texto: "Cambios" },
     {
       tipo: "p",
@@ -285,7 +279,7 @@ export const PRIVACIDAD: Documento = {
 export const TERMINOS: Documento = {
   titulo: "Términos y Condiciones",
   bloques: [
-    { tipo: "meta", texto: "Última actualización: 19 de octubre de 2026" },
+    { tipo: "meta", texto: "Última actualización: 5 de agosto de 2026" },
     {
       tipo: "p",
       texto: `Al usar **Recallyah** aceptás estos términos. Están escritos para ser claros: es una app personal de organización para ayudarte con tus rutinas, hábitos y notas. Podés escribirnos cuando quieras a **${CONTACTO}**.`,
@@ -381,14 +375,6 @@ export const TERMINOS: Documento = {
       texto:
         "Podemos actualizar estos términos; reflejaremos la fecha arriba. Podés dejar de usar la app y **eliminar tu cuenta y todo su contenido** cuando quieras desde **Ajustes → Cuenta → Eliminar cuenta**; la eliminación es permanente e irreversible.",
     },
-
-    { tipo: "h", texto: "Gimnasios (Recallyah Board)" },
-    { tipo: "p", texto: "Si un gimnasio usa **Recallyah Board**, el panel para gimnasios, estas condiciones se suman a las anteriores y aplican al gimnasio y a su personal." },
-    { tipo: "li", texto: "El gimnasio es responsable de los datos de sus clientes que carga en el panel (contacto, pagos, rutinas y medidas) y declara que tiene permiso de ellos para registrarlos." },
-    { tipo: "li", texto: "Cada persona del equipo entra con su propia cuenta y los permisos que le da el jefe. **Confirmar un pago exige la contraseña del jefe o de un gerente**, y queda anotado quién lo registró." },
-    { tipo: "li", texto: "**Un cliente que se agrega no se puede eliminar hasta el mes siguiente.** Primero se da de baja: sigue activo hasta el último día del mes y desde el mes siguiente se puede eliminar. La baja se puede cancelar mientras tanto." },
-    { tipo: "li", texto: "La prueba gratis dura **7 días**. Después, el precio depende de la cantidad de clientes y de sedes, y se acuerda con el equipo de Recallyah antes de cobrar." },
-    { tipo: "li", texto: "Mientras estén activos en su gimnasio, sus clientes reciben Recallyah Pro incluido." },
 
     { tipo: "h", texto: "Contacto" },
     {
@@ -500,7 +486,7 @@ export const REEMBOLSOS: Documento = {
 export const PRIVACIDAD_EN: Documento = {
   titulo: "Privacy Policy",
   bloques: [
-    { tipo: "meta", texto: "Last updated: October 19, 2026" },
+    { tipo: "meta", texto: "Last updated: August 5, 2026" },
     {
       tipo: "p",
       texto:
@@ -699,12 +685,6 @@ export const PRIVACIDAD_EN: Documento = {
       texto: `If you live in the European Union and believe we're not handling your data correctly, you have the right to file a complaint with your country's data protection authority, in addition to writing to us directly at **${CONTACTO}** to resolve it.`,
     },
 
-    { tipo: "h", texto: "If your gym uses Recallyah Board" },
-    { tipo: "p", texto: "If your gym uses **Recallyah Board** (its management panel), the gym can store and see data about you that it records itself: name, email, phone, ID number, date of birth, emergency contact, membership payments, assigned routines and measurements (for example, from InBody). The gym enters and manages this data." },
-    { tipo: "li", texto: "The gym **cannot see your notes or the habits you create on your own**: only what it assigns you and your progress on those routines." },
-    { tipo: "li", texto: "Only authorized gym staff have access, each with their own account and permissions." },
-    { tipo: "li", texto: `The gym must have your permission to record your data. To correct or delete it, ask your gym or write to us at **${CONTACTO}**.` },
-
     { tipo: "h", texto: "Changes" },
     { tipo: "p", texto: "If we update this policy, we'll change the date above. We recommend checking it every once in a while." },
     { tipo: "meta", texto: "Recallyah · a personal organization app · built local-first." },
@@ -714,7 +694,7 @@ export const PRIVACIDAD_EN: Documento = {
 export const TERMINOS_EN: Documento = {
   titulo: "Terms and Conditions",
   bloques: [
-    { tipo: "meta", texto: "Last updated: October 19, 2026" },
+    { tipo: "meta", texto: "Last updated: August 5, 2026" },
     {
       tipo: "p",
       texto: `By using **Recallyah** you accept these terms. They're written to be clear: it's a personal organization app to help you with your routines, habits, and notes. You can write to us anytime at **${CONTACTO}**.`,
@@ -799,14 +779,6 @@ export const TERMINOS_EN: Documento = {
       texto:
         "We may update these terms; we'll reflect the date above. You can stop using the app and **delete your account and all its content** whenever you want from **Settings → Account → Delete account**; deletion is permanent and irreversible.",
     },
-
-    { tipo: "h", texto: "Gyms (Recallyah Board)" },
-    { tipo: "p", texto: "If a gym uses **Recallyah Board**, the gym panel, these terms are added to the ones above and apply to the gym and its staff." },
-    { tipo: "li", texto: "The gym is responsible for the client data it enters in the panel (contact details, payments, routines and measurements) and states that it has their permission to record it." },
-    { tipo: "li", texto: "Each staff member signs in with their own account and the permissions the owner gives them. **Confirming a payment requires the password of the owner or a manager**, and the system records who registered it." },
-    { tipo: "li", texto: "**A client who is added cannot be deleted until the following month.** The client is first scheduled to leave: they stay active until the last day of the month and can be deleted from the following month. The departure can be cancelled in the meantime." },
-    { tipo: "li", texto: "The free trial lasts **7 days**. After that, the price depends on the number of clients and locations, and is agreed with the Recallyah team before any charge." },
-    { tipo: "li", texto: "While they are active at their gym, its clients get Recallyah Pro included." },
 
     { tipo: "h", texto: "Contact" },
     { tipo: "p", texto: `Questions about these terms? Write to us at **${CONTACTO}**.` },
@@ -900,7 +872,7 @@ export const REEMBOLSOS_EN: Documento = {
 export const PRIVACIDAD_PT: Documento = {
   titulo: "Política de Privacidade",
   bloques: [
-    { tipo: "meta", texto: "Última atualização: 19 de outubro de 2026" },
+    { tipo: "meta", texto: "Última atualização: 5 de agosto de 2026" },
     {
       tipo: "p",
       texto:
@@ -1092,12 +1064,6 @@ export const PRIVACIDAD_PT: Documento = {
       texto: `Se você mora na União Europeia e considera que não estamos tratando seus dados corretamente, você tem o direito de apresentar uma reclamação à autoridade de proteção de dados do seu país, além de poder escrever diretamente para **${CONTACTO}** para resolver.`,
     },
 
-    { tipo: "h", texto: "Se a sua academia usa o Recallyah Board" },
-    { tipo: "p", texto: "Se a sua academia usa o **Recallyah Board** (o painel de administração dela), a academia pode guardar e ver dados seus que ela mesma registra: nome, e-mail, telefone, documento, data de nascimento, contato de emergência, pagamentos da mensalidade, rotinas atribuídas e medidas (por exemplo, de InBody). Esses dados são carregados e geridos pela academia." },
-    { tipo: "li", texto: "A academia **não vê as suas notas nem os hábitos que você cria por conta própria**: só o que ela atribui a você e o seu progresso nessas rotinas." },
-    { tipo: "li", texto: "Só tem acesso a equipe autorizada da academia, cada pessoa com a própria conta e as próprias permissões." },
-    { tipo: "li", texto: `A academia deve ter a sua permissão para registrar seus dados. Para corrigi-los ou excluí-los, peça à sua academia ou escreva para **${CONTACTO}**.` },
-
     { tipo: "h", texto: "Alterações" },
     { tipo: "p", texto: "Se atualizarmos esta política, mudaremos a data acima. Recomendamos revisá-la de vez em quando." },
     { tipo: "meta", texto: "Recallyah · app pessoal de organização · feita local-first." },
@@ -1107,7 +1073,7 @@ export const PRIVACIDAD_PT: Documento = {
 export const TERMINOS_PT: Documento = {
   titulo: "Termos e Condições",
   bloques: [
-    { tipo: "meta", texto: "Última atualização: 19 de outubro de 2026" },
+    { tipo: "meta", texto: "Última atualização: 5 de agosto de 2026" },
     {
       tipo: "p",
       texto: `Ao usar a **Recallyah** você aceita estes termos. Eles foram escritos para serem claros: é um app pessoal de organização para ajudar você com suas rotinas, hábitos e notas. Você pode escrever para nós quando quiser em **${CONTACTO}**.`,
@@ -1184,14 +1150,6 @@ export const TERMINOS_PT: Documento = {
       texto:
         "Podemos atualizar estes termos; refletiremos a data acima. Você pode parar de usar o app e **excluir sua conta e todo o seu conteúdo** quando quiser em **Ajustes → Conta → Excluir conta**; a exclusão é permanente e irreversível.",
     },
-
-    { tipo: "h", texto: "Academias (Recallyah Board)" },
-    { tipo: "p", texto: "Se uma academia usa o **Recallyah Board**, o painel para academias, estes termos se somam aos anteriores e se aplicam à academia e à sua equipe." },
-    { tipo: "li", texto: "A academia é responsável pelos dados dos seus clientes que carrega no painel (contato, pagamentos, rotinas e medidas) e declara ter a permissão deles para registrá-los." },
-    { tipo: "li", texto: "Cada pessoa da equipe entra com a própria conta e com as permissões que o dono lhe dá. **Confirmar um pagamento exige a senha do dono ou de um gerente**, e fica registrado quem o lançou." },
-    { tipo: "li", texto: "**Um cliente adicionado não pode ser excluído até o mês seguinte.** Primeiro agenda-se a saída: ele continua ativo até o último dia do mês e, a partir do mês seguinte, pode ser excluído. A saída pode ser cancelada nesse meio-tempo." },
-    { tipo: "li", texto: "O teste grátis dura **7 dias**. Depois, o preço depende da quantidade de clientes e de unidades, e é combinado com a equipe do Recallyah antes de qualquer cobrança." },
-    { tipo: "li", texto: "Enquanto estiverem ativos na academia, os clientes recebem o Recallyah Pro incluído." },
 
     { tipo: "h", texto: "Contato" },
     { tipo: "p", texto: `Dúvidas sobre estes termos? Escreva para **${CONTACTO}**.` },
@@ -1277,7 +1235,7 @@ export const REEMBOLSOS_PT: Documento = {
 export const PRIVACIDAD_FR: Documento = {
   titulo: "Politique de confidentialité",
   bloques: [
-    { tipo: "meta", texto: "Dernière mise à jour : 19 octobre 2026" },
+    { tipo: "meta", texto: "Dernière mise à jour : 5 août 2026" },
     {
       tipo: "p",
       texto:
@@ -1464,12 +1422,6 @@ export const PRIVACIDAD_FR: Documento = {
       texto: `Si vous résidez dans l'Union européenne et estimez que nous ne traitons pas vos données correctement, vous avez le droit d'introduire une réclamation auprès de l'autorité de protection des données de votre pays, en plus de pouvoir nous écrire directement à **${CONTACTO}** pour résoudre la situation.`,
     },
 
-    { tipo: "h", texto: "Si votre salle utilise Recallyah Board" },
-    { tipo: "p", texto: "Si votre salle de sport utilise **Recallyah Board** (son tableau de bord de gestion), elle peut conserver et consulter des données vous concernant qu’elle enregistre elle-même : nom, e-mail, téléphone, pièce d’identité, date de naissance, contact d’urgence, paiements de l’abonnement, routines attribuées et mesures (par exemple, InBody). Ces données sont saisies et gérées par la salle." },
-    { tipo: "li", texto: "La salle **ne voit pas vos notes ni les habitudes que vous créez vous-même** : uniquement ce qu’elle vous attribue et votre progression dans ces routines." },
-    { tipo: "li", texto: "Seul le personnel autorisé de la salle y accède, chacun avec son propre compte et ses droits." },
-    { tipo: "li", texto: `La salle doit avoir votre autorisation pour enregistrer vos données. Pour les corriger ou les supprimer, adressez-vous à votre salle ou écrivez-nous à **${CONTACTO}**.` },
-
     { tipo: "h", texto: "Modifications" },
     { tipo: "p", texto: "Si nous mettons à jour cette politique, nous changerons la date ci-dessus. Nous vous recommandons de la consulter de temps en temps." },
     { tipo: "meta", texto: "Recallyah · application personnelle d'organisation · conçue local-first." },
@@ -1479,7 +1431,7 @@ export const PRIVACIDAD_FR: Documento = {
 export const TERMINOS_FR: Documento = {
   titulo: "Conditions générales d'utilisation",
   bloques: [
-    { tipo: "meta", texto: "Dernière mise à jour : 19 octobre 2026" },
+    { tipo: "meta", texto: "Dernière mise à jour : 5 août 2026" },
     {
       tipo: "p",
       texto: `En utilisant **Recallyah**, vous acceptez ces conditions. Elles sont rédigées pour être claires : il s'agit d'une application personnelle d'organisation pour vous aider avec vos routines, habitudes et notes. Vous pouvez nous écrire à tout moment à **${CONTACTO}**.`,
@@ -1555,14 +1507,6 @@ export const TERMINOS_FR: Documento = {
       texto:
         "Nous pouvons mettre à jour ces conditions ; nous refléterons la date ci-dessus. Vous pouvez cesser d'utiliser l'application et **supprimer votre compte et tout son contenu** quand vous le souhaitez depuis **Paramètres → Compte → Supprimer le compte** ; la suppression est permanente et irréversible.",
     },
-
-    { tipo: "h", texto: "Salles de sport (Recallyah Board)" },
-    { tipo: "p", texto: "Si une salle de sport utilise **Recallyah Board**, le tableau de bord pour salles de sport, ces conditions s’ajoutent aux précédentes et s’appliquent à la salle et à son personnel." },
-    { tipo: "li", texto: "La salle est responsable des données de ses clients qu’elle saisit dans le tableau de bord (coordonnées, paiements, routines et mesures) et déclare avoir leur autorisation pour les enregistrer." },
-    { tipo: "li", texto: "Chaque membre de l’équipe se connecte avec son propre compte et les droits que le gérant lui donne. **Confirmer un paiement exige le mot de passe du propriétaire ou d’un responsable**, et le système enregistre qui l’a saisi." },
-    { tipo: "li", texto: "**Un client ajouté ne peut pas être supprimé avant le mois suivant.** Son départ est d’abord programmé : il reste actif jusqu’au dernier jour du mois et peut être supprimé à partir du mois suivant. Le départ peut être annulé entre-temps." },
-    { tipo: "li", texto: "L’essai gratuit dure **7 jours**. Ensuite, le prix dépend du nombre de clients et de sites, et il est convenu avec l’équipe Recallyah avant tout prélèvement." },
-    { tipo: "li", texto: "Tant qu’ils sont actifs dans leur salle, ses clients bénéficient de Recallyah Pro inclus." },
 
     { tipo: "h", texto: "Contact" },
     { tipo: "p", texto: `Des questions sur ces conditions ? Écrivez-nous à **${CONTACTO}**.` },
@@ -1648,7 +1592,7 @@ export const REEMBOLSOS_FR: Documento = {
 export const PRIVACIDAD_DE: Documento = {
   titulo: "Datenschutzerklärung",
   bloques: [
-    { tipo: "meta", texto: "Letzte Aktualisierung: 19. Oktober 2026" },
+    { tipo: "meta", texto: "Letzte Aktualisierung: 5. August 2026" },
     {
       tipo: "p",
       texto:
@@ -1835,12 +1779,6 @@ export const PRIVACIDAD_DE: Documento = {
       texto: `Wenn Sie in der Europäischen Union leben und der Meinung sind, dass wir Ihre Daten nicht korrekt verarbeiten, haben Sie das Recht, eine Beschwerde bei der Datenschutzbehörde Ihres Landes einzureichen, zusätzlich zur Möglichkeit, uns direkt unter **${CONTACTO}** zu schreiben, um die Angelegenheit zu klären.`,
     },
 
-    { tipo: "h", texto: "Wenn Ihr Fitnessstudio Recallyah Board nutzt" },
-    { tipo: "p", texto: "Wenn Ihr Fitnessstudio **Recallyah Board** (sein Verwaltungspanel) nutzt, kann das Studio Daten über Sie speichern und einsehen, die es selbst erfasst: Name, E-Mail, Telefon, Ausweisnummer, Geburtsdatum, Notfallkontakt, Mitgliedszahlungen, zugewiesene Routinen und Messwerte (zum Beispiel von InBody). Diese Daten erfasst und verwaltet das Studio." },
-    { tipo: "li", texto: "Das Studio **sieht weder Ihre Notizen noch die Gewohnheiten, die Sie selbst anlegen**: nur das, was es Ihnen zuweist, und Ihren Fortschritt bei diesen Routinen." },
-    { tipo: "li", texto: "Zugriff hat nur autorisiertes Studiopersonal, jede Person mit eigenem Konto und eigenen Rechten." },
-    { tipo: "li", texto: `Das Studio muss Ihre Erlaubnis zur Erfassung Ihrer Daten haben. Um sie zu berichtigen oder zu löschen, wenden Sie sich an Ihr Studio oder schreiben Sie uns an **${CONTACTO}**.` },
-
     { tipo: "h", texto: "Änderungen" },
     { tipo: "p", texto: "Wenn wir diese Erklärung aktualisieren, ändern wir das Datum oben. Wir empfehlen, sie von Zeit zu Zeit zu überprüfen." },
     { tipo: "meta", texto: "Recallyah · persönliche Organisations-App · local-first entwickelt." },
@@ -1850,7 +1788,7 @@ export const PRIVACIDAD_DE: Documento = {
 export const TERMINOS_DE: Documento = {
   titulo: "Nutzungsbedingungen",
   bloques: [
-    { tipo: "meta", texto: "Letzte Aktualisierung: 19. Oktober 2026" },
+    { tipo: "meta", texto: "Letzte Aktualisierung: 5. August 2026" },
     {
       tipo: "p",
       texto: `Mit der Nutzung von **Recallyah** akzeptieren Sie diese Bedingungen. Sie sind bewusst klar formuliert: Recallyah ist eine persönliche Organisations-App, die Ihnen bei Routinen, Gewohnheiten und Notizen hilft. Sie können uns jederzeit unter **${CONTACTO}** schreiben.`,
@@ -1926,14 +1864,6 @@ export const TERMINOS_DE: Documento = {
       texto:
         "Wir können diese Bedingungen aktualisieren; wir werden das Datum oben entsprechend anpassen. Sie können die Nutzung der App jederzeit beenden und **Ihr Konto sowie alle Inhalte löschen** unter **Einstellungen → Konto → Konto löschen**; die Löschung ist endgültig und unwiderruflich.",
     },
-
-    { tipo: "h", texto: "Fitnessstudios (Recallyah Board)" },
-    { tipo: "p", texto: "Wenn ein Fitnessstudio **Recallyah Board**, das Panel für Fitnessstudios, nutzt, gelten diese Bedingungen zusätzlich zu den obigen für das Studio und sein Personal." },
-    { tipo: "li", texto: "Das Studio ist für die Kundendaten verantwortlich, die es im Panel erfasst (Kontaktdaten, Zahlungen, Routinen und Messwerte), und erklärt, dass es dafür die Erlaubnis der Kunden hat." },
-    { tipo: "li", texto: "Jede Person im Team meldet sich mit einem eigenen Konto und den Rechten an, die der Inhaber vergibt. **Für die Bestätigung einer Zahlung ist das Passwort des Inhabers oder eines Managers nötig**, und es wird festgehalten, wer sie erfasst hat." },
-    { tipo: "li", texto: "**Ein hinzugefügter Kunde kann erst im folgenden Monat gelöscht werden.** Zuerst wird der Austritt vorgemerkt: Der Kunde bleibt bis zum letzten Tag des Monats aktiv und kann ab dem folgenden Monat gelöscht werden. Der Austritt kann in der Zwischenzeit storniert werden." },
-    { tipo: "li", texto: "Die kostenlose Testphase dauert **7 Tage**. Danach hängt der Preis von der Zahl der Kunden und Standorte ab und wird vor jeder Abrechnung mit dem Recallyah-Team vereinbart." },
-    { tipo: "li", texto: "Solange sie in ihrem Studio aktiv sind, erhalten die Kunden Recallyah Pro inklusive." },
 
     { tipo: "h", texto: "Kontakt" },
     { tipo: "p", texto: `Fragen zu diesen Bedingungen? Schreiben Sie uns an **${CONTACTO}**.` },
