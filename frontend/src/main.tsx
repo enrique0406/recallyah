@@ -218,6 +218,8 @@ function Root() {
   // app): va ANTES que cualquier chequeo de auth/hidratación de abajo.
   if (window.location.pathname.startsWith('/historia/admin')) return <StoryAdmin />;
   if (window.location.pathname.startsWith('/historia')) return <StoryGate />;
+  // La landing para gimnasios es pública: se ve igual con o sin sesión iniciada.
+  if (['/board/gimnasios', '/gimnasios'].includes(window.location.pathname)) return gymPage;
 
   // Al autenticar, vamos a la app (la URL podría ser /auth).
   const handleAuthed = (u: AuthUser) => {
