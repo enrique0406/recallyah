@@ -6,27 +6,27 @@ import type { GymContent } from './types';
 const es: GymContent = {
   meta: { title: 'Recallyah Board · Sistema para gimnasios' },
   waQuick: 'Hola, tengo un gimnasio y me gustaría probar Recallyah Board 7 días gratis.',
+  waDemo: 'Hola, tengo un gimnasio y me gustaría agendar una demo de 15 minutos de Recallyah Board.',
 
   nav: {
     links: [
-      { label: 'Funciones', href: '#funciones' },
-      { label: 'El panel', href: '#panel' },
-      { label: 'Cómo empezar', href: '#empezar' },
+      { label: 'Beneficios', href: '#beneficios' },
+      { label: 'Cómo funciona', href: '#empezar' },
       { label: 'Preguntas', href: '#preguntas' },
       { label: 'Contacto', href: '#contacto' },
     ],
     personas: 'Para personas',
-    cta: { label: 'Probar 7 días gratis', short: 'Probar gratis', href: '#contacto' },
+    cta: { label: 'Escribirnos por WhatsApp', short: 'WhatsApp', whatsapp: true },
   },
 
   hero: {
     trial: { big: '7 días gratis', small: 'para probarlo en su gimnasio' },
-    kicker: 'Sistema para gimnasios',
-    title: 'Ordene su gimnasio.',
-    accent: 'Haga que vuelvan.',
-    sub: 'El sistema de mensualidades que se adapta a su gimnasio. Rutinas y clases en un solo lugar; sus clientes las reciben en la app y vuelven por su racha.',
-    primary: { label: 'Probar 7 días gratis', href: '#contacto' },
-    secondary: { label: 'o escríbanos por WhatsApp', whatsapp: true },
+    kicker: 'Prueba piloto gratis',
+    title: 'Sepa quién debe la mensualidad',
+    accent: 'sin andar apuntando.',
+    sub: 'Un panel sencillo para ver quién está al día y quién está por vencer, en todas sus sedes.',
+    primary: { label: 'Escribirnos por WhatsApp', whatsapp: true },
+    secondary: { label: 'o agende una demo de 15 minutos', whatsapp: true },
     availability: 'Operando en Costa Rica y México',
     shot: 'inicio',
     shotAlt: 'Recallyah Board: inicio con clientes activos, pendientes por pagar y próximas clases',
@@ -69,10 +69,10 @@ const es: GymContent = {
   trial: {
     big: '7',
     unit: 'días gratis',
-    title: 'Pruébelo en su gimnasio antes de decidir.',
-    text: 'Usamos sus datos reales durante una semana y le acompañamos en cada paso.',
-    cta: { label: 'Probar 7 días gratis', href: '#contacto' },
-    note: 'Sin costo y sin compromiso',
+    title: '¿Lo quiere ver en su gimnasio?',
+    text: 'Escríbanos y lo probamos con sus datos reales, con nuestro acompañamiento.',
+    cta: { label: 'Escribirnos por WhatsApp', whatsapp: true },
+    note: 'Prueba piloto gratis',
   },
 
   overview: {
@@ -127,23 +127,23 @@ const es: GymContent = {
   },
 
   benefits: {
-    title: 'Menos tiempo en el cuaderno.',
-    accent: 'Más tiempo en el piso.',
+    title: 'Lo que cambia',
+    accent: 'en su gimnasio.',
     items: [
       {
-        illustration: 'phone',
-        title: 'La rutina llega al celular, no a un papel.',
-        text: 'Usted arma la rutina por carpetas (Pecho, Pierna, Brazo…) con sus días, series y descansos, y la asigna a uno o a varios clientes. La ven en la app, marcan lo que hacen y suman su racha.',
-      },
-      {
         illustration: 'card',
-        title: 'Ninguna mensualidad se le pasa.',
-        text: 'Vea quién está al día, quién vence esta semana y quién se atrasó. Registre el pago con su monto; solo el jefe o un gerente puede confirmarlo.',
+        title: 'Cada mensualidad, bajo control.',
+        text: 'Vea de un vistazo quién está al día, quién vence esta semana y quién se atrasó, en una sede o en todas.',
       },
       {
         illustration: 'calendar',
-        title: 'Ninguna clase se sobrevende.',
-        text: 'Configure horarios, instructores y cupos en un calendario, y avise a la app con un toque. Vea quién se apunta y quién no va.',
+        title: 'Su personal atiende, no anota.',
+        text: 'Los pagos y las rutinas quedan en el panel. Su equipo deja el papel y dedica el tiempo a las personas.',
+      },
+      {
+        illustration: 'phone',
+        title: 'Sus clientes vuelven más.',
+        text: 'Cada cliente ve su rutina en la app, marca lo que hace y suma su racha. Quien ve su avance, sigue viniendo.',
       },
     ],
   },
@@ -216,12 +216,12 @@ const es: GymContent = {
   },
 
   steps: {
-    title: 'Empezar es sencillo.',
-    accent: 'Le acompañamos en cada paso.',
+    title: 'Así de simple.',
+    accent: 'Lo dejamos listo por usted.',
     items: [
-      { title: 'Escríbanos', text: 'Por WhatsApp activamos su prueba de 7 días, sin costo.' },
-      { title: 'Cargamos su gimnasio', text: 'Importamos su lista de clientes desde Excel y le ayudamos con sus sedes, rutinas y clases.' },
-      { title: 'Sus clientes se unen', text: 'Escanean el QR de su sede, reciben su rutina y empiezan a sumar racha.' },
+      { title: 'Lo configuramos', text: 'Usted nos cuenta cómo trabaja su gimnasio. Nosotros cargamos sus clientes, sus planes y sus rutinas.' },
+      { title: 'Lo prueba 7 días gratis', text: 'Lo usa con sus datos reales, sin pagar nada y con nuestro acompañamiento.' },
+      { title: 'Usted decide', text: 'Si le sirve, seguimos. Si no, no pasa nada.' },
     ],
   },
 
@@ -231,19 +231,17 @@ const es: GymContent = {
     side: '¿Tiene otra consulta?',
     sideCta: { label: 'Escríbanos por WhatsApp', whatsapp: true },
     items: [
-      { q: '¿Puedo pasar mi lista de clientes actual?', a: 'Sí. Importe su archivo de Excel; si a alguien le falta un dato, queda en «Por revisar» para que lo complete después. No se pierde ninguno.' },
-      { q: '¿Y si tengo más de una sede?', a: 'Cada sede tiene su ficha, su plan, su QR y su equipo, todo en el mismo panel. Con «Ver sede» elige mirar una o todas.' },
-      { q: '¿Cómo funciona la prueba gratis?', a: 'Tiene 7 días para usar el panel completo con su gimnasio, sin costo y sin compromiso. El equipo de Recallyah le ayuda a configurarlo.' },
-      { q: '¿Sus clientes pagan la app?', a: 'No. Mientras estén activos en su gimnasio reciben Recallyah Pro incluido.' },
-      { q: '¿Cuánto cuesta?', a: 'Depende de la cantidad de clientes y de sedes. Le enviamos una propuesta en colones o en pesos mexicanos.' },
-      { q: '¿En qué países funciona?', a: 'Hoy operamos en Costa Rica y México.' },
+      { q: '¿Es difícil de usar?', a: 'No. Está hecho para dueños ocupados: pocas pantallas, letras claras y botones grandes. Además lo dejamos configurado y le explicamos todo por WhatsApp.' },
+      { q: '¿Y si mis clientes son mayores?', a: 'No tienen que hacer nada complicado: reciben su rutina en la app y la marcan con un toque. Si alguno prefiere no usarla, usted igual lleva sus pagos desde el panel.' },
+      { q: '¿Cuánto cuesta?', a: 'Depende del tamaño de su gimnasio. Los 7 días de prueba no tienen costo y, antes de cobrarle algo, le decimos el precio exacto.' },
+      { q: '¿Y si no me sirve?', a: 'No continúa y no paga nada. Sin contratos y sin dar explicaciones.' },
     ],
   },
 
   contact: {
-    title: 'Pruebe Recallyah Board',
-    accent: '7 días gratis.',
-    body: 'Sin compromiso. Le activamos la prueba por WhatsApp.',
+    title: 'Pruébelo 7 días,',
+    accent: 'sin pagar nada.',
+    body: 'Escríbanos por WhatsApp y lo dejamos funcionando en su gimnasio.',
     team: 'Le atiende directamente el equipo de Recallyah.',
     channels: {
       whatsapp: 'WhatsApp',

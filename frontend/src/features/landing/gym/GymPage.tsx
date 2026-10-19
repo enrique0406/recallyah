@@ -5,14 +5,8 @@ import WhatsAppIcon from './WhatsAppIcon';
 import { useReveal } from './ui/hooks';
 import Header from './sections/Header';
 import Hero from './sections/Hero';
-import Band from './sections/Band';
-import Replace from './sections/Replace';
 import TrialBanner from './sections/TrialBanner';
-import Overview from './sections/Overview';
-import Pain from './sections/Pain';
 import Benefits from './sections/Benefits';
-import Tour from './sections/Tour';
-import Segments from './sections/Segments';
 import Steps from './sections/Steps';
 import Faq from './sections/Faq';
 import Contact from './sections/Contact';
@@ -40,17 +34,11 @@ export default function GymPage() {
 
   return (
     <div className="gb" ref={rootRef}>
-      <Header c={c.nav} />
+      <Header c={c.nav} waText={c.waQuick} />
       <main>
-        <Hero c={c.hero} waText={c.waQuick} />
-        <Band c={c.band} />
-        <Overview c={c.overview} />
-        <Replace c={c.replace} />
-        <TrialBanner c={c.trial} />
-        <Pain c={c.pain} />
+        <Hero c={c.hero} waText={c.waQuick} demoText={c.waDemo} />
         <Benefits c={c.benefits} />
-        <Tour c={c.tour} />
-        <Segments c={c.segments} />
+        <TrialBanner c={c.trial} waText={c.waQuick} />
         <Steps c={c.steps} />
         <Faq c={c.faq} waText={c.waQuick} />
         <Contact c={c.contact} waText={c.waQuick} />

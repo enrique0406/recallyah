@@ -5,7 +5,7 @@ import { useScrolled } from '../ui/hooks';
 import BoardLogo from './BoardLogo';
 
 // Transparente sobre la portada oscura; al bajar, tarjeta marfil flotante.
-export default function Header({ c }: { c: GymContent['nav'] }) {
+export default function Header({ c, waText }: { c: GymContent['nav']; waText: string }) {
   const scrolled = useScrolled(24);
   return (
     <header className={`gb-header${scrolled ? ' is-scrolled' : ''}`}>
@@ -22,7 +22,7 @@ export default function Header({ c }: { c: GymContent['nav'] }) {
           <Link to="/" className="gb-header-personas">
             {c.personas}
           </Link>
-          <Button cta={c.cta} variant={scrolled ? 'plum' : 'light'} size="sm" />
+          <Button cta={c.cta} variant={scrolled ? 'plum' : 'light'} size="sm" waText={waText} />
         </div>
       </div>
     </header>

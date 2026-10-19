@@ -5,7 +5,7 @@ import Illustration from '../ui/illustrations';
 
 export default function Benefits({ c }: { c: GymContent['benefits'] }) {
   return (
-    <section className="gb-section gb-section--ivory">
+    <section className="gb-section gb-section--ivory" id="beneficios">
       <Heading t={c} br className="gb-h-center gb-rv" />
       <div className="gb-benefits">
         {c.items.map((b, i) => (
