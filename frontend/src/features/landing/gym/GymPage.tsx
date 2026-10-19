@@ -6,7 +6,13 @@ import { useReveal } from './ui/hooks';
 import Header from './sections/Header';
 import Hero from './sections/Hero';
 import TrialBanner from './sections/TrialBanner';
+import Band from './sections/Band';
+import Overview from './sections/Overview';
+import Replace from './sections/Replace';
+import Pain from './sections/Pain';
 import Benefits from './sections/Benefits';
+import Tour from './sections/Tour';
+import Segments from './sections/Segments';
 import Steps from './sections/Steps';
 import Faq from './sections/Faq';
 import Contact from './sections/Contact';
@@ -37,8 +43,14 @@ export default function GymPage() {
       <Header c={c.nav} waText={c.waQuick} />
       <main>
         <Hero c={c.hero} waText={c.waQuick} demoText={c.waDemo} />
-        <Benefits c={c.benefits} />
+        <Band c={c.band} />
+        <Overview c={c.overview} />
+        <Replace c={c.replace} />
         <TrialBanner c={c.trial} waText={c.waQuick} />
+        <Pain c={c.pain} />
+        <Benefits c={c.benefits} />
+        <Tour c={c.tour} />
+        <Segments c={c.segments} />
         <Steps c={c.steps} />
         <Faq c={c.faq} waText={c.waQuick} />
         <Contact c={c.contact} waText={c.waQuick} />

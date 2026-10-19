@@ -10,7 +10,8 @@ const es: GymContent = {
 
   nav: {
     links: [
-      { label: 'Beneficios', href: '#beneficios' },
+      { label: 'Funciones', href: '#funciones' },
+      { label: 'El panel', href: '#panel' },
       { label: 'Cómo funciona', href: '#empezar' },
       { label: 'Preguntas', href: '#preguntas' },
       { label: 'Contacto', href: '#contacto' },
@@ -42,7 +43,7 @@ const es: GymContent = {
       { icon: 'qr', label: 'Un QR por sede' },
       { icon: 'shield', label: 'Permisos para su equipo' },
       { icon: 'flame', label: 'Rachas y recompensas' },
-      { icon: 'globe', label: 'Costa Rica y México' },
+      { icon: 'zap', label: 'Prueba piloto gratis, 7 días' },
     ],
   },
 
@@ -114,6 +115,7 @@ const es: GymContent = {
       '«Tengo que revisar el cuaderno para saber quién debe la mensualidad.»',
       '«Envío la rutina por WhatsApp y a la semana nadie la sigue.»',
       '«La clase de las 6 se llena y no sé cuántos van a llegar.»',
+      '«Mis entrenadores pierden tiempo anotando en vez de atender.»',
     ],
     closing: 'Con Recallyah Board esas respuestas están a la vista,',
     closingAccent: 'sin hojas de cálculo.',
