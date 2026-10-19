@@ -3,7 +3,7 @@ import { Button } from '../ui/primitives';
 import { delay } from '../ui/hooks';
 
 // Franja grande de la prueba gratis: el "7" tiene que verse desde lejos.
-export default function TrialBanner({ c }: { c: GymContent['trial'] }) {
+export default function TrialBanner({ c, waText }: { c: GymContent['trial']; waText: string }) {
   return (
     <section className="gb-trial-wrap">
       <div className="gb-trial gb-rv">
@@ -21,7 +21,7 @@ export default function TrialBanner({ c }: { c: GymContent['trial'] }) {
           <p>{c.text}</p>
         </div>
         <div className="gb-trial-cta" style={delay(0.1)}>
-          <Button cta={c.cta} variant="light" size="lg" />
+          <Button cta={c.cta} variant="light" size="lg" waText={waText} />
           <small>{c.note}</small>
         </div>
       </div>

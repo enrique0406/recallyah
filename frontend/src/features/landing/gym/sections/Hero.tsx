@@ -3,7 +3,7 @@ import { Button, Heading, Shot } from '../ui/primitives';
 import { delay } from '../ui/hooks';
 import Icon from '../ui/Icon';
 
-export default function Hero({ c, waText }: { c: GymContent['hero']; waText: string }) {
+export default function Hero({ c, waText, demoText }: { c: GymContent['hero']; waText: string; demoText: string }) {
   return (
     <section className="gb-hero">
       <div className="gb-hero-glow" aria-hidden="true" />
@@ -18,8 +18,8 @@ export default function Hero({ c, waText }: { c: GymContent['hero']; waText: str
           {c.sub}
         </p>
         <div className="gb-hero-cta gb-rv" style={delay(0.14)}>
-          <Button cta={c.primary} variant="light" size="lg" />
-          <Button cta={c.secondary} variant="link" waText={waText} />
+          <Button cta={c.primary} variant="light" size="lg" waText={waText} />
+          <Button cta={c.secondary} variant="link" waText={demoText} />
         </div>
         <p className="gb-hero-where gb-rv" style={delay(0.18)}>
           <Icon name="globe" />
@@ -27,7 +27,11 @@ export default function Hero({ c, waText }: { c: GymContent['hero']; waText: str
         </p>
       </div>
       <div className="gb-hero-shot gb-rv" style={delay(0.2)}>
-        <Shot shot={c.shot} alt={c.shotAlt} eager />
+        {c.video ? (
+          <video controls playsInline preload="none" poster={c.video.poster} src={c.video.src} aria-label={c.shotAlt} />
+        ) : (
+          <Shot shot={c.shot} alt={c.shotAlt} eager />
+        )}
       </div>
     </section>
   );

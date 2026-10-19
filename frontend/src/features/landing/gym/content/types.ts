@@ -36,6 +36,8 @@ export interface Note {
 export interface GymContent {
   meta: { title: string };
   waQuick: string;
+  /** Mensaje de WhatsApp para pedir la demo de 15 minutos. */
+  waDemo: string;
   nav: { links: { label: string; href: string }[]; personas: string; cta: Cta };
 
   hero: Title & {
@@ -49,6 +51,8 @@ export interface GymContent {
     availability: string;
     shot: ShotKey;
     shotAlt: string;
+    /** Video de 1 minuto: si hay `src` reemplaza la captura. */
+    video?: { src: string; poster?: string };
   };
 
   band: { title: string; items: { icon: IconName; label: string }[] };

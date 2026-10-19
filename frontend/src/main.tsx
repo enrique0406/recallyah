@@ -59,9 +59,11 @@ function OfflineScreen({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-// Deploy "solo waitlist" (Vercel sin backend): cuando VITE_WAITLIST_ONLY=true,
-// la app NO consulta sesión ni monta /auth ni la app; solo muestra el landing.
-const WAITLIST_ONLY = import.meta.env.VITE_WAITLIST_ONLY === 'true';
+// La app web está DESACTIVADA: la web solo sirve el landing, la landing de
+// gimnasios, los legales, soporte, la descarga de la app y los enlaces de correo
+// (reset / verify). No consulta sesión ni monta /auth ni la app, sin depender de
+// ninguna variable de entorno. Para reactivarla: volver a leer VITE_WAITLIST_ONLY.
+const WAITLIST_ONLY = true;
 
 // Secuencia de arranque en 3 fases:
 //   1) SPLASH  — el ícono de marca, ~1s (momento de marca).
