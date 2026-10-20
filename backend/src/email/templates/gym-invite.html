@@ -1,0 +1,41 @@
+<!--
+  Correo de INVITACIÓN al panel de Recallyah Board.
+  Placeholders: {{NOMBRE}} (opcional), {{GYM}}, {{INVITE_URL}} (un solo uso), {{DIAS}}.
+-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#ebe4d6;margin:0;padding:32px 0;">
+  <tr>
+    <td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background-color:#faf7f0;border-radius:16px;overflow:hidden;">
+
+        <tr>
+          <td style="background-color:#1b1018;padding:32px 40px;text-align:center;">
+            <div style="font-family:Georgia,'Times New Roman',serif;font-size:28px;font-weight:700;color:#ffffff;">Recallyah <span style="color:#d9a441;">Board</span></div>
+          </td>
+        </tr>
+
+        <tr>
+          <td style="padding:36px 40px 8px;">
+            <p style="margin:0 0 18px;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:22px;font-weight:600;color:#1b1018;line-height:1.35;">
+              Hola {{NOMBRE}}
+            </p>
+            <p style="margin:0 0 18px;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:18px;color:#3a3a3a;line-height:1.6;">
+              Lo invitaron a entrar al panel de <strong>{{GYM}}</strong> en Recallyah Board.
+              Toque el botón para elegir su contraseña y empezar.
+            </p>
+            <table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px 0;">
+              <tr>
+                <td style="background-color:#8e2f4b;border-radius:12px;">
+                  <a href="{{INVITE_URL}}" style="display:inline-block;padding:16px 32px;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:18px;font-weight:600;color:#ffffff;text-decoration:none;">Aceptar invitación</a>
+                </td>
+              </tr>
+            </table>
+            <p style="margin:0 0 24px;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;color:#6b5f55;line-height:1.6;">
+              El enlace sirve una sola vez y vence en {{DIAS}} días. Si usted no esperaba esta invitación, ignore este correo.
+            </p>
+          </td>
+        </tr>
+
+      </table>
+    </td>
+  </tr>
+</table>

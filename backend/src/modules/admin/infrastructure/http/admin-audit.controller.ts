@@ -15,7 +15,7 @@ export class AdminAuditController {
   // GET /admin/audit-log?targetUserId=&adminId=&action=&limit=&offset=
   // Devuelve del más reciente al más antiguo.
   @Get()
-  @AdminRoles('admin:read')
+  @AdminRoles('admin:owner')
   list(@Query() query: AuditLogQueryDto) {
     return this.audit.list(query);
   }

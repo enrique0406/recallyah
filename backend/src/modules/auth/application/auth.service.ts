@@ -257,7 +257,7 @@ export class AuthService {
   //
   // El chequeo va ANTES de bcrypt a propósito: con 12 rondas, cada intento cuesta
   // ~250ms de CPU. Verificar primero convierte un DoS de CPU barato en un Map lookup.
-  async login(email: string, password: string): Promise<AuthResult> {
+  async login(email: string, password: string, ctx?: { ip: string; userAgent: string }): Promise<AuthResult> {
     const e = this.normalizeEmail(email);
     this.backoff.assertPuedeIntentar(e);
 
@@ -275,7 +275,22 @@ export class AuthService {
     }
 
     this.backoff.registrarExito(e);
+    this.avisarSiEsAdmin(user.email, ctx);
     return this.result(user);
+  }
+
+  // Si la cuenta es de admin (ADMIN_READ_EMAILS / ADMIN_BILLING_EMAILS), avisa por
+  // correo a ADMIN_ALERT_EMAIL. Fire-and-forget: un fallo del correo nunca tumba el login.
+  private avisarSiEsAdmin(email: string, ctx?: { ip: string; userAgent: string }): void {
+    const norm = email.trim().toLowerCase();
+    const admins = `${this.config.get<string>('ADMIN_READ_EMAILS') ?? ''},${this.config.get<string>('ADMIN_BILLING_EMAILS') ?? ''}`
+      .split(',')
+      .map((x) => x.trim().toLowerCase());
+    if (!admins.includes(norm)) return;
+    const to = this.config.get<string>('ADMIN_ALERT_EMAIL') ?? 'owu16100@gmail.com';
+    void this.email
+      .sendAdminLoginAlert(to, email, ctx?.ip ?? 'desconocida', ctx?.userAgent ?? 'desconocido')
+      .catch(() => undefined);
   }
 
   async loginWithGoogle(idToken: string): Promise<AuthResult> {

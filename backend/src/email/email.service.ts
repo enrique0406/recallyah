@@ -9,7 +9,8 @@ export type EmailTemplate =
   | 'reset-password'
   | 'verify-email'
   | 'waitlist-welcome'
-  | 'waitlist-access';
+  | 'waitlist-access'
+  | 'gym-invite';
 
 const SUBJECTS: Record<EmailTemplate, string> = {
   welcome: '¡Tu cuenta está lista! — Recallyah',
@@ -17,6 +18,7 @@ const SUBJECTS: Record<EmailTemplate, string> = {
   'verify-email': 'Verificá tu correo — Recallyah',
   'waitlist-welcome': 'Tu lugar está reservado — Recallyah',
   'waitlist-access': '¡Ya puedes entrar a Recallyah! 🎉',
+  'gym-invite': 'Lo invitaron a Recallyah Board',
 };
 
 // Servicio reutilizable: carga la plantilla, reemplaza {{PLACEHOLDERS}} y la
@@ -63,6 +65,19 @@ export class EmailService {
       subject: SUBJECTS[template],
       html,
       text: htmlToText(html),
+    });
+  }
+
+  // Aviso interno (sin plantilla): alguien entró al panel admin.
+  async sendAdminLoginAlert(to: string, adminEmail: string, ip: string, userAgent: string): Promise<void> {
+    const esc = (v: string) => v.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+    const cuando = new Date().toLocaleString('es-CR', { timeZone: 'America/Costa_Rica' });
+    const html = `<p>Entraron a <b>Recallyah Admin</b>.</p><ul><li>Cuenta: ${esc(adminEmail)}</li><li>Cuándo: ${esc(cuando)}</li><li>IP: ${esc(ip)}</li><li>Navegador: ${esc(userAgent)}</li></ul><p>Si no fue usted, cambie la contraseña de inmediato.</p>`;
+    await this.brevo.send({
+      to,
+      subject: 'Entraron a Recallyah Admin',
+      html,
+      text: `Entraron a Recallyah Admin. Cuenta: ${adminEmail}. Cuándo: ${cuando}. IP: ${ip}. Navegador: ${userAgent}.`,
     });
   }
 }

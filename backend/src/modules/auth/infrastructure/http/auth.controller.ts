@@ -8,12 +8,13 @@ import {
   HttpCode,
   Patch,
   Post,
+  Req,
   Res,
   UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
-import type { CookieOptions, Response } from 'express';
+import type { CookieOptions, Request, Response } from 'express';
 import { AuthService } from '../../application/auth.service';
 import type { PublicUser } from '../../application/auth.service';
 import {
@@ -64,8 +65,13 @@ export class AuthController {
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) res: Response,
     @Headers('x-auth-mode') authMode?: string,
+    @Headers('user-agent') userAgent?: string,
+    @Req() req?: Request,
   ): Promise<PublicUser & { token?: string }> {
-    const { user, token } = await this.auth.login(dto.email, dto.password);
+    const { user, token } = await this.auth.login(dto.email, dto.password, {
+      ip: req?.ip ?? 'desconocida',
+      userAgent: userAgent ?? 'desconocido',
+    });
     this.setSessionCookie(res, token);
     return this.maybeWithToken(user, token, authMode);
   }

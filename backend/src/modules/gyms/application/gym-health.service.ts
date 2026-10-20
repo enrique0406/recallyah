@@ -169,7 +169,7 @@ export class GymHealthService {
       where: { id, gymId: gym.gymId, deletedAt: null },
       select: { id: true },
     });
-    if (!m) throw new NotFoundException('Miembro no encontrado');
+    if (!m) throw new NotFoundException('Cliente no encontrado');
   }
 
   private async mustOwnQuestion(gym: GymContext, id: string) {

@@ -1,16 +1,23 @@
+import { randomUUID } from 'crypto';
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import type { GymContext } from '../infrastructure/http/gym.guard';
 import {
+  addDays,
+  addMonths,
   canDeleteMember,
   canUndoPayment,
+  dueAfterPlan,
   endOfMonth,
+  monthlyEquivalent,
   isActiveMember,
   isDayKey,
   nextDueDate,
@@ -18,31 +25,62 @@ import {
   type PaymentStatus,
 } from '../domain/membership';
 
-export type MemberFilter = 'all' | 'ok' | 'soon' | 'overdue' | 'noroutine' | 'left';
+export type MemberFilter = 'all' | 'ok' | 'soon' | 'overdue' | 'noroutine' | 'left' | 'review';
+
+/** Correo de relleno para quien entró por Excel sin correo válido (.invalid nunca existe). */
+const NO_EMAIL_SUFFIX = '@sin-correo.invalid';
+const realEmail = (email: string) => (email.endsWith(NO_EMAIL_SUFFIX) ? '' : email);
 
 export interface MemberInput {
   fullName: string;
   email: string;
   phone?: string | null;
   birthDate?: string | null;
+  idNumber?: string | null;
   emergencyName?: string | null;
   emergencyPhone?: string | null;
+  branchId?: string | null;
+  planId?: string | null;
   startDate: string;
   dueDate: string;
   notes?: string | null;
+  inbody?: boolean;
+  inbodyEveryWeeks?: number | null;
+  goal?: string | null;
+  heightCm?: number | null;
+  firstMeasurement?: { weightKg?: number | null; bodyFatPct?: number | null; muscleMassKg?: number | null; visceralFat?: number | null };
 }
+
+/** Una fila del Excel, ya con los encabezados normalizados. */
+export interface ImportRow {
+  fullName: string;
+  email: string;
+  phone?: string | null;
+  idNumber?: string | null;
+  plan?: string | null;
+  branch?: string | null;
+  startDate?: string | null;
+  dueDate?: string | null;
+  notes?: string | null;
+}
+
+export const MAX_IMPORT_ROWS = 1000;
 
 const memberRowSelect = {
   id: true,
   fullName: true,
   email: true,
   phone: true,
+  reviewNotes: true,
   dueDate: true,
   leaveDate: true,
   deletedAt: true,
   createdAt: true,
+  plan: { select: { id: true, name: true, price: true, duration: true } },
+  branch: { select: { id: true, name: true } },
   assignments: {
     where: { endedAt: null },
+    orderBy: { assignedAt: 'desc' },
     select: { routine: { select: { id: true, name: true } } },
     take: 1,
   },
@@ -56,9 +94,19 @@ export class GymMembersService {
 
   // ── Lectura ────────────────────────────────────────────────────────────────
 
-  async home(gym: GymContext) {
-    const rows = await this.loadRows(gym);
+  async home(gym: GymContext, branchId?: string) {
+    const rows = await this.loadRows(gym, branchId);
     const active = rows.filter((r) => r.active);
+    const toCollect = active.filter((r) => r.status !== 'ok').reduce((sum, r) => sum + (r.plan?.price ?? 0), 0);
+    const expectedIncome = active.reduce((sum, r) => sum + (r.plan ? monthlyEquivalent(r.plan.price, r.plan.duration) : 0), 0);
+    // Pagos del mes en curso (sin los deshechos): cuántos y cuánto se cobró.
+    const monthStart = new Date(`${gym.today.slice(0, 7)}-01T00:00:00`);
+    const payments = await this.prisma.gymPayment.findMany({
+      where: { gymId: gym.gymId, undoneAt: null, createdAt: { gte: monthStart }, ...(branchId && { memberId: { in: rows.map((r) => r.id) } }) },
+      select: { memberId: true, amount: true },
+    });
+    const paidThisMonth = new Set(payments.map((p) => p.memberId)).size;
+    const income = payments.reduce((sum, p) => sum + (p.amount ?? 0), 0);
     return {
       today: gym.today,
       total: active.length,
@@ -66,16 +114,26 @@ export class GymMembersService {
       soon: active.filter((r) => r.status === 'soon').length,
       overdue: active.filter((r) => r.status === 'overdue').length,
       withoutRoutine: active.filter((r) => !r.routine).length,
+      toReview: active.filter((r) => r.reviewNotes).length,
+      withRoutine: active.filter((r) => r.routine).length,
+      totalAll: rows.length,
+      paidThisMonth,
+      avgIncome: active.length ? Math.round(income / active.length) : 0,
+      toCollect,
+      expectedIncome,
+      reminderDays: gym.reminderDays,
     };
   }
 
-  async list(gym: GymContext, filter: MemberFilter = 'all', q?: string) {
-    let rows = await this.loadRows(gym);
+  async list(gym: GymContext, filter: MemberFilter = 'all', q?: string, branchId?: string) {
+    let rows = await this.loadRows(gym, branchId);
     rows = filter === 'left' ? rows.filter((r) => !r.active) : rows.filter((r) => r.active);
     if (filter === 'ok' || filter === 'soon' || filter === 'overdue') {
       rows = rows.filter((r) => r.status === filter);
     } else if (filter === 'noroutine') {
       rows = rows.filter((r) => !r.routine);
+    } else if (filter === 'review') {
+      rows = rows.filter((r) => r.reviewNotes);
     }
     const needle = normalize(q ?? '');
     if (needle) {
@@ -99,29 +157,42 @@ export class GymMembersService {
       where: { id, gymId: gym.gymId, deletedAt: null },
       include: {
         payments: { where: { undoneAt: null }, orderBy: { createdAt: 'desc' }, take: 24 },
+        plan: { select: { id: true, name: true, price: true, duration: true } },
+        branch: { select: { id: true, name: true } },
         assignments: {
           where: { endedAt: null },
+          orderBy: { assignedAt: 'desc' },
           take: 1,
           include: { routine: { select: { id: true, name: true } } },
         },
       },
     });
-    if (!m) throw new NotFoundException('Miembro no encontrado');
+    if (!m) throw new NotFoundException('Cliente no encontrado');
     const usesApp = (await this.appUsers([m.email])).has(m.email);
     return {
       id: m.id,
       fullName: m.fullName,
-      email: m.email,
+      email: realEmail(m.email),
+      reviewNotes: m.reviewNotes,
       phone: m.phone,
       birthDate: m.birthDate,
+      idNumber: m.idNumber,
       emergencyName: m.emergencyName,
       emergencyPhone: m.emergencyPhone,
       startDate: m.startDate,
       dueDate: m.dueDate,
       notes: m.notes,
+      inbody: m.inbody,
+      inbodyEveryWeeks: m.inbodyEveryWeeks,
+      goal: m.goal,
+      heightCm: m.heightCm,
       leaveDate: m.leaveDate,
       createdAt: m.createdAt,
-      status: paymentStatus(m.dueDate, gym.today),
+      branchId: m.branchId,
+      planId: m.planId,
+      plan: m.plan,
+      branch: m.branch,
+      status: paymentStatus(m.dueDate, gym.today, gym.reminderDays),
       active: isActiveMember(m, gym.today),
       canDelete: canDeleteMember(m, gym.today),
       usesApp,
@@ -132,8 +203,77 @@ export class GymMembersService {
         prevDueDate: p.prevDueDate,
         newDueDate: p.newDueDate,
         amount: p.amount,
+        method: p.method,
         by: p.createdByEmail,
       })),
+    };
+  }
+
+  /**
+   * Estadística de los clientes que se hacen InBody: quién está al día con su medición, a
+   * quién le toca, y cómo van (cambio de grasa y músculo entre la primera y la última).
+   */
+  async inbodyOverview(gym: GymContext, branchId?: string) {
+    const members = await this.prisma.gymMember.findMany({
+      where: { gymId: gym.gymId, deletedAt: null, inbody: true, ...(branchId && { branchId }) },
+      select: {
+        id: true,
+        fullName: true,
+        goal: true,
+        inbodyEveryWeeks: true,
+        leaveDate: true,
+        deletedAt: true,
+        branch: { select: { id: true, name: true } },
+        measurements: {
+          where: { deletedAt: null },
+          orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
+          select: { date: true, weightKg: true, bodyFatPct: true, muscleMassKg: true },
+        },
+      },
+    });
+    const n = (d: Prisma.Decimal | null) => (d === null ? null : Number(d));
+    const rows = members
+      .filter((m) => isActiveMember(m, gym.today))
+      .map((m) => {
+        const first = m.measurements[0];
+        const last = m.measurements[m.measurements.length - 1];
+        const every = m.inbodyEveryWeeks ?? 4;
+        const next = last ? addDays(last.date, every * 7) : gym.today;
+        const delta = (k: 'bodyFatPct' | 'muscleMassKg' | 'weightKg') =>
+          first && last && first !== last && first[k] !== null && last[k] !== null ? Math.round((Number(last[k]) - Number(first[k])) * 10) / 10 : null;
+        return {
+          id: m.id,
+          fullName: m.fullName,
+          branch: m.branch,
+          goal: m.goal,
+          everyWeeks: every,
+          count: m.measurements.length,
+          last: last ? { date: last.date, weightKg: n(last.weightKg), bodyFatPct: n(last.bodyFatPct), muscleMassKg: n(last.muscleMassKg) } : null,
+          nextDate: next,
+          status: (!last ? 'never' : next <= gym.today ? 'due' : 'ok') as 'never' | 'due' | 'ok',
+          fatChange: delta('bodyFatPct'),
+          muscleChange: delta('muscleMassKg'),
+          weightChange: delta('weightKg'),
+        };
+      });
+    rows.sort((a, b) => (a.status === 'ok' ? 1 : 0) - (b.status === 'ok' ? 1 : 0) || a.nextDate.localeCompare(b.nextDate) || a.fullName.localeCompare(b.fullName, 'es'));
+    const avg = (xs: Array<number | null>) => {
+      const v = xs.filter((x): x is number => x !== null);
+      return v.length ? Math.round((v.reduce((s, x) => s + x, 0) / v.length) * 10) / 10 : null;
+    };
+    return {
+      summary: {
+        total: rows.length,
+        ok: rows.filter((r) => r.status === 'ok').length,
+        due: rows.filter((r) => r.status === 'due').length,
+        never: rows.filter((r) => r.status === 'never').length,
+        tracked: rows.filter((r) => r.fatChange !== null || r.muscleChange !== null).length,
+        avgFatChange: avg(rows.map((r) => r.fatChange)),
+        avgMuscleChange: avg(rows.map((r) => r.muscleChange)),
+        avgWeightChange: avg(rows.map((r) => r.weightChange)),
+        improved: rows.filter((r) => (r.fatChange ?? 0) < 0 || (r.muscleChange ?? 0) > 0).length,
+      },
+      rows,
     };
   }
 
@@ -148,7 +288,7 @@ export class GymMembersService {
       where: { id, gymId: gym.gymId, deletedAt: null },
       select: { email: true },
     });
-    if (!m) throw new NotFoundException('Miembro no encontrado');
+    if (!m) throw new NotFoundException('Cliente no encontrado');
     const usesApp = (await this.appUsers([m.email])).has(m.email);
     return { usesApp, connected: false, daysTrained: null, routinesCompleted: null };
   }
@@ -156,16 +296,34 @@ export class GymMembersService {
   // ── Escritura ──────────────────────────────────────────────────────────────
 
   async create(gym: GymContext, input: MemberInput) {
-    const data = this.clean(input);
+    const data = await this.withRefs(gym, this.clean(input), input);
     try {
       const m = await this.prisma.gymMember.create({
         data: { ...data, gymId: gym.gymId },
         select: { id: true },
       });
+      const f = input.firstMeasurement;
+      if (data.inbody && f && (f.weightKg || f.bodyFatPct || f.muscleMassKg || f.visceralFat)) {
+        const bmi = f.weightKg && data.heightCm ? Math.round((f.weightKg / (data.heightCm / 100) ** 2) * 10) / 10 : null;
+        const d = (n?: number | null) => (n == null ? null : new Prisma.Decimal(n));
+        await this.prisma.gymMeasurement.create({
+          data: {
+            gymId: gym.gymId,
+            memberId: m.id,
+            date: gym.today,
+            weightKg: d(f.weightKg),
+            bodyFatPct: d(f.bodyFatPct),
+            muscleMassKg: d(f.muscleMassKg),
+            visceralFat: d(f.visceralFat),
+            bmi: d(bmi),
+            createdByEmail: gym.email,
+          },
+        });
+      }
       return m;
     } catch (e) {
       if (isUniqueViolation(e)) {
-        throw new ConflictException('Ya hay un miembro con ese correo en este gimnasio');
+        throw new ConflictException('Ya hay un cliente con ese correo en este gimnasio');
       }
       throw e;
     }
@@ -173,31 +331,54 @@ export class GymMembersService {
 
   async update(gym: GymContext, id: string, input: MemberInput) {
     await this.mustOwn(gym, id);
-    const data = this.clean(input);
+    const data = await this.withRefs(gym, this.clean(input), input);
     try {
-      await this.prisma.gymMember.update({ where: { id }, data });
+      await this.prisma.gymMember.update({ where: { id }, data: { ...data, reviewNotes: null } });
     } catch (e) {
       if (isUniqueViolation(e)) {
-        throw new ConflictException('Ya hay un miembro con ese correo en este gimnasio');
+        throw new ConflictException('Ya hay un cliente con ese correo en este gimnasio');
       }
       throw e;
     }
     return { ok: true };
   }
 
-  async markPaid(gym: GymContext, id: string, amount?: number | null) {
-    // Sin monto explícito se usa el precio de la mensualidad del gym (si hay).
-    const fee =
-      amount ?? (await this.prisma.gym.findUnique({ where: { id: gym.gymId }, select: { monthlyFee: true } }))?.monthlyFee ?? null;
+  /**
+   * Confirmar un pago exige la contraseña del dueño o de un gerente del gimnasio (la de
+   * quien esté en la caja o la de quien autoriza). Los entrenadores nunca pueden. Devuelve
+   * el correo de quien autorizó.
+   */
+  private async authorizePayment(gym: GymContext, password?: string | null) {
+    if (gym.role === 'TRAINER') throw new ForbiddenException('Los entrenadores no pueden confirmar pagos.');
+    if (!password) throw new ForbiddenException('Escriba la contraseña del gerente o del jefe para confirmar el pago.');
+    const staff = await this.prisma.gymStaff.findMany({
+      where: { gymId: gym.gymId, removedAt: null, role: { in: ['OWNER', 'MANAGER'] } },
+      select: { email: true },
+    });
+    const users = await this.prisma.user.findMany({
+      where: { email: { in: staff.map((s) => s.email) }, passwordHash: { not: null } },
+      select: { email: true, passwordHash: true },
+    });
+    for (const u of users) {
+      if (await bcrypt.compare(password, u.passwordHash!)) return u.email.toLowerCase();
+    }
+    throw new ForbiddenException('Esa contraseña no es de un gerente ni del jefe de este gimnasio.');
+  }
+
+  async markPaid(gym: GymContext, id: string, opts: { amount?: number | null; method?: string | null; password?: string | null } = {}) {
+    const authorizedBy = await this.authorizePayment(gym, opts.password);
+    const g = await this.prisma.gym.findUnique({ where: { id: gym.gymId }, select: { monthlyFee: true } });
     return this.prisma.$transaction(async (tx) => {
       const m = await tx.gymMember.findFirst({
         where: { id, gymId: gym.gymId, deletedAt: null },
-        select: { dueDate: true },
+        select: { dueDate: true, plan: { select: { id: true, price: true, duration: true } } },
       });
-      if (!m) throw new NotFoundException('Miembro no encontrado');
-      const newDue = nextDueDate(m.dueDate);
+      if (!m) throw new NotFoundException('Cliente no encontrado');
+      // Suma la duración de su plan (sin plan: un mes), contando desde el
+      // vencimiento y no desde hoy: si debía dos meses y paga uno, sigue debiendo uno.
+      const newDue = m.plan ? dueAfterPlan(m.dueDate, m.plan.duration) : nextDueDate(m.dueDate);
       // Compare-and-set sobre dueDate: dos clics seguidos (o dos recepcionistas a
-      // la vez) no pueden extender dos meses creyendo que extendieron uno.
+      // la vez) no pueden extender dos veces creyendo que extendieron una.
       const res = await tx.gymMember.updateMany({
         where: { id, dueDate: m.dueDate },
         data: { dueDate: newDue },
@@ -209,12 +390,147 @@ export class GymMembersService {
           memberId: id,
           prevDueDate: m.dueDate,
           newDueDate: newDue,
-          amount: fee,
+          amount: opts.amount ?? m.plan?.price ?? g?.monthlyFee ?? null,
+          method: opts.method?.trim() || null,
           createdByEmail: gym.email,
+          authorizedByEmail: authorizedBy,
         },
       });
-      return { paymentId: p.id, dueDate: newDue, status: paymentStatus(newDue, gym.today) };
+      return { paymentId: p.id, dueDate: newDue, status: paymentStatus(newDue, gym.today, gym.reminderDays) };
     });
+  }
+
+  /** "A quién cobrar": vencidos y por vencer, con el monto de su plan. */
+  async collections(gym: GymContext, branchId?: string) {
+    const rows = (await this.loadRows(gym, branchId)).filter((r) => r.active && r.status !== 'ok');
+    rows.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.fullName.localeCompare(b.fullName, 'es'));
+    const items = rows.map((r) => ({
+      id: r.id,
+      fullName: r.fullName,
+      phone: r.phone,
+      email: r.email,
+      dueDate: r.dueDate,
+      status: r.status,
+      planName: r.plan?.name ?? null,
+      amount: r.plan?.price ?? null,
+    }));
+    const sum = (st: string) => items.filter((i) => i.status === st).reduce((t, i) => t + (i.amount ?? 0), 0);
+    return {
+      today: gym.today,
+      reminderDays: gym.reminderDays,
+      overdueTotal: sum('overdue'),
+      soonTotal: sum('soon'),
+      total: sum('overdue') + sum('soon'),
+      items,
+    };
+  }
+
+  /**
+   * Importar clientes desde el Excel (las filas ya vienen leídas por el panel).
+   * Entran todos: lo que venga mal se corrige solo (hoy, sede principal, sin plan) y
+   * el cliente queda "pendiente de revisión" con la lista de lo que falta. Solo se
+   * descartan las filas vacías. `dryRun` solo cuenta.
+   */
+  async importMembers(gym: GymContext, rows: ImportRow[], dryRun: boolean, branchId?: string) {
+    if (rows.length === 0) throw new BadRequestException('El archivo no tiene filas');
+    if (rows.length > MAX_IMPORT_ROWS) throw new BadRequestException(`Máximo ${MAX_IMPORT_ROWS} clientes por archivo`);
+    const [plans, branches, existing] = await Promise.all([
+      this.prisma.gymPlan.findMany({
+        where: { gymId: gym.gymId, active: true, ...(branchId && { OR: [{ branchId: null }, { branchId }] }) },
+        select: { id: true, name: true, duration: true },
+      }),
+      this.prisma.gymBranch.findMany({ where: { gymId: gym.gymId, active: true }, select: { id: true, name: true, isMain: true } }),
+      this.prisma.gymMember.findMany({ where: { gymId: gym.gymId }, select: { email: true } }),
+    ]);
+    const planBy = new Map(plans.map((p) => [normalize(p.name), p]));
+    const branchBy = new Map(branches.map((b) => [normalize(b.name), b]));
+    // Con una sede elegida, todos los clientes del archivo entran a esa sede.
+    const fixed = branchId ? branches.find((b) => b.id === branchId) : undefined;
+    if (branchId && !fixed) throw new BadRequestException('Esa sede no existe');
+    const main = fixed ?? branches.find((b) => b.isMain) ?? branches[0] ?? null;
+    const seen = new Set(existing.map((e) => e.email.toLowerCase()));
+    const skipped: Array<{ row: number; name: string; message: string }> = [];
+    const reviews: Array<{ row: number; name: string; message: string }> = [];
+    const valid: Array<Prisma.GymMemberCreateManyInput> = [];
+
+    rows.forEach((r, i) => {
+      const row = i + 2; // la fila 1 del Excel son los encabezados
+      const text = (v: unknown) => (v ?? '').toString().trim();
+      let name = text(r.fullName);
+      let email = text(r.email).toLowerCase();
+      const phone = text(r.phone);
+      if (!name && !email && !phone) return skipped.push({ row, name: '(fila vacía)', message: 'No tiene nombre, correo ni teléfono' });
+      const issues: string[] = [];
+
+      if (name.length < 2) {
+        name = email.includes('@') ? email.split('@')[0] : phone || 'Sin nombre';
+        issues.push('Falta el nombre');
+      }
+      if (!email) {
+        issues.push('Falta el correo');
+        email = '';
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        issues.push(`El correo "${email}" no es válido`);
+        email = '';
+      } else if (seen.has(email)) {
+        issues.push(`El correo ${email} ya estaba en el gimnasio o repetido en el archivo`);
+        email = '';
+      }
+      // Sin correo propio entra con uno de relleno único, para poder completarlo después.
+      const stored = email || `${randomUUID()}${NO_EMAIL_SUFFIX}`;
+      if (email) seen.add(email);
+
+      const planName = text(r.plan);
+      const plan = planName ? planBy.get(normalize(planName)) : undefined;
+      if (planName && !plan) issues.push(`No existe el plan "${planName}"`);
+      const branchName = fixed ? '' : text(r.branch);
+      let branch = branchName ? branchBy.get(normalize(branchName)) : main;
+      if (branchName && !branch) {
+        issues.push(`No existe la sede "${branchName}"`);
+        branch = main ?? undefined;
+      }
+      let start = text(r.startDate) || gym.today;
+      if (!isDayKey(start)) {
+        issues.push('La fecha de inicio no se entiende, se usó la de hoy');
+        start = gym.today;
+      }
+      let due = text(r.dueDate);
+      if (due && !isDayKey(due)) {
+        issues.push('La fecha "pagado hasta" no se entiende, se calculó con el plan');
+        due = '';
+      }
+      if (due && due < start) {
+        issues.push('El vencimiento era antes del inicio, se calculó con el plan');
+        due = '';
+      }
+      due ||= plan ? dueAfterPlan(start, plan.duration) : addMonths(start, 1);
+
+      const reviewNotes = issues.length ? issues.join('. ').slice(0, 600) : null;
+      if (reviewNotes) reviews.push({ row, name, message: issues.join('. ') });
+      valid.push({
+        gymId: gym.gymId,
+        fullName: name,
+        email: stored,
+        phone: phone || null,
+        idNumber: text(r.idNumber) || null,
+        notes: text(r.notes) || null,
+        planId: plan?.id ?? null,
+        branchId: branch?.id ?? null,
+        startDate: start,
+        dueDate: due,
+        reviewNotes,
+      });
+    });
+
+    if (!dryRun && valid.length > 0) await this.prisma.gymMember.createMany({ data: valid });
+    return {
+      total: rows.length,
+      valid: valid.length,
+      imported: dryRun ? 0 : valid.length,
+      pending: reviews.length,
+      reviews,
+      errors: skipped,
+    };
   }
 
   async undoPayment(gym: GymContext, paymentId: string) {
@@ -267,30 +583,33 @@ export class GymMembersService {
       where: { id, gymId: gym.gymId, deletedAt: { not: null } },
       data: { deletedAt: null },
     });
-    if (res.count !== 1) throw new NotFoundException('Miembro no encontrado');
+    if (res.count !== 1) throw new NotFoundException('Cliente no encontrado');
     return { ok: true };
   }
 
   // ── Interno ────────────────────────────────────────────────────────────────
 
-  private async loadRows(gym: GymContext) {
+  private async loadRows(gym: GymContext, branchId?: string) {
     const records = await this.prisma.gymMember.findMany({
-      where: { gymId: gym.gymId, deletedAt: null },
+      where: { gymId: gym.gymId, deletedAt: null, ...(branchId && { branchId }) },
       select: memberRowSelect,
     });
     const users = await this.appUsers(records.map((r) => r.email));
-    return records.map((r) => this.toRow(r, gym.today, users));
+    return records.map((r) => this.toRow(r, gym.today, users, gym.reminderDays));
   }
 
-  private toRow(r: MemberRowRecord, today: string, users: Set<string>) {
+  private toRow(r: MemberRowRecord, today: string, users: Set<string>, soonDays: number) {
     return {
       id: r.id,
       fullName: r.fullName,
-      email: r.email,
+      email: realEmail(r.email),
       phone: r.phone,
+      reviewNotes: r.reviewNotes,
       dueDate: r.dueDate,
       leaveDate: r.leaveDate,
-      status: paymentStatus(r.dueDate, today),
+      status: paymentStatus(r.dueDate, today, soonDays),
+      plan: r.plan,
+      branch: r.branch,
       active: isActiveMember(r, today),
       usesApp: users.has(r.email),
       routine: r.assignments[0]?.routine ?? null,
@@ -312,8 +631,25 @@ export class GymMembersService {
       where: { id, gymId: gym.gymId, deletedAt: null },
       select: { leaveDate: true, deletedAt: true },
     });
-    if (!m) throw new NotFoundException('Miembro no encontrado');
+    if (!m) throw new NotFoundException('Cliente no encontrado');
     return m;
+  }
+
+  /** Sede y plan tienen que ser de este gym; sin sede va a la principal. */
+  private async withRefs<T extends object>(gym: GymContext, data: T, input: MemberInput) {
+    let branchId = input.branchId || null;
+    if (branchId) {
+      const ok = await this.prisma.gymBranch.findFirst({ where: { id: branchId, gymId: gym.gymId }, select: { id: true } });
+      if (!ok) throw new BadRequestException('La sede no existe');
+    } else {
+      branchId = (await this.prisma.gymBranch.findFirst({ where: { gymId: gym.gymId, isMain: true }, select: { id: true } }))?.id ?? null;
+    }
+    const planId = input.planId || null;
+    if (planId) {
+      const ok = await this.prisma.gymPlan.findFirst({ where: { id: planId, gymId: gym.gymId }, select: { id: true } });
+      if (!ok) throw new BadRequestException('El plan no existe');
+    }
+    return { ...data, branchId, planId };
   }
 
   private clean(input: MemberInput) {
@@ -333,11 +669,17 @@ export class GymMembersService {
       email: input.email.trim().toLowerCase(),
       phone: opt(input.phone),
       birthDate: opt(input.birthDate),
+      idNumber: opt(input.idNumber),
       emergencyName: opt(input.emergencyName),
       emergencyPhone: opt(input.emergencyPhone),
       startDate: input.startDate,
       dueDate: input.dueDate,
       notes: opt(input.notes),
+      // Sin InBody no se guardan los demás datos de medición.
+      inbody: input.inbody === true,
+      inbodyEveryWeeks: input.inbody ? (input.inbodyEveryWeeks ?? 4) : null,
+      goal: input.inbody ? opt(input.goal) : null,
+      heightCm: input.inbody ? (input.heightCm ?? null) : null,
     };
   }
 }

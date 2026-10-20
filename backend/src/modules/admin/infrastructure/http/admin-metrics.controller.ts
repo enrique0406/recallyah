@@ -24,6 +24,13 @@ export class AdminMetricsController {
     return this.metrics.summary();
   }
 
+  // Inicio: números sencillos con filtro de fechas (YYYY-MM-DD).
+  @Get('inicio')
+  @AdminRoles('admin:read')
+  inicio(@Query('from') from = '', @Query('to') to = '') {
+    return this.metrics.inicio(from, to);
+  }
+
   // Serie diaria de altas y usuarios activos.
   @Get('growth')
   @AdminRoles('admin:read')
@@ -33,14 +40,14 @@ export class AdminMetricsController {
 
   // Free/Pro, suscriptores, e ingresos estimados netos de comisión de tienda.
   @Get('monetization')
-  @AdminRoles('admin:read')
+  @AdminRoles('admin:owner')
   monetization() {
     return this.metrics.monetization();
   }
 
   // Economía de gcoin/geckcoin: circulación, emisión, gasto y movimientos.
   @Get('economy')
-  @AdminRoles('admin:read')
+  @AdminRoles('admin:owner')
   economy() {
     return this.metrics.economy();
   }

@@ -1,3 +1,4 @@
+import { Throttle } from '@nestjs/throttler';
 import {
   Body,
   Controller,
@@ -15,9 +16,10 @@ import { JwtAuthGuard } from '../../../../shared/auth/jwt-auth.guard';
 import type { AuthUser } from '../../../../shared/auth/jwt-auth.guard';
 import { AdminGuard } from '../../../../shared/auth/admin.guard';
 import { AdminRoles } from '../../../../shared/auth/admin-roles.decorator';
+import { CurrentAdminRegion } from '../../../../shared/auth/admin-region.decorator';
+import type { AdminRegion } from '../../../../shared/auth/admin-roles.decorator';
 import { CurrentUser } from '../../../../shared/auth/current-user.decorator';
 import { localNow } from '../../../../core/domain/tz';
-import { can } from '../../domain/permissions';
 import { GymMembersService } from '../../application/gym-members.service';
 import { GymRoutinesService } from '../../application/gym-routines.service';
 import { GymHealthService } from '../../application/gym-health.service';
@@ -25,18 +27,26 @@ import { GymSettingsService } from '../../application/gym-settings.service';
 import { CurrentGym, GymGuard, GymPerm, type GymContext } from './gym.guard';
 import {
   AdminCreateGymDto,
+  CreateOwnGymDto,
+  GymBillingDto,
   AnswersDto,
   AssignDto,
   ExerciseDto,
+  ImportExercisesDto,
   GymInfoDto,
   MeasurementDto,
   MemberDto,
   MemberListQueryDto,
+  BranchDto,
+  GymConfigDto,
+  ImportMembersDto,
   PayDto,
+  PlanDto,
   QuestionDto,
   ReorderDto,
   RoutineDto,
   StaffDto,
+  StaffPermissionsDto,
   StaffRoleDto,
 } from './dto/gym.dto';
 
@@ -54,6 +64,12 @@ export class GymMeController {
   myGyms(@CurrentUser() user: AuthUser) {
     return this.settings.myGyms(user.email);
   }
+
+  /** Primer gimnasio de quien se registra: queda como dueño. */
+  @Post('gyms')
+  createFirst(@CurrentUser() user: AuthUser, @Body() dto: CreateOwnGymDto) {
+    return this.settings.createOwnGym(user.email, dto);
+  }
 }
 
 @Controller('gym')
@@ -63,14 +79,35 @@ export class GymMembersController {
 
   @Get('home')
   @GymPerm('members:read')
-  home(@CurrentGym() gym: GymContext) {
-    return this.members.home(gym);
+  async home(@CurrentGym() gym: GymContext, @Query('branchId') branchId?: string) {
+    const h = await this.members.home(gym, branchId || undefined);
+    // El entrenador no maneja plata: ni cobros ni ingresos.
+    return gym.permissions.includes('payments') ? h : { ...h, toCollect: 0, expectedIncome: 0, avgIncome: 0, paidThisMonth: 0 };
   }
 
   @Get('members')
   @GymPerm('members:read')
   list(@CurrentGym() gym: GymContext, @Query() q: MemberListQueryDto) {
-    return this.members.list(gym, q.filter, q.q);
+    return this.members.list(gym, q.filter, q.q, q.branchId || undefined);
+  }
+
+  @Get('members/collections')
+  @GymPerm('payments')
+  collections(@CurrentGym() gym: GymContext, @Query('branchId') branchId?: string) {
+    return this.members.collections(gym, branchId || undefined);
+  }
+
+  @Post('members/import')
+  @GymPerm('members:write')
+  @HttpCode(200)
+  importMembers(@CurrentGym() gym: GymContext, @Body() dto: ImportMembersDto) {
+    return this.members.importMembers(gym, dto.rows as never, dto.dryRun === true, dto.branchId || undefined);
+  }
+
+  @Get('inbody')
+  @GymPerm('measurements')
+  inbody(@CurrentGym() gym: GymContext, @Query('branchId') branchId?: string) {
+    return this.members.inbodyOverview(gym, branchId || undefined);
   }
 
   @Get('members/:id')
@@ -78,7 +115,7 @@ export class GymMembersController {
   async detail(@CurrentGym() gym: GymContext, @Param('id') id: string) {
     const d = await this.members.detail(gym, id);
     // El entrenador no maneja pagos: no ve el historial.
-    return can(gym.role, 'payments') ? d : { ...d, payments: [] };
+    return gym.permissions.includes('payments') ? d : { ...d, payments: [] };
   }
 
   @Get('members/:id/progress')
@@ -101,9 +138,10 @@ export class GymMembersController {
 
   @Post('members/:id/pay')
   @GymPerm('payments')
+  @Throttle({ default: { limit: 15, ttl: 60_000 } })
   @HttpCode(200)
   pay(@CurrentGym() gym: GymContext, @Param('id') id: string, @Body() dto: PayDto) {
-    return this.members.markPaid(gym, id, dto?.amount);
+    return this.members.markPaid(gym, id, { amount: dto?.amount, method: dto?.method, password: dto?.password });
   }
 
   @Post('payments/:id/undo')
@@ -156,6 +194,12 @@ export class GymRoutinesController {
     return this.routines.createExercise(gym, dto);
   }
 
+  @Post('exercises/import')
+  @HttpCode(200)
+  importExercises(@CurrentGym() gym: GymContext, @Body() dto: ImportExercisesDto) {
+    return this.routines.importExercises(gym, dto.rows);
+  }
+
   @Put('exercises/:id')
   updateExercise(@CurrentGym() gym: GymContext, @Param('id') id: string, @Body() dto: ExerciseDto) {
     return this.routines.updateExercise(gym, id, dto);
@@ -173,8 +217,8 @@ export class GymRoutinesController {
   }
 
   @Get('routines')
-  templates(@CurrentGym() gym: GymContext) {
-    return this.routines.listTemplates(gym);
+  templates(@CurrentGym() gym: GymContext, @Query('branchId') branchId?: string) {
+    return this.routines.listTemplates(gym, branchId || undefined);
   }
 
   @Get('routines/:id')
@@ -211,17 +255,17 @@ export class GymRoutinesController {
   @Post('routines/:id/assign')
   @HttpCode(200)
   assign(@CurrentGym() gym: GymContext, @Param('id') id: string, @Body() dto: AssignDto) {
-    return this.routines.assign(gym, id, dto.memberIds);
+    return this.routines.assign(gym, id, dto.memberIds, { startDate: dto.startDate, confirmDuplicates: dto.confirmDuplicates === true });
   }
 
   @Get('members/:id/routine')
-  memberRoutine(@CurrentGym() gym: GymContext, @Param('id') id: string) {
-    return this.routines.memberRoutine(gym, id);
+  memberRoutines(@CurrentGym() gym: GymContext, @Param('id') id: string) {
+    return this.routines.memberRoutines(gym, id);
   }
 
   @Delete('members/:id/routine')
-  unassign(@CurrentGym() gym: GymContext, @Param('id') id: string) {
-    return this.routines.unassign(gym, id);
+  unassign(@CurrentGym() gym: GymContext, @Param('id') id: string, @Query('assignmentId') assignmentId?: string) {
+    return this.routines.unassign(gym, id, assignmentId || undefined);
   }
 }
 
@@ -317,16 +361,28 @@ export class GymSettingsController {
   }
 
   @Put('settings')
-  @GymPerm('settings')
+  @GymPerm('gym:edit')
   update(@CurrentGym() gym: GymContext, @Body() dto: GymInfoDto) {
     return this.settings.update(gym, dto);
   }
 
-  @Post('qr/rotate')
+  @Put('settings/config')
+  @GymPerm('settings')
+  config(@CurrentGym() gym: GymContext, @Body() dto: GymConfigDto) {
+    return this.settings.setReminderDays(gym, dto.reminderDays);
+  }
+
+  @Get('onboarding')
+  @GymPerm('plans:write')
+  onboarding(@CurrentGym() gym: GymContext) {
+    return this.settings.onboarding(gym);
+  }
+
+  @Post('qr/printed')
   @GymPerm('settings')
   @HttpCode(200)
-  rotateQr(@CurrentGym() gym: GymContext) {
-    return this.settings.rotateQr(gym);
+  qrPrinted(@CurrentGym() gym: GymContext) {
+    return this.settings.markQrPrinted(gym);
   }
 
   @Get('member-emails')
@@ -336,7 +392,7 @@ export class GymSettingsController {
   }
 
   @Get('staff')
-  @GymPerm('members:read')
+  @GymPerm('staff:write')
   staff(@CurrentGym() gym: GymContext) {
     return this.settings.staff(gym);
   }
@@ -347,6 +403,12 @@ export class GymSettingsController {
     return this.settings.addStaff(gym, dto);
   }
 
+  @Put('staff/:id/permissions')
+  @GymPerm('staff:write')
+  setPermissions(@CurrentGym() gym: GymContext, @Param('id') id: string, @Body() dto: StaffPermissionsDto) {
+    return this.settings.setStaffPermissions(gym, id, dto.permissions);
+  }
+
   @Patch('staff/:id')
   @GymPerm('staff:write')
   changeRole(@CurrentGym() gym: GymContext, @Param('id') id: string, @Body() dto: StaffRoleDto) {
@@ -354,41 +416,75 @@ export class GymSettingsController {
   }
 
   @Delete('staff/:id')
-  @GymPerm('staff:delete')
+  @GymPerm('staff:write')
   removeStaff(@CurrentGym() gym: GymContext, @Param('id') id: string) {
     return this.settings.removeStaff(gym, id);
   }
+
+  @Post('staff/:id/reactivate')
+  @GymPerm('staff:write')
+  @HttpCode(200)
+  reactivate(@CurrentGym() gym: GymContext, @Param('id') id: string) {
+    return this.settings.reactivateStaff(gym, id);
+  }
 }
 
-/** Backoffice de Recallyah: alta y supervisión de gyms. */
+/** Backoffice de Recallyah: alta y supervisión de gyms. Los encargados regionales (CR / MX) solo ven y tocan los de su país. */
 @Controller('admin/gyms')
 @UseGuards(JwtAuthGuard, AdminGuard)
 export class AdminGymsController {
   constructor(private readonly settings: GymSettingsService) {}
 
   @Get()
-  @AdminRoles('admin:read')
-  list() {
-    return this.settings.listGymsForAdmin((tz) => localNow(tz).day);
+  @AdminRoles('admin:gyms')
+  async list(@CurrentAdminRegion() region: AdminRegion | null) {
+    const all = await this.settings.listGymsForAdmin((tz) => localNow(tz).day);
+    return region ? all.filter((g) => g.country === region) : all;
+  }
+
+  /** Sedes (sub-gimnasios) de un gym, con socios activos por sede. */
+  @Get(':id/branches')
+  @AdminRoles('admin:gyms')
+  async branches(@Param('id') id: string, @CurrentAdminRegion() region: AdminRegion | null) {
+    await this.settings.assertGymInRegion(id, region);
+    return this.settings.branchesForAdmin(id, (tz) => localNow(tz).day);
   }
 
   @Post()
-  @AdminRoles('admin:billing')
-  create(@Body() dto: AdminCreateGymDto) {
-    return this.settings.createGym(dto);
+  @AdminRoles('admin:gyms')
+  create(@Body() dto: AdminCreateGymDto, @CurrentAdminRegion() region: AdminRegion | null) {
+    return this.settings.createGym(region ? { ...dto, country: region } : dto);
+  }
+
+  @Post(':id/billing')
+  @AdminRoles('admin:gyms')
+  @HttpCode(200)
+  async billing(@Param('id') id: string, @Body() dto: GymBillingDto, @CurrentAdminRegion() region: AdminRegion | null) {
+    await this.settings.assertGymInRegion(id, region);
+    return this.settings.setBilling(id, dto);
+  }
+
+  @Post(':id/rotate-qr')
+  @AdminRoles('admin:gyms')
+  @HttpCode(200)
+  async rotateQr(@Param('id') id: string, @CurrentAdminRegion() region: AdminRegion | null) {
+    await this.settings.assertGymInRegion(id, region);
+    return this.settings.rotateQrFor(id);
   }
 
   @Post(':id/disable')
-  @AdminRoles('admin:billing')
+  @AdminRoles('admin:gyms')
   @HttpCode(200)
-  disable(@Param('id') id: string) {
+  async disable(@Param('id') id: string, @CurrentAdminRegion() region: AdminRegion | null) {
+    await this.settings.assertGymInRegion(id, region);
     return this.settings.setGymDisabled(id, true);
   }
 
   @Post(':id/enable')
-  @AdminRoles('admin:billing')
+  @AdminRoles('admin:gyms')
   @HttpCode(200)
-  enable(@Param('id') id: string) {
+  async enable(@Param('id') id: string, @CurrentAdminRegion() region: AdminRegion | null) {
+    await this.settings.assertGymInRegion(id, region);
     return this.settings.setGymDisabled(id, false);
   }
 }

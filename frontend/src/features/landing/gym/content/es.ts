@@ -5,7 +5,7 @@ import type { GymContent } from './types';
 
 const es: GymContent = {
   meta: { title: 'Recallyah Board · Sistema para gimnasios' },
-  waQuick: 'Hola, tengo un gimnasio y me gustaría probar Recallyah Board 7 días gratis.',
+  waQuick: 'Hola, tengo un gimnasio y me gustaría probar Recallyah Board 14 días gratis.',
   waDemo: 'Hola, tengo un gimnasio y me gustaría agendar una demo de 15 minutos de Recallyah Board.',
 
   nav: {
@@ -21,7 +21,7 @@ const es: GymContent = {
   },
 
   hero: {
-    trial: { big: '7 días gratis', small: 'para probarlo en su gimnasio' },
+    trial: { big: '14 días gratis', small: 'para probarlo en su gimnasio' },
     kicker: 'Prueba piloto gratis',
     title: 'Sepa quién debe la mensualidad',
     accent: 'sin andar apuntando.',
@@ -43,7 +43,7 @@ const es: GymContent = {
       { icon: 'qr', label: 'Un QR por sede' },
       { icon: 'shield', label: 'Permisos para su equipo' },
       { icon: 'flame', label: 'Rachas y recompensas' },
-      { icon: 'zap', label: 'Prueba piloto gratis, 7 días' },
+      { icon: 'zap', label: 'Prueba piloto gratis, 14 días' },
     ],
   },
 
@@ -68,7 +68,7 @@ const es: GymContent = {
   },
 
   trial: {
-    big: '7',
+    big: '14',
     unit: 'días gratis',
     title: '¿Lo quiere ver en su gimnasio?',
     text: 'Escríbanos y lo probamos con sus datos reales, con nuestro acompañamiento.',
@@ -105,7 +105,7 @@ const es: GymContent = {
       { icon: 'shield', label: 'Permisos por persona: jefe, gerente y entrenador' },
       { icon: 'star', label: 'Recallyah Pro para sus clientes' },
     ],
-    cta: { label: 'Probar 7 días gratis', href: '#contacto' },
+    cta: { label: 'Probar 14 días gratis', href: '#contacto' },
   },
 
   pain: {
@@ -125,7 +125,7 @@ const es: GymContent = {
       { icon: 'check', tone: 'green', title: 'Valeria completó su rutina', detail: 'Día 1 · Pierna' },
     ],
     pill: 'Cobros, rutinas y clases en un solo lugar',
-    cta: { label: 'Probar 7 días gratis', href: '#contacto' },
+    cta: { label: 'Probar 14 días gratis', href: '#contacto' },
   },
 
   benefits: {
@@ -222,7 +222,7 @@ const es: GymContent = {
     accent: 'Lo dejamos listo por usted.',
     items: [
       { title: 'Lo configuramos', text: 'Usted nos cuenta cómo trabaja su gimnasio. Nosotros cargamos sus clientes, sus planes y sus rutinas.' },
-      { title: 'Lo prueba 7 días gratis', text: 'Lo usa con sus datos reales, sin pagar nada y con nuestro acompañamiento.' },
+      { title: 'Lo prueba 14 días gratis', text: 'Lo usa con sus datos reales, sin pagar nada y con nuestro acompañamiento.' },
       { title: 'Usted decide', text: 'Si le sirve, seguimos. Si no, no pasa nada.' },
     ],
   },
@@ -235,13 +235,13 @@ const es: GymContent = {
     items: [
       { q: '¿Es difícil de usar?', a: 'No. Está hecho para dueños ocupados: pocas pantallas, letras claras y botones grandes. Además lo dejamos configurado y le explicamos todo por WhatsApp.' },
       { q: '¿Y si mis clientes son mayores?', a: 'No tienen que hacer nada complicado: reciben su rutina en la app y la marcan con un toque. Si alguno prefiere no usarla, usted igual lleva sus pagos desde el panel.' },
-      { q: '¿Cuánto cuesta?', a: 'Depende del tamaño de su gimnasio. Los 7 días de prueba no tienen costo y, antes de cobrarle algo, le decimos el precio exacto.' },
+      { q: '¿Cuánto cuesta?', a: 'Depende del tamaño de su gimnasio. Los 14 días de prueba no tienen costo y, antes de cobrarle algo, le decimos el precio exacto.' },
       { q: '¿Y si no me sirve?', a: 'No continúa y no paga nada. Sin contratos y sin dar explicaciones.' },
     ],
   },
 
   contact: {
-    title: 'Pruébelo 7 días,',
+    title: 'Pruébelo 14 días,',
     accent: 'sin pagar nada.',
     body: 'Escríbanos por WhatsApp y lo dejamos funcionando en su gimnasio.',
     team: 'Le atiende directamente el equipo de Recallyah.',
@@ -253,7 +253,7 @@ const es: GymContent = {
     },
     form: {
       title: 'Activar mi prueba gratis',
-      sub: '7 días sin costo. Le atiende el equipo de Recallyah.',
+      sub: '14 días sin costo. Le atiende el equipo de Recallyah.',
       gym: 'Nombre del gimnasio',
       gymPh: 'Ej.: Gimnasio Central',
       name: 'Su nombre',
@@ -265,7 +265,7 @@ const es: GymContent = {
       submit: 'Enviar por WhatsApp',
       note: 'Se abre WhatsApp con el mensaje listo para enviar.',
       message: ({ name, gym, country, members }) =>
-        `Hola, mi nombre es ${name || '…'}, de ${gym}${country ? ` (${country})` : ''}. Tenemos ${members ? members.toLowerCase() : 'varios'} clientes y nos gustaría probar Recallyah Board 7 días gratis.`,
+        `Hola, mi nombre es ${name || '…'}, de ${gym}${country ? ` (${country})` : ''}. Tenemos ${members ? members.toLowerCase() : 'varios'} clientes y nos gustaría probar Recallyah Board 14 días gratis.`,
     },
   },
 

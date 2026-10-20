@@ -57,11 +57,39 @@ export function endOfMonth(day: DayKey): DayKey {
   return fmt(new Date(Date.UTC(y, m, 0)));
 }
 
-export function paymentStatus(dueDate: DayKey, today: DayKey): PaymentStatus {
+export function paymentStatus(dueDate: DayKey, today: DayKey, soonDays: number = SOON_DAYS): PaymentStatus {
   const left = daysBetween(today, dueDate);
   if (left < 0) return 'overdue';
-  if (left <= SOON_DAYS) return 'soon';
+  if (left <= soonDays) return 'soon';
   return 'ok';
+}
+
+export type PlanDuration = 'DAY' | 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
+
+export function addDays(day: DayKey, n: number): DayKey {
+  return fmt(new Date(parse(day).getTime() + n * 86_400_000));
+}
+
+/** Nuevo "pagado hasta" al registrar un pago: suma la duración del plan. */
+export function dueAfterPlan(currentDue: DayKey, duration: PlanDuration): DayKey {
+  switch (duration) {
+    case 'DAY':
+      return addDays(currentDue, 1);
+    case 'QUARTERLY':
+      return addMonths(currentDue, 3);
+    case 'YEARLY':
+      return addMonths(currentDue, 12);
+    default:
+      return addMonths(currentDue, 1);
+  }
+}
+
+/** Precio mensual equivalente de un plan (el pase de un día no es recurrente). */
+export function monthlyEquivalent(price: number, duration: PlanDuration): number {
+  if (duration === 'DAY') return 0;
+  if (duration === 'QUARTERLY') return Math.round(price / 3);
+  if (duration === 'YEARLY') return Math.round(price / 12);
+  return price;
 }
 
 /**

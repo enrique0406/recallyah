@@ -14,6 +14,17 @@ import { GymHealthService } from './application/gym-health.service';
 import { GymSettingsService } from './application/gym-settings.service';
 import { GymJoinService } from './application/gym-join.service';
 import { GymJoinController, GymRequestsController } from './infrastructure/http/gym-join.controller';
+import { GymClassesService } from './application/gym-classes.service';
+import { GymClassPushService } from './application/gym-class-push.service';
+import { AppGymClassesController, GymClassesController } from './infrastructure/http/gym-classes.controller';
+import { GymInvitesService } from './application/gym-invites.service';
+import { GymInvitesController, PublicGymInvitesController } from './infrastructure/http/gym-invites.controller';
+import { GymCatalogService } from './application/gym-catalog.service';
+import { GymBranchesController, GymPlansController } from './infrastructure/http/gym-catalog.controller';
+import { GymLeadsService } from './application/gym-leads.service';
+import { AdminGymLeadsController } from './infrastructure/http/gym-leads.controller';
+import { GymPlatformService } from './application/gym-platform.service';
+import { AdminGymBoardController } from './infrastructure/http/gym-platform.controller';
 import { BillingModule } from '../billing/billing.module';
 
 // Panel del gimnasio (socios, pagos, rutinas, medidas, QR) + alta de gyms desde
@@ -24,13 +35,21 @@ import { BillingModule } from '../billing/billing.module';
   controllers: [
     GymJoinController,
     GymRequestsController,
+    GymClassesController,
+    AppGymClassesController,
     GymMeController,
     GymMembersController,
     GymRoutinesController,
     GymHealthController,
     GymSettingsController,
+    GymBranchesController,
+    GymPlansController,
+    GymInvitesController,
+    PublicGymInvitesController,
     AdminGymsController,
+    AdminGymLeadsController,
+    AdminGymBoardController,
   ],
-  providers: [GymGuard, GymMembersService, GymRoutinesService, GymHealthService, GymSettingsService, GymJoinService],
+  providers: [GymGuard, GymMembersService, GymRoutinesService, GymHealthService, GymSettingsService, GymJoinService, GymClassesService, GymClassPushService, GymInvitesService, GymCatalogService, GymLeadsService, GymPlatformService],
 })
 export class GymsModule {}

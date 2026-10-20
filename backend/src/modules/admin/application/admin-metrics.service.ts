@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
+import { FREE_LIMITS, itemKind } from '../../../core/domain/plan-limits';
 import { connectionStreak } from '../../../core/domain/connection-streak';
 import { addDays, toDayKey } from '../../../core/domain/dates';
 import { grantsPro, type SubscriptionStatus } from '../../billing/domain/subscription.types';
@@ -174,9 +175,15 @@ export class AdminMetricsService {
     const paidPro = users.filter((u) => u.isPro && u.proSource === 'purchase').length;
 
     const bySource = { apple: 0, google: 0, manual: 0 };
+    // Regalados vigentes: del panel (transactionId `manual:`) o de un gimnasio (`gym:`).
+    const regalados = { panel: 0, gym: 0 };
     const subscribers = subs.map((s) => {
       const vigente = grantsPro(s.status as SubscriptionStatus, s.expiresAt);
       if (vigente && s.source in bySource) bySource[s.source as keyof typeof bySource]++;
+      if (vigente && s.source === 'manual') {
+        if (s.transactionId.startsWith('gym:')) regalados.gym++;
+        else regalados.panel++;
+      }
       return {
         email: s.user?.email ?? null,
         source: s.source,
@@ -245,6 +252,7 @@ export class AdminMetricsService {
         paidConversionPct: total ? round2((paidPro / total) * 100) : 0,
       },
       subscriptionsBySource: bySource,
+      regalados,
       subscribers,
       revenue: {
         currency: 'USD',
@@ -261,6 +269,93 @@ export class AdminMetricsService {
         note:
           'Estimado: subscriptions no guarda precio ni historial de pagos. ' +
           'Ajustá PRO_PRICE_USD y STORE_COMMISSION_PCT en el .env.',
+      },
+    };
+  }
+
+  // ── INICIO (números sencillos para mejorar la app, con rango de fechas) ────
+  async inicio(from: string, to: string) {
+    const now = new Date();
+    const todayK = toDayKey(now);
+    const key = (daysAgo: number) => toDayKey(addDays(now, -daysAgo));
+    const re = /^\d{4}-\d{2}-\d{2}$/;
+    const f = re.test(from) ? from : key(6);
+    const t = re.test(to) ? to : todayK;
+
+    const [users, appDays, items, completionsRange] = await Promise.all([
+      this.prisma.user.findMany({ select: { id: true, isPro: true, createdAt: true } }),
+      this.prisma.appDay.findMany({ select: { userId: true, day: true } }),
+      this.prisma.item.findMany({
+        where: { deletedAt: null, archived: false },
+        select: { userId: true, date: true, isHabit: true },
+      }),
+      this.prisma.completion.findMany({
+        where: { day: { gte: f, lte: t } },
+        select: { userId: true },
+      }),
+    ]);
+
+    const activeIn = (a: string, b: string) => {
+      const set = new Set<string>();
+      for (const d of appDays) if (d.day >= a && d.day <= b) set.add(d.userId);
+      return set.size;
+    };
+
+    // Elementos por usuario y tipo.
+    const porUsuario = new Map<string, { routine: number; habit: number; event: number }>();
+    for (const it of items) {
+      const c = porUsuario.get(it.userId) ?? { routine: 0, habit: 0, event: 0 };
+      c[itemKind(it)]++;
+      porUsuario.set(it.userId, c);
+    }
+    const free = users.filter((u) => !u.isPro);
+    const sobre = { routine: 0, habit: 0, event: 0, alguno: 0 };
+    for (const u of free) {
+      const c = porUsuario.get(u.id);
+      if (!c) continue;
+      let alguno = false;
+      for (const k of ['routine', 'habit', 'event'] as const) {
+        if (c[k] > FREE_LIMITS[k]) {
+          sobre[k]++;
+          alguno = true;
+        }
+      }
+      if (alguno) sobre.alguno++;
+    }
+    const conHabitos = [...porUsuario.values()].filter((c) => c.habit > 0);
+    const totalHabitos = conHabitos.reduce((a, c) => a + c.habit, 0);
+
+    const activosRango = activeIn(f, t);
+    const usuariosCompletaron = new Set(completionsRange.map((c) => c.userId)).size;
+
+    return {
+      from: f,
+      to: t,
+      active: { today: activeIn(todayK, todayK), last7d: activeIn(key(6), todayK), last30d: activeIn(key(29), todayK) },
+      range: {
+        newUsers: users.filter((u) => {
+          const k = toDayKey(u.createdAt);
+          return k >= f && k <= t;
+        }).length,
+        activeUsers: activosRango,
+        completions: completionsRange.length,
+        completionsPerActiveUser: activosRango
+          ? round2(completionsRange.length / activosRango)
+          : 0,
+        usersWhoCompleted: usuariosCompletaron,
+      },
+      habits: {
+        avgPerUser: users.length ? round2(totalHabitos / users.length) : 0,
+        avgPerUserWithHabits: conHabitos.length ? round2(totalHabitos / conHabitos.length) : 0,
+        usersWithHabits: conHabitos.length,
+      },
+      overLimit: {
+        freeUsers: free.length,
+        any: sobre.alguno,
+        routines: sobre.routine,
+        habits: sobre.habit,
+        events: sobre.event,
+        limits: FREE_LIMITS,
       },
     };
   }

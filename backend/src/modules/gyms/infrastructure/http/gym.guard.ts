@@ -13,7 +13,7 @@ import type { Request } from 'express';
 import { PrismaService } from '../../../../shared/prisma/prisma.service';
 import type { AuthUser } from '../../../../shared/auth/jwt-auth.guard';
 import { localNow } from '../../../../core/domain/tz';
-import { can, type GymPermission } from '../../domain/permissions';
+import { resolvePermissions, type GymPermission } from '../../domain/permissions';
 
 // Aislamiento entre gimnasios. Corre DESPUÉS de JwtAuthGuard.
 //
@@ -25,10 +25,14 @@ import { can, type GymPermission } from '../../domain/permissions';
 export interface GymContext {
   gymId: string;
   role: GymStaffRole;
+  /** Lo que esta persona puede hacer (cargo + permisos que le otorgó el dueño). */
+  permissions: GymPermission[];
   email: string;
   timezone: string;
   /** "Hoy" en la zona horaria del gym. */
   today: string;
+  /** Días de aviso antes de vencer (configuración del gym). */
+  reminderDays: number;
 }
 
 export const GYM_PERMISSION_KEY = 'gymPermission';
@@ -59,7 +63,7 @@ export class GymGuard implements CanActivate {
 
     const staff = await this.prisma.gymStaff.findUnique({
       where: { gymId_email: { gymId, email } },
-      select: { role: true, removedAt: true, gym: { select: { timezone: true, disabledAt: true } } },
+      select: { role: true, permissions: true, removedAt: true, gym: { select: { timezone: true, disabledAt: true, reminderDays: true } } },
     });
     // Mismo error para "no existe" y "no sos personal": no revela qué gyms existen.
     if (!staff || staff.removedAt) throw new ForbiddenException('No tenés acceso a este gimnasio');
@@ -69,16 +73,19 @@ export class GymGuard implements CanActivate {
       ctx.getHandler(),
       ctx.getClass(),
     ]);
-    if (perm && !can(staff.role, perm)) {
+    const permissions = resolvePermissions(staff.role, staff.permissions);
+    if (perm && !permissions.includes(perm)) {
       throw new ForbiddenException('Tu rol no permite esta acción');
     }
 
     req.gym = {
       gymId,
       role: staff.role,
+      permissions,
       email,
       timezone: staff.gym.timezone,
       today: localNow(staff.gym.timezone).day,
+      reminderDays: staff.gym.reminderDays,
     };
     return true;
   }

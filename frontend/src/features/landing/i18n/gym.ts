@@ -14,11 +14,11 @@ export const gymEs: GymCopy = {
     titleAccent: 'Conozcámonos.',
     body: 'Recallyah Board es el panel para su gimnasio: mensualidades al día, rutinas que llegan al celular de cada cliente y clases con cupo. Sus clientes reciben Pro incluido.',
     cta: 'Conocer Recallyah Board',
-    ctaWa: 'Probar 7 días gratis por WhatsApp',
+    ctaWa: 'Probar 14 días gratis por WhatsApp',
     points: ['Mensualidades', 'Rutinas', 'Clases', 'Varias sedes'],
     shotAlt: 'Panel de Recallyah Board con clientes, clases y mensualidades',
   },
-  waQuickMessage: 'Hola, tengo un gimnasio y me gustaría probar Recallyah Board 7 días gratis.',
+  waQuickMessage: 'Hola, tengo un gimnasio y me gustaría probar Recallyah Board 14 días gratis.',
   floatAria: 'Escríbanos por WhatsApp',
 };
 

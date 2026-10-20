@@ -5,7 +5,7 @@
   "compilerOptions": {
     "deleteOutDir": true,
     "assets": [
-      { "include": "email/templates/**/*.html", "outDir": "dist/src", "watchAssets": true }
+      { "include": "email/templates/**/*.html", "outDir": "dist", "watchAssets": true }
     ]
   }
 }

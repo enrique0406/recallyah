@@ -1,10 +1,10 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { IsBoolean, IsIn, IsOptional, IsString, Matches } from 'class-validator';
 import { JwtAuthGuard } from '../../../../shared/auth/jwt-auth.guard';
 import { CurrentUser } from '../../../../shared/auth/current-user.decorator';
 import type { AuthUser } from '../../../../shared/auth/jwt-auth.guard';
-import { GymJoinService } from '../../application/gym-join.service';
+import { GymJoinService, type RequestStatus } from '../../application/gym-join.service';
 import { CurrentGym, GymGuard, GymPerm, type GymContext } from './gym.guard';
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -63,8 +63,21 @@ export class GymRequestsController {
 
   @Get()
   @GymPerm('members:read')
-  list(@CurrentGym() gym: GymContext) {
-    return this.join.listRequests(gym);
+  list(@CurrentGym() gym: GymContext, @Query('status') status?: string) {
+    const st: RequestStatus = status === 'approved' || status === 'rejected' ? status : 'pending';
+    return this.join.listRequests(gym, st);
+  }
+
+  @Get('summary')
+  @GymPerm('members:read')
+  summary(@CurrentGym() gym: GymContext) {
+    return this.join.summary(gym);
+  }
+
+  @Get('routines-pending')
+  @GymPerm('members:read')
+  routinesPending(@CurrentGym() gym: GymContext) {
+    return this.join.routinesPending(gym);
   }
 
   @Post(':id/approve')

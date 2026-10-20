@@ -33,6 +33,8 @@ function gymOnboarding(objetivo: string | null) {
   };
 }
 
+export type RequestStatus = 'pending' | 'approved' | 'rejected';
+
 @Injectable()
 export class GymJoinService {
   constructor(
@@ -41,7 +43,10 @@ export class GymJoinService {
   ) {}
 
   private async gymByToken(token: string) {
-    const gym = await this.prisma.gym.findUnique({ where: { qrToken: token }, select: { id: true, name: true, disabledAt: true, timezone: true } });
+    const select = { id: true, name: true, disabledAt: true, timezone: true } as const;
+    const gym =
+      (await this.prisma.gym.findUnique({ where: { qrToken: token }, select })) ??
+      (await this.prisma.gym.findFirst({ where: { branches: { some: { qrToken: token } } }, select }));
     if (!gym || gym.disabledAt) throw new NotFoundException({ code: 'gym-not-found', message: 'Ese código no es válido.' });
     return gym;
   }
@@ -162,18 +167,68 @@ export class GymJoinService {
 
   // ── Panel: solicitudes ─────────────────────────────────────────────────
 
-  listRequests(gym: GymContext) {
+  /** Solicitudes del gym por estado (pendientes, aprobadas, rechazadas). */
+  listRequests(gym: GymContext, status: RequestStatus = 'pending') {
     return this.prisma.gymJoinRequest.findMany({
-      where: { gymId: gym.gymId, status: 'pending' },
-      orderBy: { createdAt: 'asc' },
-      select: { id: true, email: true, name: true, objetivo: true, rutinas: true, createdAt: true },
+      where: { gymId: gym.gymId, status },
+      orderBy: status === 'pending' ? { createdAt: 'asc' } : { decidedAt: 'desc' },
+      select: { id: true, email: true, name: true, objetivo: true, rutinas: true, status: true, createdAt: true, decidedAt: true },
     });
+  }
+
+  /**
+   * Socios activos que en la app dijeron "sí quiero las rutinas del gimnasio" y
+   * todavía no tienen una rutina asignada en el panel. Al asignarla se les copia
+   * a la app (ver GymRoutinesService.assign → syncToApp).
+   */
+  async routinesPending(gym: GymContext) {
+    const reds = await this.prisma.gymProRedemption.findMany({
+      where: { gymId: gym.gymId, usedRoutines: true },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, memberId: true, createdAt: true },
+    });
+    if (reds.length === 0) return [];
+    const memberIds = reds.map((r) => r.memberId);
+    const [members, assigned] = await Promise.all([
+      this.prisma.gymMember.findMany({
+        where: { id: { in: memberIds }, gymId: gym.gymId, deletedAt: null },
+        select: { id: true, fullName: true, email: true },
+      }),
+      this.prisma.gymRoutineAssignment.findMany({
+        where: { gymId: gym.gymId, memberId: { in: memberIds }, endedAt: null },
+        select: { memberId: true },
+      }),
+    ]);
+    const byId = new Map(members.map((m) => [m.id, m]));
+    const withRoutine = new Set(assigned.map((a) => a.memberId));
+    return reds
+      .filter((r) => byId.has(r.memberId) && !withRoutine.has(r.memberId))
+      .map((r) => ({ memberId: r.memberId, fullName: byId.get(r.memberId)!.fullName, email: byId.get(r.memberId)!.email, since: r.createdAt }));
+  }
+
+  /** Contadores para las pestañas del panel. */
+  async summary(gym: GymContext) {
+    const [grouped, routines] = await Promise.all([
+      this.prisma.gymJoinRequest.groupBy({ by: ['status'], where: { gymId: gym.gymId }, _count: { _all: true } }),
+      this.routinesPending(gym),
+    ]);
+    const n = (st: string) => grouped.find((g) => g.status === st)?._count._all ?? 0;
+    return { pending: n('pending'), approved: n('approved'), rejected: n('rejected'), routines: routines.length };
+  }
+
+  /** Si la persona ya tiene la app con Pro del gym y pidió rutinas, le llega la que se le acaba de asignar. */
+  async syncToApp(gymId: string, memberIds: string[], assignmentIds?: string[]) {
+    const members = await this.prisma.gymMember.findMany({ where: { id: { in: memberIds }, gymId }, select: { id: true } });
+    for (const m of members) {
+      const red = await this.prisma.gymProRedemption.findFirst({ where: { gymId, memberId: m.id, usedRoutines: true }, select: { userId: true } });
+      if (red) await this.copyRoutines(red.userId, m.id, assignmentIds);
+    }
   }
 
   /** Aprobar: alta como socio (mensualidad desde hoy) y Pro. */
   async approve(gym: GymContext, id: string) {
-    const req = await this.prisma.gymJoinRequest.findFirst({ where: { id, gymId: gym.gymId, status: 'pending' } });
-    if (!req) throw new NotFoundException({ code: 'not-found', message: 'La solicitud ya no está pendiente.' });
+    const req = await this.prisma.gymJoinRequest.findFirst({ where: { id, gymId: gym.gymId, status: { in: ['pending', 'rejected'] } } });
+    if (!req) throw new NotFoundException({ code: 'not-found', message: 'La solicitud ya no está disponible.' });
     const g = await this.prisma.gym.findUniqueOrThrow({ where: { id: gym.gymId }, select: { timezone: true } });
     const today = localNow(g.timezone).day;
     const email = req.email.trim().toLowerCase();
@@ -184,7 +239,7 @@ export class GymJoinService {
         select: { id: true },
       });
     }
-    await this.prisma.gymJoinRequest.update({ where: { id }, data: { status: 'approved', decidedAt: new Date() } });
+    await this.prisma.gymJoinRequest.update({ where: { id }, data: { status: 'approved', decidedAt: new Date(), seenAt: null } });
     const ya = await this.prisma.gymProRedemption.findUnique({ where: { userId: req.userId }, select: { id: true } });
     if (!ya) await this.grant(req.userId, gym.gymId, member.id, req.rutinas, req.objetivo, today);
     return { ok: true };
@@ -200,9 +255,9 @@ export class GymJoinService {
   }
 
   /** Copia las rutinas asignadas (activas) como rutinas propias + mini hábitos. */
-  private async copyRoutines(userId: string, memberId: string): Promise<number> {
+  async copyRoutines(userId: string, memberId: string, onlyAssignmentIds?: string[]): Promise<number> {
     const asignadas = await this.prisma.gymRoutineAssignment.findMany({
-      where: { memberId, endedAt: null },
+      where: { memberId, endedAt: null, ...(onlyAssignmentIds && { id: { in: onlyAssignmentIds } }) },
       include: {
         routine: {
           include: {
@@ -216,31 +271,44 @@ export class GymJoinService {
     });
     const last = await this.prisma.item.findFirst({ where: { userId }, orderBy: { order: 'desc' }, select: { order: true } });
     let order = (last?.order ?? 0) + 1;
+    const DAY_NAMES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
     for (const a of asignadas) {
       const r = a.routine;
       if (r.archivedAt) continue;
-      await this.prisma.$transaction(async (tx) => {
-        const item = await tx.item.create({
-          data: { userId, text: r.name.slice(0, 120), isHabit: false, order: order++, days: [0, 1, 2, 3, 4, 5, 6] },
-        });
-        let n = 0;
-        for (const b of r.blocks) {
-          for (const ex of b.exercises) {
-            await tx.routineStep.create({
-              data: {
-                userId,
-                itemId: item.id,
-                text: ex.exercise.name.slice(0, 200),
-                order: n++,
-                sets: ex.sets,
-                reps: ex.reps,
-                restSec: ex.restSec,
-                note: ex.note?.slice(0, 300) ?? null,
-              },
-            });
+      const parse = (v: string | null) => (v ? v.split(',').map(Number).filter((n) => n >= 0 && n <= 6) : []);
+      const perDay = r.blocks.some((b) => parse(b.days).length > 0);
+      // Con días elegidos: un entrenamiento por día de la rutina, cada uno en sus días de la semana.
+      // Sin días (rutinas anteriores): todo junto, todos los días, como antes.
+      const groups = perDay
+        ? r.blocks.filter((b) => b.exercises.length > 0).map((b) => ({ days: parse(b.days), name: b.name, blocks: [b] }))
+        : [{ days: [0, 1, 2, 3, 4, 5, 6], name: '', blocks: r.blocks }];
+      for (const g of groups) {
+        await this.prisma.$transaction(async (tx) => {
+          const label = g.name || (g.days.length ? g.days.map((d) => DAY_NAMES[d]).join(', ') : '');
+          // Título de la carpeta: el nombre que le puso el entrenador (ej.: "Brazo"); si no, la rutina con sus días.
+          const text = g.name || (groups.length > 1 && label ? `${r.name} · ${label}` : r.name);
+          const item = await tx.item.create({
+            data: { userId, text: text.slice(0, 120), isHabit: false, order: order++, days: g.days.length ? g.days : [0, 1, 2, 3, 4, 5, 6] },
+          });
+          let n = 0;
+          for (const b of g.blocks) {
+            for (const ex of b.exercises) {
+              await tx.routineStep.create({
+                data: {
+                  userId,
+                  itemId: item.id,
+                  text: ex.exercise.name.slice(0, 200),
+                  order: n++,
+                  sets: ex.sets,
+                  reps: ex.reps,
+                  restSec: ex.restSec,
+                  note: ex.note?.slice(0, 300) ?? null,
+                },
+              });
+            }
           }
-        }
-      });
+        });
+      }
     }
     return asignadas.length;
   }

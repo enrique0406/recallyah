@@ -143,6 +143,7 @@ model User {
   streakSaves              StreakSave[]
   gymRedemption            GymProRedemption?
   gymJoinRequests          GymJoinRequest[]
+  gymClassResponses        GymClassResponse[]
   retoPlayers              RetoPlayer[]
   friends                  Friendship[]        @relation("FriendsOf")
   friendOf                 Friendship[]        @relation("FriendsWith")
@@ -810,15 +811,37 @@ model Gym {
   qrToken      String    @unique @db.VarChar(64)
   // Precio de la mensualidad en colones (entero). Se propone al marcar un pago.
   monthlyFee   Int?
+  // Datos de contacto y regionales del gym (pantalla "Mi gimnasio").
+  phone        String?
+  email        String?
+  country      String    @default("CR") @db.VarChar(2)
+  currency     String    @default("CRC") @db.VarChar(3)
+  hours        String?   @db.VarChar(300)
+  logoUrl      String?   @db.VarChar(500)
+  ownerEmail   String?
+  managerEmail String?
+  // Días de aviso antes de que venza una mensualidad ("Por vencer").
+  reminderDays Int       @default(7)
+  // Cuándo el dueño abrió la pantalla de impresión del QR (paso de la guía de inicio).
+  qrPrintedAt  DateTime?
   createdAt    DateTime  @default(now())
   // Gym suspendido desde el backoffice de Recallyah: su personal no entra.
   disabledAt   DateTime?
+  // Cobro a mano: hasta qué fecha tiene pagado (null = sigue en prueba de 7 días).
+  paidUntil    DateTime?
+  // Notas internas de Recallyah sobre el gimnasio (no las ve el gimnasio).
+  adminNotes   String?   @db.VarChar(1000)
 
   staff     GymStaff[]
   members   GymMember[]
   exercises GymExercise[]
   routines  GymRoutine[]
   questions GymQuestion[]
+  classes   GymClass[]
+  invites   GymInvite[]
+  branches  GymBranch[]
+  plans     GymPlan[]
+  platformPayments GymPlatformPayment[]
 
   @@map("gyms")
 }
@@ -830,14 +853,101 @@ model GymStaff {
   email     String
   name      String?
   role      GymStaffRole
+  branchId  String?
+  // Permisos que el dueño le otorgó (null = los del cargo). El dueño siempre tiene todos.
+  permissions Json?
   createdAt DateTime     @default(now())
   removedAt DateTime?
 
-  gym Gym @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  gym    Gym        @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  branch GymBranch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
 
   @@unique([gymId, email])
   @@index([email])
   @@map("gym_staff")
+}
+
+// Sede de un gym (siempre hay una: "Sede principal"). Un gym con varias sedes
+// reparte socios y personal entre ellas.
+model GymBranch {
+  id          String   @id @default(uuid())
+  gymId       String
+  name        String
+  address     String?
+  phone       String?
+  hours       String?  @db.VarChar(300)
+  managerName String?
+  // Ficha completa de la sede (la ven los miembros en la app).
+  email       String?
+  whatsapp    String?  @db.VarChar(40)
+  reference   String?  @db.VarChar(300)
+  services    Json?
+  schedule    Json?
+  // QR de la sede (la principal comparte el del gimnasio). Revocar = generar otro.
+  qrToken     String?  @unique @db.VarChar(64)
+  // Plan de Recallyah que el dueño eligió para esta sede: S, M o L.
+  plan        String   @default("S") @db.VarChar(1)
+  isMain      Boolean  @default(false)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  gym     Gym         @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  staff   GymStaff[]
+  members GymMember[]
+  plans   GymPlan[]
+
+  @@index([gymId])
+  @@map("gym_branches")
+}
+
+enum GymPlanDuration {
+  DAY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+// Plan de membresía. El precio es solo de referencia (Recallyah no cobra a los
+// socios): sirve para saber a quién cobrar y cuánto.
+model GymPlan {
+  id        String          @id @default(uuid())
+  gymId     String
+  branchId  String? // null = todas las sedes
+  name      String
+  duration  GymPlanDuration @default(MONTHLY)
+  price     Int             @default(0)
+  active    Boolean         @default(true)
+  createdAt DateTime        @default(now())
+
+  gym     Gym         @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  branch  GymBranch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  members GymMember[]
+
+  @@index([gymId])
+  @@map("gym_plans")
+}
+
+// Invitación al panel: enlace de un solo uso que vence. Solo se guarda el hash
+// del token (el enlace completo solo viaja por correo).
+model GymInvite {
+  id          String       @id @default(uuid())
+  gymId       String
+  email       String
+  name        String?
+  role        GymStaffRole
+  branchId    String?
+  permissions Json?
+  tokenHash   String       @unique @db.VarChar(64)
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+  invitedBy   String? // correo de quien invitó (null = backoffice de Recallyah)
+  createdAt   DateTime     @default(now())
+
+  gym Gym @relation(fields: [gymId], references: [id], onDelete: Cascade)
+
+  @@index([gymId, email])
+  @@map("gym_invites")
 }
 
 model GymMember {
@@ -847,12 +957,23 @@ model GymMember {
   // Obligatorio: con él se valida el Pro gratis en la app. Minúsculas.
   email          String
   phone          String?
+  // Cédula de identidad (texto libre: cada país la escribe distinto).
+  idNumber       String?   @db.VarChar(40)
+  branchId       String?
+  planId         String?
   birthDate      String?   @db.VarChar(10) // "YYYY-MM-DD"
   emergencyName  String?
   emergencyPhone String?
   startDate      String    @db.VarChar(10) // "YYYY-MM-DD"
   dueDate        String    @db.VarChar(10) // "YYYY-MM-DD" — vence la mensualidad
   notes          String?   @db.Text
+  // Qué falta revisar de un cliente que entró por Excel con datos incompletos (null = todo bien).
+  reviewNotes    String?   @db.VarChar(600)
+  // Mediciones InBody: si el cliente se las hace, cada cuántas semanas, su objetivo y estatura.
+  inbody           Boolean @default(false)
+  inbodyEveryWeeks Int?
+  goal             String? @db.VarChar(120)
+  heightCm         Int?
   // "Dar de baja al fin de mes": último día como socio. Pasada esa fecha deja de
   // contar como activo y recién ahí se puede eliminar.
   leaveDate      String?   @db.VarChar(10)
@@ -861,6 +982,8 @@ model GymMember {
   createdAt      DateTime  @default(now())
 
   gym          Gym                    @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  branch       GymBranch?             @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  plan         GymPlan?               @relation(fields: [planId], references: [id], onDelete: SetNull)
   payments     GymPayment[]
   assignments  GymRoutineAssignment[]
   answers      GymMemberAnswer[]
@@ -882,7 +1005,11 @@ model GymPayment {
   newDueDate     String    @db.VarChar(10)
   // Monto cobrado en colones. Null en los pagos anteriores a que existiera.
   amount         Int?
+  // Cómo pagó (efectivo, SINPE, tarjeta…): solo una etiqueta, opcional.
+  method         String?   @db.VarChar(20)
   createdByEmail String
+  // Quien autorizó el cobro con su contraseña (dueño o gerente).
+  authorizedByEmail String?
   createdAt      DateTime  @default(now())
   undoneAt       DateTime?
 
@@ -922,6 +1049,8 @@ model GymRoutine {
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
   archivedAt DateTime?
+  // Sede para la que sirve (null = todas las sedes).
+  branchId   String?
 
   gym         Gym                    @relation(fields: [gymId], references: [id], onDelete: Cascade)
   blocks      GymRoutineBlock[]
@@ -934,7 +1063,10 @@ model GymRoutine {
 model GymRoutineBlock {
   id        String @id @default(uuid())
   routineId String
+  // Enfoque del día de entrenamiento (ej.: "Pecho y tríceps"); puede ir vacío.
   name      String
+  // Días de la semana en que se hace, como en la app: 0 = domingo … 6 = sábado ("1,4" = lunes y jueves).
+  days      String? @db.VarChar(20)
   order     Int    @default(0)
 
   routine   GymRoutine         @relation(fields: [routineId], references: [id], onDelete: Cascade)
@@ -970,6 +1102,8 @@ model GymRoutineAssignment {
   routineId       String
   assignedByEmail String
   assignedAt      DateTime  @default(now())
+  // Desde cuándo empieza a hacerla (AAAA-MM-DD). Null en las asignaciones anteriores.
+  startDate       String?   @db.VarChar(10)
   endedAt         DateTime?
 
   member  GymMember  @relation(fields: [memberId], references: [id], onDelete: Cascade)
@@ -1317,4 +1451,159 @@ model RoutineMark {
 
   @@id([userId, itemId, day])
   @@map("routine_marks")
+}
+
+// ── Clases del gimnasio (Oscar, 17 oct) ────────────────────────────────────
+// Solo el gym las publica; la app las recibe en la sección "Clases" y la persona
+// responde (me apunto / no puedo). Los datos que se piden al apuntarse los define
+// el gym (config por gym + ajuste opcional por clase).
+
+// Qué datos pide el gym al apuntarse. Un registro por gym.
+// fields: { cedula|telefono|nivel|nota: 'off'|'optional'|'required',
+//           acompanante: boolean, custom: [{ id, label, mode: 'optional'|'required' }] }
+model GymClassConfig {
+  gymId     String   @id
+  fields    Json
+  updatedAt DateTime @updatedAt
+
+  @@map("gym_class_configs")
+}
+
+model GymClass {
+  id             String    @id @default(uuid())
+  gymId          String
+  title          String    @db.VarChar(120)
+  description    String?   @db.VarChar(1000)
+  instructor     String?   @db.VarChar(120)
+  location       String?   @db.VarChar(120)
+  startsAt       DateTime
+  durationMin    Int       @default(60)
+  capacity       Int?
+  // 'all' = todos los socios activos con correo | 'selected' = personas elegidas
+  audience       String    @default("all") @db.VarChar(16)
+  // Ajuste de datos solo para esta clase (misma forma que GymClassConfig.fields).
+  fields         Json?
+  // draft | published | cancelled
+  status         String    @default("draft") @db.VarChar(16)
+  publishedAt    DateTime?
+  createdByEmail String?
+  // Sede de la clase (null = todas las sedes).
+  branchId       String?
+  // Rutina (plantilla) que se trabaja en la clase; opcional.
+  routineId      String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  gym        Gym                 @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  recipients GymClassRecipient[]
+  responses  GymClassResponse[]
+
+  @@index([gymId, startsAt])
+  @@map("gym_classes")
+}
+
+// A quién se le envió la clase (socio del gym). La persona de la app se reconoce
+// por el correo del socio, así quien se registra después igual la ve.
+model GymClassRecipient {
+  id       String @id @default(uuid())
+  classId  String
+  memberId String
+
+  gymClass GymClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, memberId])
+  @@index([memberId])
+  @@map("gym_class_recipients")
+}
+
+model GymClassResponse {
+  id          String    @id @default(uuid())
+  classId     String
+  userId      String
+  // going | declined
+  status      String    @db.VarChar(12)
+  // { cedula?, telefono?, nivel?, nota?, custom?: { [id]: texto } }
+  answers     Json?
+  companion   Boolean   @default(false)
+  // Minutos antes de la clase para el recordatorio (null = nunca).
+  reminderMin Int?
+  remindedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  gymClass GymClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, userId])
+  @@index([classId, status])
+  @@index([userId])
+  @@map("gym_class_responses")
+}
+
+// Hoja de seguimiento ("Excel") de gimnasios contactados: la llenan a mano los
+// dueños de Recallyah y los encargados regionales (CR / MX) desde el backoffice.
+// parentId permite colgar sedes / sub-gimnasios de una cadena.
+model GymLead {
+  id             String   @id @default(uuid())
+  country        String   @default("CR") @db.VarChar(2)
+  name           String
+  city           String?  @db.VarChar(120)
+  contactName    String?  @db.VarChar(120)
+  phone          String?  @db.VarChar(40)
+  email          String?  @db.VarChar(160)
+  instagram      String?  @db.VarChar(120)
+  // pending | contacted | replied | demo | signed | rejected
+  status         String   @default("pending") @db.VarChar(20)
+  contactedAt    String?  @db.VarChar(10) // "YYYY-MM-DD"
+  nextStep       String?  @db.VarChar(300)
+  notes          String?  @db.VarChar(1000)
+  parentId       String?
+  createdByEmail String
+  updatedByEmail String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  parent   GymLead?  @relation("LeadBranches", fields: [parentId], references: [id], onDelete: SetNull)
+  children GymLead[] @relation("LeadBranches")
+
+  @@index([country, status])
+  @@index([parentId])
+  @@map("gym_leads")
+}
+
+// Planes que Recallyah le cobra a los gimnasios (por sede activa). El código es
+// lo que guarda `gym_branches.plan`. Precio por mes en colones y en pesos.
+model GymPlatformPlan {
+  id         String   @id @default(uuid())
+  code       String   @unique @db.VarChar(16)
+  name       String   @db.VarChar(60)
+  // Tope de socios activos de la sede para el plan sugerido (null = sin tope).
+  maxMembers Int?
+  priceCrc   Int      @default(0)
+  priceMxn   Int      @default(0)
+  active     Boolean  @default(true)
+  sort       Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@map("gym_platform_plans")
+}
+
+// Cobros que Recallyah le hizo a un gimnasio (dinero real recibido).
+model GymPlatformPayment {
+  id             String   @id @default(uuid())
+  gymId          String
+  amount         Int
+  currency       String   @db.VarChar(3)
+  months         Int      @default(1)
+  note           String?  @db.VarChar(300)
+  prevPaidUntil  DateTime?
+  newPaidUntil   DateTime
+  createdByEmail String
+  createdAt      DateTime @default(now())
+
+  gym Gym @relation(fields: [gymId], references: [id], onDelete: Cascade)
+
+  @@index([gymId, createdAt])
+  @@index([createdAt])
+  @@map("gym_platform_payments")
 }

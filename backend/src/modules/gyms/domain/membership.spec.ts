@@ -3,10 +3,13 @@
 import {
   addMonths,
   canDeleteMember,
+  addDays,
   canUndoPayment,
+  dueAfterPlan,
   endOfMonth,
   isActiveMember,
   isDayKey,
+  monthlyEquivalent,
   nextDueDate,
   paymentStatus,
   planTier,
@@ -75,4 +78,34 @@ describe('planTier', () => {
     expect(planTier(120)).toBe('M');
     expect(planTier(121)).toBe('L');
   });
+});
+
+// Planes: cada pago suma la duración del plan al "pagado hasta".
+describe('dueAfterPlan', () => {
+  it('mensual suma un mes', () => expect(dueAfterPlan('2026-10-01', 'MONTHLY')).toBe('2026-11-01'));
+  it('trimestral suma tres meses', () => expect(dueAfterPlan('2026-10-15', 'QUARTERLY')).toBe('2027-01-15'));
+  it('anual suma doce meses', () => expect(dueAfterPlan('2026-10-15', 'YEARLY')).toBe('2027-10-15'));
+  it('por día suma un día', () => expect(dueAfterPlan('2026-10-31', 'DAY')).toBe('2026-11-01'));
+  it('mensual desde el 31 cae a fin de mes', () => expect(dueAfterPlan('2026-01-31', 'MONTHLY')).toBe('2026-02-28'));
+});
+
+describe('addDays', () => {
+  it('cruza de mes y de año', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
+  });
+});
+
+describe('monthlyEquivalent (ingreso esperado)', () => {
+  it('mensual queda igual', () => expect(monthlyEquivalent(25000, 'MONTHLY')).toBe(25000));
+  it('trimestral se reparte en 3', () => expect(monthlyEquivalent(66000, 'QUARTERLY')).toBe(22000));
+  it('anual se reparte en 12', () => expect(monthlyEquivalent(240000, 'YEARLY')).toBe(20000));
+  it('el pase de un día no es recurrente', () => expect(monthlyEquivalent(3000, 'DAY')).toBe(0));
+});
+
+describe('paymentStatus con días de aviso configurables', () => {
+  it('por defecto avisa 7 días antes', () => expect(paymentStatus('2026-10-25', '2026-10-18')).toBe('soon'));
+  it('con 3 días de aviso, a 7 días todavía está al día', () => expect(paymentStatus('2026-10-25', '2026-10-18', 3)).toBe('ok'));
+  it('con 14 días de aviso, a 10 días ya es "por vencer"', () => expect(paymentStatus('2026-10-28', '2026-10-18', 14)).toBe('soon'));
+  it('vencido es vencido, sin importar el aviso', () => expect(paymentStatus('2026-10-17', '2026-10-18', 30)).toBe('overdue'));
 });

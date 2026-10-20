@@ -2,7 +2,7 @@ import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
-import { ADMIN_ROLES_KEY, type AdminRole } from './admin-roles.decorator';
+import { ADMIN_ROLES_KEY, type AdminRegion, type AdminRole } from './admin-roles.decorator';
 import type { AuthUser } from './jwt-auth.guard';
 
 // Autorización del backoffice admin. Corre DESPUÉS de JwtAuthGuard (que ya puso
@@ -33,6 +33,9 @@ export class AdminGuard implements CanActivate {
     if (!email) throw new ForbiddenException('Requiere sesión de admin');
 
     const roles = this.rolesOf(email);
+    const adminReq = req as Request & { adminRoles?: AdminRole[]; adminRegion?: AdminRegion | null };
+    adminReq.adminRoles = [...roles];
+    adminReq.adminRegion = this.regionOf(email);
     const autorizado = required.some((r) => roles.has(r));
     if (!autorizado) {
       throw new ForbiddenException('Tu cuenta no tiene permiso para esta acción de admin');
@@ -40,7 +43,16 @@ export class AdminGuard implements CanActivate {
     return true;
   }
 
-  private rolesOf(email: string): Set<AdminRole> {
+  /** País que administra un encargado regional (null = dueño: ve todos). */
+  regionOf(email: string): AdminRegion | null {
+    const e = email.trim().toLowerCase();
+    if (this.listaContiene('ADMIN_BILLING_EMAILS', e) || this.listaContiene('ADMIN_READ_EMAILS', e)) return null;
+    if (this.listaContiene('ADMIN_REGION_CR_EMAILS', e)) return 'CR';
+    if (this.listaContiene('ADMIN_REGION_MX_EMAILS', e)) return 'MX';
+    return null;
+  }
+
+  rolesOf(email: string): Set<AdminRole> {
     const roles = new Set<AdminRole>();
     const normalizado = email.trim().toLowerCase();
 
@@ -49,9 +61,21 @@ export class AdminGuard implements CanActivate {
     if (this.listaContiene('ADMIN_BILLING_EMAILS', normalizado)) {
       roles.add('admin:billing');
       roles.add('admin:read');
+      roles.add('admin:gyms');
+      roles.add('admin:owner');
     }
     if (this.listaContiene('ADMIN_READ_EMAILS', normalizado)) {
       roles.add('admin:read');
+      roles.add('admin:owner');
+    }
+    // Encargados regionales: usuarios y métricas de todos lados + sus gimnasios,
+    // pero sin ingresos de Recallyah, auditoría ni dar accesos (Pro, monedas…).
+    if (
+      this.listaContiene('ADMIN_REGION_CR_EMAILS', normalizado) ||
+      this.listaContiene('ADMIN_REGION_MX_EMAILS', normalizado)
+    ) {
+      roles.add('admin:read');
+      roles.add('admin:gyms');
     }
     return roles;
   }

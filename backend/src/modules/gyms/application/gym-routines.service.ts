@@ -1,4 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { GymJoinService } from './gym-join.service';
+import { isDayKey } from '../domain/membership';
 import type { GymMuscleGroup, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import type { GymContext } from '../infrastructure/http/gym.guard';
@@ -11,8 +13,12 @@ export interface ExerciseInput {
 
 export interface RoutineInput {
   name: string;
+  /** Sede para la que sirve; null = todas. Sin esta clave no se cambia. */
+  branchId?: string | null;
   blocks: Array<{
     name: string;
+    /** Días de la semana (0 = domingo … 6 = sábado). */
+    days?: number[];
     exercises: Array<{
       exerciseId: string;
       sets: number;
@@ -45,7 +51,10 @@ type RoutineRecord = Prisma.GymRoutineGetPayload<{ include: typeof routineInclud
 // rutina tiene a lo sumo unas decenas de filas.
 @Injectable()
 export class GymRoutinesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly join: GymJoinService,
+  ) {}
 
   // ── Ejercicios ─────────────────────────────────────────────────────────────
 
@@ -67,6 +76,29 @@ export class GymRoutinesService {
       },
       select: { id: true, name: true, muscleGroup: true, mediaUrl: true },
     });
+  }
+
+  /** Importar ejercicios desde Excel: los que ya existen (mismo nombre) se omiten. */
+  async importExercises(gym: GymContext, rows: Array<{ name?: unknown; muscleGroup?: unknown; mediaUrl?: unknown }>) {
+    const norm = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+    const groups = new Set<string>(['CHEST', 'BACK', 'LEGS', 'SHOULDERS', 'ARMS', 'CORE', 'CARDIO']);
+    const existing = await this.prisma.gymExercise.findMany({ where: { gymId: gym.gymId, deletedAt: null }, select: { name: true } });
+    const seen = new Set(existing.map((e) => norm(e.name)));
+    const data: Array<{ gymId: string; name: string; muscleGroup: GymMuscleGroup; mediaUrl: string | null }> = [];
+    let skipped = 0;
+    for (const r of rows) {
+      const name = String(r.name ?? '').trim().slice(0, 120);
+      const group = String(r.muscleGroup ?? '');
+      if (name.length < 2 || !groups.has(group) || seen.has(norm(name))) {
+        skipped++;
+        continue;
+      }
+      seen.add(norm(name));
+      const url = String(r.mediaUrl ?? '').trim();
+      data.push({ gymId: gym.gymId, name, muscleGroup: group as GymMuscleGroup, mediaUrl: /^https?:\/\//.test(url) ? url.slice(0, 1024) : null });
+    }
+    if (data.length) await this.prisma.gymExercise.createMany({ data });
+    return { created: data.length, skipped };
   }
 
   async updateExercise(gym: GymContext, id: string, input: ExerciseInput) {
@@ -97,11 +129,19 @@ export class GymRoutinesService {
 
   // ── Rutinas (plantillas) ───────────────────────────────────────────────────
 
-  async listTemplates(gym: GymContext) {
+  /** Sede válida de este gimnasio, o null (= todas las sedes). */
+  private async branchOrNull(gym: GymContext, id?: string | null) {
+    if (!id) return null;
+    const ok = await this.prisma.gymBranch.count({ where: { id, gymId: gym.gymId } });
+    if (!ok) throw new BadRequestException('Esa sede no existe');
+    return id;
+  }
+
+  async listTemplates(gym: GymContext, branchId?: string) {
     const routines = await this.prisma.gymRoutine.findMany({
-      where: { gymId: gym.gymId, isTemplate: true, archivedAt: null },
+      where: { gymId: gym.gymId, isTemplate: true, archivedAt: null, ...(branchId && { OR: [{ branchId: null }, { branchId }] }) },
       orderBy: { updatedAt: 'desc' },
-      include: { blocks: { select: { _count: { select: { exercises: true } } } } },
+      include: { blocks: { select: { days: true, _count: { select: { exercises: true } } } } },
     });
     // Cuántos socios activos tienen hoy una copia de cada plantilla.
     const counts = await this.prisma.gymRoutineAssignment.groupBy({
@@ -120,8 +160,10 @@ export class GymRoutinesService {
     return routines.map((r) => ({
       id: r.id,
       name: r.name,
+      branchId: r.branchId,
       updatedAt: r.updatedAt,
       blocks: r.blocks.length,
+      days: [...new Set(r.blocks.flatMap((b) => parseDays(b.days)))].sort(),
       exercises: r.blocks.reduce((n, b) => n + b._count.exercises, 0),
       assignedTo: bySource.get(r.id) ?? 0,
     }));
@@ -139,7 +181,7 @@ export class GymRoutinesService {
   async create(gym: GymContext, input: RoutineInput) {
     await this.assertExercises(gym, input);
     const r = await this.prisma.gymRoutine.create({
-      data: { gymId: gym.gymId, name: input.name.trim(), isTemplate: true, blocks: { create: blocksData(input) } },
+      data: { gymId: gym.gymId, name: input.name.trim(), isTemplate: true, branchId: await this.branchOrNull(gym, input.branchId), blocks: { create: blocksData(input) } },
       select: { id: true },
     });
     return r;
@@ -153,7 +195,7 @@ export class GymRoutinesService {
       this.prisma.gymRoutineBlock.deleteMany({ where: { routineId: id } }),
       this.prisma.gymRoutine.update({
         where: { id },
-        data: { name: input.name.trim(), blocks: { create: blocksData(input) } },
+        data: { name: input.name.trim(), ...(input.branchId !== undefined && { branchId: await this.branchOrNull(gym, input.branchId) }), blocks: { create: blocksData(input) } },
       }),
     ]);
     return { id };
@@ -166,6 +208,7 @@ export class GymRoutinesService {
         gymId: gym.gymId,
         name: `${src.name} (copia)`,
         isTemplate: true,
+        branchId: src.branchId,
         blocks: { create: blocksData(src) },
       },
       select: { id: true },
@@ -190,24 +233,38 @@ export class GymRoutinesService {
   // ── Asignación ─────────────────────────────────────────────────────────────
 
   /**
-   * Asigna la plantilla a uno o varios socios. A cada uno le queda una COPIA
-   * propia (isTemplate=false), y su rutina anterior se cierra (endedAt).
+   * Asigna la plantilla a uno o varios clientes. A cada uno le queda una COPIA propia
+   * (isTemplate=false, con `sourceId` = la plantilla) y sigue teniendo sus otras rutinas.
+   * Si alguien ya tiene copia de esta misma plantilla, se avisa (409) y solo se repite
+   * con `confirmDuplicates`.
    */
-  async assign(gym: GymContext, templateId: string, memberIds: string[]) {
+  async assign(gym: GymContext, templateId: string, memberIds: string[], opts: { startDate?: string; confirmDuplicates?: boolean } = {}) {
     const tpl = await this.get(gym, templateId);
     const ids = [...new Set(memberIds)];
+    const startDate = opts.startDate ?? gym.today;
+    if (!isDayKey(startDate)) throw new BadRequestException('Fecha de inicio inválida');
     const members = await this.prisma.gymMember.findMany({
       where: { id: { in: ids }, gymId: gym.gymId, deletedAt: null },
-      select: { id: true },
+      select: { id: true, fullName: true },
     });
-    if (members.length !== ids.length) throw new NotFoundException('Algún miembro no existe');
+    if (members.length !== ids.length) throw new NotFoundException('Algún cliente no existe');
 
-    const now = new Date();
-    await this.prisma.$transaction(async (tx) => {
-      await tx.gymRoutineAssignment.updateMany({
-        where: { gymId: gym.gymId, memberId: { in: ids }, endedAt: null },
-        data: { endedAt: now },
+    const already = await this.prisma.gymRoutineAssignment.findMany({
+      where: { gymId: gym.gymId, memberId: { in: ids }, endedAt: null, routine: { sourceId: tpl.id } },
+      select: { memberId: true },
+    });
+    if (already.length > 0 && !opts.confirmDuplicates) {
+      const dup = new Set(already.map((a) => a.memberId));
+      const names = members.filter((m) => dup.has(m.id)).map((m) => m.fullName);
+      // El filtro global solo deja pasar `message` y `code`, así que los nombres van en el mensaje.
+      throw new ConflictException({
+        code: 'already-assigned',
+        message: `${names.join(', ')} ${names.length === 1 ? 'ya tiene' : 'ya tienen'} esta rutina.`,
       });
+    }
+
+    const created: string[] = [];
+    await this.prisma.$transaction(async (tx) => {
       for (const m of members) {
         const copy = await tx.gymRoutine.create({
           data: {
@@ -219,25 +276,32 @@ export class GymRoutinesService {
           },
           select: { id: true },
         });
-        await tx.gymRoutineAssignment.create({
-          data: { gymId: gym.gymId, memberId: m.id, routineId: copy.id, assignedByEmail: gym.email },
+        const a = await tx.gymRoutineAssignment.create({
+          data: { gymId: gym.gymId, memberId: m.id, routineId: copy.id, assignedByEmail: gym.email, startDate },
+          select: { id: true },
         });
+        created.push(a.id);
       }
     });
+    // A quien ya tiene la app y pidió las rutinas del gym, le llegan solo las nuevas.
+    await this.join.syncToApp(gym.gymId, ids, created).catch(() => undefined);
     return { assigned: members.length };
   }
 
-  async memberRoutine(gym: GymContext, memberId: string) {
-    const a = await this.prisma.gymRoutineAssignment.findFirst({
+  /** Todas las rutinas activas del cliente, la más reciente primero. */
+  async memberRoutines(gym: GymContext, memberId: string) {
+    const rows = await this.prisma.gymRoutineAssignment.findMany({
       where: { gymId: gym.gymId, memberId, endedAt: null, member: { deletedAt: null } },
+      orderBy: { assignedAt: 'desc' },
       include: { routine: { include: routineInclude } },
     });
-    return a ? { assignedAt: a.assignedAt, assignedBy: a.assignedByEmail, routine: toDto(a.routine) } : null;
+    return rows.map((a) => ({ id: a.id, assignedAt: a.assignedAt, startDate: a.startDate, assignedBy: a.assignedByEmail, routine: toDto(a.routine) }));
   }
 
-  async unassign(gym: GymContext, memberId: string) {
+  /** Quita una rutina del cliente (`assignmentId`) o, sin él, todas las que tenga. */
+  async unassign(gym: GymContext, memberId: string, assignmentId?: string) {
     await this.prisma.gymRoutineAssignment.updateMany({
-      where: { gymId: gym.gymId, memberId, endedAt: null },
+      where: { gymId: gym.gymId, memberId, endedAt: null, ...(assignmentId && { id: assignmentId }) },
       data: { endedAt: new Date() },
     });
     return { ok: true };
@@ -270,9 +334,12 @@ export class GymRoutinesService {
   }
 }
 
+const parseDays = (v: string | null): number[] => (v ? v.split(',').map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6) : []);
+
 function blocksData(input: RoutineInput) {
   return input.blocks.map((b, bi) => ({
-    name: b.name.trim(),
+    name: (b.name ?? '').trim(),
+    days: b.days?.length ? [...new Set(b.days.filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))].sort().join(',') || null : null,
     order: bi,
     exercises: {
       create: b.exercises.map((e, ei) => ({
@@ -292,10 +359,12 @@ function toDto(r: RoutineRecord) {
     id: r.id,
     name: r.name,
     isTemplate: r.isTemplate,
+    branchId: r.branchId,
     updatedAt: r.updatedAt,
     blocks: r.blocks.map((b) => ({
       id: b.id,
       name: b.name,
+      days: parseDays(b.days),
       exercises: b.exercises.map((e) => ({
         id: e.id,
         exerciseId: e.exerciseId,

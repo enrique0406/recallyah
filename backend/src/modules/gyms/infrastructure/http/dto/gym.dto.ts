@@ -5,6 +5,7 @@ import {
   IsArray,
   IsEmail,
   IsIn,
+  IsObject,
   IsInt,
   IsNumber,
   IsOptional,
@@ -19,6 +20,9 @@ import {
 } from 'class-validator';
 import { GymMuscleGroup, GymQuestionType, GymStaffRole } from '@prisma/client';
 
+// Permisos que el dueño puede otorgar una por una.
+const PERMISSION_KEYS = ['members:write', 'members:delete', 'payments', 'routines', 'measurements', 'plans:write', 'gym:edit', 'staff:write'];
+
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MSG = 'Fecha con formato AAAA-MM-DD';
 
@@ -26,13 +30,45 @@ const DAY_MSG = 'Fecha con formato AAAA-MM-DD';
 
 export class MemberListQueryDto {
   @IsOptional()
-  @IsIn(['all', 'ok', 'soon', 'overdue', 'noroutine', 'left'])
-  filter?: 'all' | 'ok' | 'soon' | 'overdue' | 'noroutine' | 'left';
+  @IsIn(['all', 'ok', 'soon', 'overdue', 'noroutine', 'left', 'review'])
+  filter?: 'all' | 'ok' | 'soon' | 'overdue' | 'noroutine' | 'left' | 'review';
 
   @IsOptional()
   @IsString()
   @MaxLength(100)
   q?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  branchId?: string;
+}
+
+/** Primera medición que se anota al registrar a un cliente con InBody. */
+export class FirstMeasurementDto {
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 1 })
+  @Min(10)
+  @Max(400)
+  weightKg?: number | null;
+
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 1 })
+  @Min(1)
+  @Max(80)
+  bodyFatPct?: number | null;
+
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 1 })
+  @Min(5)
+  @Max(200)
+  muscleMassKg?: number | null;
+
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 1 })
+  @Min(0)
+  @Max(60)
+  visceralFat?: number | null;
 }
 
 export class MemberDto {
@@ -56,6 +92,21 @@ export class MemberDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(40)
+  idNumber?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  branchId?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  planId?: string | null;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(120)
   emergencyName?: string | null;
 
@@ -74,6 +125,32 @@ export class MemberDto {
   @IsString()
   @MaxLength(4000)
   notes?: string | null;
+
+  @IsOptional()
+  inbody?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(52)
+  inbodyEveryWeeks?: number | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  goal?: string | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(80)
+  @Max(250)
+  heightCm?: number | null;
+
+  /** Solo al crear: el primer registro de peso, grasa, músculo. */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => FirstMeasurementDto)
+  firstMeasurement?: FirstMeasurementDto;
 }
 
 // ── Ejercicios y rutinas ─────────────────────────────────────────────────────
@@ -91,6 +168,13 @@ export class ExerciseDto {
   @IsUrl({ protocols: ['https', 'http'], require_protocol: true }, { message: 'El enlace debe empezar con https://' })
   @MaxLength(1024)
   mediaUrl?: string | null;
+}
+
+export class ImportExercisesDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(500)
+  rows!: Array<{ name?: unknown; muscleGroup?: unknown; mediaUrl?: unknown }>;
 }
 
 export class RoutineExerciseDto {
@@ -121,9 +205,16 @@ export class RoutineExerciseDto {
 
 export class RoutineBlockDto {
   @IsString()
-  @MinLength(1)
   @MaxLength(120)
   name!: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(7)
+  @IsInt({ each: true })
+  @Min(0, { each: true })
+  @Max(6, { each: true })
+  days?: number[];
 
   @IsArray()
   @ArrayMaxSize(40)
@@ -138,6 +229,11 @@ export class RoutineDto {
   @MaxLength(120)
   name!: string;
 
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  branchId?: string | null;
+
   @IsArray()
   @ArrayMaxSize(20)
   @ValidateNested({ each: true })
@@ -151,6 +247,15 @@ export class AssignDto {
   @ArrayMaxSize(500)
   @IsString({ each: true })
   memberIds!: string[];
+
+  /** Desde cuándo empieza la rutina; por defecto, hoy. */
+  @IsOptional()
+  @Matches(DAY, { message: DAY_MSG })
+  startDate?: string;
+
+  /** Confirmar que se repita una rutina que el cliente ya tiene. */
+  @IsOptional()
+  confirmDuplicates?: boolean;
 }
 
 // ── Cuestionario y medidas ───────────────────────────────────────────────────
@@ -275,15 +380,175 @@ export class GymInfoDto {
   @Min(0)
   @Max(10_000_000)
   monthlyFee?: number | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  phone?: string | null;
+
+  @IsOptional()
+  @IsEmail({}, { message: 'Correo inválido' })
+  @MaxLength(191)
+  email?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Za-z]{2}$/, { message: 'País de 2 letras' })
+  country?: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Za-z]{3}$/, { message: 'Moneda de 3 letras' })
+  currency?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  timezone?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  hours?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  logoUrl?: string | null;
+
+  @IsOptional()
+  @IsEmail({}, { message: 'Correo inválido' })
+  @MaxLength(191)
+  ownerEmail?: string | null;
+
+  @IsOptional()
+  @IsEmail({}, { message: 'Correo inválido' })
+  @MaxLength(191)
+  managerEmail?: string | null;
+}
+
+/** Configuración del gym (la puede tocar también el encargado). */
+export class GymConfigDto {
+  @IsInt()
+  @Min(1)
+  @Max(30)
+  reminderDays!: number;
+}
+
+export class BranchDto {
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  name!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(191)
+  address?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  phone?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  hours?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  managerName?: string | null;
+
+  @IsOptional()
+  @IsEmail({}, { message: 'Correo de la sede inválido' })
+  @MaxLength(191)
+  email?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  whatsapp?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  reference?: string | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(40, { each: true })
+  services?: string[] | null;
+
+  @IsOptional()
+  @IsObject()
+  schedule?: Record<string, unknown> | null;
+
+  @IsOptional()
+  active?: boolean;
+}
+
+export class PlanDto {
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  name!: string;
+
+  @IsIn(['DAY', 'MONTHLY', 'QUARTERLY', 'YEARLY'])
+  duration!: 'DAY' | 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
+
+  @IsInt()
+  @Min(0)
+  @Max(100_000_000)
+  price!: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  branchId?: string | null;
+
+  @IsOptional()
+  active?: boolean;
+}
+
+export class ImportMembersDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(1000)
+  rows!: Array<Record<string, unknown>>;
+
+  @IsOptional()
+  dryRun?: boolean;
+
+  /** Sede a la que entran todos los clientes del archivo; sin ella, manda la columna Sede. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  branchId?: string;
 }
 
 /** Cuerpo opcional de "Marcar como pagado": el monto en colones. */
 export class PayDto {
+  /** Contraseña del dueño o de un gerente: sin ella no se confirma el pago. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  password?: string;
+
   @IsOptional()
   @IsInt({ message: 'El monto debe ser un número entero' })
   @Min(0)
   @Max(10_000_000)
   amount?: number | null;
+
+  /** Efectivo, SINPE, tarjeta…: solo una etiqueta. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  method?: string | null;
 }
 
 export class StaffDto {
@@ -298,6 +563,23 @@ export class StaffDto {
 
   @IsIn(Object.values(GymStaffRole))
   role!: GymStaffRole;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  branchId?: string | null;
+
+  @IsOptional()
+  @IsArray()
+  @IsIn(PERMISSION_KEYS, { each: true })
+  permissions?: string[] | null;
+}
+
+
+export class StaffPermissionsDto {
+  @IsArray()
+  @IsIn(PERMISSION_KEYS, { each: true })
+  permissions!: string[];
 }
 
 export class StaffRoleDto {
@@ -316,4 +598,36 @@ export class AdminCreateGymDto extends GymInfoDto {
   @IsString()
   @MaxLength(64)
   timezone?: string;
+}
+
+/** Gimnasio inicial de quien se registra: puede ir vacío; los datos se completan dentro del panel. */
+export class CreateOwnGymDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  name?: string;
+
+  @IsOptional()
+  @IsIn(['CR', 'MX'], { message: 'Por ahora solo Costa Rica y México' })
+  country?: string;
+
+  @IsOptional()
+  @IsIn(['CRC', 'MXN'], { message: 'Moneda no disponible' })
+  currency?: string;
+}
+
+export class GymBillingDto {
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Fecha con formato AAAA-MM-DD' })
+  paidUntil?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  adminNotes?: string | null;
+}
+
+export class BranchPlanDto {
+  @IsIn(['S', 'M', 'L'], { message: 'Plan no válido' })
+  plan!: 'S' | 'M' | 'L';
 }

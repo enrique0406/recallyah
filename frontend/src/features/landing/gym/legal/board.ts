@@ -55,7 +55,7 @@ export const TERMS: TermsBlock[] = [
   { t: 'li', text: 'Mientras tanto, la baja se puede **cancelar**. Un cliente eliminado se puede restaurar.' },
 
   { t: 'h', text: 'Prueba gratis y precio' },
-  { t: 'li', text: 'La prueba gratis dura **7 días** y no tiene costo ni compromiso.' },
+  { t: 'li', text: 'La prueba gratis dura **14 días** y no tiene costo ni compromiso.' },
   { t: 'li', text: 'Después, el precio depende de la cantidad de clientes y de sedes. Cada sede tiene su propio plan. **Antes de cobrarle algo, el equipo de Recallyah le informa el precio** y usted decide si continúa.' },
   { t: 'li', text: 'Si una cuenta de pago queda sin pagar, Recallyah puede pasarla a modo de solo lectura o suspenderla, siempre avisándole antes. Sus datos no se borran por eso.' },
 

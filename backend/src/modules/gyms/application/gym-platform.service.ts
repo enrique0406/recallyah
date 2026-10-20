@@ -1,0 +1,209 @@
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../../../shared/prisma/prisma.service';
+import { GymSettingsService } from './gym-settings.service';
+import { isActiveMember } from '../domain/membership';
+import { dayKey } from '../domain/gym-billing';
+
+type PlanInput = { code?: string; name?: string; maxMembers?: number | null; priceCrc?: number; priceMxn?: number; active?: boolean };
+
+const addMonths = (iso: string, n: number): string => {
+  const d = new Date(`${iso}T12:00:00Z`);
+  const day = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(day, last));
+  return d.toISOString().slice(0, 10);
+};
+
+// Panel de gimnasios del backoffice: lo que Recallyah le cobra a cada gimnasio
+// (planes por sede), los cobros registrados y la ficha completa de cada negocio.
+@Injectable()
+export class GymPlatformService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly settings: GymSettingsService,
+  ) {}
+
+  private priceOf(plan: { priceCrc: number; priceMxn: number } | undefined, currency: string): number {
+    if (!plan) return 0;
+    return currency === 'MXN' ? plan.priceMxn : plan.priceCrc;
+  }
+
+  async board(today: (tz: string) => string, opts: { region: string | null; money: boolean }) {
+    const [base, plans, extra] = await Promise.all([
+      this.settings.listGymsForAdmin(today),
+      this.prisma.gymPlatformPlan.findMany({ orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }] }),
+      this.prisma.gym.findMany({
+        select: {
+          id: true,
+          currency: true,
+          timezone: true,
+          managerName: true,
+          managerPhone: true,
+          managerEmail: true,
+          staff: { where: { removedAt: null }, select: { email: true, name: true, role: true } },
+          branches: {
+            orderBy: [{ isMain: 'desc' }, { createdAt: 'asc' }],
+            include: { members: { where: { deletedAt: null }, select: { leaveDate: true, deletedAt: true } } },
+          },
+          platformPayments: { orderBy: { createdAt: 'desc' }, take: 1, select: { amount: true, createdAt: true } },
+        },
+      }),
+    ]);
+    const planByCode = new Map(plans.map((p) => [p.code, p]));
+    const extraById = new Map(extra.map((e) => [e.id, e]));
+
+    const gyms = base
+      .filter((g) => !opts.region || g.country === opts.region)
+      .map((g) => {
+        const e = extraById.get(g.id)!;
+        const day = today(e.timezone);
+        const branchList = e.branches.map((b) => ({
+          id: b.id,
+          name: b.name,
+          address: b.address,
+          plan: b.plan,
+          isMain: b.isMain,
+          active: b.active,
+          activeMembers: b.members.filter((m) => isActiveMember(m, day)).length,
+          price: opts.money ? this.priceOf(planByCode.get(b.plan), e.currency) : null,
+        }));
+        const monthly = branchList.filter((b) => b.active).reduce((n, b) => n + (b.price ?? 0), 0);
+        return {
+          ...g,
+          currency: e.currency,
+          manager: { name: e.managerName, phone: e.managerPhone, email: e.managerEmail },
+          staff: e.staff,
+          branchList,
+          monthly: opts.money ? monthly : null,
+          lastPayment: opts.money ? (e.platformPayments[0] ?? null) : null,
+        };
+      });
+
+    const publicPlans = plans.map((p) => ({
+      ...p,
+      priceCrc: opts.money ? p.priceCrc : null,
+      priceMxn: opts.money ? p.priceMxn : null,
+    }));
+
+    let money: null | {
+      collected: Record<string, number>;
+      collectedThisMonth: Record<string, number>;
+      payments: { id: string; gymId: string; gymName: string; amount: number; currency: string; months: number; note: string | null; newPaidUntil: string; createdAt: Date; by: string }[];
+    } = null;
+    if (opts.money) {
+      const rows = await this.prisma.gymPlatformPayment.findMany({
+        orderBy: { createdAt: 'desc' },
+        include: { gym: { select: { name: true } } },
+      });
+      const monthStart = new Date();
+      monthStart.setUTCDate(1);
+      monthStart.setUTCHours(0, 0, 0, 0);
+      const collected: Record<string, number> = {};
+      const collectedThisMonth: Record<string, number> = {};
+      for (const r of rows) {
+        collected[r.currency] = (collected[r.currency] ?? 0) + r.amount;
+        if (r.createdAt >= monthStart) collectedThisMonth[r.currency] = (collectedThisMonth[r.currency] ?? 0) + r.amount;
+      }
+      money = {
+        collected,
+        collectedThisMonth,
+        payments: rows.slice(0, 200).map((r) => ({
+          id: r.id,
+          gymId: r.gymId,
+          gymName: r.gym.name,
+          amount: r.amount,
+          currency: r.currency,
+          months: r.months,
+          note: r.note,
+          newPaidUntil: dayKey(r.newPaidUntil),
+          createdAt: r.createdAt,
+          by: r.createdByEmail,
+        })),
+      };
+    }
+    return { plans: publicPlans, gyms, money };
+  }
+
+  // ── Catálogo de planes ────────────────────────────────────────────────────
+  async createPlan(input: PlanInput) {
+    const code = (input.code ?? '').trim().toUpperCase();
+    if (!/^[A-Z0-9]{1,16}$/.test(code)) throw new BadRequestException('El código son letras o números, hasta 16.');
+    if (!input.name?.trim()) throw new BadRequestException('Ponle un nombre al plan.');
+    if (await this.prisma.gymPlatformPlan.findUnique({ where: { code } })) {
+      throw new ConflictException('Ya existe un plan con ese código.');
+    }
+    const max = await this.prisma.gymPlatformPlan.aggregate({ _max: { sort: true } });
+    return this.prisma.gymPlatformPlan.create({
+      data: {
+        code,
+        name: input.name.trim(),
+        maxMembers: input.maxMembers ?? null,
+        priceCrc: Math.max(0, Math.round(input.priceCrc ?? 0)),
+        priceMxn: Math.max(0, Math.round(input.priceMxn ?? 0)),
+        sort: (max._max.sort ?? 0) + 1,
+      },
+    });
+  }
+
+  async updatePlan(id: string, input: PlanInput) {
+    if (!(await this.prisma.gymPlatformPlan.findUnique({ where: { id } }))) throw new NotFoundException('Plan no encontrado');
+    return this.prisma.gymPlatformPlan.update({
+      where: { id },
+      data: {
+        ...(input.name !== undefined && { name: input.name.trim() }),
+        ...(input.maxMembers !== undefined && { maxMembers: input.maxMembers }),
+        ...(input.priceCrc !== undefined && { priceCrc: Math.max(0, Math.round(input.priceCrc)) }),
+        ...(input.priceMxn !== undefined && { priceMxn: Math.max(0, Math.round(input.priceMxn)) }),
+        ...(input.active !== undefined && { active: input.active }),
+      },
+    });
+  }
+
+  async deletePlan(id: string) {
+    const plan = await this.prisma.gymPlatformPlan.findUnique({ where: { id } });
+    if (!plan) throw new NotFoundException('Plan no encontrado');
+    const inUse = await this.prisma.gymBranch.count({ where: { plan: plan.code } });
+    if (inUse > 0) throw new ConflictException(`${inUse} sede(s) usan este plan. Desactívalo en vez de borrarlo.`);
+    await this.prisma.gymPlatformPlan.delete({ where: { id } });
+    return { ok: true };
+  }
+
+  /** Recallyah le asigna un plan del catálogo a una sede. */
+  async setBranchPlan(gymId: string, branchId: string, code: string) {
+    const [branch, plan] = await Promise.all([
+      this.prisma.gymBranch.findFirst({ where: { id: branchId, gymId }, select: { id: true } }),
+      this.prisma.gymPlatformPlan.findUnique({ where: { code } }),
+    ]);
+    if (!branch) throw new NotFoundException('Sede no encontrada');
+    if (!plan) throw new BadRequestException('Ese plan no existe');
+    await this.prisma.gymBranch.update({ where: { id: branchId }, data: { plan: code } });
+    return { ok: true };
+  }
+
+  /** Registra un cobro: suma meses a "pagado hasta" y guarda el monto recibido. */
+  async registerPayment(gymId: string, by: string, input: { months?: number; amount?: number; note?: string }, today: (tz: string) => string) {
+    const gym = await this.prisma.gym.findUnique({
+      where: { id: gymId },
+      select: { currency: true, timezone: true, paidUntil: true, branches: { where: { active: true }, select: { plan: true } } },
+    });
+    if (!gym) throw new NotFoundException('Gimnasio no encontrado');
+    const months = Math.min(Math.max(Math.round(input.months ?? 1), 1), 24);
+    const plans = await this.prisma.gymPlatformPlan.findMany();
+    const byCode = new Map(plans.map((p) => [p.code, p]));
+    const expected = gym.branches.reduce((n, b) => n + this.priceOf(byCode.get(b.plan), gym.currency), 0) * months;
+    const amount = Math.max(0, Math.round(input.amount ?? expected));
+    const day = today(gym.timezone);
+    const prev = gym.paidUntil ? dayKey(gym.paidUntil) : null;
+    const from = prev && prev > day ? prev : day;
+    const newPaidUntil = new Date(`${addMonths(from, months)}T12:00:00.000Z`);
+    await this.prisma.$transaction([
+      this.prisma.gymPlatformPayment.create({
+        data: { gymId, amount, currency: gym.currency, months, note: input.note?.trim() || null, prevPaidUntil: gym.paidUntil, newPaidUntil, createdByEmail: by },
+      }),
+      this.prisma.gym.update({ where: { id: gymId }, data: { paidUntil: newPaidUntil } }),
+    ]);
+    return { ok: true, amount, paidUntil: dayKey(newPaidUntil) };
+  }
+}
