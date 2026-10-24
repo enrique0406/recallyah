@@ -33,30 +33,12 @@ export class GymPlatformService {
   }
 
   async board(today: (tz: string) => string, opts: { region: string | null; money: boolean }) {
-    const [base, plans, extra] = await Promise.all([
-      this.settings.listGymsForAdmin(today),
+    const [{ base, raw }, plans] = await Promise.all([
+      this.settings.gymsForPlatform(today),
       this.prisma.gymPlatformPlan.findMany({ orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }] }),
-      this.prisma.gym.findMany({
-        select: {
-          id: true,
-          currency: true,
-          timezone: true,
-          managerName: true,
-          managerPhone: true,
-          managerEmail: true,
-          staff: { where: { removedAt: null }, select: { email: true, name: true, role: true } },
-          branches: {
-            orderBy: [{ isMain: 'desc' }, { createdAt: 'asc' }],
-            include: {
-              members: { where: { deletedAt: null }, select: { email: true, inbody: true, leaveDate: true, deletedAt: true } },
-            },
-          },
-          platformPayments: { orderBy: { createdAt: 'desc' }, take: 1, select: { amount: true, createdAt: true } },
-        },
-      }),
     ]);
     const planByCode = new Map(plans.map((p) => [p.code, p]));
-    const extraById = new Map(extra.map((e) => [e.id, e]));
+    const extraById = new Map(raw.map((e) => [e.id, e]));
 
     // Adopción de la app: cuántos socios de cada gym tienen además cuenta de
     // Recallyah (mismo correo). Una sola consulta para todos los gyms — evita

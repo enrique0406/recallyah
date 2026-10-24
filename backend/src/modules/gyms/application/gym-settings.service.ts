@@ -396,20 +396,40 @@ export class GymSettingsService {
     return g;
   }
 
-  /** Seguimiento de gimnasios para el backoffice: etapa de cobro, puesta en marcha y contacto. */
-  async listGymsForAdmin(today: (tz: string) => string) {
-    const gyms = await this.prisma.gym.findMany({
+  // Una sola lectura de `gym_members` (directa + por sede) para las dos vistas
+  // del backoffice que la necesitan: el listado de seguimiento (listGymsForAdmin)
+  // y el panel de plataforma (GymPlatformService.board). Antes cada uno hacía su
+  // propio `findMany` de gyms+socios por separado — se leía la misma tabla dos
+  // veces en el mismo request.
+  private async fetchGymsForAdmin() {
+    return this.prisma.gym.findMany({
       orderBy: { createdAt: 'desc' },
       include: {
-        staff: { where: { removedAt: null }, select: { role: true } },
-        branches: { where: { active: true }, select: { id: true } },
+        staff: { where: { removedAt: null }, select: { email: true, name: true, role: true } },
+        branches: {
+          orderBy: [{ isMain: 'desc' }, { createdAt: 'asc' }],
+          include: {
+            members: { where: { deletedAt: null }, select: { email: true, inbody: true, leaveDate: true, deletedAt: true } },
+          },
+        },
         members: { where: { deletedAt: null }, select: { leaveDate: true, deletedAt: true } },
+        platformPayments: { orderBy: { createdAt: 'desc' }, take: 1, select: { amount: true, createdAt: true } },
         _count: { select: { plans: { where: { active: true } }, routines: { where: { isTemplate: true, archivedAt: null } } } },
       },
     });
-    return gyms.map((g) => {
+  }
+
+  /**
+   * Seguimiento de gimnasios para el backoffice (etapa de cobro, puesta en
+   * marcha y contacto) + los datos crudos que necesita el panel de plataforma
+   * (sedes, manager, pagos y socios por sede) — de la MISMA lectura.
+   */
+  async gymsForPlatform(today: (tz: string) => string) {
+    const raw = await this.fetchGymsForAdmin();
+    const base = raw.map((g) => {
       const day = today(g.timezone);
       const active = g.members.filter((m) => isActiveMember(m, day)).length;
+      const activeBranches = g.branches.filter((b) => b.active).length;
       const steps = [Boolean(g.phone && g.hours), g._count.plans > 0, g.members.length > 0, g._count.routines > 0, Boolean(g.qrPrintedAt)];
       const done = steps.filter(Boolean).length;
       const bill = billingStage(g, day);
@@ -422,7 +442,7 @@ export class GymSettingsService {
         activeMembers: active,
         staffCount: g.staff.length,
         // Cada sede activa es un plan a cobrar.
-        branches: g.branches.length,
+        branches: activeBranches,
         plan: planTier(active),
         setup: { stage: setupStage(g, done, steps.length), done, total: steps.length },
         billing: { ...bill, paidUntil: g.paidUntil ? dayKey(g.paidUntil) : null },
@@ -432,6 +452,12 @@ export class GymSettingsService {
         qrToken: g.qrToken,
       };
     });
+    return { base, raw };
+  }
+
+  /** Seguimiento de gimnasios para el backoffice: etapa de cobro, puesta en marcha y contacto. */
+  async listGymsForAdmin(today: (tz: string) => string) {
+    return (await this.gymsForPlatform(today)).base;
   }
 
   /** Un encargado regional solo toca gimnasios de su país. */
