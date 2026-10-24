@@ -201,6 +201,7 @@ export class GymPlatformService {
     if (!plan) throw new BadRequestException('Ese plan no existe');
     await this.prisma.gymBranch.update({ where: { id: branchId }, data: { plan: code } });
     void this.audit.log(gymId, actorEmail, 'admin', 'branch.plan', { branchName: branch.name, plan: plan.name });
+    this.settings.invalidatePlatformCache();
     return { ok: true };
   }
 
@@ -226,6 +227,7 @@ export class GymPlatformService {
       }),
       this.prisma.gym.update({ where: { id: gymId }, data: { paidUntil: newPaidUntil } }),
     ]);
+    this.settings.invalidatePlatformCache();
     return { ok: true, amount, paidUntil: dayKey(newPaidUntil) };
   }
 }

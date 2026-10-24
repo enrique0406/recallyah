@@ -377,6 +377,7 @@ export class GymSettingsService {
       return gym;
     });
     void this.audit.log(g.id, actorEmail, 'admin', 'gym.create', { ownerEmail });
+    this.invalidatePlatformCache();
     return { ...g, email: ownerEmail, password, existingAccount: Boolean(existing) };
   }
 
@@ -393,6 +394,7 @@ export class GymSettingsService {
       data: { ...this.gymSeed({ ...input, name: input.name?.trim() || 'Mi gimnasio', ownerEmail: owner }), staff: { create: { email: owner, name: input.ownerName?.trim() || null, role: 'OWNER' } } },
       select: { id: true, name: true },
     });
+    this.invalidatePlatformCache();
     return g;
   }
 
@@ -419,12 +421,43 @@ export class GymSettingsService {
     });
   }
 
+  // Panel de solo-lectura (Admin/Board): no necesita el dato al segundo, así
+  // que una lectura sirve para cualquiera que entre dentro de esta ventana —
+  // en vez de recalcular gyms+socios en cada click del sidebar. Si la consulta
+  // falla, se limpia para que el siguiente intento vuelva a consultar (no se
+  // cachea un error).
+  private static readonly PLATFORM_CACHE_MS = 45_000;
+  private platformCache: { expiresAt: number; promise: ReturnType<GymSettingsService['loadGymsForPlatform']> } | null = null;
+
+  async gymsForPlatform(today: (tz: string) => string) {
+    const now = Date.now();
+    if (!this.platformCache || this.platformCache.expiresAt < now) {
+      const promise = this.loadGymsForPlatform(today);
+      const entry = { expiresAt: now + GymSettingsService.PLATFORM_CACHE_MS, promise };
+      this.platformCache = entry;
+      promise.catch(() => {
+        if (this.platformCache === entry) this.platformCache = null;
+      });
+    }
+    return this.platformCache.promise;
+  }
+
+  // Las acciones del propio Admin (alta de gym, cobro, plan de sede, activar/
+  // desactivar…) sí deben verse de inmediato — no tiene sentido que quien acaba
+  // de cobrar vea el estado viejo por los próximos 45s. Lo que SÍ queda cubierto
+  // solo por el límite de tiempo es lo que cambia desde Board (altas/bajas de
+  // socios de cada gym): invalidar ahí uno por uno sería repetir el mismo riesgo
+  // de "olvidarse de un lugar" que tienen los contadores guardados.
+  invalidatePlatformCache() {
+    this.platformCache = null;
+  }
+
   /**
    * Seguimiento de gimnasios para el backoffice (etapa de cobro, puesta en
    * marcha y contacto) + los datos crudos que necesita el panel de plataforma
    * (sedes, manager, pagos y socios por sede) — de la MISMA lectura.
    */
-  async gymsForPlatform(today: (tz: string) => string) {
+  private async loadGymsForPlatform(today: (tz: string) => string) {
     const raw = await this.fetchGymsForAdmin();
     const base = raw.map((g) => {
       const day = today(g.timezone);
@@ -526,6 +559,7 @@ export class GymSettingsService {
       },
     });
     void this.audit.log(gymId, actorEmail, 'admin', 'gym.billing', { paidUntil: input.paidUntil ?? null });
+    this.invalidatePlatformCache();
     return { ok: true };
   }
 
@@ -536,6 +570,7 @@ export class GymSettingsService {
     if (res.count !== 1) throw new NotFoundException('Gimnasio no encontrado');
     await this.prisma.gymBranch.updateMany({ where: { gymId, isMain: true }, data: { qrToken } });
     void this.audit.log(gymId, actorEmail, 'admin', 'qr.rotate');
+    this.invalidatePlatformCache();
     return { ok: true };
   }
 
@@ -543,6 +578,7 @@ export class GymSettingsService {
     const res = await this.prisma.gym.updateMany({ where: { id }, data: { disabledAt: disabled ? new Date() : null } });
     if (res.count !== 1) throw new NotFoundException('Gimnasio no encontrado');
     void this.audit.log(id, actorEmail, 'admin', disabled ? 'gym.disable' : 'gym.enable');
+    this.invalidatePlatformCache();
     return { ok: true };
   }
 
