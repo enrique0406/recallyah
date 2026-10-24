@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { GymJoinService } from './gym-join.service';
+import { GymAuditService } from './gym-audit.service';
 import { isDayKey } from '../domain/membership';
 import type { GymMuscleGroup, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
@@ -54,6 +55,7 @@ export class GymRoutinesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly join: GymJoinService,
+    private readonly audit: GymAuditService,
   ) {}
 
   // ── Ejercicios ─────────────────────────────────────────────────────────────
@@ -116,8 +118,9 @@ export class GymRoutinesService {
 
   /** Se oculta de la biblioteca; las rutinas que ya lo usan lo siguen mostrando. */
   async removeExercise(gym: GymContext, id: string) {
-    await this.mustOwnExercise(gym, id, false);
+    const e = await this.mustOwnExercise(gym, id, false);
     await this.prisma.gymExercise.update({ where: { id }, data: { deletedAt: new Date() } });
+    void this.audit.log(gym.gymId, gym.email, 'board', 'exercise.remove', { name: e.name, exerciseId: id });
     return { ok: true };
   }
 
@@ -216,8 +219,9 @@ export class GymRoutinesService {
   }
 
   async archive(gym: GymContext, id: string) {
-    await this.mustOwnRoutine(gym, id);
+    const r = await this.mustOwnRoutine(gym, id);
     await this.prisma.gymRoutine.update({ where: { id }, data: { archivedAt: new Date() } });
+    void this.audit.log(gym.gymId, gym.email, 'board', 'routine.archive', { name: r.name, routineId: id });
     return { ok: true };
   }
 
@@ -320,17 +324,19 @@ export class GymRoutinesService {
   private async mustOwnRoutine(gym: GymContext, id: string) {
     const r = await this.prisma.gymRoutine.findFirst({
       where: { id, gymId: gym.gymId, archivedAt: null },
-      select: { id: true },
+      select: { id: true, name: true },
     });
     if (!r) throw new NotFoundException('Rutina no encontrada');
+    return r;
   }
 
   private async mustOwnExercise(gym: GymContext, id: string, deleted: boolean) {
     const e = await this.prisma.gymExercise.findFirst({
       where: { id, gymId: gym.gymId, deletedAt: deleted ? { not: null } : null },
-      select: { id: true },
+      select: { id: true, name: true },
     });
     if (!e) throw new NotFoundException('Ejercicio no encontrado');
+    return e;
   }
 }
 

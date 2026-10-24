@@ -56,6 +56,7 @@ export class GymCatalogService {
       services: (b.services as string[] | null) ?? [],
       schedule: b.schedule,
       qrToken: b.qrToken,
+      qrPrintedAt: b.qrPrintedAt,
       // Plan de Recallyah que eligió el dueño; `suggestedPlan` es el que cubre a sus clientes de hoy.
       plan: b.plan,
       suggestedPlan: planTier(b._count.members),

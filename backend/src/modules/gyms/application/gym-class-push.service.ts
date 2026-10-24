@@ -1,59 +1,24 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { Expo, type ExpoPushMessage } from 'expo-server-sdk';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { esInstanciaDeCron } from '../../../core/domain/cluster';
 import { classWhen } from '../domain/class-text';
+import { GymPushService } from './gym-push.service';
 
-// Avisos de las clases del gimnasio por push nativo (Expo). Texto propio del gym
-// (no pasa por el catálogo del gecko): título = nombre del gimnasio. Los tokens
-// muertos se borran solos. Además corre el barrido que manda el recordatorio a
-// quien se apuntó, X minutos antes de la clase.
+// Avisos de las clases del gimnasio por push nativo (Expo), usando el envío
+// genérico de GymPushService. Además corre el barrido que manda el recordatorio
+// a quien se apuntó, X minutos antes de la clase.
 @Injectable()
 export class GymClassPushService {
   private readonly logger = new Logger(GymClassPushService.name);
-  private readonly expo: Expo;
 
   constructor(
-    config: ConfigService,
     private readonly prisma: PrismaService,
-  ) {
-    this.expo = new Expo({ accessToken: config.get<string>('EXPO_ACCESS_TOKEN') || undefined });
-  }
+    private readonly push: GymPushService,
+  ) {}
 
   async sendToUsers(userIds: string[], msg: { title: string; body: string; classId: string }): Promise<number> {
-    if (userIds.length === 0) return 0;
-    const rows = await this.prisma.pushToken.findMany({ where: { userId: { in: userIds } }, select: { token: true } });
-    const valid: string[] = [];
-    for (const r of rows) {
-      if (Expo.isExpoPushToken(r.token)) valid.push(r.token);
-      else await this.prisma.pushToken.deleteMany({ where: { token: r.token } });
-    }
-    const messages: ExpoPushMessage[] = valid.map((to) => ({
-      to,
-      title: msg.title,
-      body: msg.body,
-      sound: 'default',
-      data: { type: 'gym-class', classId: msg.classId },
-    }));
-    let sent = 0;
-    for (const chunk of this.expo.chunkPushNotifications(messages)) {
-      try {
-        const tickets = await this.expo.sendPushNotificationsAsync(chunk);
-        for (let i = 0; i < tickets.length; i++) {
-          const t = tickets[i];
-          if (t.status === 'ok') sent++;
-          else if (t.details?.error === 'DeviceNotRegistered') {
-            const to = chunk[i].to;
-            if (typeof to === 'string') await this.prisma.pushToken.deleteMany({ where: { token: to } });
-          }
-        }
-      } catch (e) {
-        this.logger.warn(`push de clase falló: ${String(e)}`);
-      }
-    }
-    return sent;
+    return this.push.sendToUsers(userIds, { title: msg.title, body: msg.body, data: { type: 'gym-class', classId: msg.classId } });
   }
 
   /** Cada 5 minutos: recordatorio a quien se apuntó y pidió que le avisen. */

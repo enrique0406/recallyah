@@ -1,11 +1,11 @@
 // Seguimiento de cobro de un gimnasio (lo marca Recallyah a mano en el backoffice).
 //
-//  - Prueba: 7 días desde que se crea el gimnasio.
+//  - Prueba: 14 días desde que se crea el gimnasio.
 //  - "Pagado hasta": fecha que Recallyah anota al cobrar.
 //  - Vencido: 5 días de gracia (todo normal) y después solo lectura.
 //  - Suspendido: lo decide Recallyah (`disabledAt`); no se borra nada.
 
-export const TRIAL_DAYS = 7;
+export const TRIAL_DAYS = 14;
 export const GRACE_DAYS = 5;
 
 export type BillingStage = 'trial' | 'active' | 'grace' | 'readonly' | 'suspended';

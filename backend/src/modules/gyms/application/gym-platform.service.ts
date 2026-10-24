@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { GymSettingsService } from './gym-settings.service';
+import { GymAuditService } from './gym-audit.service';
 import { isActiveMember } from '../domain/membership';
 import { dayKey } from '../domain/gym-billing';
 
@@ -23,6 +24,7 @@ export class GymPlatformService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly settings: GymSettingsService,
+    private readonly audit: GymAuditService,
   ) {}
 
   private priceOf(plan: { priceCrc: number; priceMxn: number } | undefined, currency: string): number {
@@ -45,7 +47,9 @@ export class GymPlatformService {
           staff: { where: { removedAt: null }, select: { email: true, name: true, role: true } },
           branches: {
             orderBy: [{ isMain: 'desc' }, { createdAt: 'asc' }],
-            include: { members: { where: { deletedAt: null }, select: { leaveDate: true, deletedAt: true } } },
+            include: {
+              members: { where: { deletedAt: null }, select: { email: true, inbody: true, leaveDate: true, deletedAt: true } },
+            },
           },
           platformPayments: { orderBy: { createdAt: 'desc' }, take: 1, select: { amount: true, createdAt: true } },
         },
@@ -53,6 +57,27 @@ export class GymPlatformService {
     ]);
     const planByCode = new Map(plans.map((p) => [p.code, p]));
     const extraById = new Map(extra.map((e) => [e.id, e]));
+
+    // Adopción de la app: cuántos socios de cada gym tienen además cuenta de
+    // Recallyah (mismo correo). Una sola consulta para todos los gyms — evita
+    // N+1 contra `users` cuando hay muchos negocios.
+    const activeByGym = new Map<string, { email: string; inbody: boolean }[]>();
+    for (const g of base) {
+      const e = extraById.get(g.id)!;
+      const day = today(e.timezone);
+      activeByGym.set(
+        g.id,
+        e.branches.flatMap((b) => b.members.filter((m) => isActiveMember(m, day))),
+      );
+    }
+    const allActiveEmails = [...new Set([...activeByGym.values()].flat().map((m) => m.email))];
+    const appEmails = allActiveEmails.length
+      ? new Set(
+          (
+            await this.prisma.user.findMany({ where: { email: { in: allActiveEmails } }, select: { email: true } })
+          ).map((u) => u.email),
+        )
+      : new Set<string>();
 
     const gyms = base
       .filter((g) => !opts.region || g.country === opts.region)
@@ -70,6 +95,7 @@ export class GymPlatformService {
           price: opts.money ? this.priceOf(planByCode.get(b.plan), e.currency) : null,
         }));
         const monthly = branchList.filter((b) => b.active).reduce((n, b) => n + (b.price ?? 0), 0);
+        const activeMembersList = activeByGym.get(g.id) ?? [];
         return {
           ...g,
           currency: e.currency,
@@ -78,6 +104,9 @@ export class GymPlatformService {
           branchList,
           monthly: opts.money ? monthly : null,
           lastPayment: opts.money ? (e.platformPayments[0] ?? null) : null,
+          // Salud del negocio: adopción de la app e InBody, para saber a quién ayudar a usar mejor el servicio.
+          appUsers: activeMembersList.filter((m) => appEmails.has(m.email)).length,
+          inbodyMembers: activeMembersList.filter((m) => m.inbody).length,
         };
       });
 
@@ -171,14 +200,15 @@ export class GymPlatformService {
   }
 
   /** Recallyah le asigna un plan del catálogo a una sede. */
-  async setBranchPlan(gymId: string, branchId: string, code: string) {
+  async setBranchPlan(gymId: string, branchId: string, code: string, actorEmail: string) {
     const [branch, plan] = await Promise.all([
-      this.prisma.gymBranch.findFirst({ where: { id: branchId, gymId }, select: { id: true } }),
+      this.prisma.gymBranch.findFirst({ where: { id: branchId, gymId }, select: { id: true, name: true } }),
       this.prisma.gymPlatformPlan.findUnique({ where: { code } }),
     ]);
     if (!branch) throw new NotFoundException('Sede no encontrada');
     if (!plan) throw new BadRequestException('Ese plan no existe');
     await this.prisma.gymBranch.update({ where: { id: branchId }, data: { plan: code } });
+    void this.audit.log(gymId, actorEmail, 'admin', 'branch.plan', { branchName: branch.name, plan: plan.name });
     return { ok: true };
   }
 

@@ -80,6 +80,25 @@ export class EmailService {
       text: `Entraron a Recallyah Admin. Cuenta: ${adminEmail}. Cuándo: ${cuando}. IP: ${ip}. Navegador: ${userAgent}.`,
     });
   }
+
+  // Aviso interno (sin plantilla): alguien entró al panel de UN gimnasio
+  // (Recallyah Board). Va al dueño, sin importar quién entró — así se enteran si
+  // alguien usa su panel sin que esperaran que lo hiciera.
+  async sendGymLoginAlert(
+    to: string,
+    info: { gymName: string; staffName: string | null; staffEmail: string; role: string; ip: string; userAgent: string },
+  ): Promise<void> {
+    const esc = (v: string) => v.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+    const cuando = new Date().toLocaleString('es-CR', { timeZone: 'America/Costa_Rica' });
+    const quien = info.staffName ? `${info.staffName} (${info.staffEmail})` : info.staffEmail;
+    const html = `<p>Entraron al panel de <b>${esc(info.gymName)}</b> en Recallyah Board.</p><ul><li>Cuenta: ${esc(quien)}</li><li>Rol: ${esc(info.role)}</li><li>Cuándo: ${esc(cuando)}</li><li>IP: ${esc(info.ip)}</li><li>Navegador: ${esc(info.userAgent)}</li></ul><p>Si no reconoce esta entrada, revise el personal del gimnasio en Recallyah Admin.</p>`;
+    await this.brevo.send({
+      to,
+      subject: `Entraron al panel de ${info.gymName}`,
+      html,
+      text: `Entraron al panel de ${info.gymName} en Recallyah Board. Cuenta: ${quien}. Rol: ${info.role}. Cuándo: ${cuando}. IP: ${info.ip}. Navegador: ${info.userAgent}.`,
+    });
+  }
 }
 
 // Texto plano de respaldo (mejora la entregabilidad). Conversión simple del HTML.

@@ -67,9 +67,15 @@ export class AdminGymBoardController {
   @Post(':id/branches/:branchId/plan')
   @AdminRoles('admin:gyms')
   @HttpCode(200)
-  async branchPlan(@Param('id') id: string, @Param('branchId') branchId: string, @Body() dto: BranchPlanCodeDto, @CurrentAdminRegion() region: AdminRegion | null) {
+  async branchPlan(
+    @Param('id') id: string,
+    @Param('branchId') branchId: string,
+    @Body() dto: BranchPlanCodeDto,
+    @CurrentAdminRegion() region: AdminRegion | null,
+    @CurrentUser() user: AuthUser,
+  ) {
     await this.settings.assertGymInRegion(id, region);
-    return this.platform.setBranchPlan(id, branchId, dto.plan);
+    return this.platform.setBranchPlan(id, branchId, dto.plan, user.email);
   }
 
   @Post(':id/payment')

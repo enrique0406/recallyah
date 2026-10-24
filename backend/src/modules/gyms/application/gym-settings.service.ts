@@ -6,15 +6,22 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import type { GymStaffRole } from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import type { GymContext } from '../infrastructure/http/gym.guard';
 import { isActiveMember, planTier } from '../domain/membership';
 import { resolvePermissions } from '../domain/permissions';
 import { newQrToken } from '../domain/qr';
+import { easyPassword } from '../domain/easy-password';
 import { billingStage, dayKey, setupStage } from '../domain/gym-billing';
-import { GymInvitesService } from './gym-invites.service';
+import { staffCapacity } from '../domain/staff-capacity';
+import { GymAuditService } from './gym-audit.service';
 import { DEFAULT_EXERCISES, DEFAULT_QUESTIONS } from '../domain/defaults';
+
+const BCRYPT_ROUNDS = 12;
+const NOTIF_CHARACTERS = ['blue', 'purple', 'green', 'pink', 'yellow'] as const;
 
 export interface GymInfoInput {
   name: string;
@@ -44,7 +51,7 @@ export { newQrToken };
 export class GymSettingsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly invites: GymInvitesService,
+    private readonly audit: GymAuditService,
   ) {}
 
   /** Gyms donde el usuario de la sesión es personal activo (selector del panel). */
@@ -94,6 +101,32 @@ export class GymSettingsService {
     };
   }
 
+  /** Lo que Recallyah le cobra a este negocio al mes: plan de cada sede + personal que pasa el cupo. */
+  async billing(gym: GymContext) {
+    const g = await this.prisma.gym.findUniqueOrThrow({ where: { id: gym.gymId }, select: { currency: true } });
+    const [branches, staff] = await Promise.all([
+      this.prisma.gymBranch.findMany({ where: { gymId: gym.gymId, active: true }, select: { id: true, name: true, plan: true } }),
+      this.prisma.gymStaff.findMany({ where: { gymId: gym.gymId, removedAt: null }, select: { role: true } }),
+    ]);
+    const codes = [...new Set(branches.map((b) => b.plan))];
+    const plans = await this.prisma.gymPlatformPlan.findMany({ where: { code: { in: codes } } });
+    const byCode = new Map(plans.map((p) => [p.code, p]));
+    const priceOf = (code: string) => {
+      const p = byCode.get(code);
+      if (!p) return 0;
+      return g.currency === 'MXN' ? p.priceMxn : p.priceCrc;
+    };
+    const branchList = branches.map((b) => ({ id: b.id, name: b.name, plan: b.plan, planName: byCode.get(b.plan)?.name ?? b.plan, price: priceOf(b.plan) }));
+    const planTotal = branchList.reduce((n, b) => n + b.price, 0);
+    const used = {
+      managers: staff.filter((s) => s.role === 'MANAGER').length,
+      trainers: staff.filter((s) => s.role === 'TRAINER').length,
+    };
+    const caps = branches.map((b) => byCode.get(b.plan) ?? { maxManagers: null, maxTrainers: null });
+    const capacity = staffCapacity(caps, used, g.currency);
+    return { currency: g.currency, branches: branchList, planTotal, capacity, total: planTotal + capacity.extraFee };
+  }
+
   async update(gym: GymContext, input: GymInfoInput) {
     const opt = (s?: string | null) => (s && s.trim() ? s.trim() : null);
     await this.prisma.gym.update({
@@ -129,31 +162,37 @@ export class GymSettingsService {
         },
       });
     }
+    void this.audit.log(gym.gymId, gym.email, 'board', 'gym.update');
     return { ok: true };
   }
 
   /** Guía de inicio de Hoy: 6 pasos y cuáles ya están hechos. */
   async onboarding(gym: GymContext) {
-    const [g, plans, members, routines] = await Promise.all([
-      this.prisma.gym.findUniqueOrThrow({ where: { id: gym.gymId }, select: { name: true, phone: true, hours: true, qrPrintedAt: true } }),
+    const [g, plans, members, routines, branches] = await Promise.all([
+      this.prisma.gym.findUniqueOrThrow({ where: { id: gym.gymId }, select: { name: true, phone: true, hours: true } }),
       this.prisma.gymPlan.count({ where: { gymId: gym.gymId, active: true } }),
       this.prisma.gymMember.count({ where: { gymId: gym.gymId, deletedAt: null } }),
       this.prisma.gymRoutine.count({ where: { gymId: gym.gymId, isTemplate: true, archivedAt: null } }),
+      // Cada sede activa imprime su propio QR; una sede nueva sin imprimir reabre este paso.
+      this.prisma.gymBranch.findMany({ where: { gymId: gym.gymId, active: true }, select: { id: true, qrPrintedAt: true }, orderBy: { createdAt: 'asc' } }),
     ]);
+    const pendingQr = branches.find((b) => !b.qrPrintedAt);
     const steps = [
       { key: 'login', done: true },
       { key: 'info', done: Boolean(g.phone && g.hours) },
       { key: 'plans', done: plans > 0 },
       { key: 'members', done: members > 0 },
       { key: 'routine', done: routines > 0 },
-      { key: 'qr', done: Boolean(g.qrPrintedAt) },
+      { key: 'qr', done: !pendingQr, branchId: pendingQr?.id },
     ];
     const done = steps.filter((s) => s.done).length;
     return { steps, done, total: steps.length, complete: done === steps.length };
   }
 
-  async markQrPrinted(gym: GymContext) {
-    await this.prisma.gym.update({ where: { id: gym.gymId }, data: { qrPrintedAt: new Date() } });
+  async markQrPrinted(gym: GymContext, branchId: string) {
+    const b = await this.prisma.gymBranch.findFirst({ where: { id: branchId, gymId: gym.gymId }, select: { id: true } });
+    if (!b) throw new NotFoundException('Esa sede no existe');
+    await this.prisma.gymBranch.update({ where: { id: branchId }, data: { qrPrintedAt: new Date() } });
     return { ok: true };
   }
 
@@ -167,6 +206,7 @@ export class GymSettingsService {
     const qrToken = newQrToken();
     await this.prisma.gym.update({ where: { id: gym.gymId }, data: { qrToken } });
     await this.prisma.gymBranch.updateMany({ where: { gymId: gym.gymId, isMain: true }, data: { qrToken } });
+    void this.audit.log(gym.gymId, gym.email, 'board', 'qr.rotate');
     return { qrToken };
   }
 
@@ -229,6 +269,7 @@ export class GymSettingsService {
     this.assertCanGrant(gym, s.role);
     if (gym.role !== 'OWNER' && s.role !== 'TRAINER') throw new ForbiddenException('Solo un dueño puede reactivar a este cargo');
     await this.prisma.gymStaff.update({ where: { id }, data: { removedAt: null } });
+    void this.audit.log(gym.gymId, gym.email, 'board', 'staff.reactivate', { email: s.email });
     return { ok: true };
   }
 
@@ -241,6 +282,7 @@ export class GymSettingsService {
     const s = existing
       ? await this.prisma.gymStaff.update({ where: { id: existing.id }, data })
       : await this.prisma.gymStaff.create({ data: { gymId: gym.gymId, email, ...data } });
+    void this.audit.log(gym.gymId, gym.email, 'board', 'staff.add', { email, role: input.role });
     return { id: s.id };
   }
 
@@ -251,6 +293,7 @@ export class GymSettingsService {
     if (s.role === 'OWNER' && gym.role !== 'OWNER') throw new ForbiddenException('Solo un dueño puede cambiar a otro dueño');
     if (s.role === 'OWNER' && role !== 'OWNER') await this.assertNotLastOwner(gym);
     await this.prisma.gymStaff.update({ where: { id }, data: { role } });
+    void this.audit.log(gym.gymId, gym.email, 'board', 'staff.role', { email: s.email, role });
     return { ok: true };
   }
 
@@ -260,6 +303,7 @@ export class GymSettingsService {
     if (s.role === 'OWNER') throw new ForbiddenException('El dueño siempre tiene todos los permisos');
     if (gym.role !== 'OWNER' && s.role !== 'TRAINER') throw new ForbiddenException('Solo un dueño puede cambiar los permisos de este cargo');
     await this.prisma.gymStaff.update({ where: { id }, data: { permissions } });
+    void this.audit.log(gym.gymId, gym.email, 'board', 'staff.permissions', { email: s.email });
     return { ok: true };
   }
 
@@ -268,6 +312,7 @@ export class GymSettingsService {
     if (gym.role !== 'OWNER' && s.role !== 'TRAINER') throw new ForbiddenException('El encargado solo desactiva a entrenadores');
     if (s.role === 'OWNER') await this.assertNotLastOwner(gym);
     await this.prisma.gymStaff.update({ where: { id }, data: { removedAt: new Date() } });
+    void this.audit.log(gym.gymId, gym.email, 'board', 'staff.remove', { email: s.email, staffId: id });
     return { ok: true };
   }
 
@@ -299,16 +344,40 @@ export class GymSettingsService {
     };
   }
 
-  async createGym(input: GymInfoInput & { ownerEmail: string; timezone?: string }) {
-    const g = await this.prisma.gym.create({ data: this.gymSeed(input), select: { id: true, name: true } });
-    // El dueño no queda como personal hasta que acepte la invitación.
-    const invite = await this.invites.create(g.id, {
-      email: input.ownerEmail.trim().toLowerCase(),
-      name: input.ownerName,
-      role: 'OWNER',
-      invitedBy: null,
+  /**
+   * Acceso directo (igual que el dueño dando acceso a su equipo, ver
+   * GymInvitesService.createAccess): Recallyah inventa correo+contraseña del
+   * dueño y los muestra UNA vez en el backoffice para pasarlos a mano. La
+   * cuenta nace con `mustChangePassword`, así que el panel lo obliga a
+   * cambiarla antes de ver nada. Si el correo ya tenía cuenta de Recallyah
+   * (p. ej. ya usaba la app), no se toca su contraseña: solo se le da acceso.
+   */
+  async createGym(input: GymInfoInput & { ownerEmail: string; timezone?: string }, actorEmail: string) {
+    const ownerEmail = input.ownerEmail.trim().toLowerCase();
+    const existing = await this.prisma.user.findUnique({ where: { email: ownerEmail }, select: { id: true } });
+    const password = existing ? null : easyPassword();
+    const g = await this.prisma.$transaction(async (tx) => {
+      const gym = await tx.gym.create({ data: this.gymSeed(input), select: { id: true, name: true } });
+      if (!existing) {
+        await tx.user.create({
+          data: {
+            email: ownerEmail,
+            passwordHash: await bcrypt.hash(password!, BCRYPT_ROUNDS),
+            name: input.ownerName?.trim() || null,
+            emailVerified: true,
+            emailVerifiedAt: new Date(),
+            mustChangePassword: true,
+            characterId: NOTIF_CHARACTERS[Math.floor(Math.random() * NOTIF_CHARACTERS.length)],
+          },
+        });
+      }
+      await tx.gymStaff.create({
+        data: { gymId: gym.id, email: ownerEmail, name: input.ownerName?.trim() || null, role: 'OWNER', permissions: Prisma.JsonNull },
+      });
+      return gym;
     });
-    return { ...g, ...(invite.inviteUrl ? { inviteUrl: invite.inviteUrl } : {}) };
+    void this.audit.log(g.id, actorEmail, 'admin', 'gym.create', { ownerEmail });
+    return { ...g, email: ownerEmail, password, existingAccount: Boolean(existing) };
   }
 
   /**
@@ -360,6 +429,7 @@ export class GymSettingsService {
         adminNotes: g.adminNotes,
         createdAt: g.createdAt,
         disabledAt: g.disabledAt,
+        qrToken: g.qrToken,
       };
     });
   }
@@ -397,8 +467,29 @@ export class GymSettingsService {
     }));
   }
 
+  /** Sesiones del Board de un gym (quién entró, cuándo, desde dónde) para la pantalla "Sesiones" del backoffice. */
+  async sessionsForAdmin(gymId: string, limit = 100) {
+    const exists = await this.prisma.gym.count({ where: { id: gymId } });
+    if (!exists) throw new NotFoundException('Gimnasio no encontrado');
+    const rows = await this.prisma.gymLoginEvent.findMany({
+      where: { gymId },
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+      include: { staff: { select: { name: true, email: true, role: true } } },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      staffName: r.staff.name,
+      staffEmail: r.staff.email,
+      role: r.staff.role,
+      ip: r.ip,
+      userAgent: r.userAgent,
+      createdAt: r.createdAt,
+    }));
+  }
+
   /** Recallyah anota hasta cuándo pagó el gimnasio y sus notas de seguimiento. */
-  async setBilling(gymId: string, input: { paidUntil?: string | null; adminNotes?: string | null }) {
+  async setBilling(gymId: string, input: { paidUntil?: string | null; adminNotes?: string | null }, actorEmail: string) {
     const exists = await this.prisma.gym.count({ where: { id: gymId } });
     if (!exists) throw new NotFoundException('Gimnasio no encontrado');
     await this.prisma.gym.update({
@@ -408,21 +499,24 @@ export class GymSettingsService {
         ...(input.adminNotes !== undefined && { adminNotes: input.adminNotes?.trim() || null }),
       },
     });
+    void this.audit.log(gymId, actorEmail, 'admin', 'gym.billing', { paidUntil: input.paidUntil ?? null });
     return { ok: true };
   }
 
   /** Revocar el QR de un gym (lo hace Recallyah, no el gym). */
-  async rotateQrFor(gymId: string) {
+  async rotateQrFor(gymId: string, actorEmail: string) {
     const qrToken = newQrToken();
     const res = await this.prisma.gym.updateMany({ where: { id: gymId }, data: { qrToken } });
     if (res.count !== 1) throw new NotFoundException('Gimnasio no encontrado');
     await this.prisma.gymBranch.updateMany({ where: { gymId, isMain: true }, data: { qrToken } });
+    void this.audit.log(gymId, actorEmail, 'admin', 'qr.rotate');
     return { ok: true };
   }
 
-  async setGymDisabled(id: string, disabled: boolean) {
+  async setGymDisabled(id: string, disabled: boolean, actorEmail: string) {
     const res = await this.prisma.gym.updateMany({ where: { id }, data: { disabledAt: disabled ? new Date() : null } });
     if (res.count !== 1) throw new NotFoundException('Gimnasio no encontrado');
+    void this.audit.log(id, actorEmail, 'admin', disabled ? 'gym.disable' : 'gym.enable');
     return { ok: true };
   }
 

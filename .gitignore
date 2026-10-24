@@ -53,3 +53,4 @@ frontend/ios/App/App/public/
 frontend/ios/App/App/capacitor.config.json
 frontend/ios/App/App/capacitor.plugins.json
 frontend/ios/App/Podfile.lock
+.vercel/

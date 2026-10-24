@@ -4,9 +4,9 @@ import { GymGuard } from './gym.guard';
 
 // Aislamiento entre gimnasios: el personal del gym A no entra al gym B.
 const STAFF = [
-  { gymId: 'A', email: 'a@x.com', role: 'OWNER', removedAt: null, gym: { timezone: 'America/Costa_Rica', disabledAt: null, reminderDays: 7 } },
-  { gymId: 'B', email: 'b@x.com', role: 'OWNER', removedAt: null, gym: { timezone: 'America/Costa_Rica', disabledAt: null, reminderDays: 7 } },
-  { gymId: 'A', email: 'ex@x.com', role: 'MANAGER', removedAt: new Date(), gym: { timezone: 'America/Costa_Rica', disabledAt: null, reminderDays: 7 } },
+  { id: 's-a', name: 'A', gymId: 'A', email: 'a@x.com', role: 'OWNER', removedAt: null, gym: { name: 'Gym A', ownerEmail: null, timezone: 'America/Costa_Rica', disabledAt: null, reminderDays: 7 } },
+  { id: 's-b', name: 'B', gymId: 'B', email: 'b@x.com', role: 'OWNER', removedAt: null, gym: { name: 'Gym B', ownerEmail: null, timezone: 'America/Costa_Rica', disabledAt: null, reminderDays: 7 } },
+  { id: 's-ex', name: 'Ex', gymId: 'A', email: 'ex@x.com', role: 'MANAGER', removedAt: new Date(), gym: { name: 'Gym A', ownerEmail: null, timezone: 'America/Costa_Rica', disabledAt: null, reminderDays: 7 } },
 ];
 
 const prisma = {
@@ -15,9 +15,16 @@ const prisma = {
       Promise.resolve(STAFF.find((s) => s.gymId === where.gymId_email.gymId && s.email === where.gymId_email.email) ?? null),
     ),
   },
+  // registrarSesion (fire-and-forget, dentro de try/catch): no afecta el resultado de canActivate.
+  gymLoginEvent: {
+    findFirst: jest.fn().mockResolvedValue(null),
+    create: jest.fn().mockResolvedValue({}),
+  },
 };
 
-const guard = new GymGuard(new Reflector(), prisma as never);
+const email = { sendGymLoginAlert: jest.fn().mockResolvedValue(undefined) };
+
+const guard = new GymGuard(new Reflector(), prisma as never, email as never);
 
 function ctx(email: string, gymId: string) {
   const req = { user: { email }, headers: { 'x-gym-id': gymId } };

@@ -50,6 +50,8 @@ export interface PublicUser {
   locale: string;
   onboardingProfile: OnboardingProfile | null;
   onboardingCompletado: boolean;
+  /** Contraseña inventada por Recallyah (alta de gym): hay que cambiarla antes de entrar. */
+  mustChangePassword: boolean;
 }
 
 export interface AuthResult {
@@ -205,7 +207,7 @@ export class AuthService {
     // sesiones por seguridad.
     await this.prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash, tokenVersion: { increment: 1 } },
+      data: { passwordHash, tokenVersion: { increment: 1 }, mustChangePassword: false },
     });
   }
 
@@ -227,7 +229,7 @@ export class AuthService {
     const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
     const updated = await this.prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash, tokenVersion: { increment: 1 } },
+      data: { passwordHash, tokenVersion: { increment: 1 }, mustChangePassword: false },
     });
     return { token: this.sign(updated) };
   }
@@ -279,18 +281,27 @@ export class AuthService {
     return this.result(user);
   }
 
-  // Si la cuenta es de admin (ADMIN_READ_EMAILS / ADMIN_BILLING_EMAILS), avisa por
-  // correo a ADMIN_ALERT_EMAIL. Fire-and-forget: un fallo del correo nunca tumba el login.
+  // Si la cuenta tiene CUALQUIER rol de admin (dueño, billing o encargado regional
+  // CR/MX), avisa por correo. Dos destinatarios, sin duplicar: ADMIN_ALERT_EMAIL
+  // (el dueño, se entera de TODO login admin, sea suyo o de un encargado) y la
+  // propia cuenta que entró (así cada encargado se entera de SU sesión — si no
+  // fue él, lo sabe de inmediato). Fire-and-forget: un fallo del correo nunca
+  // tumba el login.
   private avisarSiEsAdmin(email: string, ctx?: { ip: string; userAgent: string }): void {
     const norm = email.trim().toLowerCase();
-    const admins = `${this.config.get<string>('ADMIN_READ_EMAILS') ?? ''},${this.config.get<string>('ADMIN_BILLING_EMAILS') ?? ''}`
-      .split(',')
-      .map((x) => x.trim().toLowerCase());
-    if (!admins.includes(norm)) return;
-    const to = this.config.get<string>('ADMIN_ALERT_EMAIL') ?? 'owu16100@gmail.com';
-    void this.email
-      .sendAdminLoginAlert(to, email, ctx?.ip ?? 'desconocida', ctx?.userAgent ?? 'desconocido')
-      .catch(() => undefined);
+    const listas = ['ADMIN_READ_EMAILS', 'ADMIN_BILLING_EMAILS', 'ADMIN_REGION_CR_EMAILS', 'ADMIN_REGION_MX_EMAILS'];
+    const esAdmin = listas.some((v) =>
+      (this.config.get<string>(v) ?? '').split(',').map((x) => x.trim().toLowerCase()).includes(norm),
+    );
+    if (!esAdmin) return;
+
+    const dueño = this.config.get<string>('ADMIN_ALERT_EMAIL') ?? 'owu16100@gmail.com';
+    const destinatarios = new Set([dueño.trim().toLowerCase(), norm]);
+    for (const to of destinatarios) {
+      void this.email
+        .sendAdminLoginAlert(to, email, ctx?.ip ?? 'desconocida', ctx?.userAgent ?? 'desconocido')
+        .catch(() => undefined);
+    }
   }
 
   async loginWithGoogle(idToken: string): Promise<AuthResult> {
@@ -527,6 +538,7 @@ export class AuthService {
       locale: user.locale,
       onboardingProfile,
       onboardingCompletado: onboardingProfile !== null,
+      mustChangePassword: user.mustChangePassword,
     };
   }
 

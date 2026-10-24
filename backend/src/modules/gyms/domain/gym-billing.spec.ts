@@ -4,9 +4,9 @@ const created = new Date('2026-10-01T10:00:00Z');
 const base = { createdAt: created, paidUntil: null, disabledAt: null };
 
 describe('billingStage', () => {
-  it('prueba de 7 días desde la creación', () => {
-    expect(billingStage(base, '2026-10-08').stage).toBe('trial');
-    expect(billingStage(base, '2026-10-09').stage).toBe('grace');
+  it('prueba de 14 días desde la creación', () => {
+    expect(billingStage(base, '2026-10-15').stage).toBe('trial');
+    expect(billingStage(base, '2026-10-16').stage).toBe('grace');
   });
   it('5 días de gracia y luego solo lectura', () => {
     const g = { ...base, paidUntil: new Date('2026-11-01T12:00:00Z') };

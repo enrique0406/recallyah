@@ -9,6 +9,7 @@ import {
 import { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
+import { GymAuditService } from './gym-audit.service';
 import type { GymContext } from '../infrastructure/http/gym.guard';
 import {
   addDays,
@@ -90,7 +91,10 @@ type MemberRowRecord = Prisma.GymMemberGetPayload<{ select: typeof memberRowSele
 
 @Injectable()
 export class GymMembersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: GymAuditService,
+  ) {}
 
   // ── Lectura ────────────────────────────────────────────────────────────────
 
@@ -320,6 +324,7 @@ export class GymMembersService {
           },
         });
       }
+      void this.audit.log(gym.gymId, gym.email, 'board', 'member.add', { name: input.fullName });
       return m;
     } catch (e) {
       if (isUniqueViolation(e)) {
@@ -575,6 +580,7 @@ export class GymMembersService {
       );
     }
     await this.prisma.gymMember.update({ where: { id }, data: { deletedAt: new Date() } });
+    void this.audit.log(gym.gymId, gym.email, 'board', 'member.remove', { name: m.fullName, memberId: id });
     return { ok: true };
   }
 
@@ -629,7 +635,7 @@ export class GymMembersService {
   private async mustOwn(gym: GymContext, id: string) {
     const m = await this.prisma.gymMember.findFirst({
       where: { id, gymId: gym.gymId, deletedAt: null },
-      select: { leaveDate: true, deletedAt: true },
+      select: { fullName: true, leaveDate: true, deletedAt: true },
     });
     if (!m) throw new NotFoundException('Cliente no encontrado');
     return m;

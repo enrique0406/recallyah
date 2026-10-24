@@ -88,6 +88,10 @@ model User {
   // Verificación de correo (no bloquea el login; informativa por ahora).
   emailVerified   Boolean   @default(false)
   emailVerifiedAt DateTime?
+  // true cuando la contraseña la inventó Recallyah (alta de gym desde el
+  // backoffice) en vez de la propia persona. El panel la obliga a cambiarla
+  // antes de ver nada; se apaga sola al cambiarla o al usar "olvidé mi clave".
+  mustChangePassword Boolean @default(false)
   // Plan Pro. Hoy se activa self-serve (sin checkout); a futuro lo setea el
   // webhook del pago. Cuando es true, se saltan los límites del plan gratis.
   isPro           Boolean   @default(false)
@@ -842,6 +846,8 @@ model Gym {
   branches  GymBranch[]
   plans     GymPlan[]
   platformPayments GymPlatformPayment[]
+  loginEvents GymLoginEvent[]
+  auditLogs   GymAuditLog[]
 
   @@map("gyms")
 }
@@ -861,10 +867,52 @@ model GymStaff {
 
   gym    Gym        @relation(fields: [gymId], references: [id], onDelete: Cascade)
   branch GymBranch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  logins GymLoginEvent[]
 
   @@unique([gymId, email])
   @@index([email])
   @@map("gym_staff")
+}
+
+// Historial de hechos de un gym: personal, datos del gimnasio, QR, altas/bajas
+// de clientes y cosas que hace Recallyah (crear el negocio, cobrar, suspender).
+// Los pagos a clientes NO se duplican acá: ya tienen su propio rastro en
+// GymPayment (createdByEmail/authorizedByEmail) — el historial los lee de ahí.
+model GymAuditLog {
+  id         String   @id @default(uuid())
+  gymId      String
+  actorEmail String
+  // 'admin' = lo hizo alguien de Recallyah desde el backoffice; 'board' = lo hizo
+  // el personal del gimnasio desde su propio panel.
+  source     String   @db.VarChar(10)
+  action     String   @db.VarChar(40)
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  gym Gym @relation(fields: [gymId], references: [id], onDelete: Cascade)
+
+  @@index([gymId, createdAt])
+  @@map("gym_audit_logs")
+}
+
+// Registro de "entró al Board": una fila por sesión nueva de un GymStaff (no por
+// cada request — GymGuard la crea solo si no hay una de ese staff en los últimos
+// 30 minutos). Alimenta el aviso por correo al dueño y la pantalla de "Sesiones"
+// del backoffice: máxima seguridad, se sabe quién entró, cuándo y desde dónde.
+model GymLoginEvent {
+  id        String   @id @default(uuid())
+  gymId     String
+  staffId   String
+  ip        String?  @db.VarChar(64)
+  userAgent String?  @db.VarChar(255)
+  createdAt DateTime @default(now())
+
+  gym   Gym      @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  staff GymStaff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([gymId, createdAt])
+  @@index([staffId, createdAt])
+  @@map("gym_login_events")
 }
 
 // Sede de un gym (siempre hay una: "Sede principal"). Un gym con varias sedes
@@ -885,8 +933,10 @@ model GymBranch {
   schedule    Json?
   // QR de la sede (la principal comparte el del gimnasio). Revocar = generar otro.
   qrToken     String?  @unique @db.VarChar(64)
-  // Plan de Recallyah que el dueño eligió para esta sede: S, M o L.
-  plan        String   @default("S") @db.VarChar(1)
+  // Cuándo el dueño abrió la pantalla de impresión del QR de ESTA sede (para el tutorial).
+  qrPrintedAt DateTime?
+  // Plan de Recallyah que el dueño eligió para esta sede: código de GymPlatformPlan.
+  plan        String   @default("S") @db.VarChar(16)
   isMain      Boolean  @default(false)
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
@@ -966,6 +1016,8 @@ model GymMember {
   emergencyPhone String?
   startDate      String    @db.VarChar(10) // "YYYY-MM-DD"
   dueDate        String    @db.VarChar(10) // "YYYY-MM-DD" — vence la mensualidad
+  // Para qué dueDate ya se avisó por push al socio (uno por ciclo; se reabre solo cuando paga y dueDate cambia).
+  dueReminderFor String?   @db.VarChar(10)
   notes          String?   @db.Text
   // Qué falta revisar de un cliente que entró por Excel con datos incompletos (null = todo bien).
   reviewNotes    String?   @db.VarChar(600)
@@ -1579,6 +1631,10 @@ model GymPlatformPlan {
   name       String   @db.VarChar(60)
   // Tope de socios activos de la sede para el plan sugerido (null = sin tope).
   maxMembers Int?
+  // Cupo de encargados/entrenadores que el plan incluye SIN costo extra (null = sin tope).
+  // Pasarse del cupo no bloquea: cobra EXTRA_STAFF_PRICE_* por persona (ver domain/staff-capacity.ts).
+  maxManagers Int?
+  maxTrainers Int?
   priceCrc   Int      @default(0)
   priceMxn   Int      @default(0)
   active     Boolean  @default(true)

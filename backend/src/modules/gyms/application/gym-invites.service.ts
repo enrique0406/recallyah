@@ -8,6 +8,7 @@ import { PrismaService } from '../../../shared/prisma/prisma.service';
 import { EmailService } from '../../../email/email.service';
 import type { GymContext } from '../infrastructure/http/gym.guard';
 import { easyPassword } from '../domain/easy-password';
+import { staffCapacity } from '../domain/staff-capacity';
 
 const BCRYPT_ROUNDS = 12;
 const INVITE_DAYS = 7;
@@ -39,12 +40,13 @@ export class GymInvitesService {
     return rows.map((i) => ({ id: i.id, email: i.email, name: i.name, role: i.role, expiresAt: i.expiresAt, expired: i.expiresAt < now }));
   }
 
-  async invite(gym: GymContext, input: { email: string; name?: string | null; role: GymStaffRole; branchId?: string | null; permissions?: string[] | null }) {
+  async invite(gym: GymContext, input: { email: string; name?: string | null; role: GymStaffRole; branchId?: string | null; permissions?: string[] | null; confirmExtra?: boolean }) {
     // El encargado solo invita entrenadores; el resto es cosa del dueño.
     if (gym.role !== 'OWNER' && input.role !== 'TRAINER') throw new ForbiddenException('Solo un dueño puede invitar a este cargo');
     const email = input.email.trim().toLowerCase();
     const staff = await this.prisma.gymStaff.findUnique({ where: { gymId_email: { gymId: gym.gymId, email } } });
     if (staff && !staff.removedAt) throw new ConflictException('Esa persona ya es parte del equipo');
+    await this.assertCapacityOrConfirm(gym.gymId, input.role, input.confirmExtra);
     return this.create(gym.gymId, { email, name: input.name, role: input.role, branchId: input.branchId, permissions: input.permissions, invitedBy: gym.email });
   }
 
@@ -53,13 +55,14 @@ export class GymInvitesService {
    * que genera la app. Si el correo ya tiene cuenta de Recallyah, solo se le da
    * acceso al gimnasio y conserva su contraseña (nunca se toca la de otra persona).
    */
-  async createAccess(gym: GymContext, input: { email: string; name?: string | null; role: GymStaffRole; branchId?: string | null; permissions?: string[] | null }) {
+  async createAccess(gym: GymContext, input: { email: string; name?: string | null; role: GymStaffRole; branchId?: string | null; permissions?: string[] | null; confirmExtra?: boolean }) {
     if (gym.role !== 'OWNER' && input.role !== 'TRAINER') throw new ForbiddenException('Solo un dueño puede dar acceso a este cargo');
     if (input.role === 'OWNER' && gym.role !== 'OWNER') throw new ForbiddenException('Solo un dueño puede nombrar a otro dueño');
     const email = input.email.trim().toLowerCase();
     const name = input.name?.trim() || null;
     const current = await this.prisma.gymStaff.findUnique({ where: { gymId_email: { gymId: gym.gymId, email } } });
     if (current && !current.removedAt) throw new ConflictException('Esa persona ya es parte del equipo');
+    await this.assertCapacityOrConfirm(gym.gymId, input.role, input.confirmExtra);
     if (input.branchId) {
       const b = await this.prisma.gymBranch.count({ where: { id: input.branchId, gymId: gym.gymId } });
       if (!b) throw new BadRequestException('Esa sede no existe');
@@ -145,6 +148,38 @@ export class GymInvitesService {
       });
     });
     return { email: inv.email, gymName: inv.gym.name, createdAccount: !existing };
+  }
+
+  // ── Cupo de personal (encargados/entrenadores) por plan ───────────────────
+
+  /** Si agregar este cargo pasa el cupo del plan y no viene `confirmExtra`, avisa (409) antes de crear nada. */
+  private async assertCapacityOrConfirm(gymId: string, role: GymStaffRole, confirmExtra?: boolean): Promise<void> {
+    if (role !== 'MANAGER' && role !== 'TRAINER') return; // el dueño y los entrenadores... el dueño no tiene cupo
+    const [gym, branches, staff] = await Promise.all([
+      this.prisma.gym.findUnique({ where: { id: gymId }, select: { currency: true } }),
+      this.prisma.gymBranch.findMany({ where: { gymId, active: true }, select: { plan: true } }),
+      this.prisma.gymStaff.findMany({ where: { gymId, removedAt: null }, select: { role: true } }),
+    ]);
+    const codes = [...new Set(branches.map((b) => b.plan))];
+    const plans = await this.prisma.gymPlatformPlan.findMany({ where: { code: { in: codes } } });
+    const byCode = new Map(plans.map((p) => [p.code, p]));
+    const caps = branches.map((b) => byCode.get(b.plan) ?? { maxManagers: null, maxTrainers: null });
+    const used = {
+      managers: staff.filter((s) => s.role === 'MANAGER').length,
+      trainers: staff.filter((s) => s.role === 'TRAINER').length,
+    };
+    const cap = staffCapacity(caps, used, gym?.currency ?? 'CRC');
+    const slot = role === 'MANAGER' ? cap.managers : cap.trainers;
+    const overCap = slot.cap != null && slot.used >= slot.cap;
+    if (overCap && !confirmExtra) {
+      const cargo = role === 'MANAGER' ? 'encargados' : 'entrenadores';
+      throw new ConflictException({
+        code: 'extra-staff',
+        message: `Ya tiene el cupo de ${cargo} lleno (${slot.cap}). Esta persona va a costar ${cap.extraFeePerPerson} ${gym?.currency ?? 'CRC'} extra al mes.`,
+        fee: cap.extraFeePerPerson,
+        currency: gym?.currency ?? 'CRC',
+      });
+    }
   }
 
   // ── Interno ───────────────────────────────────────────────────────────────

@@ -7,6 +7,7 @@ import {
   IsIn,
   IsObject,
   IsInt,
+  IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
@@ -435,6 +436,13 @@ export class GymConfigDto {
   reminderDays!: number;
 }
 
+/** Qué sede imprimió su QR (cada sede lo marca por separado). */
+export class MarkQrPrintedDto {
+  @IsString()
+  @IsNotEmpty()
+  branchId!: string;
+}
+
 export class BranchDto {
   @IsString()
   @MinLength(2)
@@ -573,6 +581,10 @@ export class StaffDto {
   @IsArray()
   @IsIn(PERMISSION_KEYS, { each: true })
   permissions?: string[] | null;
+
+  /** Ya le avisamos que pasa el cupo del plan y va a costar extra; igual seguir. */
+  @IsOptional()
+  confirmExtra?: boolean;
 }
 
 

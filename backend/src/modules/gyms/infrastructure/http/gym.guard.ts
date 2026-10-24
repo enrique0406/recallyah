@@ -14,6 +14,11 @@ import { PrismaService } from '../../../../shared/prisma/prisma.service';
 import type { AuthUser } from '../../../../shared/auth/jwt-auth.guard';
 import { localNow } from '../../../../core/domain/tz';
 import { resolvePermissions, type GymPermission } from '../../domain/permissions';
+import { EmailService } from '../../../../email/email.service';
+
+// Una "sesión" nueva en el Board no se vuelve a avisar/registrar si la última de
+// ESTE staff fue hace menos de esto (evita un correo y un insert por cada click).
+const SESSION_GAP_MS = 30 * 60 * 1000;
 
 // Aislamiento entre gimnasios. Corre DESPUÉS de JwtAuthGuard.
 //
@@ -50,6 +55,7 @@ export class GymGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly prisma: PrismaService,
+    private readonly email: EmailService,
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
@@ -63,7 +69,14 @@ export class GymGuard implements CanActivate {
 
     const staff = await this.prisma.gymStaff.findUnique({
       where: { gymId_email: { gymId, email } },
-      select: { role: true, permissions: true, removedAt: true, gym: { select: { timezone: true, disabledAt: true, reminderDays: true } } },
+      select: {
+        id: true,
+        name: true,
+        role: true,
+        permissions: true,
+        removedAt: true,
+        gym: { select: { name: true, ownerEmail: true, timezone: true, disabledAt: true, reminderDays: true } },
+      },
     });
     // Mismo error para "no existe" y "no sos personal": no revela qué gyms existen.
     if (!staff || staff.removedAt) throw new ForbiddenException('No tenés acceso a este gimnasio');
@@ -87,6 +100,44 @@ export class GymGuard implements CanActivate {
       today: localNow(staff.gym.timezone).day,
       reminderDays: staff.gym.reminderDays,
     };
+    void this.registrarSesion(gymId, staff.id, staff.name, staff.role, staff.gym.name, staff.gym.ownerEmail, req);
     return true;
+  }
+
+  // Fire-and-forget: nunca debe tumbar el request. Si la última sesión de este
+  // staff fue hace menos de SESSION_GAP_MS, no crea fila ni manda correo de nuevo.
+  private async registrarSesion(
+    gymId: string,
+    staffId: string,
+    staffName: string | null,
+    role: GymStaffRole,
+    gymName: string,
+    ownerEmail: string | null,
+    req: GymRequest,
+  ): Promise<void> {
+    try {
+      const last = await this.prisma.gymLoginEvent.findFirst({
+        where: { staffId },
+        orderBy: { createdAt: 'desc' },
+        select: { createdAt: true },
+      });
+      if (last && Date.now() - last.createdAt.getTime() < SESSION_GAP_MS) return;
+
+      const ip = req.ip ?? 'desconocida';
+      const userAgent = (req.headers['user-agent'] as string) ?? 'desconocido';
+      await this.prisma.gymLoginEvent.create({ data: { gymId, staffId, ip, userAgent } });
+
+      const staffEmail = req.user!.email;
+      // Cada quien se entera de SU sesión (si no fue él, lo sabe de inmediato), y
+      // el dueño se entera de TODAS — sin mandarle dos veces si el que entró es él.
+      const destinatarios = new Set(
+        [staffEmail.trim().toLowerCase(), ownerEmail?.trim().toLowerCase()].filter((x): x is string => Boolean(x)),
+      );
+      for (const to of destinatarios) {
+        await this.email.sendGymLoginAlert(to, { gymName, staffName, staffEmail, role, ip, userAgent });
+      }
+    } catch {
+      // best-effort: un fallo acá no debe afectar al usuario del Board.
+    }
   }
 }

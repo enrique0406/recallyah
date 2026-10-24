@@ -3,6 +3,7 @@ import { Prisma, type GymQuestionType } from '@prisma/client';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import type { GymContext } from '../infrastructure/http/gym.guard';
 import { isDayKey } from '../domain/membership';
+import { GymAuditService } from './gym-audit.service';
 
 export interface QuestionInput {
   text: string;
@@ -25,7 +26,10 @@ export interface MeasurementInput {
 // gyms ni hacia el backoffice de Recallyah en el detalle.
 @Injectable()
 export class GymHealthService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: GymAuditService,
+  ) {}
 
   // ── Preguntas del cuestionario ─────────────────────────────────────────────
 
@@ -56,8 +60,9 @@ export class GymHealthService {
 
   /** Se oculta del cuestionario; las respuestas ya dadas se conservan. */
   async archiveQuestion(gym: GymContext, id: string) {
-    await this.mustOwnQuestion(gym, id);
+    const q = await this.mustOwnQuestion(gym, id);
     await this.prisma.gymQuestion.update({ where: { id }, data: { archivedAt: new Date() } });
+    void this.audit.log(gym.gymId, gym.email, 'board', 'question.archive', { text: q.text, questionId: id });
     return { ok: true };
   }
 
@@ -145,11 +150,13 @@ export class GymHealthService {
   }
 
   async removeMeasurement(gym: GymContext, id: string) {
-    const res = await this.prisma.gymMeasurement.updateMany({
+    const m = await this.prisma.gymMeasurement.findFirst({
       where: { id, gymId: gym.gymId, deletedAt: null },
-      data: { deletedAt: new Date() },
+      select: { date: true, member: { select: { fullName: true } } },
     });
-    if (res.count !== 1) throw new NotFoundException('Medición no encontrada');
+    if (!m) throw new NotFoundException('Medición no encontrada');
+    await this.prisma.gymMeasurement.update({ where: { id }, data: { deletedAt: new Date() } });
+    void this.audit.log(gym.gymId, gym.email, 'board', 'measurement.remove', { name: m.member.fullName, date: m.date, measurementId: id });
     return { ok: true };
   }
 
@@ -175,9 +182,10 @@ export class GymHealthService {
   private async mustOwnQuestion(gym: GymContext, id: string) {
     const q = await this.prisma.gymQuestion.findFirst({
       where: { id, gymId: gym.gymId, archivedAt: null },
-      select: { id: true },
+      select: { id: true, text: true },
     });
     if (!q) throw new NotFoundException('Pregunta no encontrada');
+    return q;
   }
 }
 

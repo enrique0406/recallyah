@@ -24,6 +24,7 @@ import { GymMembersService } from '../../application/gym-members.service';
 import { GymRoutinesService } from '../../application/gym-routines.service';
 import { GymHealthService } from '../../application/gym-health.service';
 import { GymSettingsService } from '../../application/gym-settings.service';
+import { GymAuditService } from '../../application/gym-audit.service';
 import { CurrentGym, GymGuard, GymPerm, type GymContext } from './gym.guard';
 import {
   AdminCreateGymDto,
@@ -40,6 +41,7 @@ import {
   BranchDto,
   GymConfigDto,
   ImportMembersDto,
+  MarkQrPrintedDto,
   PayDto,
   PlanDto,
   QuestionDto,
@@ -352,12 +354,29 @@ export class GymHealthController {
 @Controller('gym')
 @UseGuards(JwtAuthGuard, GymGuard)
 export class GymSettingsController {
-  constructor(private readonly settings: GymSettingsService) {}
+  constructor(
+    private readonly settings: GymSettingsService,
+    private readonly audit: GymAuditService,
+  ) {}
 
   @Get('settings')
   @GymPerm('members:read')
   get(@CurrentGym() gym: GymContext) {
     return this.settings.get(gym);
+  }
+
+  /** Lo que Recallyah le cobra al mes: plan de cada sede + personal que pasa el cupo. */
+  @Get('billing')
+  @GymPerm('settings')
+  billing(@CurrentGym() gym: GymContext) {
+    return this.settings.billing(gym);
+  }
+
+  /** Historial de hechos del gimnasio: personal, QR, cobros, lo que hizo Recallyah. */
+  @Get('audit')
+  @GymPerm('settings')
+  audit_(@CurrentGym() gym: GymContext) {
+    return this.audit.history(gym.gymId);
   }
 
   @Put('settings')
@@ -381,8 +400,8 @@ export class GymSettingsController {
   @Post('qr/printed')
   @GymPerm('settings')
   @HttpCode(200)
-  qrPrinted(@CurrentGym() gym: GymContext) {
-    return this.settings.markQrPrinted(gym);
+  qrPrinted(@CurrentGym() gym: GymContext, @Body() dto: MarkQrPrintedDto) {
+    return this.settings.markQrPrinted(gym, dto.branchId);
   }
 
   @Get('member-emails')
@@ -433,7 +452,10 @@ export class GymSettingsController {
 @Controller('admin/gyms')
 @UseGuards(JwtAuthGuard, AdminGuard)
 export class AdminGymsController {
-  constructor(private readonly settings: GymSettingsService) {}
+  constructor(
+    private readonly settings: GymSettingsService,
+    private readonly audit: GymAuditService,
+  ) {}
 
   @Get()
   @AdminRoles('admin:gyms')
@@ -450,41 +472,57 @@ export class AdminGymsController {
     return this.settings.branchesForAdmin(id, (tz) => localNow(tz).day);
   }
 
+  /** Sesiones del Board de este gym: quién entró, cuándo y desde dónde (máxima seguridad). */
+  @Get(':id/sessions')
+  @AdminRoles('admin:gyms')
+  async sessions(@Param('id') id: string, @CurrentAdminRegion() region: AdminRegion | null) {
+    await this.settings.assertGymInRegion(id, region);
+    return this.settings.sessionsForAdmin(id);
+  }
+
+  /** Historial de hechos de este gym: personal, QR, cobros, lo que hizo Recallyah. */
+  @Get(':id/audit')
+  @AdminRoles('admin:gyms')
+  async audit_(@Param('id') id: string, @CurrentAdminRegion() region: AdminRegion | null) {
+    await this.settings.assertGymInRegion(id, region);
+    return this.audit.history(id);
+  }
+
   @Post()
   @AdminRoles('admin:gyms')
-  create(@Body() dto: AdminCreateGymDto, @CurrentAdminRegion() region: AdminRegion | null) {
-    return this.settings.createGym(region ? { ...dto, country: region } : dto);
+  create(@Body() dto: AdminCreateGymDto, @CurrentAdminRegion() region: AdminRegion | null, @CurrentUser() user: AuthUser) {
+    return this.settings.createGym(region ? { ...dto, country: region } : dto, user.email);
   }
 
   @Post(':id/billing')
   @AdminRoles('admin:gyms')
   @HttpCode(200)
-  async billing(@Param('id') id: string, @Body() dto: GymBillingDto, @CurrentAdminRegion() region: AdminRegion | null) {
+  async billing(@Param('id') id: string, @Body() dto: GymBillingDto, @CurrentAdminRegion() region: AdminRegion | null, @CurrentUser() user: AuthUser) {
     await this.settings.assertGymInRegion(id, region);
-    return this.settings.setBilling(id, dto);
+    return this.settings.setBilling(id, dto, user.email);
   }
 
   @Post(':id/rotate-qr')
   @AdminRoles('admin:gyms')
   @HttpCode(200)
-  async rotateQr(@Param('id') id: string, @CurrentAdminRegion() region: AdminRegion | null) {
+  async rotateQr(@Param('id') id: string, @CurrentAdminRegion() region: AdminRegion | null, @CurrentUser() user: AuthUser) {
     await this.settings.assertGymInRegion(id, region);
-    return this.settings.rotateQrFor(id);
+    return this.settings.rotateQrFor(id, user.email);
   }
 
   @Post(':id/disable')
   @AdminRoles('admin:gyms')
   @HttpCode(200)
-  async disable(@Param('id') id: string, @CurrentAdminRegion() region: AdminRegion | null) {
+  async disable(@Param('id') id: string, @CurrentAdminRegion() region: AdminRegion | null, @CurrentUser() user: AuthUser) {
     await this.settings.assertGymInRegion(id, region);
-    return this.settings.setGymDisabled(id, true);
+    return this.settings.setGymDisabled(id, true, user.email);
   }
 
   @Post(':id/enable')
   @AdminRoles('admin:gyms')
   @HttpCode(200)
-  async enable(@Param('id') id: string, @CurrentAdminRegion() region: AdminRegion | null) {
+  async enable(@Param('id') id: string, @CurrentAdminRegion() region: AdminRegion | null, @CurrentUser() user: AuthUser) {
     await this.settings.assertGymInRegion(id, region);
-    return this.settings.setGymDisabled(id, false);
+    return this.settings.setGymDisabled(id, false, user.email);
   }
 }

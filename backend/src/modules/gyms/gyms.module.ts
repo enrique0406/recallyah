@@ -16,11 +16,14 @@ import { GymJoinService } from './application/gym-join.service';
 import { GymJoinController, GymRequestsController } from './infrastructure/http/gym-join.controller';
 import { GymClassesService } from './application/gym-classes.service';
 import { GymClassPushService } from './application/gym-class-push.service';
+import { GymPushService } from './application/gym-push.service';
+import { GymDuePushService } from './application/gym-due-push.service';
 import { AppGymClassesController, GymClassesController } from './infrastructure/http/gym-classes.controller';
 import { GymInvitesService } from './application/gym-invites.service';
 import { GymInvitesController, PublicGymInvitesController } from './infrastructure/http/gym-invites.controller';
 import { GymCatalogService } from './application/gym-catalog.service';
 import { GymBranchesController, GymPlansController } from './infrastructure/http/gym-catalog.controller';
+import { GymAuditService } from './application/gym-audit.service';
 import { GymLeadsService } from './application/gym-leads.service';
 import { AdminGymLeadsController } from './infrastructure/http/gym-leads.controller';
 import { GymPlatformService } from './application/gym-platform.service';
@@ -50,6 +53,6 @@ import { BillingModule } from '../billing/billing.module';
     AdminGymLeadsController,
     AdminGymBoardController,
   ],
-  providers: [GymGuard, GymMembersService, GymRoutinesService, GymHealthService, GymSettingsService, GymJoinService, GymClassesService, GymClassPushService, GymInvitesService, GymCatalogService, GymLeadsService, GymPlatformService],
+  providers: [GymGuard, GymMembersService, GymRoutinesService, GymHealthService, GymSettingsService, GymJoinService, GymClassesService, GymClassPushService, GymPushService, GymDuePushService, GymInvitesService, GymCatalogService, GymLeadsService, GymPlatformService, GymAuditService],
 })
 export class GymsModule {}
