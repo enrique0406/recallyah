@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { IsBoolean, IsIn, IsOptional, IsString, Matches } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, Matches } from 'class-validator';
 import { JwtAuthGuard } from '../../../../shared/auth/jwt-auth.guard';
 import { CurrentUser } from '../../../../shared/auth/current-user.decorator';
 import type { AuthUser } from '../../../../shared/auth/jwt-auth.guard';
@@ -55,6 +55,13 @@ export class GymJoinController {
   }
 }
 
+export class ApproveJoinDto {
+  /** Vincular a este cliente ya cargado, en vez de crear uno nuevo. */
+  @IsOptional()
+  @IsUUID()
+  memberId?: string;
+}
+
 // Lado del PANEL: personas que escanearon el QR pero no están en la lista.
 @Controller('gym/requests')
 @UseGuards(JwtAuthGuard, GymGuard)
@@ -83,8 +90,8 @@ export class GymRequestsController {
   @Post(':id/approve')
   @GymPerm('members:write')
   @HttpCode(200)
-  approve(@CurrentGym() gym: GymContext, @Param('id', ParseUUIDPipe) id: string) {
-    return this.join.approve(gym, id);
+  approve(@CurrentGym() gym: GymContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ApproveJoinDto) {
+    return this.join.approve(gym, id, dto.memberId);
   }
 
   @Post(':id/reject')

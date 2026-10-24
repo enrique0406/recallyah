@@ -226,19 +226,42 @@ export class GymJoinService {
   }
 
   /** Aprobar: alta como socio (mensualidad desde hoy) y Pro. */
-  async approve(gym: GymContext, id: string) {
+  /**
+   * `memberId`: en vez de crear un cliente nuevo (o buscarlo por el correo con
+   * el que escaneó), vincula la solicitud a un cliente YA cargado — para
+   * cuando alguien escanea con un correo distinto al que el gym tiene
+   * anotado. El correo de ESE cliente pasa a ser el de la app: un cliente,
+   * un solo correo (si no, "usa la app" y futuros escaneos dejarían de
+   * cruzar bien contra el correo real).
+   */
+  async approve(gym: GymContext, id: string, memberId?: string) {
     const req = await this.prisma.gymJoinRequest.findFirst({ where: { id, gymId: gym.gymId, status: { in: ['pending', 'rejected'] } } });
     if (!req) throw new NotFoundException({ code: 'not-found', message: 'La solicitud ya no está disponible.' });
     const g = await this.prisma.gym.findUniqueOrThrow({ where: { id: gym.gymId }, select: { timezone: true } });
     const today = localNow(g.timezone).day;
     const email = req.email.trim().toLowerCase();
-    let member = await this.prisma.gymMember.findFirst({ where: { gymId: gym.gymId, email, deletedAt: null }, select: { id: true } });
-    if (!member) {
-      member = await this.prisma.gymMember.create({
-        data: { gymId: gym.gymId, fullName: req.name?.trim() || email, email, startDate: today, dueDate: addMonths(today, 1) },
-        select: { id: true },
-      });
+
+    let member: { id: string } | null = null;
+    if (memberId) {
+      const existing = await this.prisma.gymMember.findFirst({ where: { id: memberId, gymId: gym.gymId, deletedAt: null }, select: { id: true } });
+      if (!existing) throw new NotFoundException({ code: 'member-not-found', message: 'Ese cliente no existe.' });
+      try {
+        await this.prisma.gymMember.update({ where: { id: existing.id }, data: { email } });
+      } catch (e) {
+        if (isUniqueViolation(e)) throw new ConflictException('Ya hay un cliente con ese correo en este gimnasio');
+        throw e;
+      }
+      member = existing;
+    } else {
+      member = await this.prisma.gymMember.findFirst({ where: { gymId: gym.gymId, email, deletedAt: null }, select: { id: true } });
+      if (!member) {
+        member = await this.prisma.gymMember.create({
+          data: { gymId: gym.gymId, fullName: req.name?.trim() || email, email, startDate: today, dueDate: addMonths(today, 1) },
+          select: { id: true },
+        });
+      }
     }
+
     await this.prisma.gymJoinRequest.update({ where: { id }, data: { status: 'approved', decidedAt: new Date(), seenAt: null } });
     const ya = await this.prisma.gymProRedemption.findUnique({ where: { userId: req.userId }, select: { id: true } });
     if (!ya) await this.grant(req.userId, gym.gymId, member.id, req.rutinas, req.objetivo, today);
@@ -312,4 +335,8 @@ export class GymJoinService {
     }
     return asignadas.length;
   }
+}
+
+function isUniqueViolation(e: unknown): boolean {
+  return e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
 }
