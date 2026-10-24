@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import logoMark from '@/assets/landing/logo-mark.webp';
 import { useLanguage } from '@/i18n/LanguageContext';
 import LanguageSwitcher from '@/i18n/LanguageSwitcher';
-import LegalView, { slug, type LegalData, type LegalSection } from '@/features/landing/gym/LegalView';
+import LegalView, { type LegalData, type LegalSection } from '@/features/landing/gym/LegalView';
+import { slug } from '@/features/landing/gym/slug';
 import { CONTACTO, getLegalDocs, type Bloque, type Lang } from './content';
 
 // Términos, privacidad y reembolsos de Recallyah (personas), con el mismo diseño que

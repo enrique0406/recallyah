@@ -207,6 +207,7 @@ export default function ChatSheet() {
         tagsApi.createTag(raw); // crea si hay cupo y no existe; no-op si ya existe
         if (tagsApi.find(raw)) tags = [raw]; // usable si existe (creado o previo)
       }
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars -- se destructuran para excluirlos de `rest`
       const { steps: _steps, kind: _kind, ...rest } = it;
       addItem({ ...rest, tag: undefined, tags, order: base + i, archived: false });
     });

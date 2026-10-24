@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import BoardLogo from './sections/BoardLogo';
 import { waLink } from './contact';
-import LegalView, { slug, type LegalData, type LegalSection } from './LegalView';
+import LegalView, { type LegalData, type LegalSection } from './LegalView';
+import { slug } from './slug';
 import {
   PRIVACY,
   PRIVACY_TITLE,

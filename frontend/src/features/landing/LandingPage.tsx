@@ -172,7 +172,9 @@ function EvoGecko({
   // de referencia) para no montar el adulto como fase 1. Si todavía no hay
   // hold, pintamos `frames` igual: si no, el primer paint queda en blanco.
   const faseRef = useRef(fase);
-  faseRef.current = fase;
+  useEffect(() => {
+    faseRef.current = fase;
+  }, [fase]);
   const [held, setHeld] = useState<{ fase: number; frames: string[] } | null>(null);
   useEffect(() => {
     if (frames.length) setHeld({ fase: faseRef.current, frames });

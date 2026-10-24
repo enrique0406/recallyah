@@ -219,13 +219,9 @@ function Pull({ children }: { children: ReactNode }) {
 
 export default function StoryPage() {
   const [zoom, setZoom] = useState<string | null>(null);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [answers, setAnswers] = useState<Record<string, string>>(loadAnswers);
   const [fresh, setFresh] = useState<string | null>(null);
   const q = Object.fromEntries(QUESTIONS.map((item) => [item.id, item]));
-
-  useEffect(() => {
-    setAnswers(loadAnswers());
-  }, []);
 
   useEffect(() => {
     const saved = loadAnswers();

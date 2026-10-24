@@ -57,14 +57,6 @@ export function Rich({ text }: { text: string }) {
   );
 }
 
-export const slug = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-
 export default function LegalView({ data, brand, nav, barExtra, help, footerLinks, tocLabel = 'Contenido' }: LegalViewProps) {
   const { sections } = data;
   const [active, setActive] = useState(sections[0]?.id ?? '');
