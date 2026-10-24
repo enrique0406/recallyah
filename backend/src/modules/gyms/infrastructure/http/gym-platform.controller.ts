@@ -15,8 +15,10 @@ class PlanDto {
   @IsOptional() @IsString() @MaxLength(16) code?: string;
   @IsOptional() @IsString() @MaxLength(60) name?: string;
   @IsOptional() @IsInt() @Min(1) maxMembers?: number | null;
-  @IsOptional() @IsInt() @Min(0) priceCrc?: number;
-  @IsOptional() @IsInt() @Min(0) priceMxn?: number;
+  @IsOptional() @IsInt() @Min(0) priceCrcFounder?: number;
+  @IsOptional() @IsInt() @Min(0) priceMxnFounder?: number;
+  @IsOptional() @IsInt() @Min(0) priceCrcNormal?: number;
+  @IsOptional() @IsInt() @Min(0) priceMxnNormal?: number;
   @IsOptional() @IsBoolean() active?: boolean;
 }
 

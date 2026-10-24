@@ -33,6 +33,7 @@ import {
   AnswersDto,
   AssignDto,
   ExerciseDto,
+  FounderDto,
   ImportExercisesDto,
   GymInfoDto,
   MeasurementDto,
@@ -524,5 +525,13 @@ export class AdminGymsController {
   async enable(@Param('id') id: string, @CurrentAdminRegion() region: AdminRegion | null, @CurrentUser() user: AuthUser) {
     await this.settings.assertGymInRegion(id, region);
     return this.settings.setGymDisabled(id, false, user.email);
+  }
+
+  @Post(':id/founder')
+  @AdminRoles('admin:gyms')
+  @HttpCode(200)
+  async founder(@Param('id') id: string, @Body() dto: FounderDto, @CurrentAdminRegion() region: AdminRegion | null, @CurrentUser() user: AuthUser) {
+    await this.settings.assertGymInRegion(id, region);
+    return this.settings.setFounder(id, dto.founder, user.email);
   }
 }

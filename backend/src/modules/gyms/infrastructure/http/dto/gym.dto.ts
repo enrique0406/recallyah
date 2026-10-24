@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsEmail,
   IsIn,
   IsObject,
@@ -642,4 +643,9 @@ export class GymBillingDto {
 export class BranchPlanDto {
   @IsIn(['S', 'M', 'L'], { message: 'Plan no válido' })
   plan!: 'S' | 'M' | 'L';
+}
+
+export class FounderDto {
+  @IsBoolean()
+  founder!: boolean;
 }

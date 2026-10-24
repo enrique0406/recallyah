@@ -835,6 +835,9 @@ model Gym {
   paidUntil    DateTime?
   // Notas internas de Recallyah sobre el gimnasio (no las ve el gimnasio).
   adminNotes   String?   @db.VarChar(1000)
+  // Precio founder (early adopter) en vez del normal del plan de cada sede. Lo
+  // decide Recallyah a mano por negocio, no por fecha de alta.
+  isFounder    Boolean   @default(true)
 
   staff     GymStaff[]
   members   GymMember[]
@@ -1635,8 +1638,13 @@ model GymPlatformPlan {
   // Pasarse del cupo no bloquea: cobra EXTRA_STAFF_PRICE_* por persona (ver domain/staff-capacity.ts).
   maxManagers Int?
   maxTrainers Int?
-  priceCrc   Int      @default(0)
-  priceMxn   Int      @default(0)
+  // Precio "founder": el que ya tienen los gimnasios tempranos (ver Gym.isFounder).
+  priceCrcFounder Int @default(0)
+  priceMxnFounder Int @default(0)
+  // Precio normal: el que paga un gimnasio que no es founder. Puede quedar en 0
+  // ("pendiente") mientras Recallyah no lo defina para ese plan.
+  priceCrcNormal  Int @default(0)
+  priceMxnNormal  Int @default(0)
   active     Boolean  @default(true)
   sort       Int      @default(0)
   createdAt  DateTime @default(now())

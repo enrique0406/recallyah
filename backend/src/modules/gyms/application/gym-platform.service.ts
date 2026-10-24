@@ -5,7 +5,16 @@ import { GymAuditService } from './gym-audit.service';
 import { isActiveMember } from '../domain/membership';
 import { dayKey } from '../domain/gym-billing';
 
-type PlanInput = { code?: string; name?: string; maxMembers?: number | null; priceCrc?: number; priceMxn?: number; active?: boolean };
+type PlanInput = {
+  code?: string;
+  name?: string;
+  maxMembers?: number | null;
+  priceCrcFounder?: number;
+  priceMxnFounder?: number;
+  priceCrcNormal?: number;
+  priceMxnNormal?: number;
+  active?: boolean;
+};
 
 const addMonths = (iso: string, n: number): string => {
   const d = new Date(`${iso}T12:00:00Z`);
@@ -27,9 +36,14 @@ export class GymPlatformService {
     private readonly audit: GymAuditService,
   ) {}
 
-  private priceOf(plan: { priceCrc: number; priceMxn: number } | undefined, currency: string): number {
+  private priceOf(
+    plan: { priceCrcFounder: number; priceMxnFounder: number; priceCrcNormal: number; priceMxnNormal: number } | undefined,
+    currency: string,
+    isFounder: boolean,
+  ): number {
     if (!plan) return 0;
-    return currency === 'MXN' ? plan.priceMxn : plan.priceCrc;
+    if (isFounder) return currency === 'MXN' ? plan.priceMxnFounder : plan.priceCrcFounder;
+    return currency === 'MXN' ? plan.priceMxnNormal : plan.priceCrcNormal;
   }
 
   async board(today: (tz: string) => string, opts: { region: string | null; money: boolean }) {
@@ -74,13 +88,14 @@ export class GymPlatformService {
           isMain: b.isMain,
           active: b.active,
           activeMembers: b.members.filter((m) => isActiveMember(m, day)).length,
-          price: opts.money ? this.priceOf(planByCode.get(b.plan), e.currency) : null,
+          price: opts.money ? this.priceOf(planByCode.get(b.plan), e.currency, e.isFounder) : null,
         }));
         const monthly = branchList.filter((b) => b.active).reduce((n, b) => n + (b.price ?? 0), 0);
         const activeMembersList = activeByGym.get(g.id) ?? [];
         return {
           ...g,
           currency: e.currency,
+          isFounder: e.isFounder,
           manager: { name: e.managerName, phone: e.managerPhone, email: e.managerEmail },
           staff: e.staff,
           branchList,
@@ -94,8 +109,10 @@ export class GymPlatformService {
 
     const publicPlans = plans.map((p) => ({
       ...p,
-      priceCrc: opts.money ? p.priceCrc : null,
-      priceMxn: opts.money ? p.priceMxn : null,
+      priceCrcFounder: opts.money ? p.priceCrcFounder : null,
+      priceMxnFounder: opts.money ? p.priceMxnFounder : null,
+      priceCrcNormal: opts.money ? p.priceCrcNormal : null,
+      priceMxnNormal: opts.money ? p.priceMxnNormal : null,
     }));
 
     let money: null | {
@@ -161,8 +178,10 @@ export class GymPlatformService {
         code,
         name: input.name.trim(),
         maxMembers: input.maxMembers ?? null,
-        priceCrc: Math.max(0, Math.round(input.priceCrc ?? 0)),
-        priceMxn: Math.max(0, Math.round(input.priceMxn ?? 0)),
+        priceCrcFounder: Math.max(0, Math.round(input.priceCrcFounder ?? 0)),
+        priceMxnFounder: Math.max(0, Math.round(input.priceMxnFounder ?? 0)),
+        priceCrcNormal: Math.max(0, Math.round(input.priceCrcNormal ?? 0)),
+        priceMxnNormal: Math.max(0, Math.round(input.priceMxnNormal ?? 0)),
         sort: (max._max.sort ?? 0) + 1,
       },
     });
@@ -175,8 +194,10 @@ export class GymPlatformService {
       data: {
         ...(input.name !== undefined && { name: input.name.trim() }),
         ...(input.maxMembers !== undefined && { maxMembers: input.maxMembers }),
-        ...(input.priceCrc !== undefined && { priceCrc: Math.max(0, Math.round(input.priceCrc)) }),
-        ...(input.priceMxn !== undefined && { priceMxn: Math.max(0, Math.round(input.priceMxn)) }),
+        ...(input.priceCrcFounder !== undefined && { priceCrcFounder: Math.max(0, Math.round(input.priceCrcFounder)) }),
+        ...(input.priceMxnFounder !== undefined && { priceMxnFounder: Math.max(0, Math.round(input.priceMxnFounder)) }),
+        ...(input.priceCrcNormal !== undefined && { priceCrcNormal: Math.max(0, Math.round(input.priceCrcNormal)) }),
+        ...(input.priceMxnNormal !== undefined && { priceMxnNormal: Math.max(0, Math.round(input.priceMxnNormal)) }),
         ...(input.active !== undefined && { active: input.active }),
       },
     });
@@ -209,13 +230,13 @@ export class GymPlatformService {
   async registerPayment(gymId: string, by: string, input: { months?: number; amount?: number; note?: string }, today: (tz: string) => string) {
     const gym = await this.prisma.gym.findUnique({
       where: { id: gymId },
-      select: { currency: true, timezone: true, paidUntil: true, branches: { where: { active: true }, select: { plan: true } } },
+      select: { currency: true, timezone: true, paidUntil: true, isFounder: true, branches: { where: { active: true }, select: { plan: true } } },
     });
     if (!gym) throw new NotFoundException('Gimnasio no encontrado');
     const months = Math.min(Math.max(Math.round(input.months ?? 1), 1), 24);
     const plans = await this.prisma.gymPlatformPlan.findMany();
     const byCode = new Map(plans.map((p) => [p.code, p]));
-    const expected = gym.branches.reduce((n, b) => n + this.priceOf(byCode.get(b.plan), gym.currency), 0) * months;
+    const expected = gym.branches.reduce((n, b) => n + this.priceOf(byCode.get(b.plan), gym.currency, gym.isFounder), 0) * months;
     const amount = Math.max(0, Math.round(input.amount ?? expected));
     const day = today(gym.timezone);
     const prev = gym.paidUntil ? dayKey(gym.paidUntil) : null;

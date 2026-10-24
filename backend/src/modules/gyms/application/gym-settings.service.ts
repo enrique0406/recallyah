@@ -103,7 +103,7 @@ export class GymSettingsService {
 
   /** Lo que Recallyah le cobra a este negocio al mes: plan de cada sede + personal que pasa el cupo. */
   async billing(gym: GymContext) {
-    const g = await this.prisma.gym.findUniqueOrThrow({ where: { id: gym.gymId }, select: { currency: true } });
+    const g = await this.prisma.gym.findUniqueOrThrow({ where: { id: gym.gymId }, select: { currency: true, isFounder: true } });
     const [branches, staff] = await Promise.all([
       this.prisma.gymBranch.findMany({ where: { gymId: gym.gymId, active: true }, select: { id: true, name: true, plan: true } }),
       this.prisma.gymStaff.findMany({ where: { gymId: gym.gymId, removedAt: null }, select: { role: true } }),
@@ -114,7 +114,8 @@ export class GymSettingsService {
     const priceOf = (code: string) => {
       const p = byCode.get(code);
       if (!p) return 0;
-      return g.currency === 'MXN' ? p.priceMxn : p.priceCrc;
+      if (g.isFounder) return g.currency === 'MXN' ? p.priceMxnFounder : p.priceCrcFounder;
+      return g.currency === 'MXN' ? p.priceMxnNormal : p.priceCrcNormal;
     };
     const branchList = branches.map((b) => ({ id: b.id, name: b.name, plan: b.plan, planName: byCode.get(b.plan)?.name ?? b.plan, price: priceOf(b.plan) }));
     const planTotal = branchList.reduce((n, b) => n + b.price, 0);
@@ -578,6 +579,15 @@ export class GymSettingsService {
     const res = await this.prisma.gym.updateMany({ where: { id }, data: { disabledAt: disabled ? new Date() : null } });
     if (res.count !== 1) throw new NotFoundException('Gimnasio no encontrado');
     void this.audit.log(id, actorEmail, 'admin', disabled ? 'gym.disable' : 'gym.enable');
+    this.invalidatePlatformCache();
+    return { ok: true };
+  }
+
+  /** Precio founder vs. normal: lo decide Recallyah a mano, no por fecha de alta. */
+  async setFounder(id: string, founder: boolean, actorEmail: string) {
+    const res = await this.prisma.gym.updateMany({ where: { id }, data: { isFounder: founder } });
+    if (res.count !== 1) throw new NotFoundException('Gimnasio no encontrado');
+    void this.audit.log(id, actorEmail, 'admin', founder ? 'gym.founder.on' : 'gym.founder.off');
     this.invalidatePlatformCache();
     return { ok: true };
   }
