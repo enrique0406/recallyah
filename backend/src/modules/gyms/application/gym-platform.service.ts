@@ -122,23 +122,33 @@ export class GymPlatformService {
       payments: { id: string; gymId: string; gymName: string; amount: number; currency: string; months: number; note: string | null; newPaidUntil: string; createdAt: Date; by: string }[];
     } = null;
     if (opts.money) {
-      const rows = await this.prisma.gymPlatformPayment.findMany({
-        orderBy: { createdAt: 'desc' },
-        include: { gym: { select: { name: true } } },
-      });
       const monthStart = new Date();
       monthStart.setUTCDate(1);
       monthStart.setUTCHours(0, 0, 0, 0);
+      // Los totales los suma la base de datos (groupBy), no traer cada fila a
+      // memoria: esta tabla solo crece (un cobro más por gym cada mes, para
+      // siempre). El detalle sí se limita a los últimos 200 para la lista.
+      const [collectedRows, collectedThisMonthRows, rows] = await Promise.all([
+        this.prisma.gymPlatformPayment.groupBy({ by: ['currency'], _sum: { amount: true } }),
+        this.prisma.gymPlatformPayment.groupBy({
+          by: ['currency'],
+          where: { createdAt: { gte: monthStart } },
+          _sum: { amount: true },
+        }),
+        this.prisma.gymPlatformPayment.findMany({
+          orderBy: { createdAt: 'desc' },
+          take: 200,
+          include: { gym: { select: { name: true } } },
+        }),
+      ]);
       const collected: Record<string, number> = {};
+      for (const r of collectedRows) collected[r.currency] = r._sum.amount ?? 0;
       const collectedThisMonth: Record<string, number> = {};
-      for (const r of rows) {
-        collected[r.currency] = (collected[r.currency] ?? 0) + r.amount;
-        if (r.createdAt >= monthStart) collectedThisMonth[r.currency] = (collectedThisMonth[r.currency] ?? 0) + r.amount;
-      }
+      for (const r of collectedThisMonthRows) collectedThisMonth[r.currency] = r._sum.amount ?? 0;
       money = {
         collected,
         collectedThisMonth,
-        payments: rows.slice(0, 200).map((r) => ({
+        payments: rows.map((r) => ({
           id: r.id,
           gymId: r.gymId,
           gymName: r.gym.name,
