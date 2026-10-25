@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { EmptyGecko } from "../../src/components/EmptyGecko";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, type Href } from "expo-router";
 import { SNAPSHOT_KEY, fetchSnapshot } from "../../src/features/habits/api";
@@ -49,8 +50,11 @@ import { NextHorizonCard } from "../../src/features/onboarding/NextHorizonCard";
 import { OnboardingGoalToast } from "../../src/features/onboarding/OnboardingGoalToast";
 import { useOnboardingGoalCard } from "../../src/features/onboarding/useOnboardingGoalCard";
 import { GestureTutorial } from "../../src/features/routines/GestureTutorial";
+import { GymClassesList } from "../../src/features/gym/GymClassesList";
+import { useGymClasses } from "../../src/features/gym/useGymClasses";
+import { NewClassBanner, useUnseenClasses } from "../../src/features/gym/NewClassBanner";
 
-type Lens = RoutineFilter | "tags";
+type Lens = RoutineFilter | "tags" | "clases";
 
 // Fila de la lista virtualizada: o una cabecera de franja, o una tarjeta.
 type Row = { kind: "head"; label: string } | { kind: "card"; item: Item };
@@ -63,6 +67,7 @@ const FILTER_LABEL: Record<string, string> = {
   horario: "tabs.rutinas.filtros.horario",
   libre: "tabs.rutinas.filtros.libre",
   tags: "tabs.rutinas.filtros.filtrar",
+  clases: "tabs.rutinas.filtros.clases",
 };
 
 const TPL_ICONS: Record<string, typeof Sparkles> = {
@@ -101,6 +106,15 @@ export default function RutinasScreen() {
   const openStyle = useStylePicker();
 
   const [filter, setFilter] = useState<Lens>("hoy");
+  // Cuarta opción: solo existe si el gimnasio le envió clases a esta persona.
+  const gymClasses = useGymClasses();
+  const hasClasses = (gymClasses.data?.classes.length ?? 0) > 0;
+  const classesPending = gymClasses.data?.pending ?? 0;
+  const filters: Lens[] = hasClasses ? [...FILTERS, "clases"] : FILTERS;
+  const { unseen: unseenClasses, markSeen: markClassesSeen } = useUnseenClasses(gymClasses.data?.classes ?? []);
+  useEffect(() => {
+    if (filter === "clases" && gymClasses.isFetched && !hasClasses) setFilter("hoy");
+  }, [filter, gymClasses.isFetched, hasClasses]);
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editItem, setEditItem] = useState<Item | null>(null);
@@ -155,7 +169,7 @@ export default function RutinasScreen() {
 
   // Las 4 lentes = consultas sobre la misma tabla Item.
   const visible = useMemo(() => {
-    if (filter === "tags") return [] as Item[];
+    if (filter === "tags" || filter === "clases") return [] as Item[];
     let list: Item[];
     switch (filter) {
       case "hoy":
@@ -188,7 +202,7 @@ export default function RutinasScreen() {
   // Como la lista es agrupada (por franja horaria), se APLANA a filas: cada
   // cabecera de franja es una fila más. Así la FlatList puede virtualizar todo.
   const rows = useMemo<Row[]>(() => {
-    if (filter === "tags") return [];
+    if (filter === "tags" || filter === "clases") return [];
     if (!grouped) return visible.map((item) => ({ kind: "card", item }));
     const out: Row[] = [];
     for (const g of groupByDaypart(visible)) {
@@ -321,12 +335,12 @@ export default function RutinasScreen() {
 
       {/* Tres columnas del mismo ancho, en un wrap de altura fija. */}
       <View style={[styles.pillsWrap, styles.pills]}>
-        {FILTERS.map((key) => {
+        {filters.map((key) => {
           const on = filter === key;
           return (
             <Pressable
               key={key}
-              style={[styles.pill, on && styles.pillOn]}
+              style={[styles.pill, on && styles.pillOn, filters.length > 3 && { paddingHorizontal: 4 }]}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
               onPress={() => {
@@ -335,13 +349,31 @@ export default function RutinasScreen() {
                 setTagFilter(null);
               }}
             >
-              <Text style={[styles.pillText, on && styles.pillTextOn]} numberOfLines={1}>
+              <Text
+                style={[styles.pillText, on && styles.pillTextOn, filters.length > 3 && { fontSize: (StyleSheet.flatten(styles.pillText).fontSize ?? 15) * 0.86, paddingHorizontal: 0 }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}
+              >
                 {tr(FILTER_LABEL[key])}
+                {key === "clases" && classesPending > 0 ? ` · ${classesPending}` : ""}
               </Text>
             </Pressable>
           );
         })}
       </View>
+
+      {filter !== "clases" ? (
+        <NewClassBanner
+          unseen={unseenClasses}
+          onDismiss={markClassesSeen}
+          onOpen={() => {
+            markClassesSeen();
+            setFilter("clases");
+            setTagFilter(null);
+          }}
+        />
+      ) : null}
 
       {goal.visible && goal.progress ? (
         <View style={styles.goalSlot}>
@@ -371,6 +403,8 @@ export default function RutinasScreen() {
             <Text style={styles.retryText}>{tr("common.reintentar")}</Text>
           </Pressable>
         </View>
+      ) : filter === "clases" ? (
+        <GymClassesList bottomPad={bottomPad} />
       ) : filter === "tags" ? (
         // Lente #tags: son 5 cuadros, no hace falta virtualizar.
         <ScrollView
@@ -502,7 +536,11 @@ export default function RutinasScreen() {
         onClose={() => setTagMenu(null)}
       />
 
-      <ItemOptionsSheet item={itemMenu} onEdit={openEdit} onClose={() => setItemMenu(null)} />
+      <ItemOptionsSheet
+        item={itemMenu}
+        onEdit={itemMenu?.tags.includes("gym") ? undefined : openEdit}
+        onClose={() => setItemMenu(null)}
+      />
 
       {/* Mini tutorial de gestos: solo la primera vez. */}
       <GestureTutorial ready={!showSkeleton} />
@@ -510,15 +548,8 @@ export default function RutinasScreen() {
   );
 }
 
-function EmptyMini({ t, children }: { t: Theme; children: React.ReactNode }) {
-  return (
-    <View style={{ alignItems: "center", paddingVertical: 40, gap: 6 }}>
-      <Text style={{ fontSize: 40, opacity: 0.4 }}>🦎</Text>
-      <Text style={{ color: t.colors.textFaint, fontFamily: brandFonts.body600, textAlign: "center" }}>
-        {children}
-      </Text>
-    </View>
-  );
+function EmptyMini({ children }: { t: Theme; children: React.ReactNode }) {
+  return <EmptyGecko>{children}</EmptyGecko>;
 }
 
 function EmptyTemplates({

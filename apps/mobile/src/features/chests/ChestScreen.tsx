@@ -140,7 +140,7 @@ function ChestView({ chest }: { chest: ChestRef }) {
   }
 
   function alDetenerse() {
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    // La vibración de éxito ya la da la ruleta al detenerse.
     setPhase("listo");
   }
 

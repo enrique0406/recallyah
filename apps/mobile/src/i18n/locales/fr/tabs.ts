@@ -14,6 +14,7 @@ export default {
         semana: "Semaine",
         horario: "Programmé",
         libre: "Libre",
+        clases: "Cours",
         tags: "#tags (filtrer)",
         filtrar: "Filtrer",
       },

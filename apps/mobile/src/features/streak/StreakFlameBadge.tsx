@@ -52,16 +52,40 @@ svg{width:100%;height:100%;display:block;overflow:visible}
 @keyframes bd-bu{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(0)}}
 `;
 
+// Modo "dead" (racha en riesgo): la MISMA llama detallada, pero se queda gris y apagada;
+// solo sube un humo débil y la llama respira despacio. No se enciende nunca.
+const DEAD_CSS = `
+.bd .live,.bd .glow,.bd .sp,.bd .rs,.bd .e0{display:none}
+.bd .fl{animation:bd-dk 3.2s ease-in-out infinite}
+.bd .shadow{animation:none;transform:scaleX(1);opacity:1}
+.bd .sk{animation:bd-sm 2.6s ease-in-out infinite}
+.bd .e0{animation:bd-ep 1.8s ease-in-out infinite alternate;opacity:.35}
+.bd .numg{opacity:1}
+@keyframes bd-dk{0%,100%{transform:scale(.88)}50%{transform:scale(.9,.87)}}
+`;
+
+// Modo "ice" (protector usado): la misma llama detallada; arranca gris y el hielo la cubre
+// de abajo hacia arriba (mismo barrido que el fuego, pero azul), con cristales y destellos.
+const ICE_CSS = `
+.bd .o{fill:#5db4f2}.bd .m{fill:#a6dcff}.bd .i{fill:#eaf8ff}
+.bd .numc{stroke:#2a78b8}.bd .glow{fill:#8fd3ff}.bd .sp{fill:#ffffff}.bd .rs{fill:#ffffff}.bd .e0{display:none}
+.bd .shard{opacity:0;fill:#d4f0ff;stroke:#ffffff;stroke-width:.8;stroke-linejoin:round;animation:bd-fi .5s ease-out 2.3s forwards}
+@keyframes bd-fi{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+`;
+const SHARDS = ["M16,108 L24,108 L20,125 Z", "M30,112 L38,112 L34,128 Z", "M44,114 L54,114 L49,131 Z", "M62,112 L70,112 L66,127 Z", "M76,108 L84,108 L80,123 Z"]
+  .map((d) => `<path class="shard" d="${d}"/>`)
+  .join("");
+
 const SPARKS = [
   [-44, -24, 2.6], [-32, -48, 2], [0, -58, 3], [32, -48, 2], [44, -24, 2.6], [48, 12, 2], [-48, 12, 2], [-16, -40, 1.6],
 ]
   .map(([x, y, r]) => `<circle class="sp" style="--x:${x}px;--y:${y}px" cx="50" cy="70" r="${r}"/>`)
   .join("");
 
-function html(n: number): string {
+function html(n: number, mode: "fire" | "dead" | "ice" = "fire"): string {
   // Los hitos de 3 cifras (100) llevan el número más chico para que quepa en la llama.
   const fs = n >= 100 ? 17 : 24;
-  return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>${CSS}</style></head><body>
+  return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>${CSS}${mode === "dead" ? DEAD_CSS : mode === "ice" ? ICE_CSS : ""}</style></head><body>
 <svg class="bd" viewBox="-34 -44 168 196" preserveAspectRatio="xMidYMid meet">
 <defs><clipPath id="wipe"><path transform="translate(0 122)" d="M-10,0 Q5,-6 20,0 T50,0 T80,0 T110,0 V160 H-10 Z"><animateTransform attributeName="transform" type="translate" from="0 122" to="0 -8" begin="0.6s" dur="2s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".35 0 .3 1"/></path></clipPath></defs>
 <ellipse class="shadow" cx="50" cy="118" rx="32" ry="2.6"/><circle class="glow" cx="50" cy="70" r="52"/>
@@ -71,9 +95,10 @@ function html(n: number): string {
 <g class="fl">
 <path class="og" d="${FLAME}"/><path class="mg" d="${MID}"/><path class="ig" d="${INNER}"/>
 <text class="num numg" x="50" y="93" font-size="${fs}">${n}</text>
-<g clip-path="url(#wipe)"><path class="o" d="${FLAME}"/><g class="mm"><path class="m" d="${MID}"/><path class="i" d="${INNER}"/></g><text class="num numc" x="50" y="93" font-size="${fs}">${n}</text></g>
+<g class="live" clip-path="url(#wipe)"><path class="o" d="${FLAME}"/><g class="mm"><path class="m" d="${MID}"/><path class="i" d="${INNER}"/></g><text class="num numc" x="50" y="93" font-size="${fs}">${n}</text></g>
 </g>
 <circle class="e0" cx="50" cy="104" r="4"/>
+${mode === "ice" ? SHARDS : ""}
 ${SPARKS}
 <circle class="rs" style="animation-delay:3s" cx="20" cy="70" r="2"/>
 <circle class="rs" style="animation-delay:4.2s" cx="82" cy="62" r="1.7"/>
@@ -81,8 +106,8 @@ ${SPARKS}
 </svg></body></html>`;
 }
 
-export function StreakFlameBadge({ n, width = 300 }: { n: number; width?: number }) {
-  const source = useMemo(() => ({ html: html(n) }), [n]);
+export function StreakFlameBadge({ n, width = 300, mode = "fire" }: { n: number; width?: number; mode?: "fire" | "dead" | "ice" }) {
+  const source = useMemo(() => ({ html: html(n, mode) }), [n, mode]);
   return (
     <View style={{ width, height: Math.round(width * (196 / 168)) }} pointerEvents="none">
       <WebView

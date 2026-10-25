@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { EmptyGecko } from "../../src/components/EmptyGecko";
 import { ActivityIndicator, Image, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, type Href } from "expo-router";
@@ -257,7 +258,7 @@ function AmigosTab({ styles }: { styles: Styles }) {
       {isLoading ? (
         <ActivityIndicator color={t.colors.accent} />
       ) : data && data.retos.length === 0 ? (
-        <Text style={[styles.muted, { textAlign: "center" }]}>{tr("liga.vacio")}</Text>
+        <EmptyGecko>{tr("liga.vacio")}</EmptyGecko>
       ) : (
         data?.retos.map((r) => <RetoCard key={r.id} reto={r} styles={styles} />)
       )}

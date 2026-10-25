@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/AuthContext";
 import { api } from "../../lib/api";
-import { playFx, vibrar } from "../../lib/sound";
+import { vibrar } from "../../lib/sound";
 import { CardModal, ModalButton, ModalText, ModalTitle } from "../../shell/CardModal";
 
 // Resultado de la solicitud al gimnasio (no estaba en la lista y el gym decidió
@@ -28,7 +28,7 @@ export function GymStatusSync() {
           if (me) setUser(me);
         }
         if (resultado.estado === "aprobado") vibrar("personaje");
-        else playFx("aviso");
+        else vibrar("aviso");
         setRes(resultado);
       })
       .catch(() => undefined);
@@ -40,7 +40,7 @@ export function GymStatusSync() {
 
   if (!res) return null;
   const cerrar = () => {
-    playFx("modal-cierra");
+    vibrar("modal-cierra");
     void api.request(`/gym-join/status/${res.id}/seen`, { method: "POST" }).catch(() => undefined);
     setRes(null);
   };

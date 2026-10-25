@@ -19,6 +19,7 @@ import amigos from "./amigos";
 import liga from "./liga";
 import mini from "./mini";
 import desafios from "./desafios";
+import clases from "./clases";
 
 export default {
   ...common,
@@ -42,4 +43,5 @@ export default {
   ...liga,
   ...mini,
   ...desafios,
+  ...clases,
 };

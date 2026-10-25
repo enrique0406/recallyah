@@ -47,6 +47,7 @@ import { PotionScreen } from "../src/features/inventory/PotionScreen";
 import { StreakModals } from "../src/features/streak/StreakModals";
 import { PetModals } from "../src/features/habits/PetModals";
 import { StreakBadgeModal } from "../src/features/streak/StreakBadgeModal";
+import { DailyWelcome } from "../src/features/celebration/DailyWelcome";
 import { GymStatusSync } from "../src/features/gym/GymStatusSync";
 
 // El nativo y el BootSplash muestran la misma imagen (lockup pequeño con
@@ -251,6 +252,8 @@ export default function RootLayout() {
                         (spec 6.1). Se deja el código por si Oscar lo quiere de vuelta. */}
                     {/* Insignia de racha 10/30/50/100 días (Parte 6, estilo TikTok). */}
                     {fontsReady ? <StreakBadgeModal /> : null}
+                    {/* Bienvenida diaria con Coral (una vez al día). */}
+                    {fontsReady ? <DailyWelcome /> : null}
                     {/* Resultado de la solicitud al gimnasio (aprobado / no). */}
                     {fontsReady ? <GymStatusSync /> : null}
                     {/* Al quinto día distinto de uso, abre el tutorial del widget UNA vez.

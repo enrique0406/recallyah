@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { EmptyGecko } from "../../src/components/EmptyGecko";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -359,15 +360,8 @@ export default function CalendarioScreen() {
   );
 }
 
-function EmptyMini({ t, children }: { t: Theme; children: React.ReactNode }) {
-  return (
-    <View style={{ alignItems: "center", paddingVertical: 40, gap: 6 }}>
-      <Text style={{ fontSize: 40, opacity: 0.4 }}>🗓️</Text>
-      <Text style={{ color: t.colors.textFaint, fontFamily: brandFonts.body600, textAlign: "center" }}>
-        {children}
-      </Text>
-    </View>
-  );
+function EmptyMini({ children }: { t: Theme; children: React.ReactNode }) {
+  return <EmptyGecko>{children}</EmptyGecko>;
 }
 
 const makeStyles = (t: Theme) =>

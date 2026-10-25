@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text } from "react-native";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import { Dimensions, Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn, FadeInDown, FadeOut, ZoomIn } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 import * as SecureStore from "expo-secure-store";
 import { brandFonts } from "../../theme/fonts";
@@ -10,10 +10,12 @@ import { useConnStreak } from "../habits/useConnStreak";
 import { todayKey } from "../habits/dates";
 import { STREAK_BADGES, type StreakBadgeN } from "./StreakBadge";
 import { StreakFlameBadge } from "./StreakFlameBadge";
+import { CelebrationBackground } from "../celebration/CelebrationBackground";
 
-// Al llegar a 10, 30, 50 o 100 días de racha: insignia GRANDE centrada, sin
-// tarjeta (estilo TikTok), "¡Desbloqueó 10 días en Recallyah!". Una sola vez por
-// hito y por cuenta (se recuerda en el teléfono).
+// Al llegar a 10, 30, 50 o 100 días de racha: pantalla de celebración a todo
+// color (estilo Duolingo, Oscar 17 oct): fondo con degradado y rayos,
+// insignia con la llama, "¡Felicidades! Llegaste a cumplir N días de hábitos" y
+// botón Continuar. Una sola vez por hito y por cuenta (se recuerda en el teléfono).
 const key = (n: number) => `recallyah.insignia-${n}`;
 
 export function StreakBadgeModal() {
@@ -43,36 +45,50 @@ export function StreakBadgeModal() {
   }, [streak, status, user]);
 
   useEffect(() => {
-    // Sonido de fuego que va creciendo a la par de la llama (arranca ~0,6 s).
     if (!show) return;
-    const id = setTimeout(() => playFx("racha-fuego"), 600);
-    return () => clearTimeout(id);
+    // Fanfarria de trompetas (Pixabay, la eligió Oscar 17 oct) + vibración. Sin confeti.
+    const ids = [setTimeout(() => playFx("racha-fanfarria"), 350)];
+    return () => ids.forEach(clearTimeout);
   }, [show]);
 
   if (!show) return null;
   return (
-    <Animated.View style={styles.scrim} entering={FadeIn.duration(220)} exiting={FadeOut.duration(180)}>
-      <Pressable style={styles.fill} onPress={() => setShow(null)} accessibilityRole="button" accessibilityLabel={t("racha.tocarCerrar")}>
+    <Animated.View style={styles.scrim} entering={FadeIn.duration(260)} exiting={FadeOut.duration(200)}>
+      <CelebrationBackground />
+      <View style={styles.fill}>
         {/* Diseño de Oscar: la llama arranca apagada y se enciende de abajo hacia arriba. */}
-        <Animated.View entering={FadeIn.duration(250)}>
-          <StreakFlameBadge n={show} width={300} />
+        <Animated.View entering={ZoomIn.springify().damping(12).mass(0.7)}>
+          <StreakFlameBadge n={show} width={290} />
         </Animated.View>
-        <Animated.Text entering={FadeIn.delay(2700).duration(500)} style={styles.title}>
-          {t("racha.insigniaTitulo", { n: show })}
+        <Animated.Text entering={FadeInDown.delay(1100).springify().damping(13)} style={styles.title}>
+          {t("racha.felicidadesTitulo")}
         </Animated.Text>
-        <Animated.Text entering={FadeIn.delay(3000).duration(500)} style={styles.sub}>
-          {t("racha.insigniaSub")}
+        <Animated.Text entering={FadeInDown.delay(1500).springify().damping(14)} style={styles.sub}>
+          {t("racha.felicidadesMsg", { n: show })}
         </Animated.Text>
-        <Text style={styles.hint}>{t("racha.tocarCerrar")}</Text>
-      </Pressable>
+      </View>
+      <Animated.View entering={FadeInDown.delay(2100).duration(400)} style={styles.btnWrap}>
+        <Pressable
+          onPress={() => setShow(null)}
+          style={({ pressed }) => [styles.btn, pressed && styles.btnDown]}
+          accessibilityRole="button"
+        >
+          <Text style={styles.btnTxt}>{t("racha.continuar")}</Text>
+        </Pressable>
+      </Animated.View>
     </Animated.View>
   );
 }
 
+const { width: W, height: H } = Dimensions.get("window");
+
 const styles = StyleSheet.create({
-  scrim: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(16,10,20,0.94)", zIndex: 1002, elevation: 14 },
-  fill: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 28, gap: 14 },
-  title: { color: "#fff", fontFamily: brandFonts.h800, fontSize: 28, textAlign: "center", marginTop: 12 },
-  sub: { color: "rgba(255,255,255,0.85)", fontFamily: brandFonts.body600, fontSize: 16, textAlign: "center" },
-  hint: { position: "absolute", bottom: 60, color: "rgba(255,255,255,0.6)", fontFamily: brandFonts.body500, fontSize: 13 },
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: "#5C1A08", zIndex: 1002, elevation: 14 },
+  fill: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 28, gap: 12, paddingBottom: 60 },
+  title: { color: "#fff", fontFamily: brandFonts.h800, fontSize: 38, textAlign: "center", marginTop: 14, textShadowColor: "rgba(92,26,8,0.45)", textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 8 },
+  sub: { color: "#FFF4E0", fontFamily: brandFonts.h700, fontSize: 21, lineHeight: 28, textAlign: "center", textShadowColor: "rgba(92,26,8,0.4)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 6 },
+  btnWrap: { position: "absolute", left: 24, right: 24, bottom: 44 },
+  btn: { height: 56, borderRadius: 16, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", borderBottomWidth: 5, borderBottomColor: "#E7D2B8" },
+  btnDown: { transform: [{ translateY: 3 }], borderBottomWidth: 2 },
+  btnTxt: { color: "#C2410C", fontFamily: brandFonts.h800, fontSize: 18, letterSpacing: 0.6, textTransform: "uppercase" },
 });

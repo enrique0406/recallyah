@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { EmptyGecko } from "../../components/EmptyGecko";
 import { ActivityIndicator, Image, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -57,7 +58,7 @@ export function FriendsTab() {
 
       <Text style={styles.section}>{tr("amigos.tusAmigos")}</Text>
       {data.amigos.length === 0 ? (
-        <Text style={styles.empty}>{tr("amigos.vacio")}</Text>
+        <EmptyGecko size={88}>{tr("amigos.vacio")}</EmptyGecko>
       ) : (
         data.amigos.map((f) => (
           <Pressable

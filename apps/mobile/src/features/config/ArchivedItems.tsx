@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { EmptyGecko } from "../../components/EmptyGecko";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, Dumbbell, RotateCcw, Trash2 } from "lucide-react-native";
@@ -64,9 +65,7 @@ export function ArchivedItems() {
 
   if (archived.length === 0) {
     return (
-      <View style={styles.empty}>
-        <Text style={styles.emptyText}>{tr("tabs.archivados.vacio")}</Text>
-      </View>
+      <EmptyGecko size={88}>{tr("tabs.archivados.vacio")}</EmptyGecko>
     );
   }
 

@@ -132,8 +132,11 @@ export function RemindersSync() {
         itemId?: string;
         isHabit?: boolean;
         type?: string;
+        classId?: string;
       };
-      if (data?.isHabit && data.itemId) router.push(`/habito/${data.itemId}`);
+      // Aviso de una clase del gimnasio: abre esa clase (Oscar, 17 oct).
+      if (data?.type === "gym-class" && typeof data.classId === "string") router.push(`/clase/${data.classId}` as never);
+      else if (data?.isHabit && data.itemId) router.push(`/habito/${data.itemId}`);
       else router.push("/");
     });
     return () => sub.remove();

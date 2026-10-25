@@ -7,14 +7,16 @@ import type { DataSnapshot } from "@recallyah/schemas";
 import { create } from "zustand";
 import { brandFonts } from "../../theme/fonts";
 import { api } from "../../lib/api";
-import { playFx } from "../../lib/sound";
+import { playFx, vibrar } from "../../lib/sound";
 import { useRewardedAds } from "../ads";
 import { COINS_KEY } from "../coins/api";
 import { SNAPSHOT_KEY } from "../habits/api";
 import { todayKey } from "../habits/dates";
 import { INVENTORY_KEY } from "../inventory/api";
-import { FrozenFlameIcon } from "./FrozenFlameIcon";
+import { StreakFlameBadge } from "./StreakFlameBadge";
 import { CardModal } from "../../shell/CardModal";
+import Animated, { Easing, FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
+import { CelebrationBackground, GRIS, HIELO } from "../celebration/CelebrationBackground";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const GECKCOIN = require("../../../assets/coins/geckcoin.png");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -37,6 +39,11 @@ export function showStreakCheck(check: StreakCheck): void {
   if (check) useStreakModal.setState({ check, salvada: null });
 }
 
+/** Muestra la pantalla de "racha salvada" (la usa la vista previa de QA). */
+export function showStreakSaved(n: number): void {
+  useStreakModal.setState({ check: null, salvada: n });
+}
+
 export function StreakModals() {
   const { check, salvada } = useStreakModal();
   if (salvada != null) return <Salvada n={salvada} />;
@@ -51,27 +58,45 @@ const cerrar = () => {
 
 const Shell = CardModal;
 
+// Protector usado (se gasta solo al entrar si ayer faltó): la llama detallada arranca
+// GRIS y apagada y el hielo la cubre de abajo hacia arriba; el fondo pasa de gris a
+// azul hielo. Una sola secuencia continua (Oscar, 17 oct).
 function Usado({ c }: { c: Extract<StreakCheck, { tipo: "usado" }> }) {
   const { t } = useTranslation();
+  const gris = useSharedValue(1);
   useEffect(() => {
-    playFx("protector-hielo");
-    const id = setTimeout(() => playFx("protector-modal"), 450);
-    return () => clearTimeout(id);
-  }, []);
+    gris.value = withDelay(700, withTiming(0, { duration: 1500, easing: Easing.inOut(Easing.cubic) }));
+    const ids = [
+      setTimeout(() => playFx("protector-hielo"), 700),
+      setTimeout(() => playFx("protector-modal"), 2500),
+    ];
+    return () => ids.forEach(clearTimeout);
+  }, [gris]);
+  const grisStyle = useAnimatedStyle(() => ({ opacity: gris.value }));
   return (
-    <Shell>
-      <View style={styles.glow}>
-        <FrozenFlameIcon size={78} />
+    <Animated.View style={[styles.full, { backgroundColor: "#0D2B55" }]} entering={FadeIn.duration(260)} exiting={FadeOut.duration(200)}>
+      <CelebrationBackground stops={HIELO} id="usado-hielo" />
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, grisStyle]}>
+        <CelebrationBackground stops={GRIS} id="usado-gris" />
+      </Animated.View>
+      <View style={styles.fullTop}>
+        <StreakFlameBadge n={c.racha} mode="ice" width={300} />
+        <Animated.Text entering={FadeInDown.delay(2500).springify().damping(13)} style={styles.fullTitle}>
+          {t("racha.usadoTitulo")}
+        </Animated.Text>
+        <Animated.Text entering={FadeInDown.delay(2800).springify().damping(14)} style={[styles.fullMsg, { color: "#E6F6FF" }]}>
+          {t("racha.usadoMsg", { n: c.racha })}
+        </Animated.Text>
+        <Animated.View entering={FadeInDown.delay(3050).springify().damping(14)} style={styles.fullPill}>
+          <Text style={styles.fullPillTxt}>{c.quedan > 0 ? t("racha.quedan", { count: c.quedan }) : t("racha.quedanCero")}</Text>
+        </Animated.View>
       </View>
-      <Text style={styles.title}>{t("racha.usadoTitulo")}</Text>
-      <Text style={styles.msg}>{t("racha.usadoMsg", { n: c.racha })}</Text>
-      <View style={styles.pill}>
-        <Text style={styles.pillTxt}>{c.quedan > 0 ? t("racha.quedan", { count: c.quedan }) : t("racha.quedanCero")}</Text>
-      </View>
-      <Pressable onPress={cerrar} style={({ pressed }) => [styles.btn, pressed && styles.btnDown]} accessibilityRole="button">
-        <Text style={styles.btnTxt}>{t("racha.listo")}</Text>
-      </Pressable>
-    </Shell>
+      <Animated.View entering={FadeInDown.delay(3300).duration(400)} style={styles.fullBottom}>
+        <Pressable onPress={cerrar} style={({ pressed }) => [styles.fullBtn, { borderBottomColor: "#BFE0F5" }, pressed && styles.fullBtnDown]} accessibilityRole="button">
+          <Text style={[styles.fullBtnTxt, { color: "#1F6FBF" }]}>{t("racha.listo")}</Text>
+        </Pressable>
+      </Animated.View>
+    </Animated.View>
   );
 }
 
@@ -117,12 +142,14 @@ function Riesgo({ c }: { c: Extract<StreakCheck, { tipo: "riesgo" }> }) {
   }
 
   return (
-    <Shell>
-      <View style={styles.glow}>
-        <FrozenFlameIcon size={74} />
+    <Animated.View style={styles.full} entering={FadeIn.duration(260)} exiting={FadeOut.duration(200)}>
+      <CelebrationBackground stops={GRIS} id="racha-riesgo-bg" />
+      <View style={styles.fullTop}>
+        <StreakFlameBadge n={c.racha} mode="dead" width={300} />
+        <Text style={styles.fullTitle}>{t("racha.riesgoTitulo")}</Text>
+        <Text style={styles.fullMsg}>{t("racha.riesgoMsg", { n: c.racha })}</Text>
       </View>
-      <Text style={styles.title}>{t("racha.riesgoTitulo")}</Text>
-      <Text style={styles.msg}>{t("racha.riesgoMsg", { n: c.racha })}</Text>
+      <View style={styles.fullBottom}>
       {c.video && ads.disponible ? (
         <Pressable
           onPress={() => void salvar("video")}
@@ -133,7 +160,7 @@ function Riesgo({ c }: { c: Extract<StreakCheck, { tipo: "riesgo" }> }) {
           {busy === "video" ? <ActivityIndicator color="#2B1D2E" /> : <Text style={styles.btnTxt}>▶  {t("racha.verVideo")}</Text>}
         </Pressable>
       ) : null}
-      {c.video && ads.disponible ? <Text style={styles.note}>{t("racha.videoNota")}</Text> : null}
+      {c.video && ads.disponible ? <Text style={[styles.note, styles.noteDark]}>{t("racha.videoNota")}</Text> : null}
       <View style={styles.payRow}>
         {(["geckcoin", "gcoin"] as const).map((cur) => (
           <Pressable
@@ -157,30 +184,58 @@ function Riesgo({ c }: { c: Extract<StreakCheck, { tipo: "riesgo" }> }) {
       </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <Pressable onPress={cerrar} disabled={!!busy} hitSlop={8} accessibilityRole="button">
-        <Text style={styles.dejar}>{t("racha.dejar")}</Text>
+        <Text style={[styles.dejar, styles.dejarDark]}>{t("racha.dejar")}</Text>
       </Pressable>
-    </Shell>
+    </View>
+    </Animated.View>
   );
 }
 
+// Racha salvada (pagó o vio el video): la llama gris SE AVIVA — la misma llama detallada
+// de las insignias, que arranca apagada y se enciende de abajo hacia arriba (Oscar, 17 oct).
 function Salvada({ n }: { n: number }) {
   const { t } = useTranslation();
+  useEffect(() => {
+    // Fuerte justo cuando prende la llama (~2,5 s).
+    const id = setTimeout(() => vibrar("racha-fuego"), 2500);
+    return () => clearTimeout(id);
+  }, []);
   return (
-    <Shell>
-      <View style={styles.glow}>
-        <FrozenFlameIcon size={78} />
+    <Animated.View style={[styles.full, { backgroundColor: "#5C1A08" }]} entering={FadeIn.duration(260)} exiting={FadeOut.duration(200)}>
+      <CelebrationBackground />
+      <View style={styles.fullTop}>
+        <StreakFlameBadge n={n} width={300} />
+        <Animated.Text entering={FadeInDown.delay(2500).springify().damping(13)} style={styles.fullTitle}>
+          {t("racha.salvadaTitulo")}
+        </Animated.Text>
+        <Animated.Text entering={FadeInDown.delay(2800).springify().damping(14)} style={[styles.fullMsg, { color: "#FFF4E0" }]}>
+          {t("racha.salvadaMsg", { n })}
+        </Animated.Text>
       </View>
-      <Text style={styles.title}>{t("racha.salvadaTitulo")}</Text>
-      <Text style={styles.msg}>{t("racha.salvadaMsg", { n })}</Text>
-      <Pressable onPress={cerrar} style={({ pressed }) => [styles.btn, pressed && styles.btnDown]} accessibilityRole="button">
-        <Text style={styles.btnTxt}>{t("racha.listo")}</Text>
-      </Pressable>
-    </Shell>
+      <Animated.View entering={FadeInDown.delay(3200).duration(400)} style={styles.fullBottom}>
+        <Pressable onPress={cerrar} style={({ pressed }) => [styles.fullBtn, pressed && styles.fullBtnDown]} accessibilityRole="button">
+          <Text style={styles.fullBtnTxt}>{t("racha.listo")}</Text>
+        </Pressable>
+      </Animated.View>
+    </Animated.View>
   );
 }
 
 const INK = "#2B1D2E";
 const styles = StyleSheet.create({
+  // Racha en riesgo: pantalla completa, llama gris grande (Oscar, 17 oct).
+  full: { ...StyleSheet.absoluteFill, backgroundColor: "#101116", zIndex: 1000, elevation: 12 },
+  fullTop: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 28, gap: 10, paddingTop: 40 },
+  fullTitle: { color: "#fff", fontFamily: brandFonts.h800, fontSize: 30, textAlign: "center", marginTop: 8, textShadowColor: "rgba(0,0,0,0.4)", textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 8 },
+  fullMsg: { color: "#D9DBE3", fontFamily: brandFonts.h700, fontSize: 18, lineHeight: 25, textAlign: "center" },
+  fullBottom: { paddingHorizontal: 24, paddingBottom: 72, gap: 10, alignItems: "center" },
+  fullBtn: { alignSelf: "stretch", height: 56, borderRadius: 16, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", borderBottomWidth: 5, borderBottomColor: "#E7D2B8" },
+  fullBtnDown: { transform: [{ translateY: 3 }], borderBottomWidth: 2 },
+  fullBtnTxt: { color: "#C2410C", fontFamily: brandFonts.h800, fontSize: 18, letterSpacing: 0.6, textTransform: "uppercase" },
+  fullPill: { backgroundColor: "rgba(255,255,255,0.22)", borderRadius: 999, paddingVertical: 8, paddingHorizontal: 18, marginTop: 6 },
+  fullPillTxt: { color: "#fff", fontFamily: brandFonts.h800, fontSize: 15 },
+  noteDark: { color: "#B7BAC6" },
+  dejarDark: { color: "#C9CCD8" },
   glow: {
     width: 104,
     height: 104,

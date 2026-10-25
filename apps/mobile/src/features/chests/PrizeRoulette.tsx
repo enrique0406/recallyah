@@ -7,10 +7,13 @@ import Animated, {
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
+  withSequence,
+  withSpring,
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
+import * as Haptics from "expo-haptics";
 import { useTranslation } from "react-i18next";
 import { brandFonts } from "../../theme/fonts";
 import { vibrar } from "../../lib/sound";
@@ -151,9 +154,19 @@ export function PrizeRoulette({
   }, [kind, prize]);
 
   const y = useSharedValue(0);
+  const pulse = useSharedValue(1);
+  // Al detenerse: vibración de éxito + un golpe fuerte, y el panel da un "pop".
+  const terminar = () => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setTimeout(() => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy), 140);
+    onDone();
+  };
   useEffect(() => {
     y.value = withTiming(-SPIN_ROWS * rowH, { duration: SPIN_MS, easing: Easing.out(Easing.cubic) }, (fin) => {
-      if (fin) runOnJS(onDone)();
+      if (fin) {
+        pulse.value = withSequence(withTiming(1.06, { duration: 110 }), withSpring(1, { damping: 5, stiffness: 220 }));
+        runOnJS(terminar)();
+      }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -165,9 +178,10 @@ export function PrizeRoulette({
     },
   );
   const stripStyle = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  const pulseStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
 
   return (
-    <View style={{ width, alignSelf: "center" }}>
+    <Animated.View style={[{ width, alignSelf: "center" }, pulseStyle]}>
       <View style={[styles.panel, { height: rowH * VISIBLE + 16 }]}>
         <View style={[styles.window, { height: rowH * VISIBLE }]}>
           <Animated.View style={stripStyle}>
@@ -181,7 +195,7 @@ export function PrizeRoulette({
       <View pointerEvents="none" style={[styles.center, { top: 10 + CENTER * rowH - 2, height: rowH + 4 }]} />
       <Arrow side="left" top={10 + CENTER * rowH + rowH / 2} />
       <Arrow side="right" top={10 + CENTER * rowH + rowH / 2} />
-    </View>
+    </Animated.View>
   );
 }
 
