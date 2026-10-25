@@ -822,6 +822,9 @@ model Gym {
   currency     String    @default("CRC") @db.VarChar(3)
   hours        String?   @db.VarChar(300)
   logoUrl      String?   @db.VarChar(500)
+  // Color de marca del gimnasio (hex, p. ej. "#8e2f4b"): tiñe Recallyah Board
+  // y las rutinas con #gym en la app móvil.
+  color        String?   @db.VarChar(7)
   ownerEmail   String?
   managerEmail String?
   // Días de aviso antes de que venza una mensualidad ("Por vencer").

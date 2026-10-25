@@ -4,12 +4,13 @@
 import './instrument';
 
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe, Logger } from '@nestjs/common';
+import { ValidationPipe, Logger, BadRequestException } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ConfigService } from '@nestjs/config';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { friendlyValidationMessage } from './shared/validation/friendly-message';
 
 // Falla rápido si la configuración crítica falta o es insegura (no arranca con
 // el placeholder de .env.example en producción).
@@ -80,6 +81,10 @@ async function bootstrap(): Promise<void> {
       forbidNonWhitelisted: true,
       transform: true,
       transformOptions: { enableImplicitConversion: true },
+      // El mensaje que ve la persona nunca es el técnico de class-validator
+      // (ej. "fullName must be longer than..."): se traduce a español. El
+      // detalle completo igual queda logueado server-side (ver friendly-message.ts).
+      exceptionFactory: (errors) => new BadRequestException(friendlyValidationMessage(errors)),
     }),
   );
 

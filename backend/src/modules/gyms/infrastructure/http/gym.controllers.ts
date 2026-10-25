@@ -511,6 +511,15 @@ export class AdminGymsController {
     return this.settings.rotateQrFor(id, user.email);
   }
 
+  /** Recallyah imprime el QR por el gimnasio: marca el paso de la guía de inicio como hecho. */
+  @Post(':id/qr-printed')
+  @AdminRoles('admin:gyms')
+  @HttpCode(200)
+  async qrPrinted(@Param('id') id: string, @CurrentAdminRegion() region: AdminRegion | null, @CurrentUser() user: AuthUser) {
+    await this.settings.assertGymInRegion(id, region);
+    return this.settings.markQrPrintedAdmin(id, user.email);
+  }
+
   @Post(':id/disable')
   @AdminRoles('admin:gyms')
   @HttpCode(200)

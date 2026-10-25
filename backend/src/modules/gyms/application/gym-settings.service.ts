@@ -38,6 +38,8 @@ export interface GymInfoInput {
   timezone?: string;
   hours?: string | null;
   logoUrl?: string | null;
+  /** Color de marca (hex): tiñe el Board y las rutinas con #gym en la app. */
+  color?: string | null;
   ownerEmail?: string | null;
   managerEmail?: string | null;
   reminderDays?: number;
@@ -58,12 +60,13 @@ export class GymSettingsService {
   async myGyms(email: string) {
     const rows = await this.prisma.gymStaff.findMany({
       where: { email: email.trim().toLowerCase(), removedAt: null, gym: { disabledAt: null } },
-      select: { role: true, permissions: true, gym: { select: { id: true, name: true } } },
+      select: { role: true, permissions: true, gym: { select: { id: true, name: true, color: true } } },
       orderBy: { createdAt: 'asc' },
     });
     return rows.map((r) => ({
       id: r.gym.id,
       name: r.gym.name,
+      color: r.gym.color,
       role: r.role,
       permissions: resolvePermissions(r.role, r.permissions),
     }));
@@ -90,6 +93,7 @@ export class GymSettingsService {
       currency: g.currency,
       hours: g.hours,
       logoUrl: g.logoUrl,
+      color: g.color,
       ownerEmail: g.ownerEmail,
       managerEmail: g.managerEmail,
       reminderDays: g.reminderDays,
@@ -143,6 +147,7 @@ export class GymSettingsService {
         email: opt(input.email)?.toLowerCase() ?? null,
         hours: opt(input.hours),
         logoUrl: opt(input.logoUrl),
+        color: opt(input.color),
         ownerEmail: opt(input.ownerEmail)?.toLowerCase() ?? null,
         managerEmail: opt(input.managerEmail)?.toLowerCase() ?? null,
         ...(input.country && { country: input.country.toUpperCase() }),
@@ -560,6 +565,16 @@ export class GymSettingsService {
       },
     });
     void this.audit.log(gymId, actorEmail, 'admin', 'gym.billing', { paidUntil: input.paidUntil ?? null });
+    this.invalidatePlatformCache();
+    return { ok: true };
+  }
+
+  /** Recallyah imprime el QR por el gimnasio: mismo paso de la guía que marca el gym al imprimirlo él mismo. */
+  async markQrPrintedAdmin(gymId: string, actorEmail: string) {
+    const main = await this.prisma.gymBranch.findFirst({ where: { gymId, isMain: true }, select: { id: true } });
+    if (!main) throw new NotFoundException('Gimnasio no encontrado');
+    await this.prisma.gymBranch.update({ where: { id: main.id }, data: { qrPrintedAt: new Date() } });
+    void this.audit.log(gymId, actorEmail, 'admin', 'qr.print');
     this.invalidatePlatformCache();
     return { ok: true };
   }

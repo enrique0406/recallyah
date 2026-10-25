@@ -419,6 +419,10 @@ export class GymInfoDto {
   logoUrl?: string | null;
 
   @IsOptional()
+  @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'Color con formato hex, ej. #8e2f4b' })
+  color?: string | null;
+
+  @IsOptional()
   @IsEmail({}, { message: 'Correo inválido' })
   @MaxLength(191)
   ownerEmail?: string | null;

@@ -5,6 +5,7 @@ import { BillingService } from '../../billing/application/billing.service';
 import { localNow } from '../../../core/domain/tz';
 import { addMonths } from '../domain/membership';
 import type { GymContext } from '../infrastructure/http/gym.guard';
+import { GymPushService } from './gym-push.service';
 
 // QR del gimnasio desde la APP (spec Parte 1.4 + decisiones de Oscar del 15 oct):
 //  · Quien escanea el QR recibe Pro (un mes, UNA vez por cuenta), como suscripción
@@ -15,6 +16,11 @@ import type { GymContext } from '../infrastructure/http/gym.guard';
 //  · Se salta el cuestionario normal: se le pregunta el OBJETIVO y si quiere la
 //    rutina del gym (se copian las rutinas asignadas). El cobro al gym es por
 //    cantidad de usuarios, no depende de las rutinas.
+
+// Color de marca por defecto si el gym no eligió uno, o si por pura mala suerte
+// coincide con el de otra etiqueta que la persona ya tenía (el color es único
+// por cuenta en la tabla `tags`).
+const DEFAULT_GYM_TAG_COLOR = '#8e2f4b';
 
 const OBJETIVOS = ['bajar', 'musculo', 'condicion', 'fuerza', 'salud', 'constancia'] as const;
 export type Objetivo = (typeof OBJETIVOS)[number];
@@ -40,6 +46,7 @@ export class GymJoinService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly billing: BillingService,
+    private readonly push: GymPushService,
   ) {}
 
   private async gymByToken(token: string) {
@@ -136,7 +143,7 @@ export class GymJoinService {
     }
     await this.setGymProfile(userId, objetivo);
     await this.billing.refreshUserPlan(userId);
-    const rutinasCreadas = rutinas ? await this.copyRoutines(userId, memberId) : 0;
+    const rutinasCreadas = rutinas ? await this.copyRoutines(userId, gymId, memberId) : 0;
     return { vence: addMonths(today, 1), rutinasCreadas };
   }
 
@@ -219,9 +226,22 @@ export class GymJoinService {
   /** Si la persona ya tiene la app con Pro del gym y pidió rutinas, le llega la que se le acaba de asignar. */
   async syncToApp(gymId: string, memberIds: string[], assignmentIds?: string[]) {
     const members = await this.prisma.gymMember.findMany({ where: { id: { in: memberIds }, gymId }, select: { id: true } });
+    const notify: string[] = [];
     for (const m of members) {
       const red = await this.prisma.gymProRedemption.findFirst({ where: { gymId, memberId: m.id, usedRoutines: true }, select: { userId: true } });
-      if (red) await this.copyRoutines(red.userId, m.id, assignmentIds);
+      if (!red) continue;
+      const n = await this.copyRoutines(red.userId, gymId, m.id, assignmentIds);
+      if (n > 0) notify.push(red.userId);
+    }
+    if (notify.length > 0) {
+      const gym = await this.prisma.gym.findUnique({ where: { id: gymId }, select: { name: true } });
+      await this.push
+        .sendToUsers(notify, {
+          title: gym?.name ?? 'Tu gimnasio',
+          body: 'Te asignaron una rutina nueva. Tocá para verla.',
+          data: { type: 'gym-routine' },
+        })
+        .catch(() => undefined);
     }
   }
 
@@ -277,8 +297,32 @@ export class GymJoinService {
     return { ok: true };
   }
 
-  /** Copia las rutinas asignadas (activas) como rutinas propias + mini hábitos. */
-  async copyRoutines(userId: string, memberId: string, onlyAssignmentIds?: string[]): Promise<number> {
+  /**
+   * Etiqueta "gym" para las rutinas copiadas, coloreada con la marca del
+   * gimnasio: una por cuenta (se reutiliza en cada sincronización posterior).
+   * Se crea directo (sin pasar por CreateTagUseCase): el candado de colores
+   * comprados es para lo que la persona elige, no para lo que regala el gym.
+   */
+  private async ensureGymTag(userId: string, gymId: string): Promise<string> {
+    const existing = await this.prisma.tag.findUnique({ where: { userId_name: { userId, name: 'gym' } }, select: { id: true } });
+    if (existing) return existing.id;
+    const gym = await this.prisma.gym.findUnique({ where: { id: gymId }, select: { color: true } });
+    const color = gym?.color ?? DEFAULT_GYM_TAG_COLOR;
+    try {
+      const tag = await this.prisma.tag.create({ data: { userId, name: 'gym', color } });
+      return tag.id;
+    } catch (e) {
+      // Ya tiene otra etiqueta con ese mismo color (único por cuenta): cae al color por defecto.
+      if (isUniqueViolation(e)) {
+        const tag = await this.prisma.tag.create({ data: { userId, name: 'gym', color: DEFAULT_GYM_TAG_COLOR } });
+        return tag.id;
+      }
+      throw e;
+    }
+  }
+
+  /** Copia las rutinas asignadas (activas) como rutinas propias + mini hábitos, con la etiqueta "gym". */
+  async copyRoutines(userId: string, gymId: string, memberId: string, onlyAssignmentIds?: string[]): Promise<number> {
     const asignadas = await this.prisma.gymRoutineAssignment.findMany({
       where: { memberId, endedAt: null, ...(onlyAssignmentIds && { id: { in: onlyAssignmentIds } }) },
       include: {
@@ -292,6 +336,8 @@ export class GymJoinService {
         },
       },
     });
+    if (asignadas.length === 0) return 0;
+    const tagId = await this.ensureGymTag(userId, gymId);
     const last = await this.prisma.item.findFirst({ where: { userId }, orderBy: { order: 'desc' }, select: { order: true } });
     let order = (last?.order ?? 0) + 1;
     const DAY_NAMES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -313,6 +359,7 @@ export class GymJoinService {
           const item = await tx.item.create({
             data: { userId, text: text.slice(0, 120), isHabit: false, order: order++, days: g.days.length ? g.days : [0, 1, 2, 3, 4, 5, 6] },
           });
+          await tx.itemTag.create({ data: { itemId: item.id, tagId } });
           let n = 0;
           for (const b of g.blocks) {
             for (const ex of b.exercises) {
