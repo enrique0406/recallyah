@@ -172,20 +172,34 @@ export class GymSettingsService {
     return { ok: true };
   }
 
-  /** Guía de inicio de Hoy: 6 pasos y cuáles ya están hechos. */
-  async onboarding(gym: GymContext) {
+  /**
+   * Guía de inicio de Hoy: 6 pasos y cuáles ya están hechos.
+   * Con `branchId` la guía es DE ESA SEDE: datos, clientes y QR se cuentan solo de
+   * esa sede (una sede nueva arranca su propia guía). Planes y rutinas son del
+   * gimnasio (se comparten entre sedes), así que se cuentan igual para todas.
+   */
+  async onboarding(gym: GymContext, branchId?: string) {
+    const branch = branchId
+      ? await this.prisma.gymBranch.findFirst({
+          where: { id: branchId, gymId: gym.gymId, active: true },
+          select: { id: true, phone: true, hours: true, qrPrintedAt: true },
+        })
+      : null;
     const [g, plans, members, routines, branches] = await Promise.all([
       this.prisma.gym.findUniqueOrThrow({ where: { id: gym.gymId }, select: { name: true, phone: true, hours: true } }),
       this.prisma.gymPlan.count({ where: { gymId: gym.gymId, active: true } }),
-      this.prisma.gymMember.count({ where: { gymId: gym.gymId, deletedAt: null } }),
+      // "Por revisar" (reviewNotes) no cuenta: el paso se completa con clientes reales.
+      this.prisma.gymMember.count({ where: { gymId: gym.gymId, deletedAt: null, reviewNotes: null, ...(branch && { branchId: branch.id }) } }),
       this.prisma.gymRoutine.count({ where: { gymId: gym.gymId, isTemplate: true, archivedAt: null } }),
       // Cada sede activa imprime su propio QR; una sede nueva sin imprimir reabre este paso.
       this.prisma.gymBranch.findMany({ where: { gymId: gym.gymId, active: true }, select: { id: true, qrPrintedAt: true }, orderBy: { createdAt: 'asc' } }),
     ]);
-    const pendingQr = branches.find((b) => !b.qrPrintedAt);
+    // "Datos" y "QR": de la sede si se pidió una; si no, del gimnasio / todas las sedes.
+    const infoDone = branch ? Boolean(branch.phone && branch.hours) : Boolean(g.phone && g.hours);
+    const pendingQr = branch ? (branch.qrPrintedAt ? null : branch) : branches.find((b) => !b.qrPrintedAt);
     const steps = [
       { key: 'login', done: true },
-      { key: 'info', done: Boolean(g.phone && g.hours) },
+      { key: 'info', done: infoDone },
       { key: 'plans', done: plans > 0 },
       { key: 'members', done: members > 0 },
       { key: 'routine', done: routines > 0 },

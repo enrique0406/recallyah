@@ -167,6 +167,13 @@ export class GymMembersController {
     return this.members.cancelLeave(gym, id);
   }
 
+  @Post('members/:id/confirm')
+  @GymPerm('members:write')
+  @HttpCode(200)
+  confirm(@CurrentGym() gym: GymContext, @Param('id') id: string) {
+    return this.members.confirm(gym, id);
+  }
+
   @Delete('members/:id')
   @GymPerm('members:delete')
   remove(@CurrentGym() gym: GymContext, @Param('id') id: string) {
@@ -394,8 +401,8 @@ export class GymSettingsController {
 
   @Get('onboarding')
   @GymPerm('plans:write')
-  onboarding(@CurrentGym() gym: GymContext) {
-    return this.settings.onboarding(gym);
+  onboarding(@CurrentGym() gym: GymContext, @Query('branchId') branchId?: string) {
+    return this.settings.onboarding(gym, branchId || undefined);
   }
 
   @Post('qr/printed')

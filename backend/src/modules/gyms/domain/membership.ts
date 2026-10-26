@@ -127,9 +127,9 @@ export function canUndoPayment(createdAt: Date, now: Date = new Date()): boolean
 
 export type PlanTier = 'S' | 'M' | 'L';
 
-/** Plan de Recallyah según socios activos: hasta 25 / 26 a 120 / más de 120. */
+/** Plan de Recallyah según socios activos: hasta 35 / 36 a 120 / más de 120. */
 export function planTier(activeMembers: number): PlanTier {
-  if (activeMembers <= 25) return 'S';
+  if (activeMembers <= 35) return 'S';
   if (activeMembers <= 120) return 'M';
   return 'L';
 }

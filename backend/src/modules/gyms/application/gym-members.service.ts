@@ -100,7 +100,10 @@ export class GymMembersService {
 
   async home(gym: GymContext, branchId?: string) {
     const rows = await this.loadRows(gym, branchId);
-    const active = rows.filter((r) => r.active);
+    // "Por revisar" (datos incompletos) NO cuenta como cliente activo: ni en el total,
+    // ni en cobros, ni para el plan. Solo cuenta cuando se confirma.
+    const live = rows.filter((r) => r.active);
+    const active = live.filter((r) => !r.reviewNotes);
     const toCollect = active.filter((r) => r.status !== 'ok').reduce((sum, r) => sum + (r.plan?.price ?? 0), 0);
     const expectedIncome = active.reduce((sum, r) => sum + (r.plan ? monthlyEquivalent(r.plan.price, r.plan.duration) : 0), 0);
     // Pagos del mes en curso (sin los deshechos): cuántos y cuánto se cobró.
@@ -118,7 +121,7 @@ export class GymMembersService {
       soon: active.filter((r) => r.status === 'soon').length,
       overdue: active.filter((r) => r.status === 'overdue').length,
       withoutRoutine: active.filter((r) => !r.routine).length,
-      toReview: active.filter((r) => r.reviewNotes).length,
+      toReview: live.filter((r) => r.reviewNotes).length,
       withRoutine: active.filter((r) => r.routine).length,
       totalAll: rows.length,
       paidThisMonth,
@@ -132,12 +135,17 @@ export class GymMembersService {
   async list(gym: GymContext, filter: MemberFilter = 'all', q?: string, branchId?: string) {
     let rows = await this.loadRows(gym, branchId);
     rows = filter === 'left' ? rows.filter((r) => !r.active) : rows.filter((r) => r.active);
-    if (filter === 'ok' || filter === 'soon' || filter === 'overdue') {
-      rows = rows.filter((r) => r.status === filter);
-    } else if (filter === 'noroutine') {
-      rows = rows.filter((r) => !r.routine);
-    } else if (filter === 'review') {
+    if (filter === 'review') {
+      // Solo esta pestaña muestra los "por revisar".
       rows = rows.filter((r) => r.reviewNotes);
+    } else if (filter !== 'left') {
+      // En las demás pestañas de activos, los "por revisar" NO aparecen (no son clientes activos aún).
+      rows = rows.filter((r) => !r.reviewNotes);
+      if (filter === 'ok' || filter === 'soon' || filter === 'overdue') {
+        rows = rows.filter((r) => r.status === filter);
+      } else if (filter === 'noroutine') {
+        rows = rows.filter((r) => !r.routine);
+      }
     }
     const needle = normalize(q ?? '');
     if (needle) {
@@ -332,6 +340,17 @@ export class GymMembersService {
       }
       throw e;
     }
+  }
+
+  /**
+   * Confirmar un cliente "por revisar": quita el aviso sin tener que volver a
+   * editar sus datos. Deja de ser "por revisar" y pasa a contar como cliente.
+   */
+  async confirm(gym: GymContext, id: string) {
+    const m = await this.mustOwn(gym, id);
+    await this.prisma.gymMember.update({ where: { id }, data: { reviewNotes: null } });
+    void this.audit.log(gym.gymId, gym.email, 'board', 'member.confirm', { name: m.fullName });
+    return { ok: true };
   }
 
   async update(gym: GymContext, id: string, input: MemberInput) {

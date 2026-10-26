@@ -72,9 +72,9 @@ describe('isDayKey', () => {
 });
 
 describe('planTier', () => {
-  it('cortes 25 / 120', () => {
-    expect(planTier(25)).toBe('S');
-    expect(planTier(26)).toBe('M');
+  it('cortes 35 / 120', () => {
+    expect(planTier(35)).toBe('S');
+    expect(planTier(36)).toBe('M');
     expect(planTier(120)).toBe('M');
     expect(planTier(121)).toBe('L');
   });
