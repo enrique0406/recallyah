@@ -195,7 +195,13 @@ function ChestView({ chest }: { chest: ChestRef }) {
   return (
     <Animated.View style={StyleSheet.absoluteFill} entering={FadeIn.duration(360)} exiting={FadeOut.duration(220)}>
       <ChestBackground kind={chest.kind} />
-      <View style={[styles.body, { paddingTop: insets.top + height * 0.08, paddingBottom: insets.bottom + 28 }]}>
+      <Pressable
+        onPress={abrir}
+        disabled={phase !== "cerrado"}
+        accessibilityRole="button"
+        accessibilityLabel={t("cofre.tocar")}
+        style={[styles.body, { paddingTop: insets.top + height * 0.08, paddingBottom: insets.bottom + 28 }]}
+      >
         <Animated.View key={enRuleta ? "premio" : "cofre"} entering={FadeInDown.duration(520).delay(120).easing(Easing.out(Easing.cubic))} style={{ alignItems: "center" }}>
           <Text style={styles.title} adjustsFontSizeToFit numberOfLines={1}>
             {enRuleta ? t("cofre.tuPremio") : epico ? t("cofre.epico") : t("cofre.ganaste")}
@@ -206,23 +212,21 @@ function ChestView({ chest }: { chest: ChestRef }) {
         <View style={styles.middle}>
           {!enRuleta ? (
             <Animated.View entering={FadeInDown.duration(650).delay(180).easing(Easing.out(Easing.cubic))} exiting={FadeOut.duration(180)} style={{ alignItems: "center" }}>
-              <Pressable onPress={abrir} hitSlop={20} accessibilityRole="button" accessibilityLabel={t("cofre.tocar")}>
-                <Animated.View style={bobStyle}>
-                  {/* Los 4 cuadros montados a la vez (solo cambia la opacidad): cambiar el
-                      source obliga a decodificar y deja un parpadeo. */}
-                  <View style={{ width: chestW, height: chestW }}>
-                    {(Object.keys(FRAMES) as (keyof typeof FRAMES)[]).map((k) => (
-                      <Image
-                        key={k}
-                        source={FRAMES[k]}
-                        fadeDuration={0}
-                        style={{ position: "absolute", left: 0, top: 0, width: chestW, height: chestW, opacity: k === frame ? 1 : 0 }}
-                        resizeMode="contain"
-                      />
-                    ))}
-                  </View>
-                </Animated.View>
-              </Pressable>
+              <Animated.View style={bobStyle}>
+                {/* Los 4 cuadros montados a la vez (solo cambia la opacidad): cambiar el
+                    source obliga a decodificar y deja un parpadeo. */}
+                <View style={{ width: chestW, height: chestW }}>
+                  {(Object.keys(FRAMES) as (keyof typeof FRAMES)[]).map((k) => (
+                    <Image
+                      key={k}
+                      source={FRAMES[k]}
+                      fadeDuration={0}
+                      style={{ position: "absolute", left: 0, top: 0, width: chestW, height: chestW, opacity: k === frame ? 1 : 0 }}
+                      resizeMode="contain"
+                    />
+                  ))}
+                </View>
+              </Animated.View>
               <Text style={[styles.hint, phase !== "cerrado" && { opacity: 0 }]}>{t("cofre.tocar")}</Text>
             </Animated.View>
           ) : prize ? (
@@ -256,7 +260,7 @@ function ChestView({ chest }: { chest: ChestRef }) {
             <Text style={styles.counter}>{t("cofre.faltanMorado", { count: state.faltanMorado })}</Text>
           ) : null}
         </View>
-      </View>
+      </Pressable>
     </Animated.View>
   );
 }
