@@ -18,6 +18,7 @@ export default {
     "agregarAmigo": "Als Freund hinzufügen",
     "yaAmigos": "Bereits Freunde",
     "jugadorLiga": "Ligaspieler",
+    "posicion": "Platzierung",
     "crear": "Herausforderung erstellen",
     "unirme": "Herausforderung beitreten",
     "codigo": "Code der Herausforderung",

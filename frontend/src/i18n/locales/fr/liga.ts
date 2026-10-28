@@ -18,6 +18,7 @@ export default {
     "agregarAmigo": "Ajouter en ami",
     "yaAmigos": "Déjà amis",
     "jugadorLiga": "Joueur de la ligue",
+    "posicion": "Position",
     "crear": "Créer un défi",
     "unirme": "Rejoindre un défi",
     "codigo": "Code du défi",
