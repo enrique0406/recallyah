@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Recallyah · tira panorámica</title>
+<link rel="stylesheet" href="./styles.css">
+<style>
+  /* Tira de 6 fotos como UNA sola imagen (6480 de ancho) que después se corta en 6.
+     3 dispositivos (uno sobre cada corte 1|2, 3|4, 5|6) = 3 teléfonos/tablets en 6 fotos.
+     Se elige con el hash:  #dev=play|iphone|ipad  &lang=es|en
+       play   6480×1920  marco Android (Google Play 1080×1920)
+       iphone 6480×2337  marco iPhone  (App Store 1284×2778 / 1242×2688)
+       ipad   6480×1440  marco iPad    (App Store 2048×2732 / 2064×2752)  */
+  body{padding:0;background:#3a3340;}
+  .pano{position:relative;width:6480px;height:1920px;overflow:hidden;isolation:isolate;
+    background:linear-gradient(90deg,#FFF1DC 0px,#FFF1DC 1080px,#F5B53F 1080px,#F5B53F 2160px,
+      #53C3F1 2160px,#53C3F1 3240px,#EF5A78 3240px,#EF5A78 4320px,#8E2F4B 4320px,#8E2F4B 5400px,#FFF1DC 5400px,#FFF1DC 6480px);}
+  .panel{position:absolute;top:0;width:1080px;height:100%;z-index:3;padding:110px 64px 0;}
+  .kicker{display:flex;align-items:center;gap:14px;font-family:'Fredoka';font-weight:600;font-size:36px;letter-spacing:.16em;text-transform:uppercase;color:#8E2F4B;}
+  .kicker i{width:16px;height:16px;border-radius:50%;background:#F5B53F;display:block;}
+  .h{margin-top:18px;font-family:'Fredoka';font-weight:700;font-size:172px;line-height:.96;letter-spacing:-.025em;color:#2A1220;}
+  .h mark{background:linear-gradient(transparent 58%,var(--hl,#F5B53F) 58%,var(--hl,#F5B53F) 92%,transparent 92%);color:inherit;padding:0 6px;margin:0 -6px;}
+  .sub{margin-top:26px;max-width:950px;font-family:'Fredoka';font-weight:500;font-size:54px;line-height:1.25;color:rgba(42,18,32,.7);}
+  .cta{display:inline-flex;align-items:center;gap:16px;margin-top:44px;background:#F5B53F;color:#2A1220;font-family:'Fredoka';font-weight:700;font-size:50px;padding:30px 60px;border-radius:100px;box-shadow:0 10px 0 #c98c1e,0 30px 50px -18px rgba(43,36,56,.45);}
+  .panel.dark .h{color:#FFF1DC;} .panel.dark .sub{color:rgba(255,241,220,.85);} .panel.dark .kicker{color:#FFF1DC;}
+  .ph{position:absolute;z-index:2;width:700px;} .ph .phone{width:700px;}
+  .gk{position:absolute;z-index:4;filter:drop-shadow(0 22px 34px rgba(42,18,32,.3));}
+  #p1{left:730px;top:790px;transform:rotate(-7deg);}
+  #p2{left:2890px;top:820px;transform:rotate(7deg);}
+  #p3{left:5050px;top:950px;transform:rotate(-7deg);}
+
+  /* ---------- iPhone (alto) ---------- */
+  .iphone .pano{height:2337px;}
+  .iphone .ph,.iphone .ph .phone{width:800px;}
+  .iphone #p1{left:680px;top:860px;} .iphone #p2{left:2840px;top:900px;} .iphone #p3{left:5000px;top:1020px;}
+  .iphone .ph .phone{padding:7px;border-radius:132px;
+    background:linear-gradient(140deg,#e7d6ef 0%,#9a77ad 14%,#5b3f6c 38%,#3d2a49 55%,#7c5a8e 78%,#d8c3e3 100%);
+    box-shadow:0 60px 90px -30px rgba(42,18,32,.55),0 18px 30px rgba(42,18,32,.25);}
+  .iphone .ph .phone .screen{border:24px solid #0a0a0d;border-radius:125px;background:#FBF3E2;}
+  .iphone .ph .phone .screen::before{width:196px;height:56px;top:22px;border-radius:30px;background:#000;}
+  .iphone .ph .phone .screen::after{width:250px;height:9px;bottom:16px;border-radius:5px;}
+  .iphone .ph .phone::before{left:-6px;top:300px;width:6px;height:70px;border-radius:3px 0 0 3px;background:linear-gradient(90deg,#4a3356,#9a77ad);box-shadow:0 120px 0 0 #6d4f7e,0 230px 0 0 #6d4f7e;}
+  .iphone .ph .phone::after{right:-6px;top:420px;width:6px;height:180px;border-radius:0 3px 3px 0;background:linear-gradient(90deg,#9a77ad,#4a3356);}
+  .iphone .statusbar{height:104px;padding:14px 64px 0;font-size:40px;background:#FBF3E2;}
+  .iphone .statusbar .sb-r{gap:12px;} .iphone .statusbar .sb-r svg{width:42px;height:28px;}
+
+  /* ---------- iPad (bajo, 1080×1440) ---------- */
+  .ipad .pano{height:1440px;}
+  .ipad .panel{padding:84px 64px 0;}
+  .ipad .kicker{font-size:32px;}
+  .ipad .h{font-size:136px;margin-top:12px;}
+  .ipad .sub{font-size:44px;margin-top:18px;}
+  .ipad .cta{font-size:42px;padding:24px 50px;margin-top:30px;}
+  .ipad .ph,.ipad .ph .phone{width:780px;}
+  .ipad #p1{left:690px;top:560px;transform:rotate(-5deg);}
+  .ipad #p2{left:2850px;top:590px;transform:rotate(5deg);}
+  .ipad #p3{left:5010px;top:640px;transform:rotate(-5deg);}
+  .ipad .ph .phone{padding:9px;border-radius:70px;
+    background:linear-gradient(145deg,#eceef2 0%,#b9bcc4 30%,#8d9099 60%,#d4d6dc 100%);
+    box-shadow:0 50px 80px -28px rgba(42,18,32,.55),0 16px 28px rgba(42,18,32,.25);}
+  .ipad .ph .phone .screen{border:24px solid #0b0b0f;border-radius:60px;background:#FBF3E2;}
+  .ipad .ph .phone .screen::before{width:12px;height:12px;border-radius:50%;top:-18px;background:#1c1c22;box-shadow:none;}
+  .ipad .ph .phone .screen::after{display:none;}
+  .ipad .ph .phone::before,.ipad .ph .phone::after{display:none;}
+  .ipad .statusbar{height:56px;padding:6px 36px 0;font-size:26px;background:#FBF3E2;}
+
+  /* ---------- Tablet Android / Google Play (1080×1728 → 1200×1920 y 1600×2560) ---------- */
+  .ptab .pano{height:1728px;}
+  .ptab .panel{padding:96px 64px 0;}
+  .ptab .kicker{font-size:34px;}
+  .ptab .h{font-size:152px;margin-top:14px;}
+  .ptab .sub{font-size:48px;margin-top:22px;}
+  .ptab .cta{font-size:46px;padding:26px 54px;margin-top:36px;}
+  .ptab .ph,.ptab .ph .phone{width:800px;}
+  .ptab #p1{left:680px;top:690px;transform:rotate(-5deg);}
+  .ptab #p2{left:2840px;top:720px;transform:rotate(5deg);}
+  .ptab #p3{left:5000px;top:770px;transform:rotate(-5deg);}
+  .ptab .ph .phone{padding:6px;border-radius:58px;background:linear-gradient(145deg,#4a4a54,#17171c);
+    box-shadow:0 50px 80px -28px rgba(42,18,32,.55),0 16px 28px rgba(42,18,32,.25);}
+  .ptab .ph .phone .screen{border:22px solid #0b0b0f;border-radius:50px;background:#FBF3E2;}
+  .ptab .ph .phone .screen::before{width:14px;height:14px;border-radius:50%;top:-18px;background:#1c1c22;box-shadow:none;}
+  .ptab .ph .phone .screen::after{display:none;}
+  .ptab .ph .phone::before,.ptab .ph .phone::after{display:none;}
+  .ptab .statusbar{height:56px;padding:6px 36px 0;font-size:26px;background:#FBF3E2;}
+</style>
+</head>
+<body>
+<section class="pano" id="pano"></section>
+<script>
+const q = new URLSearchParams(location.hash.slice(1));
+const dev = q.get('dev') || 'play', lang = q.get('lang') || 'es';
+document.body.classList.add(dev);
+const T = {
+  es: [
+    ['Rutinas', 'Tu día,<br>en <mark>orden</mark>.', 'Rutinas y hábitos con hora,<br>todo en un solo lugar.'],
+    ['Racha', 'No rompas<br>la <mark>racha</mark>.', 'Marcá lo que hiciste hoy<br>y mirá cómo crece.'],
+    ['Hábitos', 'Tu hábito<br>sube de <mark>nivel</mark>.', 'Cada día que cumplís,<br>tu gecko crece con vos.'],
+    ['Progreso', 'Mirá tu<br><mark>avance</mark>.', 'Tus días cumplidos,<br>de un vistazo.'],
+    ['Ligas', 'Competí<br>cada <mark>semana</mark>.', 'Ligas por XP con<br>gente real.'],
+    ['Premios', 'Ganá<br><mark>cofres</mark>.', 'El podio se lleva<br>premios de verdad.', 'Empezá gratis →'],
+  ],
+  en: [
+    ['Routines', 'Your day,<br>in <mark>order</mark>.', 'Routines and habits with a time,<br>all in one place.'],
+    ['Streak', 'Don\'t break<br>the <mark>streak</mark>.', 'Check off what you did today<br>and watch it grow.'],
+    ['Habits', 'Your habit<br>levels <mark>up</mark>.', 'Every day you show up,<br>your gecko grows with you.'],
+    ['Progress', 'See your<br><mark>progress</mark>.', 'Your completed days,<br>at a glance.'],
+    ['Leagues', 'Compete<br>every <mark>week</mark>.', 'XP leagues with<br>real people.'],
+    ['Rewards', 'Win<br><mark>chests</mark>.', 'The podium takes home<br>real prizes.', 'Start free →'],
+  ],
+}[lang];
+const HL = ['', '#FFF1DC', '#FFF1DC', '#8E2F4B', '#EF5A78', ''];
+const DARK = [0, 0, 0, 1, 1, 0];
+const SRC = {
+  play:   n => lang === 'es' ? `./screens_clean-android-sample/${n}.png` : `./screens_clean-phone-en/${n}.png`,
+  iphone: n => lang === 'es' ? `./screens_clean-android-sample/${n}.png` : `./screens_clean-phone-en/${n}.png`,
+  ipad:   n => `./screens_clean-tablet/${lang}/${n}.png`,
+  ptab:   n => `./screens_clean-tablet/${lang}/${n}.png`,
+};
+const SB = '<span class="sb-time">9:41</span><span class="cam"></span><span class="sb-r"><svg width="24" height="16" viewBox="0 0 24 16" fill="currentColor"><rect x="0" y="10" width="4" height="6" rx="1"/><rect x="6" y="7" width="4" height="9" rx="1"/><rect x="12" y="4" width="4" height="12" rx="1"/><rect x="18" y="0" width="4" height="16" rx="1" opacity=".35"/></svg><svg width="22" height="16" viewBox="0 0 22 16" fill="currentColor"><path d="M11 15.6l3.1-3.7a4.3 4.3 0 0 0-6.2 0z"/><path d="M11 6.2c2.9 0 5.6 1.1 7.6 2.9l1.9-2.2A16 16 0 0 0 11 2.8 16 16 0 0 0 1.5 6.9l1.9 2.2A11.4 11.4 0 0 1 11 6.2z"/></svg><svg width="30" height="16" viewBox="0 0 30 16" fill="none"><rect x="1" y="2.6" width="24" height="10.8" rx="3" stroke="currentColor" stroke-width="2"/><rect x="3.8" y="5.2" width="15" height="5.6" rx="1.4" fill="currentColor"/></svg></span>';
+const phone = (id, img) => `<div class="ph" id="${id}"><div class="phone ${(dev === 'play' || dev === 'ptab') ? 'android' : ''}"><div class="screen"><div class="statusbar">${SB}</div><img src="${SRC[dev](img)}" alt=""></div></div></div>`;
+// geckos: enteros dentro de su foto, o cruzando un corte libre (2|3 y 4|5): [asset, ancho, left, bottom, giro]
+const G = {
+  play:   [['masco-feliz', 440, 60, -40, 6], ['masco-ninja', 520, 1900, -120, -4], ['masco-nivel', 480, 3600, -30, -5], ['gecko-medalla', 560, 4040, -40, 4], ['gecko-leyendo', 500, 5920, -30, -6]],
+  iphone: [['masco-feliz', 440, 60, -40, 6], ['masco-ninja', 520, 1900, -120, -4], ['masco-nivel', 480, 3600, -30, -5], ['gecko-medalla', 560, 4040, -40, 4], ['gecko-leyendo', 500, 5920, -30, -6]],
+  ipad:   [['masco-feliz', 330, 60, -30, 6], ['masco-ninja', 400, 1960, -90, -4], ['masco-nivel', 370, 3660, -20, -5], ['gecko-medalla', 420, 4080, -30, 4], ['gecko-leyendo', 380, 5960, -20, -6]],
+  ptab:   [['masco-feliz', 380, 60, -30, 6], ['masco-ninja', 450, 1940, -100, -4], ['masco-nivel', 410, 3640, -25, -5], ['gecko-medalla', 470, 4070, -35, 4], ['gecko-leyendo', 430, 5940, -25, -6]],
+}[dev];
+document.getElementById('pano').innerHTML =
+  T.map((t, i) => `<div class="panel ${DARK[i] ? 'dark' : ''}" style="left:${i * 1080}px;${HL[i] ? '--hl:' + HL[i] + ';' : ''}"><div class="kicker"><i></i>${t[0]}</div><div class="h">${t[1]}</div><div class="sub">${t[2]}</div>${t[3] ? `<div class="cta">${t[3]}</div>` : ''}</div>`).join('') +
+  phone('p1', 'hoy') + phone('p2', 'habitos') + phone('p3', 'ligas') +
+  G.map(g => `<img class="gk" src="./assets/${g[0]}.png" style="width:${g[1]}px;left:${g[2]}px;bottom:${g[3]}px;transform:rotate(${g[4]}deg);">`).join('');
+</script>
+</body>
+</html>
