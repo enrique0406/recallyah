@@ -25,6 +25,10 @@ export default {
         "Este plan incluye {{events}} eventos, {{tags}} etiquetas y {{ai}} pedidos a la IA por mes. Con Pro: eventos sin límite, {{tagsPro}} etiquetas y {{aiPro}} pedidos diarios.",
       verPro: "Ver el plan Pro",
     },
+    gimnasio: {
+      titulo: "GIMNASIO",
+      vence: "Mensualidad pagada hasta el {{fecha}}.",
+    },
     eventos: {
       titulo: "EVENTOS",
       archivados: "Eventos archivados",

@@ -23,6 +23,7 @@ import {
   FileText,
   KeyRound,
   Languages,
+  Dumbbell,
   LayoutGrid,
   Lock,
   LogOut,
@@ -60,6 +61,7 @@ import { HabitWidgetPickerSheet } from "../../src/features/widgets/HabitWidgetPi
 import { WIDGETS_ENABLED } from "../../src/widgets/enabled";
 import { openExactAlarmSettings } from "../../modules/exact-alarm";
 import { useAiConsent } from "../../src/features/assistant/consent";
+import { useGymMembership } from "../../src/features/gym/useGymMembership";
 import { GoalProgressBar } from "../../src/features/onboarding/GoalProgressBar";
 import { insigniaLocalizada, metaLocalizada } from "../../src/features/onboarding/labels";
 import { MyAvatar, MySummary } from "../../src/features/friends/MySummary";
@@ -88,6 +90,9 @@ export default function AjustesScreen() {
   const { user, signOut, setUser } = useAuth();
   const { mode, setMode, accentId, setAccent } = useThemeMode();
   const { language } = useLanguage();
+  // Membresía del gimnasio (si la cuenta está vinculada): se muestra el gym y
+  // hasta cuándo pagó su mensualidad. Si no está vinculada, no aparece nada.
+  const gymMembership = useGymMembership().data?.membership ?? null;
   const [langSheet, setLangSheet] = useState(false);
   const [habitWidgetSheet, setHabitWidgetSheet] = useState(false);
 
@@ -444,6 +449,27 @@ export default function AjustesScreen() {
               <Text style={styles.proBtnText}>{tr("ajustes.plan.verPro")}</Text>
             </Pressable>
           </View>
+        )}
+
+        {/* Gimnasio: solo si la cuenta está vinculada a uno. Muestra de qué gym
+            es y hasta cuándo pagó su mensualidad (el "pagado hasta" del panel). */}
+        {gymMembership && (
+          <>
+            <Text style={styles.section}>{tr("ajustes.gimnasio.titulo")}</Text>
+            <View style={styles.proCard}>
+              <View style={styles.proHead}>
+                <Dumbbell size={18} color={t.colors.accent} />
+                <Text style={styles.proTitle}>{gymMembership.gym}</Text>
+              </View>
+              <Text style={styles.proText}>
+                {tr("ajustes.gimnasio.vence", {
+                  fecha: new Intl.DateTimeFormat(language, { day: "numeric", month: "long", year: "numeric" }).format(
+                    new Date(`${gymMembership.dueDate}T12:00:00`),
+                  ),
+                })}
+              </Text>
+            </View>
+          </>
         )}
 
         {/* Eventos archivados: la "papelera" blanda. Archivar libera cupo del
