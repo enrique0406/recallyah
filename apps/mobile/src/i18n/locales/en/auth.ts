@@ -19,6 +19,10 @@ export default {
     subtitulo: "Routines, habits, and notes. No friction.",
     iniciarSesion: "Sign in",
     crearCuentaCorta: "Create account",
+    bienvenida: {
+      titulo: "Welcome to Recallyah",
+      subtitulo: "Make it simple",
+    },
     acepto: "I accept the",
     terminos: "terms",
     yLa: "and the",

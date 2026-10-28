@@ -19,6 +19,10 @@ export default {
     subtitulo: "Routinen, Gewohnheiten und Notizen. Ohne Reibung.",
     iniciarSesion: "Anmelden",
     crearCuentaCorta: "Konto erstellen",
+    bienvenida: {
+      titulo: "Willkommen bei Recallyah",
+      subtitulo: "Make it simple",
+    },
     acepto: "Ich akzeptiere die",
     terminos: "Nutzungsbedingungen",
     yLa: "und die",

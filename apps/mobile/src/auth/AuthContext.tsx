@@ -30,7 +30,7 @@ interface AuthValue {
 const AuthContext = createContext<AuthValue | null>(null);
 
 // Rutas accesibles SIN sesión. El resto del árbol exige usuario.
-const PUBLIC_ROUTES = ["login", "register"];
+const PUBLIC_ROUTES = ["bienvenida", "login", "register"];
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<AuthUser | null>(null);
@@ -108,7 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-// Redirige según la sesión: invitado fuera de una ruta pública -> /login;
+// Redirige según la sesión: invitado fuera de una ruta pública -> /bienvenida;
 // usuario en una ruta pública (o en la raíz) -> /home. No hace nada mientras
 // se resuelve el bootstrap (status "loading").
 function useProtectedRoute(status: Status, user: AuthUser | null) {
@@ -129,7 +129,7 @@ function useProtectedRoute(status: Status, user: AuthUser | null) {
     // este setup (incluye archivos de src como si fueran rutas). Los targets son
     // válidos en runtime: "/login" y "/" (home = index del grupo (tabs)).
     const go = (href: string) => router.replace(href as unknown as Href);
-    if (!user && !onPublic) go("/login");
+    if (!user && !onPublic) go("/bienvenida");
     // QR pendiente: primero el gimnasio (sin cuestionario inicial, spec 1.4.5).
     else if (user && gymToken) go(`/gym/${gymToken}`);
     else if (user && friendCode && !needsOnboarding(user)) go(`/amigo/${friendCode}`);
