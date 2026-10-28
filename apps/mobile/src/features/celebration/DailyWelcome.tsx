@@ -29,6 +29,12 @@ const key = (uid: string, day: string) => `recallyah.bienvenida-${uid}-${day}`;
 const daysOfYear = () => Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86_400_000);
 const randomChar = (): CharId => (Math.random() < 0.5 ? "coral" : "rocko");
 
+// Hitos de racha en los que SÍ saludamos (Oscar, 26 oct): antes la bienvenida
+// salía TODOS los días y cansaba. Ahora solo en estos días exactos de racha.
+// Los de 10/30/50/100 los celebra la insignia grande (StreakBadgeModal) y la
+// bienvenida les cede el paso (abajo), así que acá cubre el resto (ej.: 365).
+const WELCOME_MILESTONES = [3, 10, 30, 50, 100, 365] as const;
+
 export function DailyWelcome() {
   const { status, user } = useAuth();
   const { t } = useTranslation();
@@ -38,7 +44,8 @@ export function DailyWelcome() {
 
   useEffect(() => {
     if (status !== "authed" || !user) return;
-    if ((STREAK_BADGES as readonly number[]).includes(streak)) return; // manda la insignia
+    if (!(WELCOME_MILESTONES as readonly number[]).includes(streak)) return; // fuera de un hito: no saludamos
+    if ((STREAK_BADGES as readonly number[]).includes(streak)) return; // en 10/30/50/100 manda la insignia
     let vivo = true;
     void (async () => {
       try {
