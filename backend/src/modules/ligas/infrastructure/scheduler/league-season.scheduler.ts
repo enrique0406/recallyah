@@ -1,14 +1,34 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { esInstanciaDeCron } from '../../../../core/domain/cluster';
 import { CloseLeagueSeasonUseCase } from '../../application/use-cases/close-league-season.use-case';
 
 // Lunes 00:00 (zona del proceso). Cierra temporadas globales vencidas y reseat.
 @Injectable()
-export class LeagueSeasonScheduler {
+export class LeagueSeasonScheduler implements OnApplicationBootstrap {
   private readonly logger = new Logger(LeagueSeasonScheduler.name);
 
   constructor(private readonly closeSeason: CloseLeagueSeasonUseCase) {}
+
+  // Red de seguridad: si el servidor estaba apagado el lunes a las 00:00 el cron
+  // de abajo nunca corrió y nadie quedó en una liga ("0 XP", "Termina en 0 h").
+  // Al arrancar, y cada hora, se cierra lo vencido y se abre la semana actual.
+  async onApplicationBootstrap(): Promise<void> {
+    await this.catchUp();
+  }
+
+  @Cron('5 * * * *')
+  async catchUp(): Promise<void> {
+    if (!esInstanciaDeCron()) return;
+    try {
+      const r = await this.closeSeason.catchUp(new Date());
+      if (r.closed > 0 || r.seated > 0) {
+        this.logger.log(`Ligas al día: ${r.closed} temporadas cerradas, ${r.seated} personas sentadas`);
+      }
+    } catch (e) {
+      this.logger.error(`Ligas catch-up falló: ${String(e)}`);
+    }
+  }
 
   @Cron('0 0 * * 1')
   async closeExpiredSeasons(): Promise<void> {

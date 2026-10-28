@@ -55,7 +55,7 @@ export class GetMyLeagueStatusUseCase {
   private async nextStart(): Promise<string> {
     const bronze = (await this.repo.listAllLeagues()).find((l) => l.tier === BRONZE_TIER);
     const active = bronze ? await this.repo.findActiveSeason(bronze.id) : null;
-    if (active) return active.endsAt.toISOString();
+    if (active && active.endsAt.getTime() > Date.now()) return active.endsAt.toISOString();
     const d = new Date();
     d.setUTCHours(0, 0, 0, 0);
     d.setUTCDate(d.getUTCDate() + (((8 - d.getUTCDay()) % 7) || 7));

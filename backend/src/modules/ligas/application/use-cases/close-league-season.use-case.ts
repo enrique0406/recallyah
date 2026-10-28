@@ -34,6 +34,24 @@ export class CloseLeagueSeasonUseCase {
     return reports;
   }
 
+  /**
+   * Autocuración (producción): el cierre de lunes es un cron y NO se recupera solo
+   * si el servidor estaba caído a esa hora (reinicio, deploy, mantenimiento). Esto
+   * cierra lo vencido y, si no hay temporada de Bronce activa, abre la de esta
+   * semana. Idempotente: es seguro llamarlo al arrancar y cada hora. Si ya hay una
+   * temporada vigente NO sienta a nadie (quien llega a mitad de semana espera al
+   * lunes, spec 5.1).
+   */
+  async catchUp(now = new Date()): Promise<{ closed: number; seated: number }> {
+    const reports = await this.closeDue(now);
+    const closed = reports.filter((r) => !r.noop).length;
+    await this.repo.ensureAllLeagues();
+    const bronze = (await this.repo.listAllLeagues()).find((l) => l.tier === BRONZE_TIER);
+    const active = bronze ? await this.repo.findActiveSeason(bronze.id) : null;
+    const seated = active && active.endsAt > now ? 0 : await this.seatNewcomers(now);
+    return { closed, seated };
+  }
+
   async execute(leagueSeasonId: string): Promise<CloseLeagueSeasonReport> {
     const snapshot = await this.repo.findSeasonCloseSnapshot(leagueSeasonId);
     if (!snapshot) {
@@ -139,9 +157,7 @@ export class CloseLeagueSeasonUseCase {
     if (ids.length === 0) return 0;
     let season = await this.repo.findActiveSeason(bronze.id);
     if (!season) {
-      const start = new Date(now);
-      start.setUTCHours(0, 0, 0, 0);
-      start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7)); // lunes de esta semana
+      const start = mondayOf(now);
       season = await this.repo.createSeason(bronze.id, start, new Date(start.getTime() + WEEK_MS));
     }
     for (const chunk of chunkIds(ids.sort(), LEAGUE_GROUP_CAP)) {
@@ -184,8 +200,11 @@ export class CloseLeagueSeasonUseCase {
         continue;
       }
 
+      // Si se saltaron semanas (servidor caído), la nueva temporada arranca en el
+      // lunes de ESTA semana, no en el fin de la vieja (que ya estaría vencida).
       const prev = closed.get(league.id);
-      const startsAt = prev?.season.endsAt ?? new Date();
+      const lunes = mondayOf(new Date());
+      const startsAt = prev && prev.season.endsAt > lunes ? prev.season.endsAt : lunes;
       const season =
         existingActive ??
         (await this.repo.createSeason(league.id, startsAt, new Date(startsAt.getTime() + WEEK_MS)));
@@ -208,6 +227,14 @@ function resolveDestination(
   // No inyectar a mitad de temporada: si el destino todavía no cerró, se quedan.
   if (result !== 'stayed' && !closed.has(target.id)) return from;
   return target;
+}
+
+/** Lunes 00:00 UTC de la semana de `d`. */
+function mondayOf(d: Date): Date {
+  const start = new Date(d);
+  start.setUTCHours(0, 0, 0, 0);
+  start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
+  return start;
 }
 
 function uniqueSorted(ids: string[]): string[] {

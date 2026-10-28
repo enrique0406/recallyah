@@ -306,6 +306,41 @@ function seasonWithBots(botUserIds: string[]) {
   return { repo, seasonId, chests };
 }
 
+describe('CloseLeagueSeasonUseCase.catchUp (servidor caído el lunes)', () => {
+  it('temporada vencida hace semanas: la cierra y abre la de ESTA semana (lunes), no otra vencida', async () => {
+    const { repo, seasonId } = buildNinePlayerSeason({
+      league: league({ id: 'bronce', name: 'Bronce', tier: 1, allowsPromotion: true, allowsDemotion: false }),
+      endsAt: new Date('2026-10-19T00:00:00.000Z'),
+    });
+    const { uc } = closeUc(repo);
+    const miercoles = new Date('2026-10-28T15:00:00.000Z');
+    jest.useFakeTimers().setSystemTime(miercoles);
+    try {
+      const r = await uc.catchUp(miercoles);
+      expect(r.closed).toBe(1);
+      expect(repo.seasons.find((s) => s.id === seasonId)?.status).toBe('closed');
+      const vigente = repo.seasons.find((s) => s.status === 'active')!;
+      expect(vigente.startsAt.toISOString()).toBe('2026-10-26T00:00:00.000Z');
+      expect(vigente.endsAt.toISOString()).toBe('2026-11-02T00:00:00.000Z');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('con una temporada vigente no hace nada (nadie entra a mitad de semana) y es idempotente', async () => {
+    const { repo } = buildNinePlayerSeason({
+      league: league({ id: 'bronce', name: 'Bronce', tier: 1, allowsPromotion: true, allowsDemotion: false }),
+      endsAt: new Date('2026-11-02T00:00:00.000Z'),
+    });
+    const { uc } = closeUc(repo);
+    const miercoles = new Date('2026-10-28T15:00:00.000Z');
+    const antes = repo.seasons.length;
+    expect(await uc.catchUp(miercoles)).toEqual({ closed: 0, seated: 0 });
+    expect(await uc.catchUp(miercoles)).toEqual({ closed: 0, seated: 0 });
+    expect(repo.seasons).toHaveLength(antes);
+  });
+});
+
 describe('CloseLeagueSeasonUseCase', () => {
   it('caso normal: 3 promoted, 3 demoted, 3 stayed, reseat a 0 segundos', async () => {
     const { repo, seasonId } = buildNinePlayerSeason({
