@@ -94,13 +94,11 @@ export function SocialLogin({ onDone, onError }: { onDone: (u: AuthUser) => void
     }
   };
 
+  // Apple/Google van PRIMERO (Oscar, 27 oct: "debe estar por arriba de usuario
+  // y contraseña") y el separador "o" queda abajo, de cara al formulario que
+  // sigue debajo.
   return (
     <View style={styles.wrap}>
-      <View style={styles.sep}>
-        <View style={styles.line} />
-        <Text style={styles.sepTxt}>{tr("auth.social.o")}</Text>
-        <View style={styles.line} />
-      </View>
       {showApple ? (
         <Pressable onPress={() => void conApple()} disabled={!!busy} style={[styles.btn, styles.apple]} accessibilityRole="button">
           {busy === "apple" ? (
@@ -125,13 +123,18 @@ export function SocialLogin({ onDone, onError }: { onDone: (u: AuthUser) => void
           )}
         </Pressable>
       ) : null}
+      <View style={styles.sep}>
+        <View style={styles.line} />
+        <Text style={styles.sepTxt}>{tr("auth.social.o")}</Text>
+        <View style={styles.line} />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { gap: 10, marginTop: 14 },
-  sep: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 2 },
+  sep: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 2 },
   line: { flex: 1, height: 1, backgroundColor: brand.tintaTrack },
   sepTxt: { fontFamily: brandFonts.body600, fontSize: 13, color: brand.tintaSoft },
   btn: { height: 48, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },

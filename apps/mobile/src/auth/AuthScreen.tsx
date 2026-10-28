@@ -13,7 +13,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { StatusBar } from "expo-status-bar";
-import { Eye, EyeOff } from "lucide-react-native";
+import Animated, { FadeInDown, ZoomIn } from "react-native-reanimated";
+import { Check, Eye, EyeOff } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "@recallyah/api-client";
 import { useAuth } from "./AuthContext";
@@ -57,6 +58,7 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
   const [showPolicy, setShowPolicy] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
   const [focused, setFocused] = useState<string | null>(null);
   const [screen, setScreen] = useState<"auth" | "forgot">("auth");
 
@@ -91,16 +93,20 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
 
     setLoading(true);
     try {
+      let user;
       if (isSignup) {
         const name =
           [firstName, lastName].map((s) => s.trim()).filter(Boolean).join(" ") || undefined;
-        const user = await api.register({ email: cleanEmail, password, name });
-        setUser(user);
+        user = await api.register({ email: cleanEmail, password, name });
       } else {
-        const user = await api.login({ email: cleanEmail, password });
-        setUser(user);
+        user = await api.login({ email: cleanEmail, password });
       }
-      // En éxito, AuthProvider (useProtectedRoute) redirige a /home.
+      // Un instante de "listo" (botón → check) antes de pasarle el usuario a
+      // AuthProvider: así la entrada a la app no es un corte seco, se siente
+      // como una transición (el fade_from_bottom del Stack hace el resto).
+      setLoading(false);
+      setSuccess(true);
+      setTimeout(() => setUser(user), 420);
     } catch (err) {
       setError(errorMessage(err));
       setLoading(false);
@@ -138,7 +144,7 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
       >
         <View style={styles.card}>
           {/* Marca */}
-          <View style={styles.brand}>
+          <Animated.View entering={FadeInDown.duration(380)} style={styles.brand}>
             <Image
               source={require("../../assets/logo.png")}
               style={styles.brandLogo}
@@ -146,16 +152,18 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
               accessibilityLabel="Recallyah"
             />
             <Text style={styles.brandName}>Recallyah</Text>
-          </View>
+          </Animated.View>
 
           {/* Título + subtítulo */}
-          <Text style={styles.title}>
-            {isSignup ? tr("auth.crearCuenta") : tr("auth.entrarCuenta")}
-          </Text>
-          <Text style={styles.subtitle}>{tr("auth.subtitulo")}</Text>
+          <Animated.View entering={FadeInDown.delay(70).duration(380)}>
+            <Text style={styles.title}>
+              {isSignup ? tr("auth.crearCuenta") : tr("auth.entrarCuenta")}
+            </Text>
+            <Text style={styles.subtitle}>{tr("auth.subtitulo")}</Text>
+          </Animated.View>
 
           {/* Switch login / registro */}
-          <View style={styles.switch} accessibilityRole="tablist">
+          <Animated.View entering={FadeInDown.delay(130).duration(380)} style={styles.switch} accessibilityRole="tablist">
             <Pressable
               accessibilityRole="tab"
               accessibilityState={{ selected: !isSignup }}
@@ -176,10 +184,11 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
                 {tr("auth.crearCuentaCorta")}
               </Text>
             </Pressable>
-          </View>
+          </Animated.View>
 
           {/* Términos: solo al registrarse */}
           {isSignup && (
+            <Animated.View entering={FadeInDown.duration(260)}>
             <Pressable
               style={styles.terms}
               onPress={() => setAcceptedTerms((v) => !v)}
@@ -202,10 +211,17 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
                 .
               </Text>
             </Pressable>
+            </Animated.View>
           )}
 
+          {/* Apple / Google arriba del formulario (Oscar, 27 oct). Mismo correo =
+              misma cuenta (lo resuelve el backend). */}
+          <Animated.View entering={FadeInDown.delay(180).duration(380)}>
+            <SocialLogin onDone={setUser} onError={setError} />
+          </Animated.View>
+
           {/* Campos */}
-          <View style={styles.form}>
+          <Animated.View entering={FadeInDown.delay(220).duration(420)} style={styles.form}>
             {isSignup && (
               <>
                 <Text style={styles.label}>{tr("auth.nombre")}</Text>
@@ -303,16 +319,20 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
 
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ disabled: loading, busy: loading }}
-              disabled={loading}
+              accessibilityState={{ disabled: loading || success, busy: loading }}
+              disabled={loading || success}
               onPress={submit}
               style={({ pressed }) => [
                 styles.submit,
-                pressed && !loading && styles.submitPressed,
-                loading && styles.submitDisabled,
+                pressed && !loading && !success && styles.submitPressed,
+                (loading || success) && styles.submitDisabled,
               ]}
             >
-              {loading ? (
+              {success ? (
+                <Animated.View entering={ZoomIn.springify().damping(9).mass(0.7)}>
+                  <Check size={22} color={brand.tinta} strokeWidth={3} />
+                </Animated.View>
+              ) : loading ? (
                 <ActivityIndicator color={brand.tinta} />
               ) : (
                 <Text style={styles.submitTxt}>
@@ -320,10 +340,7 @@ export function AuthScreen({ initialMode }: { initialMode: Mode }) {
                 </Text>
               )}
             </Pressable>
-
-            {/* Apple / Google: mismo correo = misma cuenta (lo resuelve el backend). */}
-            <SocialLogin onDone={setUser} onError={setError} />
-          </View>
+          </Animated.View>
         </View>
       </KeyboardAwareScrollView>
 
