@@ -172,6 +172,25 @@ export class GymJoinService {
     await this.prisma.gymJoinRequest.updateMany({ where: { id, userId }, data: { seenAt: new Date() } });
   }
 
+  /**
+   * Membresía de gimnasio del usuario, para mostrarla en Ajustes de la app:
+   * de qué gimnasio es y hasta cuándo está pagada su mensualidad (`dueDate`).
+   * `null` si la cuenta no está vinculada a ningún gimnasio.
+   */
+  async membership(userId: string) {
+    const red = await this.prisma.gymProRedemption.findUnique({
+      where: { userId },
+      select: { gymId: true, memberId: true },
+    });
+    if (!red) return { membership: null };
+    const [gym, member] = await Promise.all([
+      this.prisma.gym.findUnique({ where: { id: red.gymId }, select: { name: true, disabledAt: true } }),
+      this.prisma.gymMember.findUnique({ where: { id: red.memberId }, select: { dueDate: true } }),
+    ]);
+    if (!gym || gym.disabledAt || !member) return { membership: null };
+    return { membership: { gym: gym.name, dueDate: member.dueDate } };
+  }
+
   // ── Panel: solicitudes ─────────────────────────────────────────────────
 
   /** Solicitudes del gym por estado (pendientes, aprobadas, rechazadas). */

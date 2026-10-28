@@ -23,6 +23,10 @@ import { DEFAULT_EXERCISES, DEFAULT_QUESTIONS } from '../domain/defaults';
 const BCRYPT_ROUNDS = 12;
 const NOTIF_CHARACTERS = ['blue', 'purple', 'green', 'pink', 'yellow'] as const;
 
+/** Funciones del gym sobre las que el gimnasio puede pedir mejoras (Perfil → Solicitudes). */
+export const IMPROVEMENT_CATEGORIES = ['clientes', 'rutinas', 'clases', 'cobros', 'app', 'otro'] as const;
+const IMPROVEMENT_STATUSES = ['open', 'read', 'done'] as const;
+
 export interface GymInfoInput {
   name: string;
   location?: string | null;
@@ -622,6 +626,70 @@ export class GymSettingsService {
   }
 
   // ── Interno ────────────────────────────────────────────────────────────────
+
+  // ── Solicitudes de mejora (Perfil → Solicitudes del Board → backoffice) ─────
+
+  /** El gimnasio manda una carta pidiendo una mejora. Se guarda y llega al backoffice. */
+  async submitImprovement(gym: GymContext, input: { category: string; message: string }) {
+    const category = (IMPROVEMENT_CATEGORIES as readonly string[]).includes(input.category) ? input.category : 'otro';
+    const message = (input.message ?? '').trim();
+    if (message.length < 10) throw new BadRequestException('Escriba un poco más para que se entienda la solicitud.');
+    const row = await this.prisma.gymImprovementRequest.create({
+      data: { gymId: gym.gymId, authorEmail: gym.email, category, message: message.slice(0, 4000) },
+      select: { id: true },
+    });
+    void this.audit.log(gym.gymId, gym.email, 'board', 'improvement.request', { category });
+    return { id: row.id };
+  }
+
+  /** Las cartas que este gimnasio ya mandó, para su propio historial en el Board. */
+  async listImprovements(gym: GymContext) {
+    const rows = await this.prisma.gymImprovementRequest.findMany({
+      where: { gymId: gym.gymId },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
+    return rows.map((r) => ({ id: r.id, category: r.category, message: r.message, status: r.status, createdAt: r.createdAt }));
+  }
+
+  /** Backoffice: todas las cartas con el gimnasio que las mandó (filtradas por región). */
+  async listImprovementsForAdmin(region: string | null) {
+    const rows = await this.prisma.gymImprovementRequest.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 500,
+      include: { gym: { select: { id: true, name: true, country: true } } },
+    });
+    return rows
+      .filter((r) => !region || r.gym.country === region)
+      .map((r) => ({
+        id: r.id,
+        gymId: r.gym.id,
+        gymName: r.gym.name,
+        country: r.gym.country,
+        category: r.category,
+        message: r.message,
+        status: r.status,
+        authorEmail: r.authorEmail,
+        createdAt: r.createdAt,
+        readAt: r.readAt,
+      }));
+  }
+
+  /** Backoffice: marca una carta como leída (read) o atendida (done). */
+  async setImprovementStatus(id: string, status: string, region: string | null) {
+    const row = await this.prisma.gymImprovementRequest.findUnique({
+      where: { id },
+      include: { gym: { select: { country: true } } },
+    });
+    if (!row) throw new NotFoundException('Solicitud no encontrada');
+    if (region && row.gym.country !== region) throw new ForbiddenException('Esa solicitud es de otro país');
+    const next = (IMPROVEMENT_STATUSES as readonly string[]).includes(status) ? status : 'read';
+    await this.prisma.gymImprovementRequest.update({
+      where: { id },
+      data: { status: next, readAt: next === 'open' ? null : (row.readAt ?? new Date()) },
+    });
+    return { ok: true as const };
+  }
 
   private assertCanGrant(gym: GymContext, role: GymStaffRole) {
     if (role === 'OWNER' && gym.role !== 'OWNER') throw new ForbiddenException('Solo un dueño puede nombrar a otro dueño');

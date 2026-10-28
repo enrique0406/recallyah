@@ -77,7 +77,7 @@ const memberRowSelect = {
   leaveDate: true,
   deletedAt: true,
   createdAt: true,
-  plan: { select: { id: true, name: true, price: true, duration: true } },
+  plan: { select: { id: true, name: true, price: true, duration: true, kind: true } },
   branch: { select: { id: true, name: true } },
   assignments: {
     where: { endedAt: null },
@@ -169,7 +169,7 @@ export class GymMembersService {
       where: { id, gymId: gym.gymId, deletedAt: null },
       include: {
         payments: { where: { undoneAt: null }, orderBy: { createdAt: 'desc' }, take: 24 },
-        plan: { select: { id: true, name: true, price: true, duration: true } },
+        plan: { select: { id: true, name: true, price: true, duration: true, kind: true } },
         branch: { select: { id: true, name: true } },
         assignments: {
           where: { endedAt: null },
@@ -181,6 +181,16 @@ export class GymMembersService {
     });
     if (!m) throw new NotFoundException('Cliente no encontrado');
     const usesApp = (await this.appUsers([m.email])).has(m.email);
+    // Integrantes del mismo plan (pareja / familiar): los otros socios del grupo.
+    const group = m.groupId
+      ? (
+          await this.prisma.gymMember.findMany({
+            where: { gymId: gym.gymId, groupId: m.groupId, deletedAt: null, id: { not: m.id } },
+            select: { id: true, fullName: true, plan: { select: { name: true } } },
+            orderBy: { fullName: 'asc' },
+          })
+        ).map((g) => ({ id: g.id, fullName: g.fullName, planName: g.plan?.name ?? null }))
+      : [];
     return {
       id: m.id,
       fullName: m.fullName,
@@ -203,6 +213,7 @@ export class GymMembersService {
       branchId: m.branchId,
       planId: m.planId,
       plan: m.plan,
+      group,
       branch: m.branch,
       status: paymentStatus(m.dueDate, gym.today, gym.reminderDays),
       active: isActiveMember(m, gym.today),
@@ -219,6 +230,62 @@ export class GymMembersService {
         by: p.createdByEmail,
       })),
     };
+  }
+
+  // ── Grupo de un plan compartido (pareja / familiar) ─────────────────────────
+
+  private async mustOwnMember(gym: GymContext, id: string) {
+    const m = await this.prisma.gymMember.findFirst({
+      where: { id, gymId: gym.gymId, deletedAt: null },
+      select: { id: true, fullName: true, groupId: true, planId: true, plan: { select: { kind: true } } },
+    });
+    if (!m) throw new NotFoundException('Cliente no encontrado');
+    return m;
+  }
+
+  /**
+   * Enlaza a otro socio como integrante del plan en pareja / familiar de este.
+   * El plan del grupo manda: al integrante se le cambia su plan al del titular
+   * (los duos / familiares van por encima de un plan individual).
+   */
+  async linkGroupMember(gym: GymContext, id: string, otherId: string) {
+    if (id === otherId) throw new BadRequestException('Es el mismo cliente.');
+    const m = await this.mustOwnMember(gym, id);
+    const kind = m.plan?.kind ?? 'individual';
+    if (kind !== 'pareja' && kind !== 'familiar') throw new BadRequestException('El plan de este cliente no es en pareja ni familiar.');
+    if (!m.planId) throw new BadRequestException('Primero asígnele el plan en pareja o familiar a este cliente.');
+    const other = await this.mustOwnMember(gym, otherId);
+
+    // El grupo es el de este socio; si no tenía, se crea uno.
+    const groupId = m.groupId ?? randomUUID();
+    if (other.groupId && other.groupId !== groupId) throw new BadRequestException('Ese cliente ya es integrante de otro plan.');
+
+    // "Pareja" = 2 personas como máximo (el titular + 1).
+    if (kind === 'pareja') {
+      const count = await this.prisma.gymMember.count({ where: { gymId: gym.gymId, groupId, deletedAt: null } });
+      const already = m.groupId ? count : 1; // sin grupo aún, cuenta el titular
+      if (already >= 2) throw new BadRequestException('Un plan en pareja admite solo dos personas.');
+    }
+
+    // El titular solo entra al grupo; al integrante se le cambia el plan al del grupo.
+    await this.prisma.gymMember.update({ where: { id }, data: { groupId } });
+    await this.prisma.gymMember.update({ where: { id: otherId }, data: { groupId, planId: m.planId } });
+    void this.audit.log(gym.gymId, gym.email, 'board', 'member.group.link', { member: m.fullName, added: other.fullName });
+    return { ok: true as const };
+  }
+
+  /** Saca a un integrante del grupo. Si queda uno solo, también se desagrupa. */
+  async unlinkGroupMember(gym: GymContext, id: string, otherId: string) {
+    const m = await this.mustOwnMember(gym, id);
+    await this.mustOwnMember(gym, otherId);
+    if (!m.groupId) return { ok: true as const };
+    await this.prisma.gymMember.updateMany({ where: { id: otherId, gymId: gym.gymId, groupId: m.groupId }, data: { groupId: null } });
+    const left = await this.prisma.gymMember.findMany({ where: { gymId: gym.gymId, groupId: m.groupId, deletedAt: null }, select: { id: true } });
+    if (left.length <= 1) {
+      await this.prisma.gymMember.updateMany({ where: { gymId: gym.gymId, groupId: m.groupId }, data: { groupId: null } });
+    }
+    void this.audit.log(gym.gymId, gym.email, 'board', 'member.group.unlink', { member: m.fullName });
+    return { ok: true as const };
   }
 
   /**
@@ -700,10 +767,13 @@ export class GymMembersService {
       startDate: input.startDate,
       dueDate: input.dueDate,
       notes: opt(input.notes),
-      // Sin InBody no se guardan los demás datos de medición.
+      // Sin InBody no se guardan los datos propios de la medición (cada cuánto,
+      // estatura), PERO el objetivo sí: aunque el cliente no mida al inicio,
+      // Recallyah compara su progreso contra el objetivo cuando llegue la
+      // primera/segunda medición, así que hay que capturarlo siempre.
       inbody: input.inbody === true,
       inbodyEveryWeeks: input.inbody ? (input.inbodyEveryWeeks ?? 4) : null,
-      goal: input.inbody ? opt(input.goal) : null,
+      goal: opt(input.goal),
       heightCm: input.inbody ? (input.heightCm ?? null) : null,
     };
   }

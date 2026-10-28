@@ -24,9 +24,21 @@ export interface PlanInput {
   name: string;
   duration: GymPlanDuration;
   price: number;
+  kind?: string;
+  offerPrice?: number | null;
+  offerUntil?: string | null;
   branchId?: string | null;
   active?: boolean;
 }
+
+const PLAN_KINDS = ['individual', 'pareja', 'familiar', 'estudiante', 'otro'];
+/** Normaliza la oferta: solo vale si hay precio promocional; el resto se limpia. */
+function offerData(input: PlanInput): { offerPrice: number | null; offerUntil: Date | null } {
+  if (input.offerPrice == null || input.offerPrice < 0) return { offerPrice: null, offerUntil: null };
+  const until = input.offerUntil ? new Date(input.offerUntil) : null;
+  return { offerPrice: input.offerPrice, offerUntil: until && !isNaN(until.getTime()) ? until : null };
+}
+const planKind = (k?: string) => (k && PLAN_KINDS.includes(k) ? k : 'individual');
 
 const opt = (s?: string | null) => (s && s.trim() ? s.trim() : null);
 
@@ -133,11 +145,17 @@ export class GymCatalogService {
         _count: { select: { members: { where: { deletedAt: null } } } },
       },
     });
+    const today = new Date();
     return rows.map((p) => ({
       id: p.id,
       name: p.name,
       duration: p.duration,
       price: p.price,
+      kind: p.kind,
+      offerPrice: p.offerPrice,
+      offerUntil: p.offerUntil ? p.offerUntil.toISOString() : null,
+      // La oferta sigue vigente si no venció (sin fecha = mientras el plan esté activo).
+      offerActive: p.offerPrice != null && (!p.offerUntil || p.offerUntil >= today),
       active: p.active,
       branchId: p.branchId,
       branchName: p.branch?.name ?? null,
@@ -147,8 +165,18 @@ export class GymCatalogService {
 
   async createPlan(gym: GymContext, input: PlanInput) {
     await this.checkBranch(gym, input.branchId);
+    const offer = offerData(input);
     return this.prisma.gymPlan.create({
-      data: { gymId: gym.gymId, name: input.name.trim(), duration: input.duration, price: input.price, branchId: input.branchId || null },
+      data: {
+        gymId: gym.gymId,
+        name: input.name.trim(),
+        duration: input.duration,
+        price: input.price,
+        kind: planKind(input.kind),
+        offerPrice: offer.offerPrice,
+        offerUntil: offer.offerUntil,
+        branchId: input.branchId || null,
+      },
       select: { id: true },
     });
   }
@@ -156,12 +184,16 @@ export class GymCatalogService {
   async updatePlan(gym: GymContext, id: string, input: PlanInput) {
     await this.mustOwnPlan(gym, id);
     await this.checkBranch(gym, input.branchId);
+    const offer = offerData(input);
     await this.prisma.gymPlan.update({
       where: { id },
       data: {
         name: input.name.trim(),
         duration: input.duration,
         price: input.price,
+        kind: planKind(input.kind),
+        offerPrice: offer.offerPrice,
+        offerUntil: offer.offerUntil,
         branchId: input.branchId || null,
         ...(input.active !== undefined && { active: input.active }),
       },

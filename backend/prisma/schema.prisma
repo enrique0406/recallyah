@@ -854,8 +854,33 @@ model Gym {
   platformPayments GymPlatformPayment[]
   loginEvents GymLoginEvent[]
   auditLogs   GymAuditLog[]
+  improvements GymImprovementRequest[]
 
   @@map("gyms")
+}
+
+// Carta de mejora que el gimnasio le manda a Recallyah desde su panel (Perfil →
+// Solicitudes). Llega al backoffice (Gimnasios → Solicitudes). No es correo: se
+// guarda y se lee en el admin. La escribe quien tiene el permiso `settings`.
+model GymImprovementRequest {
+  id          String    @id @default(uuid())
+  gymId       String
+  // Quién la escribió (correo de la cuenta del panel).
+  authorEmail String    @db.VarChar(190)
+  // De qué función del gym trata: clientes | rutinas | clases | cobros | app | otro.
+  category    String    @db.VarChar(16)
+  // La carta.
+  message     String    @db.Text
+  // open = sin leer, read = leída, done = atendida/cerrada.
+  status      String    @default("open") @db.VarChar(16)
+  createdAt   DateTime  @default(now())
+  readAt      DateTime?
+
+  gym Gym @relation(fields: [gymId], references: [id], onDelete: Cascade)
+
+  @@index([gymId, createdAt])
+  @@index([status, createdAt])
+  @@map("gym_improvement_requests")
 }
 
 model GymStaff {
@@ -972,6 +997,11 @@ model GymPlan {
   name      String
   duration  GymPlanDuration @default(MONTHLY)
   price     Int             @default(0)
+  // Tipo de membresía: individual | pareja | familiar | estudiante | otro.
+  kind      String          @default("individual") @db.VarChar(16)
+  // Oferta por tiempo limitado: precio promocional y hasta cuándo vale. null = sin oferta.
+  offerPrice Int?
+  offerUntil DateTime?
   active    Boolean         @default(true)
   createdAt DateTime        @default(now())
 
@@ -1017,6 +1047,9 @@ model GymMember {
   idNumber       String?   @db.VarChar(40)
   branchId       String?
   planId         String?
+  // Grupo de un plan compartido (pareja / familiar): los socios con el mismo
+  // groupId son los integrantes del mismo plan. null = plan individual.
+  groupId        String?   @db.VarChar(36)
   birthDate      String?   @db.VarChar(10) // "YYYY-MM-DD"
   emergencyName  String?
   emergencyPhone String?
@@ -1049,6 +1082,7 @@ model GymMember {
 
   @@unique([gymId, email])
   @@index([gymId, dueDate])
+  @@index([gymId, groupId])
   @@index([email])
   @@map("gym_members")
 }

@@ -441,6 +441,33 @@ export class GymConfigDto {
   reminderDays!: number;
 }
 
+/** Carta de mejora que el gimnasio le manda a Recallyah (Perfil → Solicitudes). */
+export class ImprovementDto {
+  @IsString()
+  @IsIn(['clientes', 'rutinas', 'clases', 'cobros', 'app', 'otro'])
+  category!: string;
+
+  @IsString()
+  @MinLength(10)
+  @MaxLength(4000)
+  message!: string;
+}
+
+/** El backoffice marca una carta como leída o atendida. */
+export class ImprovementStatusDto {
+  @IsString()
+  @IsIn(['open', 'read', 'done'])
+  status!: string;
+}
+
+/** Agregar un integrante al plan compartido (pareja / familiar) de un cliente. */
+export class GroupMemberDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  memberId!: string;
+}
+
 /** Qué sede imprimió su QR (cada sede lo marca por separado). */
 export class MarkQrPrintedDto {
   @IsString()
@@ -517,6 +544,21 @@ export class PlanDto {
   @Min(0)
   @Max(100_000_000)
   price!: number;
+
+  @IsOptional()
+  @IsIn(['individual', 'pareja', 'familiar', 'estudiante', 'otro'])
+  kind?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100_000_000)
+  offerPrice?: number | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  offerUntil?: string | null;
 
   @IsOptional()
   @IsString()

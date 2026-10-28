@@ -41,6 +41,9 @@ import {
   MemberListQueryDto,
   BranchDto,
   GymConfigDto,
+  GroupMemberDto,
+  ImprovementDto,
+  ImprovementStatusDto,
   ImportMembersDto,
   MarkQrPrintedDto,
   PayDto,
@@ -185,6 +188,20 @@ export class GymMembersController {
   @HttpCode(200)
   restore(@CurrentGym() gym: GymContext, @Param('id') id: string) {
     return this.members.restore(gym, id);
+  }
+
+  /** Agrega a otro cliente como integrante del plan en pareja / familiar de este. */
+  @Post('members/:id/group')
+  @GymPerm('members:write')
+  @HttpCode(200)
+  linkGroup(@CurrentGym() gym: GymContext, @Param('id') id: string, @Body() dto: GroupMemberDto) {
+    return this.members.linkGroupMember(gym, id, dto.memberId);
+  }
+
+  @Delete('members/:id/group/:memberId')
+  @GymPerm('members:write')
+  unlinkGroup(@CurrentGym() gym: GymContext, @Param('id') id: string, @Param('memberId') memberId: string) {
+    return this.members.unlinkGroupMember(gym, id, memberId);
   }
 }
 
@@ -405,6 +422,21 @@ export class GymSettingsController {
     return this.settings.onboarding(gym, branchId || undefined);
   }
 
+  /** Solicitudes de mejora que este gimnasio ya mandó (su historial). */
+  @Get('improvements')
+  @GymPerm('settings')
+  improvements(@CurrentGym() gym: GymContext) {
+    return this.settings.listImprovements(gym);
+  }
+
+  /** El gimnasio manda una carta pidiendo una mejora; llega al backoffice. */
+  @Post('improvements')
+  @GymPerm('settings')
+  @HttpCode(200)
+  sendImprovement(@CurrentGym() gym: GymContext, @Body() dto: ImprovementDto) {
+    return this.settings.submitImprovement(gym, dto);
+  }
+
   @Post('qr/printed')
   @GymPerm('settings')
   @HttpCode(200)
@@ -549,5 +581,20 @@ export class AdminGymsController {
   async founder(@Param('id') id: string, @Body() dto: FounderDto, @CurrentAdminRegion() region: AdminRegion | null, @CurrentUser() user: AuthUser) {
     await this.settings.assertGymInRegion(id, region);
     return this.settings.setFounder(id, dto.founder, user.email);
+  }
+
+  /** Cartas de mejora que mandaron los gimnasios (Board → Perfil → Solicitudes). */
+  @Get('improvements')
+  @AdminRoles('admin:gyms')
+  improvements(@CurrentAdminRegion() region: AdminRegion | null) {
+    return this.settings.listImprovementsForAdmin(region);
+  }
+
+  /** Marca una carta como leída o atendida. */
+  @Post('improvements/:id/status')
+  @AdminRoles('admin:gyms')
+  @HttpCode(200)
+  improvementStatus(@Param('id') id: string, @Body() dto: ImprovementStatusDto, @CurrentAdminRegion() region: AdminRegion | null) {
+    return this.settings.setImprovementStatus(id, dto.status, region);
   }
 }

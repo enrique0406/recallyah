@@ -42,6 +42,13 @@ export class GymJoinController {
     await this.join.markSeen(user.userId, id);
   }
 
+  // GET /gym-join/membership → gimnasio del que es socio y hasta cuándo pagó.
+  // Va ANTES de `:token`, si no la ruta `:token` se lo tragaría.
+  @Get('membership')
+  membership(@CurrentUser() user: AuthUser) {
+    return this.join.membership(user.userId);
+  }
+
   @Get(':token')
   preview(@CurrentUser() user: AuthUser, @Param('token') token: string) {
     return this.join.preview(user.userId, token);
