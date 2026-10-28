@@ -18,6 +18,7 @@ export default {
     "agregarAmigo": "Agregar amigo",
     "yaAmigos": "Ya son amigos",
     "jugadorLiga": "Jugador de la liga",
+    "posicion": "Posición",
     "crear": "Crear un reto",
     "unirme": "Unirme a un reto",
     "codigo": "Código del reto",

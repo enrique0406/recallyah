@@ -18,6 +18,7 @@ export default {
     "agregarAmigo": "Add friend",
     "yaAmigos": "Already friends",
     "jugadorLiga": "League player",
+    "posicion": "Rank",
     "crear": "Create a challenge",
     "unirme": "Join a challenge",
     "codigo": "Challenge code",

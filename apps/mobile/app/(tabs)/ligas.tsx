@@ -64,7 +64,12 @@ function GlobalTab({ styles }: { styles: Styles }) {
   // Tocar a alguien abre su perfil en una pantalla aparte (no un modal).
   const abrirPerfil = (r: LigaRanked) => {
     const persona = !!r.userId && !r.isBot;
-    const q = new URLSearchParams({ name: r.displayName ?? "", avatar: r.avatar ?? botAvatar(r.displayName), xp: String(r.xp), ...(persona ? {} : { bot: "1" }) });
+    const q = new URLSearchParams({
+      name: r.displayName ?? "",
+      avatar: r.avatar ?? botAvatar(r.displayName),
+      xp: String(r.xp),
+      ...(persona ? {} : { bot: "1", rank: String(r.rank), liga: board?.league?.name ?? "", tier: String(board?.league?.tier ?? 1) }),
+    });
     router.push(`/perfil/${persona ? r.userId : r.participantId}?${q.toString()}` as unknown as Href);
   };
 
