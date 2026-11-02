@@ -20,7 +20,8 @@ import { CurrentUser } from '../../../../shared/auth/current-user.decorator';
 const COOKIE_NAME = 'session';
 const COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 días
 
-// Rate limit estricto en auth: máx 10 intentos / 60s por IP (anti fuerza bruta).
+type AuthResponse = PublicUser & { token: string };
+
 @Throttle({ default: { ttl: 60000, limit: 10 } })
 @Controller('auth')
 export class AuthController {
@@ -33,10 +34,10 @@ export class AuthController {
   async register(
     @Body() dto: RegisterDto,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<PublicUser> {
+  ): Promise<AuthResponse> {
     const { user, token } = await this.auth.register(dto.email, dto.password, dto.name);
     this.setSessionCookie(res, token);
-    return user;
+    return { ...user, token };
   }
 
   @Post('login')
@@ -44,10 +45,10 @@ export class AuthController {
   async login(
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<PublicUser> {
+  ): Promise<AuthResponse> {
     const { user, token } = await this.auth.login(dto.email, dto.password);
     this.setSessionCookie(res, token);
-    return user;
+    return { ...user, token };
   }
 
   @Post('google')
@@ -55,10 +56,10 @@ export class AuthController {
   async google(
     @Body() dto: GoogleDto,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<PublicUser> {
+  ): Promise<AuthResponse> {
     const { user, token } = await this.auth.loginWithGoogle(dto.idToken);
     this.setSessionCookie(res, token);
-    return user;
+    return { ...user, token };
   }
 
   @Post('logout')

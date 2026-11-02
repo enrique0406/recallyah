@@ -25,10 +25,27 @@ async function bootstrap(): Promise<void> {
   const config = app.get(ConfigService);
   validateConfig(config);
 
-  // Cabeceras de seguridad. crossOriginResourcePolicy off para no romper el
-  // consumo del API desde el frontend en otro puerto/host de la LAN.
   app.use(helmet({ crossOriginResourcePolicy: false }));
+
+  // Sin ETag, Express no manda 304 con body vacío a clientes sin caché HTTP
+  // (apps nativas) — siempre devuelve el JSON completo.
+  app.getHttpAdapter().getInstance().set('etag', false);
+
   app.use(cookieParser());
+
+  // TEMPORAL — diagnóstico de "no carga nada" desde la app móvil. Quitar
+  // una vez confirmado el origen. No loguea el valor del token.
+  app.use((req: any, res: any, next: any) => {
+    const hasAuth = typeof req.headers['authorization'] === 'string';
+    const authPrefix = hasAuth ? req.headers['authorization'].slice(0, 7) : null;
+    const start = Date.now();
+    res.on('finish', () => {
+      new Logger('DiagReq').log(
+        `${req.method} ${req.originalUrl} auth=${hasAuth}(${authPrefix}) origin=${req.headers['origin'] ?? '-'} ua=${req.headers['user-agent'] ?? '-'} -> ${res.statusCode} (${Date.now() - start}ms)`,
+      );
+    });
+    next();
+  });
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
     new ValidationPipe({
@@ -38,20 +55,20 @@ async function bootstrap(): Promise<void> {
     }),
   );
 
-  const allowed = (config.get<string>('CORS_ORIGIN') ?? 'http://localhost:5173').split(',');
-  // Permite los orígenes configurados + cualquier equipo de la LAN privada
-  // (localhost y rangos 10/172.16-31/192.168, en cualquier puerto), para acceder
-  // desde un dispositivo externo en la misma red. No abre a la internet pública.
+  const corsRaw = config.get<string>('CORS_ORIGIN') ?? 'http://localhost:5173';
   const lanOrigin =
     /^https?:\/\/(localhost|127\.0\.0\.1|[\w-]+\.local|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|192\.168\.\d+\.\d+)(:\d+)?$/;
   app.enableCors({
-    origin: (
-      origin: string | undefined,
-      cb: (err: Error | null, allow?: boolean) => void,
-    ) => {
-      if (!origin || allowed.includes(origin) || lanOrigin.test(origin)) cb(null, true);
-      else cb(new Error(`Origen no permitido por CORS: ${origin}`), false);
-    },
+    origin: corsRaw.trim() === '*'
+      ? true
+      : (
+          origin: string | undefined,
+          cb: (err: Error | null, allow?: boolean) => void,
+        ) => {
+          const allowed = corsRaw.split(',');
+          if (!origin || allowed.includes(origin) || lanOrigin.test(origin)) cb(null, true);
+          else cb(new Error(`Origen no permitido por CORS: ${origin}`), false);
+        },
     credentials: true,
   });
 
