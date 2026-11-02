@@ -54,3 +54,6 @@ frontend/ios/App/App/capacitor.config.json
 frontend/ios/App/App/capacitor.plugins.json
 frontend/ios/App/Podfile.lock
 .vercel/
+
+# Marketing — capturas generadas (regenerables, muy pesadas para git)
+marketing/play-store/out/
