@@ -1,0 +1,19 @@
+{
+  "name": "recallyah-video",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "remotion studio",
+    "build": "remotion render src/index.ts Proximamente out/proximamente.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.250",
+    "@types/react": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.250"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
+}
