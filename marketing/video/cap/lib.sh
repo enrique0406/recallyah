@@ -1,0 +1,2 @@
+tap(){ osascript -e 'tell application "DeviceHub" to activate' >/dev/null 2>&1; sleep 0.5; F=$(osascript -e 'tell application "System Events" to get name of first process whose frontmost is true'); if [ "$F" != "DeviceHub" ]; then echo "ABORT front=$F"; return 1; fi; osascript -l JavaScript /Users/Oscar/recallyah-video/cap/tap.js $1 $2 >/dev/null; }
+park(){ osascript -l JavaScript -e 'ObjC.import("CoreGraphics"); $.CGWarpMouseCursorPosition({x:5,y:5}); 1' >/dev/null; }
