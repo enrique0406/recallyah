@@ -14,6 +14,10 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  // Manifiesto de build: lo usa scripts/prerender.mjs para resolver imports de
+  // assets (ej. la imagen del gecko en LandingPage) a su archivo con hash,
+  // ya que el SSR de prerender corre fuera del pipeline de build del cliente.
+  build: { manifest: true },
   // host: true => escucha en 0.0.0.0 para acceder desde otros equipos de la LAN
   // (ej. el celular en la misma red). allowedHosts permite los nombres DNS internos.
   server: {

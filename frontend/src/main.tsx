@@ -8,6 +8,9 @@ import AuthScreen from '@/features/auth/screens/AuthScreen';
 import LandingPage from '@/features/landing/LandingPage';
 import PrivacyScreen from '@/features/legal/screens/PrivacyScreen';
 import TermsScreen from '@/features/legal/screens/TermsScreen';
+import ComparativasPage from '@/features/landing/content/ComparativasPage';
+import BlogIndexPage from '@/features/landing/content/BlogIndexPage';
+import HabitoQueDuraPost from '@/features/landing/content/HabitoQueDuraPost';
 import { useStore } from '@/data/store';
 import { useTheme } from '@/data/theme';
 import { fetchSession, UNAUTHORIZED_EVENT, type AuthUser } from '@/data/auth';
@@ -116,6 +119,9 @@ function Root() {
         <Route path="/auth" element={<AuthScreen onAuthed={handleAuthed} />} />
         <Route path="/legal/privacidad" element={<PrivacyScreen />} />
         <Route path="/legal/terminos" element={<TermsScreen />} />
+        <Route path="/comparativas" element={<ComparativasPage />} />
+        <Route path="/blog" element={<BlogIndexPage />} />
+        <Route path="/blog/como-crear-un-habito-que-dure" element={<HabitoQueDuraPost />} />
         <Route path="*" element={<LandingPage />} />
       </Routes>
     );

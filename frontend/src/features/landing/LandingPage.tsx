@@ -298,7 +298,7 @@ export default function LandingPage() {
       {/* Topbar */}
       <header className="landing-topbar">
         <button className="landing-topbar__brand" onClick={() => window.scrollTo({ top: 0 })}>
-          <img src={logoUrl} alt="" />
+          <img src={logoUrl} alt="Recallyah" />
           <span>Recallyah</span>
         </button>
         <nav className="landing-topbar__nav">
@@ -506,7 +506,7 @@ export default function LandingPage() {
         <div className="landing-footer__top">
           <div className="landing-footer__brand">
             <div className="landing-footer__logo">
-              <img src={logoUrl} alt="" />
+              <img src={logoUrl} alt="Recallyah" />
               <span>Recallyah</span>
             </div>
             <p>Un sistema claro para organizar tu día, reducir el ruido mental y ejecutar con enfoque.</p>
@@ -518,6 +518,8 @@ export default function LandingPage() {
               <button onClick={() => scrollTo('beneficios')}>Beneficios</button>
               <button onClick={() => scrollTo('precios')}>Planes</button>
               <button onClick={() => scrollTo('preguntas')}>Preguntas</button>
+              <button onClick={() => navigate('/comparativas')}>Comparativa con otras apps</button>
+              <button onClick={() => navigate('/blog')}>Blog</button>
             </div>
             <div>
               <h4>Legal</h4>

@@ -133,7 +133,7 @@ export default function AuthScreen({ onAuthed }: { onAuthed: (u: AuthUser) => vo
 
         <section className="auth-card">
           <div className="auth-brand">
-            <img src="/logo.png" alt="" />
+            <img src="/logo.png" alt="Recallyah" />
             <span>Recallyah</span>
           </div>
 
