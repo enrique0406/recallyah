@@ -1,7 +1,6 @@
 import type { IconName } from '../ui/Icon';
 import type { IllustrationName } from '../ui/illustrations';
 import type { ShotKey } from '../ui/shots';
-import type { PhotoKey } from '../ui/photos';
 import type { AppShotKey } from '../../shared/appShots';
 
 // Forma del contenido de /gimnasios. Todo el texto vive en content/<idioma>.ts
@@ -43,67 +42,22 @@ export interface GymContent {
   hero: Title & {
     /** Sello grande de la prueba gratis. */
     trial: { big: string; small: string };
-    kicker: string;
+    kicker?: string;
     sub: string;
     primary: Cta;
-    secondary: Cta;
+    secondary?: Cta;
     /** Dónde opera hoy (línea bajo los botones). */
-    availability: string;
+    availability?: string;
     shot: ShotKey;
     shotAlt: string;
+    /** Si hay captura de la app, va en un teléfono en vez de la del panel. */
+    appShot?: AppShotKey;
     /** Video de 1 minuto: si hay `src` reemplaza la captura. */
     video?: { src: string; poster?: string };
   };
 
-  band: { title: string; items: { icon: IconName; label: string }[] };
-
-  /** Lo que reemplaza + "nos adaptamos a su gimnasio". */
-  replace: Title & {
-    sub: string;
-    old: { icon: IconName; label: string }[];
-    oldCaption: string;
-    newTitle: string;
-    newText: string;
-    adapt: { title: string; text: string; points: string[] };
-  };
-
-  /** Franja grande de la prueba gratis. */
-  trial: { big: string; unit: string; title: string; text: string; cta: Cta; note: string };
-
-  overview: Title & {
-    link: { label: string; href: string };
-    shot: ShotKey;
-    shotAlt: string;
-    /** Captura de la app: lo que el miembro recibe. */
-    appShot: AppShotKey;
-    appAlt: string;
-    floats: Note[];
-    stats: { value: string; label: string }[];
-    modulesTitle: string;
-    modules: { icon: IconName; label: string }[];
-    cta: Cta;
-  };
-
-  pain: Title & {
-    quotes: string[];
-    closing: string;
-    closingAccent: string;
-    notes: Note[];
-    pill: string;
-    cta: Cta;
-  };
-
   benefits: Title & {
     items: { illustration: IllustrationName; title: string; text: string }[];
-  };
-
-  tour: Title & {
-    sampleTag: string;
-    items: { id: string; icon: IconName; title: string; text: string; shot: ShotKey; alt: string }[];
-  };
-
-  segments: Title & {
-    items: { icon: IconName; photo: PhotoKey; photoAlt: string; title: string; text: string }[];
   };
 
   steps: Title & { items: { title: string; text: string }[] };

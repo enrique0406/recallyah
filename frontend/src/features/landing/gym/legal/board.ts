@@ -14,13 +14,13 @@ export const TERMS_TITLE = 'Términos y Condiciones de Recallyah Board'
 export const TERMS: TermsBlock[] = [
   {
     t: 'p',
-    text: 'Estos términos regulan el uso de **Recallyah Board**, el panel con el que un gimnasio administra sus clientes, mensualidades, rutinas y clases. Al crear su cuenta o usar el panel, usted acepta estos términos en nombre de su gimnasio.',
+    text: 'Estos términos regulan el uso de **Recallyah Board**, el panel con el que un gimnasio crea las rutinas de entrenamiento de sus clientes. Al crear su cuenta o usar el panel, usted acepta estos términos en nombre de su gimnasio.',
   },
 
   { t: 'h', text: 'Qué es Recallyah Board' },
   {
     t: 'p',
-    text: 'Es una herramienta para llevar el orden de su gimnasio: ver quién tiene la mensualidad al día, asignar rutinas que sus clientes reciben en la app de Recallyah, programar clases y manejar varias sedes desde un solo lugar. **Recallyah Board lleva el registro de los pagos, pero no cobra ni recibe el dinero de las mensualidades**: eso sigue pasando entre su gimnasio y sus clientes.',
+    text: 'Es una herramienta de rutinas para su gimnasio: usted crea las rutinas, imprime un código QR y sus clientes lo escanean para verlas en la app de Recallyah, con rachas que los mantienen entrenando. **Recallyah Board lleva el registro de los pagos, pero no cobra ni recibe el dinero de las mensualidades**: eso sigue pasando entre su gimnasio y sus clientes.',
   },
 
   { t: 'h', text: 'Quién puede usarlo' },
@@ -55,7 +55,7 @@ export const TERMS: TermsBlock[] = [
   { t: 'li', text: 'Mientras tanto, la baja se puede **cancelar**. Un cliente eliminado se puede restaurar.' },
 
   { t: 'h', text: 'Prueba gratis y precio' },
-  { t: 'li', text: 'La prueba gratis dura **14 días** y no tiene costo ni compromiso.' },
+  { t: 'li', text: 'La prueba gratis dura **1 mes**, no requiere tarjeta y no tiene compromiso: puede cancelar cuando quiera.' },
   { t: 'li', text: 'Después, el precio depende de la cantidad de clientes y de sedes. Cada sede tiene su propio plan. **Antes de cobrarle algo, el equipo de Recallyah le informa el precio** y usted decide si continúa.' },
   { t: 'li', text: 'Si una cuenta de pago queda sin pagar, Recallyah puede pasarla a modo de solo lectura o suspenderla, siempre avisándole antes. Sus datos no se borran por eso.' },
 

@@ -2,6 +2,7 @@ import type { GymContent } from '../content/types';
 import { Button, Heading, Shot } from '../ui/primitives';
 import { delay } from '../ui/hooks';
 import Icon from '../ui/Icon';
+import AppPhone from '../../shared/AppPhone';
 
 export default function Hero({ c, waText, demoText }: { c: GymContent['hero']; waText: string; demoText: string }) {
   return (
@@ -12,22 +13,26 @@ export default function Hero({ c, waText, demoText }: { c: GymContent['hero']; w
           <b>{c.trial.big}</b>
           <span>{c.trial.small}</span>
         </p>
-        <p className="gb-hero-kicker gb-rv">{c.kicker}</p>
+        {c.kicker && <p className="gb-hero-kicker gb-rv">{c.kicker}</p>}
         <Heading as="h1" t={c} br className="gb-rv" />
         <p className="gb-hero-sub gb-rv" style={delay(0.08)}>
           {c.sub}
         </p>
         <div className="gb-hero-cta gb-rv" style={delay(0.14)}>
           <Button cta={c.primary} variant="light" size="lg" waText={waText} />
-          <Button cta={c.secondary} variant="link" waText={demoText} />
+          {c.secondary && <Button cta={c.secondary} variant="link" waText={demoText} />}
         </div>
-        <p className="gb-hero-where gb-rv" style={delay(0.18)}>
-          <Icon name="globe" />
-          {c.availability}
-        </p>
+        {c.availability && (
+          <p className="gb-hero-where gb-rv" style={delay(0.18)}>
+            <Icon name="globe" />
+            {c.availability}
+          </p>
+        )}
       </div>
       <div className="gb-hero-shot gb-rv" style={delay(0.2)}>
-        {c.video ? (
+        {c.appShot ? (
+          <AppPhone shot={c.appShot} alt={c.shotAlt} className="gb-hero-phone" />
+        ) : c.video ? (
           <video controls playsInline preload="none" poster={c.video.poster} src={c.video.src} aria-label={c.shotAlt} />
         ) : (
           <Shot shot={c.shot} alt={c.shotAlt} eager />

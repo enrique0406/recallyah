@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { GymCopy } from '../i18n/types';
-import shotInicio from '@/assets/landing/gym/home.webp';
+import shotInicio from '@/assets/landing/gym/routine-editor.webp';
 import { waLink } from './contact';
 import WhatsAppIcon from './WhatsAppIcon';
 import './gym-teaser.css';

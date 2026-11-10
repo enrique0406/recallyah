@@ -1973,3 +1973,106 @@ html:has(body.gb-theme)::-webkit-scrollbar-thumb {
 html:has(body.gb-theme)::-webkit-scrollbar-thumb:hover {
   background: #d9a441;
 }
+
+/* ===== v2: página corta, con la marca de Recallyah ===== */
+
+/* marca: isotipo como "R", "ecall" + "yah" en azul (igual que el landing de Recallyah) */
+.gb .gb-logo {
+  gap: 0;
+  font-size: 1.3rem;
+  letter-spacing: -0.02em;
+}
+.gb .gb-logo img {
+  width: clamp(2.2rem, 4vw, 2.7rem);
+  height: auto;
+  transform: rotate(-4deg);
+  margin-right: 0.05rem;
+}
+.gb .gb-logo-word {
+  white-space: nowrap;
+}
+.gb .gb-logo-word span {
+  color: #53c3f1;
+}
+.gb .gb-header.is-scrolled .gb-logo-word span {
+  color: #1f9fd6;
+}
+.gb .gb-logo b {
+  margin-left: 0.6rem;
+}
+/* menú con la tipografía del header de Recallyah */
+.gb-header nav a,
+.gb .gb-header-personas {
+  font-family: 'Schibsted Grotesk', sans-serif;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+/* portada: texto a la izquierda, teléfono con la app a la derecha */
+.gb-hero:has(.gb-hero-phone) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: center;
+  column-gap: clamp(24px, 5vw, 80px);
+  padding-inline: max(var(--gutter), calc((100vw - 1180px) / 2));
+  padding-bottom: 0;
+  text-align: left;
+}
+.gb-hero:has(.gb-hero-phone) .gb-hero-copy {
+  max-width: none;
+  margin: 0;
+  padding-bottom: 80px;
+}
+.gb-hero:has(.gb-hero-phone) .gb-hero-sub {
+  margin-left: 0;
+}
+.gb-hero:has(.gb-hero-phone) .gb-hero-cta {
+  align-items: flex-start;
+}
+.gb-hero:has(.gb-hero-phone) .gb-hero-shot {
+  height: 560px;
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: hidden;
+  padding-top: 20px;
+}
+.gb-hero-phone {
+  --app-phone-w: 290px;
+  transform: rotate(3deg);
+  transform-origin: 50% 100%;
+  box-shadow:
+    0 0 0 1.5px #3a2a34,
+    0 0 90px -10px rgba(142, 47, 75, 0.6);
+}
+@media (max-width: 880px) {
+  .gb-hero:has(.gb-hero-phone) {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .gb-hero:has(.gb-hero-phone) .gb-hero-copy {
+    padding-bottom: 40px;
+  }
+  .gb-hero:has(.gb-hero-phone) .gb-hero-sub {
+    margin-inline: auto;
+  }
+  .gb-hero:has(.gb-hero-phone) .gb-hero-cta {
+    align-items: center;
+  }
+  .gb-hero:has(.gb-hero-phone) .gb-hero-shot {
+    height: 420px;
+  }
+  .gb-hero-phone {
+    --app-phone-w: 240px;
+  }
+}
+.gb-hero:has(.gb-hero-phone) h1 {
+  font-size: clamp(2.3rem, 4.4vw, 3.6rem);
+}
+.gb-hero:has(.gb-hero-phone) {
+  padding-top: calc(120px + env(safe-area-inset-top, 0px));
+}
