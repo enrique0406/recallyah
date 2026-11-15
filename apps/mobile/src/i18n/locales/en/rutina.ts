@@ -29,6 +29,16 @@ export default {
       minutos: "{{count}} min",
       minutosSegundos: "{{m}} min {{s}} s",
     },
+    media: {
+      verComo: "See how to do {{name}}",
+      verVideo: "Watch video",
+      ampliar: "View full image",
+      cerrar: "Close",
+      notaEntrenador: "Trainer's note",
+      sinImagen: "This exercise doesn't have an image yet.",
+      imagenError: "Couldn't load the image. Check your connection.",
+      videoError: "Couldn't open the video.",
+    },
     editor: {
       nombreA11y: "Mini habit name",
       borrarA11y: "Delete {{name}}",

@@ -137,6 +137,10 @@ export const routineStepSchema = z.object({
   weightKg: z.number().nullable(),
   restSec: z.number().int().nullable(),
   note: z.string().nullable(),
+  // v2: cómo se hace el ejercicio. Los pone el gimnasio (links); opcionales para no
+  // romper snapshots de servidores que aún no los mandan.
+  mediaUrl: z.string().nullable().optional(),
+  youtubeUrl: z.string().nullable().optional(),
 });
 export type RoutineStep = z.infer<typeof routineStepSchema>;
 

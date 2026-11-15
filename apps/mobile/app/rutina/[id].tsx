@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Check, ChevronLeft, Clock, Minus, Plus, Trash2 } from "lucide-react-native";
+import { Check, ChevronLeft, Clock, Info, Minus, Plus, Trash2 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import type { DataSnapshot, RoutineStep } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
@@ -15,6 +15,8 @@ import { useSetCount } from "../../src/features/habits/useSetCount";
 import { timesPerDayOf } from "../../src/domain/lens";
 import { fmtSeconds, stepSummary } from "../../src/features/routines/stepFormat";
 import { StepHabitSheet } from "../../src/features/routines/StepHabitSheet";
+import { ExerciseMediaSheet } from "../../src/features/routines/ExerciseMediaSheet";
+import { hasExerciseMedia } from "../../src/features/routines/mediaLinks";
 import { usePlan } from "../../src/features/config/pro";
 import { dayKeyToDate, formatDayLine, timeRange, todayKey } from "../../src/domain/dates";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -168,6 +170,7 @@ export default function RoutineScreen() {
 }
 
 function StepRow({ step, count, onMark }: { step: RoutineStep; count: number; onMark: (n: number) => void }) {
+  const [mediaOpen, setMediaOpen] = useState(false);
   const t = useTheme();
   const { t: tr } = useTranslation();
   const styles = useMemo(() => makeStyles(t), [t]);
@@ -179,7 +182,14 @@ function StepRow({ step, count, onMark }: { step: RoutineStep; count: number; on
     <View style={[styles.step, done && styles.stepRowDone]}>
       <View style={[styles.stepBar, done && { backgroundColor: t.colors.done }]} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={[styles.stepName, done && styles.stepDone]}>{step.text}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Text style={[styles.stepName, done && styles.stepDone, { flexShrink: 1 }]}>{step.text}</Text>
+          {hasExerciseMedia(step) ? (
+            <Pressable onPress={() => setMediaOpen(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel={tr("rutina.media.verComo", { name: step.text })}>
+              <Info size={16} color={t.colors.accent} />
+            </Pressable>
+          ) : null}
+        </View>
         {summary ? <Text style={styles.stepSum}>{summary}</Text> : null}
         {step.note ? <Text style={styles.stepNote}>{step.note}</Text> : null}
       </View>
@@ -209,6 +219,7 @@ function StepRow({ step, count, onMark }: { step: RoutineStep; count: number; on
         })}
       </View>
     </View>
+    <ExerciseMediaSheet step={mediaOpen ? step : null} onClose={() => setMediaOpen(false)} />
     </SwipeRow>
   );
 }
