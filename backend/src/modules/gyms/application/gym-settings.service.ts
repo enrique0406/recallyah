@@ -17,6 +17,7 @@ import { newQrToken } from '../domain/qr';
 import { easyPassword } from '../domain/easy-password';
 import { billingStage, dayKey, setupStage } from '../domain/gym-billing';
 import { staffCapacity } from '../domain/staff-capacity';
+import { isPlatformOwner } from '../domain/platform-owner';
 import { GymAuditService } from './gym-audit.service';
 import { DEFAULT_EXERCISES, DEFAULT_QUESTIONS } from '../domain/defaults';
 
@@ -62,6 +63,16 @@ export class GymSettingsService {
 
   /** Gyms donde el usuario de la sesión es personal activo (selector del panel). */
   async myGyms(email: string) {
+    // Dueño de la plataforma: ve TODOS los gimnasios activos, como dueño.
+    if (isPlatformOwner(email)) {
+      const all = await this.prisma.gym.findMany({
+        where: { disabledAt: null },
+        select: { id: true, name: true, color: true },
+        orderBy: { createdAt: 'asc' },
+      });
+      const perms = resolvePermissions('OWNER', null);
+      return all.map((g) => ({ id: g.id, name: g.name, color: g.color, role: 'OWNER' as const, permissions: perms }));
+    }
     const rows = await this.prisma.gymStaff.findMany({
       where: { email: email.trim().toLowerCase(), removedAt: null, gym: { disabledAt: null } },
       select: { role: true, permissions: true, gym: { select: { id: true, name: true, color: true } } },
@@ -403,6 +414,34 @@ export class GymSettingsService {
     void this.audit.log(g.id, actorEmail, 'admin', 'gym.create', { ownerEmail });
     this.invalidatePlatformCache();
     return { ...g, email: ownerEmail, password, existingAccount: Boolean(existing) };
+  }
+
+  /**
+   * Contraseña perdida ANTES del primer ingreso: Recallyah genera otra temporal
+   * para el dueño (se muestra una vez, vuelve a pedir cambiarla). Solo si la
+   * cuenta sigue con `mustChangePassword`: si el dueño ya eligió la suya, esta
+   * ruta NO la pisa (usa "¿Olvidó su contraseña?"), y menos una cuenta de
+   * Recallyah que ya existía antes del gimnasio.
+   */
+  async resetOwnerPassword(gymId: string, actorEmail: string) {
+    const owner = await this.prisma.gymStaff.findFirst({
+      where: { gymId, role: 'OWNER' },
+      orderBy: { createdAt: 'asc' },
+      select: { email: true },
+    });
+    if (!owner) throw new NotFoundException('Este gimnasio no tiene dueño.');
+    const user = await this.prisma.user.findUnique({ where: { email: owner.email }, select: { id: true, mustChangePassword: true } });
+    if (!user) throw new NotFoundException('El dueño no tiene cuenta de Recallyah.');
+    if (!user.mustChangePassword) {
+      throw new ConflictException('El dueño ya eligió su propia contraseña. Que use «¿Olvidó su contraseña?» al entrar.');
+    }
+    const password = easyPassword();
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash: await bcrypt.hash(password, BCRYPT_ROUNDS), tokenVersion: { increment: 1 }, mustChangePassword: true },
+    });
+    void this.audit.log(gymId, actorEmail, 'admin', 'gym.owner-password-reset', { ownerEmail: owner.email });
+    return { email: owner.email, password };
   }
 
   /**

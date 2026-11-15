@@ -2,7 +2,11 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { GymJoinService } from './gym-join.service';
 import { GymAuditService } from './gym-audit.service';
 import { isDayKey } from '../domain/membership';
-import type { GymMuscleGroup, Prisma } from '@prisma/client';
+import type { GymMuscleGroup, GymRoutineLevel, Prisma } from '@prisma/client';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
+import { EXERCISE_LIBRARY } from '../domain/exercise-library';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
 import type { GymContext } from '../infrastructure/http/gym.guard';
 
@@ -10,10 +14,17 @@ export interface ExerciseInput {
   name: string;
   muscleGroup: GymMuscleGroup;
   mediaUrl?: string | null;
+  youtubeUrl?: string | null;
 }
+
+const FOCUS_LABEL: Record<string, string> = { LEGS: 'Pierna', CHEST: 'Pecho', BACK: 'Espalda', ARMS: 'Brazo', FULL_BODY: 'Full body' };
+const LEVEL_LABEL: Record<GymRoutineLevel, string> = { BEGINNER: 'Principiante', INTERMEDIATE: 'Promedio', ADVANCED: 'Avanzado' };
 
 export interface RoutineInput {
   name: string;
+  /** Enfoque y nivel del asistente; con ambos, el nombre se genera solo. */
+  focus?: GymMuscleGroup | null;
+  level?: GymRoutineLevel | null;
   /** Sede para la que sirve; null = todas. Sin esta clave no se cambia. */
   branchId?: string | null;
   blocks: Array<{
@@ -36,7 +47,7 @@ const routineInclude = {
     include: {
       exercises: {
         orderBy: { order: 'asc' },
-        include: { exercise: { select: { id: true, name: true, muscleGroup: true, mediaUrl: true } } },
+        include: { exercise: { select: { id: true, name: true, muscleGroup: true, mediaUrl: true, youtubeUrl: true } } },
       },
     },
   },
@@ -63,7 +74,7 @@ export class GymRoutinesService {
   listExercises(gym: GymContext) {
     return this.prisma.gymExercise.findMany({
       where: { gymId: gym.gymId, deletedAt: null },
-      select: { id: true, name: true, muscleGroup: true, mediaUrl: true },
+      select: { id: true, name: true, muscleGroup: true, mediaUrl: true, youtubeUrl: true },
       orderBy: [{ muscleGroup: 'asc' }, { name: 'asc' }],
     });
   }
@@ -75,15 +86,16 @@ export class GymRoutinesService {
         name: input.name.trim(),
         muscleGroup: input.muscleGroup,
         mediaUrl: input.mediaUrl?.trim() || null,
+        youtubeUrl: input.youtubeUrl?.trim() || null,
       },
-      select: { id: true, name: true, muscleGroup: true, mediaUrl: true },
+      select: { id: true, name: true, muscleGroup: true, mediaUrl: true, youtubeUrl: true },
     });
   }
 
   /** Importar ejercicios desde Excel: los que ya existen (mismo nombre) se omiten. */
   async importExercises(gym: GymContext, rows: Array<{ name?: unknown; muscleGroup?: unknown; mediaUrl?: unknown }>) {
     const norm = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-    const groups = new Set<string>(['CHEST', 'BACK', 'LEGS', 'SHOULDERS', 'ARMS', 'CORE', 'CARDIO']);
+    const groups = new Set<string>(['CHEST', 'BACK', 'LEGS', 'SHOULDERS', 'ARMS', 'CORE', 'CARDIO', 'FULL_BODY']);
     const existing = await this.prisma.gymExercise.findMany({ where: { gymId: gym.gymId, deletedAt: null }, select: { name: true } });
     const seen = new Set(existing.map((e) => norm(e.name)));
     const data: Array<{ gymId: string; name: string; muscleGroup: GymMuscleGroup; mediaUrl: string | null }> = [];
@@ -103,6 +115,46 @@ export class GymRoutinesService {
     return { created: data.length, skipped };
   }
 
+  /** Imagen propia de un ejercicio: se valida por contenido (no por nombre) y se guarda con nombre aleatorio. */
+  async saveExerciseImage(gym: GymContext, file?: { buffer: Buffer }) {
+    if (!file?.buffer?.length) throw new BadRequestException('Elija una imagen');
+    const b = file.buffer;
+    const ext =
+      b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff
+        ? 'jpg'
+        : b.subarray(0, 4).toString('hex') === '89504e47'
+          ? 'png'
+          : b.subarray(0, 4).toString('ascii') === 'GIF8'
+            ? 'gif'
+            : b.subarray(0, 4).toString('ascii') === 'RIFF' && b.subarray(8, 12).toString('ascii') === 'WEBP'
+              ? 'webp'
+              : null;
+    if (!ext) throw new BadRequestException('La imagen debe ser JPG, PNG, GIF o WEBP');
+    const dir = join(process.cwd(), 'assets', 'uploads', gym.gymId);
+    await mkdir(dir, { recursive: true });
+    const name = `${randomUUID()}.${ext}`;
+    await writeFile(join(dir, name), b);
+    const base = (process.env.PUBLIC_API_URL ?? 'http://localhost:8787').replace(/\/$/, '');
+    return { url: `${base}/media/uploads/${gym.gymId}/${name}` };
+  }
+
+  /** Carga la biblioteca base (con imagen de referencia). Idempotente: omite los nombres que ya existen. */
+  async seedBaseLibrary(gym: GymContext) {
+    const norm = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+    const base = (process.env.PUBLIC_API_URL ?? 'http://localhost:8787').replace(/\/$/, '');
+    const existing = await this.prisma.gymExercise.findMany({ where: { gymId: gym.gymId, deletedAt: null }, select: { id: true, name: true, mediaUrl: true } });
+    const byName = new Map(existing.map((e) => [norm(e.name), e]));
+    const data: Array<{ gymId: string; name: string; muscleGroup: GymMuscleGroup; mediaUrl: string }> = [];
+    for (const e of EXERCISE_LIBRARY) {
+      const mediaUrl = `${base}/media/exercises/${e.file}`;
+      const have = byName.get(norm(e.name));
+      if (!have) data.push({ gymId: gym.gymId, name: e.name, muscleGroup: e.muscleGroup, mediaUrl });
+      else if (!have.mediaUrl) await this.prisma.gymExercise.update({ where: { id: have.id }, data: { mediaUrl } });
+    }
+    if (data.length) await this.prisma.gymExercise.createMany({ data });
+    return { created: data.length, skipped: EXERCISE_LIBRARY.length - data.length };
+  }
+
   async updateExercise(gym: GymContext, id: string, input: ExerciseInput) {
     await this.mustOwnExercise(gym, id, false);
     return this.prisma.gymExercise.update({
@@ -111,8 +163,9 @@ export class GymRoutinesService {
         name: input.name.trim(),
         muscleGroup: input.muscleGroup,
         mediaUrl: input.mediaUrl?.trim() || null,
+        youtubeUrl: input.youtubeUrl?.trim() || null,
       },
-      select: { id: true, name: true, muscleGroup: true, mediaUrl: true },
+      select: { id: true, name: true, muscleGroup: true, mediaUrl: true, youtubeUrl: true },
     });
   }
 
@@ -163,6 +216,8 @@ export class GymRoutinesService {
     return routines.map((r) => ({
       id: r.id,
       name: r.name,
+      focus: r.focus,
+      level: r.level,
       branchId: r.branchId,
       updatedAt: r.updatedAt,
       blocks: r.blocks.length,
@@ -183,8 +238,9 @@ export class GymRoutinesService {
 
   async create(gym: GymContext, input: RoutineInput) {
     await this.assertExercises(gym, input);
+    const meta = routineMeta(input);
     const r = await this.prisma.gymRoutine.create({
-      data: { gymId: gym.gymId, name: input.name.trim(), isTemplate: true, branchId: await this.branchOrNull(gym, input.branchId), blocks: { create: blocksData(input) } },
+      data: { gymId: gym.gymId, name: meta.name, focus: meta.focus, level: meta.level, isTemplate: true, branchId: await this.branchOrNull(gym, input.branchId), blocks: { create: blocksData(input) } },
       select: { id: true },
     });
     return r;
@@ -194,11 +250,12 @@ export class GymRoutinesService {
   async replace(gym: GymContext, id: string, input: RoutineInput) {
     await this.mustOwnRoutine(gym, id);
     await this.assertExercises(gym, input);
+    const meta = routineMeta(input);
     await this.prisma.$transaction([
       this.prisma.gymRoutineBlock.deleteMany({ where: { routineId: id } }),
       this.prisma.gymRoutine.update({
         where: { id },
-        data: { name: input.name.trim(), ...(input.branchId !== undefined && { branchId: await this.branchOrNull(gym, input.branchId) }), blocks: { create: blocksData(input) } },
+        data: { name: meta.name, ...(meta.focus && { focus: meta.focus, level: meta.level }), ...(input.branchId !== undefined && { branchId: await this.branchOrNull(gym, input.branchId) }), blocks: { create: blocksData(input) } },
       }),
     ]);
     return { id };
@@ -210,6 +267,8 @@ export class GymRoutinesService {
       data: {
         gymId: gym.gymId,
         name: `${src.name} (copia)`,
+        focus: src.focus,
+        level: src.level,
         isTemplate: true,
         branchId: src.branchId,
         blocks: { create: blocksData(src) },
@@ -274,6 +333,8 @@ export class GymRoutinesService {
           data: {
             gymId: gym.gymId,
             name: tpl.name,
+            focus: tpl.focus,
+            level: tpl.level,
             isTemplate: false,
             sourceId: tpl.id,
             blocks: { create: blocksData(tpl) },
@@ -340,6 +401,21 @@ export class GymRoutinesService {
   }
 }
 
+/**
+ * Estructura fija: rutina → día → ejercicios (planos). Con enfoque y nivel, el nombre
+ * se genera y cada día aparece una sola vez; no existe forma de anidar bloques.
+ */
+function routineMeta(input: RoutineInput) {
+  const { focus, level } = input;
+  if (!focus && !level) return { name: input.name.trim(), focus: null, level: null };
+  if (!focus || !level || !FOCUS_LABEL[focus] || !LEVEL_LABEL[level]) throw new BadRequestException('Elija el enfoque y el nivel de la rutina');
+  const days = input.blocks.flatMap((b) => b.days ?? []);
+  if (input.blocks.some((b) => (b.days?.length ?? 0) !== 1) || new Set(days).size !== days.length) {
+    throw new BadRequestException('Cada día de la rutina va una sola vez, con sus ejercicios');
+  }
+  return { name: `${FOCUS_LABEL[focus]} — ${LEVEL_LABEL[level]}`, focus, level };
+}
+
 const parseDays = (v: string | null): number[] => (v ? v.split(',').map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6) : []);
 
 function blocksData(input: RoutineInput) {
@@ -364,6 +440,8 @@ function toDto(r: RoutineRecord) {
   return {
     id: r.id,
     name: r.name,
+    focus: r.focus,
+    level: r.level,
     isTemplate: r.isTemplate,
     branchId: r.branchId,
     updatedAt: r.updatedAt,
@@ -377,6 +455,7 @@ function toDto(r: RoutineRecord) {
         name: e.exercise.name,
         muscleGroup: e.exercise.muscleGroup,
         mediaUrl: e.exercise.mediaUrl,
+        youtubeUrl: e.exercise.youtubeUrl,
         sets: e.sets,
         reps: e.reps,
         restSec: e.restSec,

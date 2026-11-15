@@ -7,6 +7,7 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, Logger, BadRequestException } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ConfigService } from '@nestjs/config';
+import { join } from 'node:path';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
@@ -74,6 +75,8 @@ async function bootstrap(): Promise<void> {
     });
     next();
   });
+  // Imágenes de la biblioteca de ejercicios (fuera del prefijo /api).
+  app.useStaticAssets(join(process.cwd(), 'assets'), { prefix: '/media/', maxAge: '30d' });
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
     new ValidationPipe({

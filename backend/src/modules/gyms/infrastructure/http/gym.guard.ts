@@ -14,6 +14,7 @@ import { PrismaService } from '../../../../shared/prisma/prisma.service';
 import type { AuthUser } from '../../../../shared/auth/jwt-auth.guard';
 import { localNow } from '../../../../core/domain/tz';
 import { resolvePermissions, type GymPermission } from '../../domain/permissions';
+import { isPlatformOwner } from '../../domain/platform-owner';
 import { EmailService } from '../../../../email/email.service';
 
 // Una "sesión" nueva en el Board no se vuelve a avisar/registrar si la última de
@@ -78,6 +79,26 @@ export class GymGuard implements CanActivate {
         gym: { select: { name: true, ownerEmail: true, timezone: true, disabledAt: true, reminderDays: true } },
       },
     });
+    // Dueño de la plataforma: entra a cualquier gimnasio como dueño, aunque no sea su personal.
+    if ((!staff || staff.removedAt) && isPlatformOwner(email)) {
+      const g = await this.prisma.gym.findUnique({
+        where: { id: gymId },
+        select: { timezone: true, reminderDays: true, disabledAt: true },
+      });
+      if (!g) throw new ForbiddenException('No tenés acceso a este gimnasio');
+      const permissions = resolvePermissions('OWNER', null);
+      req.gym = {
+        gymId,
+        role: 'OWNER',
+        permissions,
+        email,
+        timezone: g.timezone,
+        today: localNow(g.timezone).day,
+        reminderDays: g.reminderDays,
+      };
+      return true;
+    }
+
     // Mismo error para "no existe" y "no sos personal": no revela qué gyms existen.
     if (!staff || staff.removedAt) throw new ForbiddenException('No tenés acceso a este gimnasio');
     if (staff.gym.disabledAt) throw new ForbiddenException('Este gimnasio está suspendido');

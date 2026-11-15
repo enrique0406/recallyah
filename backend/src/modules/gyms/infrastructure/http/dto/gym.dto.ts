@@ -20,7 +20,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import { GymMuscleGroup, GymQuestionType, GymStaffRole } from '@prisma/client';
+import { GymMuscleGroup, GymQuestionType, GymRoutineLevel, GymStaffRole } from '@prisma/client';
 
 // Permisos que el dueño puede otorgar una por una.
 const PERMISSION_KEYS = ['members:write', 'members:delete', 'payments', 'routines', 'measurements', 'plans:write', 'gym:edit', 'staff:write'];
@@ -170,6 +170,11 @@ export class ExerciseDto {
   @IsUrl({ protocols: ['https', 'http'], require_protocol: true }, { message: 'El enlace debe empezar con https://' })
   @MaxLength(1024)
   mediaUrl?: string | null;
+
+  @IsOptional()
+  @IsUrl({ protocols: ['https', 'http'], require_protocol: true }, { message: 'El enlace de YouTube debe empezar con https://' })
+  @MaxLength(512)
+  youtubeUrl?: string | null;
 }
 
 export class ImportExercisesDto {
@@ -230,6 +235,14 @@ export class RoutineDto {
   @MinLength(2)
   @MaxLength(120)
   name!: string;
+
+  @IsOptional()
+  @IsIn(['LEGS', 'CHEST', 'BACK', 'ARMS', 'FULL_BODY'])
+  focus?: GymMuscleGroup | null;
+
+  @IsOptional()
+  @IsIn(['BEGINNER', 'INTERMEDIATE', 'ADVANCED'])
+  level?: GymRoutineLevel | null;
 
   @IsOptional()
   @IsString()

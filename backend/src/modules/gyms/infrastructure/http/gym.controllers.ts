@@ -10,8 +10,11 @@ import {
   Post,
   Put,
   Query,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard } from '../../../../shared/auth/jwt-auth.guard';
 import type { AuthUser } from '../../../../shared/auth/jwt-auth.guard';
 import { AdminGuard } from '../../../../shared/auth/admin.guard';
@@ -225,6 +228,19 @@ export class GymRoutinesController {
   @HttpCode(200)
   importExercises(@CurrentGym() gym: GymContext, @Body() dto: ImportExercisesDto) {
     return this.routines.importExercises(gym, dto.rows);
+  }
+
+  @Post('exercises/upload')
+  @HttpCode(200)
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 3 * 1024 * 1024, files: 1 } }))
+  uploadExerciseImage(@CurrentGym() gym: GymContext, @UploadedFile() file?: { buffer: Buffer }) {
+    return this.routines.saveExerciseImage(gym, file);
+  }
+
+  @Post('exercises/seed-base')
+  @HttpCode(200)
+  seedBaseLibrary(@CurrentGym() gym: GymContext) {
+    return this.routines.seedBaseLibrary(gym);
   }
 
   @Put('exercises/:id')
@@ -540,6 +556,15 @@ export class AdminGymsController {
   async billing(@Param('id') id: string, @Body() dto: GymBillingDto, @CurrentAdminRegion() region: AdminRegion | null, @CurrentUser() user: AuthUser) {
     await this.settings.assertGymInRegion(id, region);
     return this.settings.setBilling(id, dto, user.email);
+  }
+
+  /** Contraseña temporal nueva para el dueño que aún no entró (se muestra una vez). */
+  @Post(':id/reset-owner-password')
+  @AdminRoles('admin:gyms')
+  @HttpCode(200)
+  async resetOwnerPassword(@Param('id') id: string, @CurrentAdminRegion() region: AdminRegion | null, @CurrentUser() user: AuthUser) {
+    await this.settings.assertGymInRegion(id, region);
+    return this.settings.resetOwnerPassword(id, user.email);
   }
 
   @Post(':id/rotate-qr')

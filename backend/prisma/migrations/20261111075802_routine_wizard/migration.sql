@@ -1,0 +1,7 @@
+-- AlterTable
+ALTER TABLE `gym_exercises` ADD COLUMN `youtubeUrl` VARCHAR(512) NULL,
+    MODIFY `muscleGroup` ENUM('CHEST', 'BACK', 'LEGS', 'SHOULDERS', 'ARMS', 'CORE', 'CARDIO', 'FULL_BODY') NOT NULL;
+
+-- AlterTable
+ALTER TABLE `gym_routines` ADD COLUMN `focus` ENUM('CHEST', 'BACK', 'LEGS', 'SHOULDERS', 'ARMS', 'CORE', 'CARDIO', 'FULL_BODY') NULL,
+    ADD COLUMN `level` ENUM('BEGINNER', 'INTERMEDIATE', 'ADVANCED') NULL;

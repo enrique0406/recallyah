@@ -793,6 +793,13 @@ enum GymMuscleGroup {
   ARMS
   CORE
   CARDIO
+  FULL_BODY
+}
+
+enum GymRoutineLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
 }
 
 enum GymQuestionType {
@@ -1118,6 +1125,8 @@ model GymExercise {
   name        String
   muscleGroup GymMuscleGroup
   mediaUrl    String?        @db.VarChar(1024)
+  // Link de YouTube que pega el entrenador (opcional); mediaUrl es la imagen/GIF.
+  youtubeUrl  String?        @db.VarChar(512)
   createdAt   DateTime       @default(now())
   deletedAt   DateTime?
 
@@ -1135,6 +1144,9 @@ model GymRoutine {
   id         String    @id @default(uuid())
   gymId      String
   name       String
+  // Enfoque (LEGS/CHEST/BACK/ARMS/FULL_BODY) y nivel; el nombre sale de ambos. Null en rutinas anteriores al wizard.
+  focus      GymMuscleGroup?
+  level      GymRoutineLevel?
   isTemplate Boolean   @default(true)
   // Plantilla de la que salió esta copia (solo informativo).
   sourceId   String?
