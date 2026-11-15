@@ -22,6 +22,8 @@ export function ExerciseMediaSheet({ step, onClose }: { step: RoutineStep | null
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [full, setFull] = useState(false);
+  // Proporción real de la imagen (ancho / alto): el marco se ajusta a ella, sin barras vacías.
+  const [ratio, setRatio] = useState<number | null>(null);
 
   const image = safeHttpUrl(step?.mediaUrl);
   const video = safeHttpUrl(step?.youtubeUrl);
@@ -32,6 +34,7 @@ export function ExerciseMediaSheet({ step, onClose }: { step: RoutineStep | null
     setLoading(true);
     setFailed(false);
     setFull(false);
+    setRatio(null);
   }, [step?.id]);
 
   const watch = async () => {
@@ -49,7 +52,7 @@ export function ExerciseMediaSheet({ step, onClose }: { step: RoutineStep | null
             <Text style={styles.title}>{step.text}</Text>
             {summary ? <Text style={styles.summary}>{summary}</Text> : null}
 
-            <View style={styles.frame}>
+            <View style={[styles.frame, { aspectRatio: clampRatio(ratio) }]}>
               {poster && !failed ? (
                 <Pressable
                   style={StyleSheet.absoluteFill}
@@ -61,6 +64,10 @@ export function ExerciseMediaSheet({ step, onClose }: { step: RoutineStep | null
                     source={{ uri: poster }}
                     style={StyleSheet.absoluteFill}
                     resizeMode="contain"
+                    onLoad={(e) => {
+                      const { width, height } = e.nativeEvent.source;
+                      if (width > 0 && height > 0) setRatio(width / height);
+                    }}
                     onLoadStart={() => setLoading(true)}
                     onLoadEnd={() => setLoading(false)}
                     onError={() => setFailed(true)}
@@ -101,6 +108,9 @@ export function ExerciseMediaSheet({ step, onClose }: { step: RoutineStep | null
   );
 }
 
+// Muy alta o muy ancha no cabe bien en la hoja: se limita (la imagen sigue entera, con contain).
+const clampRatio = (r: number | null) => (r ? Math.min(2, Math.max(0.75, r)) : 4 / 3);
+
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     body: { paddingHorizontal: t.spacing.lg, paddingTop: t.spacing.md, paddingBottom: t.spacing.xl, gap: t.spacing.md },
@@ -108,7 +118,6 @@ const makeStyles = (t: Theme) =>
     summary: { fontFamily: brandFonts.body600, fontSize: 14, color: t.colors.textSoft, marginTop: -6 },
     frame: {
       width: "100%",
-      aspectRatio: 4 / 3,
       borderRadius: t.radius.md,
       overflow: "hidden",
       backgroundColor: t.colors.surface2,
