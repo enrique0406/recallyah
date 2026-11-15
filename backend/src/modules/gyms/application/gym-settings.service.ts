@@ -417,11 +417,10 @@ export class GymSettingsService {
   }
 
   /**
-   * Contraseña perdida ANTES del primer ingreso: Recallyah genera otra temporal
-   * para el dueño (se muestra una vez, vuelve a pedir cambiarla). Solo si la
-   * cuenta sigue con `mustChangePassword`: si el dueño ya eligió la suya, esta
-   * ruta NO la pisa (usa "¿Olvidó su contraseña?"), y menos una cuenta de
-   * Recallyah que ya existía antes del gimnasio.
+   * Contraseña perdida: Recallyah genera otra temporal para el dueño (se muestra
+   * una vez en el backoffice, vuelve a pedir cambiarla y cierra sus sesiones).
+   * Pisa la contraseña actual del dueño, tenga o no ya una propia: la confirmación
+   * del backoffice lo avisa.
    */
   async resetOwnerPassword(gymId: string, actorEmail: string) {
     const owner = await this.prisma.gymStaff.findFirst({
@@ -430,11 +429,8 @@ export class GymSettingsService {
       select: { email: true },
     });
     if (!owner) throw new NotFoundException('Este gimnasio no tiene dueño.');
-    const user = await this.prisma.user.findUnique({ where: { email: owner.email }, select: { id: true, mustChangePassword: true } });
+    const user = await this.prisma.user.findUnique({ where: { email: owner.email }, select: { id: true } });
     if (!user) throw new NotFoundException('El dueño no tiene cuenta de Recallyah.');
-    if (!user.mustChangePassword) {
-      throw new ConflictException('El dueño ya eligió su propia contraseña. Que use «¿Olvidó su contraseña?» al entrar.');
-    }
     const password = easyPassword();
     await this.prisma.user.update({
       where: { id: user.id },
