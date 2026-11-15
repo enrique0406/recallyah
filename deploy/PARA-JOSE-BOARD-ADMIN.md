@@ -6,23 +6,24 @@ Oscar no puede deployar el servidor: esto se hace en el VPS y en Vercel.
 ## Copiá y pegá
 
 ```
-Rama: mejoras-fase-1-3   (hay que hacer rebase antes, ver paso 1)
+Rama: mejoras-fase-1-3   (avance directo, sin rebase)
 Migraciones nuevas:
   20261111075802_routine_wizard
   20261115230000_routine_step_media
 
-Variables nuevas en backend/.env:
+Variables nuevas / a revisar en backend/.env:
   PUBLIC_API_URL            URL pública del API, sin /api al final (ej. https://api.recallyah.com)
   CORS_ORIGIN               debe incluir el dominio de Admin y el de Board
   REVENUECAT_WEBHOOK_AUTH_HEADER   (pendiente de antes; mismo valor que en RevenueCat → Webhooks)
   BREVO_*                   para los correos (avisos de login de admin, recuperar contraseña)
+  ADMIN_READ_EMAILS, ADMIN_BILLING_EMAILS     correos de los dueños de Recallyah Admin (ver Oscar)
+  ADMIN_REGION_CR_EMAILS, ADMIN_REGION_MX_EMAILS   encargados de Costa Rica y México (opcional)
 ```
 
 ## 1. Traer el código
 
-`mejoras-fase-1-3` local y remota están **divergidas** (ver `PENDIENTE-LEGAL-Y-DEPLOY.md`).
-Antes de pushear, quien tenga el repo local hace `git rebase origin/mejoras-fase-1-3`.
-No forzar el push.
+La rama local está **por delante** del remoto (3 commits) y no divergida: el push es un avance
+directo (fast-forward), no hace falta rebase.
 
 ```bash
 cd ~/recallyah
@@ -30,7 +31,7 @@ git rev-parse --short HEAD          # anotá este hash por si hay que volver
 git fetch origin && git checkout mejoras-fase-1-3 && git pull --ff-only origin mejoras-fase-1-3
 ```
 
-Si `--ff-only` falla: pará y avisá.
+Si `--ff-only` falla: pará y avisá. No fuerces merge.
 
 ## 2. Backend
 
