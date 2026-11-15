@@ -349,7 +349,7 @@ export class GymJoinService {
           include: {
             blocks: {
               orderBy: { order: 'asc' },
-              include: { exercises: { orderBy: { order: 'asc' }, include: { exercise: { select: { name: true } } } } },
+              include: { exercises: { orderBy: { order: 'asc' }, include: { exercise: { select: { name: true, mediaUrl: true, youtubeUrl: true } } } } },
             },
           },
         },
@@ -392,6 +392,8 @@ export class GymJoinService {
                   reps: ex.reps,
                   restSec: ex.restSec,
                   note: ex.note?.slice(0, 300) ?? null,
+                  mediaUrl: ex.exercise.mediaUrl?.slice(0, 1024) ?? null,
+                  youtubeUrl: ex.exercise.youtubeUrl?.slice(0, 1024) ?? null,
                 },
               });
             }

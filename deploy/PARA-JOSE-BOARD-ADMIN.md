@@ -1,0 +1,91 @@
+# Para José — Recallyah Board + Admin (producción)
+
+Cubre el backend, Recallyah Board (panel del gimnasio) y Recallyah Admin (backoffice).
+Oscar no puede deployar el servidor: esto se hace en el VPS y en Vercel.
+
+## Copiá y pegá
+
+```
+Rama: mejoras-fase-1-3   (hay que hacer rebase antes, ver paso 1)
+Migraciones nuevas:
+  20261111075802_routine_wizard
+  20261115230000_routine_step_media
+
+Variables nuevas en backend/.env:
+  PUBLIC_API_URL            URL pública del API, sin /api al final (ej. https://api.recallyah.com)
+  CORS_ORIGIN               debe incluir el dominio de Admin y el de Board
+  REVENUECAT_WEBHOOK_AUTH_HEADER   (pendiente de antes; mismo valor que en RevenueCat → Webhooks)
+  BREVO_*                   para los correos (avisos de login de admin, recuperar contraseña)
+```
+
+## 1. Traer el código
+
+`mejoras-fase-1-3` local y remota están **divergidas** (ver `PENDIENTE-LEGAL-Y-DEPLOY.md`).
+Antes de pushear, quien tenga el repo local hace `git rebase origin/mejoras-fase-1-3`.
+No forzar el push.
+
+```bash
+cd ~/recallyah
+git rev-parse --short HEAD          # anotá este hash por si hay que volver
+git fetch origin && git checkout mejoras-fase-1-3 && git pull --ff-only origin mejoras-fase-1-3
+```
+
+Si `--ff-only` falla: pará y avisá.
+
+## 2. Backend
+
+```bash
+cd backend
+npm ci
+npx prisma migrate deploy      # aplica routine_wizard y routine_step_media
+npm run build
+pm2 restart <nombre-del-proceso>   # o el equivalente que usen
+```
+
+Las dos migraciones **solo agregan columnas** (nulas): no tocan datos existentes y se
+pueden aplicar con la app andando.
+
+## 3. Fotos de ejercicios
+
+La biblioteca base trae 114 ejercicios con foto. Las imágenes están en
+`backend/assets/exercises/` (7 MB, ya van en el repo) y el servidor las sirve en
+`/media/exercises/…`. Para que los links salgan bien hay que tener **`PUBLIC_API_URL`**
+puesto. Prueba: abrir `https://<api>/media/exercises/Cable_Hip_Adduction.jpg`.
+
+## 4. Variables y paneles en Vercel
+
+| Proyecto | Variable | Valor |
+|---|---|---|
+| Recallyah Board | `VITE_API_URL` | `https://<api>/api` |
+| Recallyah Board | `VITE_QR_BASE_URL` | `https://recallyah.com/gym` |
+| Recallyah Admin | `VITE_API_URL` | `https://<api>/api` |
+| Recallyah Admin | `VITE_BOARD_URL` | URL pública de Board |
+| Recallyah Admin | `VITE_QR_BASE_URL` | `https://recallyah.com/gym` |
+
+- **No** definir `VITE_DEV_LOGIN_EMAIL` / `VITE_DEV_LOGIN_PASSWORD` en producción
+  (son solo para desarrollo; hoy están en `recalia-admin/.env.local`, que no se sube).
+- Cookies: el panel usa token en cabecera (`X-Auth-Mode: token`), no cookie de sesión.
+  Con `CORS_ORIGIN` correcto no necesita nada más.
+
+## 5. Probar en producción (10 minutos)
+
+1. En **Admin → Gimnasios → Nuevo gimnasio**: crear uno de prueba. Debe mostrar correo + contraseña temporal.
+2. Entrar a **Board** con esos datos → pide elegir contraseña propia → entra.
+3. En Board: **Rutinas → Nueva rutina → Agregar ejercicio → Biblioteca Recallyah**: salen ejercicios **con foto**.
+4. Agregar un cliente → **Medidas → Nueva medición**: calendario y "Próxima medición" funcionan.
+5. En Admin, en la ficha del gimnasio: **Generar nueva contraseña** muestra una contraseña nueva.
+6. Borrar el gimnasio de prueba.
+
+## 6. Si algo sale mal
+
+- Volver al hash anotado en el paso 1: `git checkout <hash>` + `npm run build` + reiniciar.
+- Las migraciones nuevas solo agregan columnas: no hace falta revertirlas.
+
+## Lo que NO está en este pull
+
+- La app móvil v2 (modales de imagen/video de ejercicios): vive en `recallyah-mono`,
+  rama `scaffold/monorepo-mobile`, y va por las tiendas, no por este deploy. El backend
+  ya manda `mediaUrl` y `youtubeUrl` en cada paso, así que es compatible hacia atrás
+  (las apps viejas ignoran esos campos).
+- La web pública (`recallyah.com`): sigue pendiente la política de privacidad y
+  `/borrar-cuenta` (ver `PENDIENTE-LEGAL-Y-DEPLOY.md`).

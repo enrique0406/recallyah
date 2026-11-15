@@ -36,6 +36,10 @@ export interface StepDto {
   weightKg: number | null;
   restSec: number | null;
   note: string | null;
+  /** Imagen/GIF del ejercicio (link). Solo lectura: lo pone el gimnasio. */
+  mediaUrl: string | null;
+  /** Video de YouTube del ejercicio (link). Solo lectura. */
+  youtubeUrl: string | null;
 }
 
 export interface StepCompletionDto {
@@ -245,6 +249,8 @@ function toDto(s: {
   weightKg: Prisma.Decimal | null;
   restSec: number | null;
   note: string | null;
+  mediaUrl: string | null;
+  youtubeUrl: string | null;
 }): StepDto {
   return {
     id: s.id,
@@ -257,5 +263,7 @@ function toDto(s: {
     weightKg: s.weightKg === null ? null : Number(s.weightKg),
     restSec: s.restSec,
     note: s.note,
+    mediaUrl: s.mediaUrl,
+    youtubeUrl: s.youtubeUrl,
   };
 }

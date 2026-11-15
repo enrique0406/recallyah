@@ -1295,6 +1295,10 @@ model RoutineStep {
   weightKg    Decimal? @db.Decimal(6, 1)
   restSec     Int? // descanso entre series
   note        String?  @db.VarChar(300)
+  // Cómo se hace el ejercicio (v2 de la app): imagen/GIF por link y video de YouTube.
+  // Los pone el gimnasio al asignar la rutina (viene de su biblioteca de ejercicios).
+  mediaUrl    String?  @db.VarChar(1024)
+  youtubeUrl  String?  @db.VarChar(1024)
   createdAt   DateTime @default(now())
 
   item        Item                    @relation(fields: [itemId], references: [id], onDelete: Cascade)
