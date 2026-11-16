@@ -20,6 +20,7 @@ Variables nuevas / a revisar en backend/.env:
   ADMIN_BILLING_EMAILS      los 3 correos con acceso total a Recallyah Admin (separados por coma; pedírselos a Oscar)
   ADMIN_READ_EMAILS=""      vacío: nadie más entra
   ADMIN_REGION_CR_EMAILS, ADMIN_REGION_MX_EMAILS   vacías: nadie más entra
+  GYM_DUES_ENABLED          NO ponerla (mensualidad del gym desactivada a propósito)
 
 Cuentas de Admin (una sola vez, después de poner ADMIN_BILLING_EMAILS):
   ADMIN_INITIAL_PASSWORD='<la que diga Oscar>' node scripts/set-admin-accounts.js
@@ -28,7 +29,7 @@ Cuentas de Admin (una sola vez, después de poner ADMIN_BILLING_EMAILS):
 
 ## 1. Traer el código
 
-La rama local está **por delante** del remoto (3 commits) y no divergida: el push es un avance
+La rama local está **por delante** del remoto (9 commits) y no divergida: el push es un avance
 directo (fast-forward), no hace falta rebase.
 
 ```bash
@@ -49,7 +50,7 @@ npm run build
 pm2 restart <nombre-del-proceso>   # o el equivalente que usen
 ```
 
-Las dos migraciones **solo agregan columnas** (nulas): no tocan datos existentes y se
+Las tres migraciones **solo agregan columnas** (nulas) y un índice: no tocan datos existentes y se
 pueden aplicar con la app andando.
 
 ## 3. Fotos de ejercicios
@@ -74,14 +75,20 @@ puesto. Prueba: abrir `https://<api>/media/exercises/Cable_Hip_Adduction.jpg`.
 - Cookies: el panel usa token en cabecera (`X-Auth-Mode: token`), no cookie de sesión.
   Con `CORS_ORIGIN` correcto no necesita nada más.
 
+## Orden importante
+
+Este backend va **antes** que la app 1.2.0 de las tiendas: la app nueva espera los campos
+`fromGym`, `mediaUrl` y `youtubeUrl`. Las apps viejas siguen funcionando con este backend.
+
 ## 5. Probar en producción (10 minutos)
 
 1. En **Admin → Gimnasios → Nuevo gimnasio**: crear uno de prueba. Debe mostrar correo + contraseña temporal.
 2. Entrar a **Board** con esos datos → pide elegir contraseña propia → entra.
 3. En Board: **Rutinas → Nueva rutina → Agregar ejercicio → Biblioteca Recallyah**: salen ejercicios **con foto**.
 4. Agregar un cliente → **Medidas → Nueva medición**: calendario y "Próxima medición" funcionan.
-5. En Admin, en la ficha del gimnasio: **Generar nueva contraseña** muestra una contraseña nueva.
-6. Borrar el gimnasio de prueba.
+5. Entrar a Admin con uno de los 3 correos: entra. Con cualquier otra cuenta: no entra.
+6. En Admin, en la ficha del gimnasio: **Generar nueva contraseña** muestra una contraseña nueva.
+7. Borrar el gimnasio de prueba.
 
 ## 6. Si algo sale mal
 
@@ -90,7 +97,7 @@ puesto. Prueba: abrir `https://<api>/media/exercises/Cable_Hip_Adduction.jpg`.
 
 ## Lo que NO está en este pull
 
-- La app móvil v2 (modales de imagen/video de ejercicios): vive en `recallyah-mono`,
+- La app móvil 1.2.0 (modales de imagen/video, rutinas del gym bloqueadas): vive en `recallyah-mono`,
   rama `scaffold/monorepo-mobile`, y va por las tiendas, no por este deploy. El backend
   ya manda `mediaUrl` y `youtubeUrl` en cada paso, así que es compatible hacia atrás
   (las apps viejas ignoran esos campos).
