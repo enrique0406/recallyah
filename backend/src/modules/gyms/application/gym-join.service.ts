@@ -372,9 +372,14 @@ export class GymJoinService {
         : [{ days: [0, 1, 2, 3, 4, 5, 6], name: '', blocks: r.blocks }];
       for (const g of groups) {
         await this.prisma.$transaction(async (tx) => {
-          const label = g.name || (g.days.length ? g.days.map((d) => DAY_NAMES[d]).join(', ') : '');
-          // Título de la carpeta: el nombre que le puso el entrenador (ej.: "Brazo"); si no, la rutina con sus días.
-          const text = g.name || (groups.length > 1 && label ? `${r.name} · ${label}` : r.name);
+          // El asistente de rutinas nombra cada bloque con su día ("Lunes"): eso NO es un nombre que
+          // le puso el entrenador, es solo el día. Si lo usáramos de título, todas las carpetas de
+          // todas las rutinas se llamarían "Lunes", "Martes"…, sin saber de cuál rutina son.
+          const nameIsDay = !!g.name && DAY_NAMES.includes(g.name.trim().toLowerCase());
+          const trainerName = g.name && !nameIsDay ? g.name : '';
+          const label = trainerName || (nameIsDay ? g.name.trim() : g.days.length ? g.days.map((d) => DAY_NAMES[d]).join(', ') : '');
+          // Título de la carpeta: el nombre que le puso el entrenador (ej.: "Brazo"); si no, la rutina con su día.
+          const text = trainerName || (groups.length > 1 && label ? `${r.name} · ${label}` : r.name);
           const item = await tx.item.create({
             data: { userId, text: text.slice(0, 120), isHabit: false, order: order++, days: g.days.length ? g.days : [0, 1, 2, 3, 4, 5, 6] },
           });

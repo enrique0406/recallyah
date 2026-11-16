@@ -149,6 +149,7 @@ export class GymSettingsService {
 
   async update(gym: GymContext, input: GymInfoInput) {
     const opt = (s?: string | null) => (s && s.trim() ? s.trim() : null);
+    const before = await this.prisma.gym.findUnique({ where: { id: gym.gymId }, select: { color: true } });
     await this.prisma.gym.update({
       where: { id: gym.gymId },
       data: {
@@ -184,6 +185,9 @@ export class GymSettingsService {
       });
     }
     void this.audit.log(gym.gymId, gym.email, 'board', 'gym.update');
+    // El color del gimnasio es el color de las carpetas de rutinas en la app: si cambió, se actualiza allá.
+    const newColor = opt(input.color);
+    if (newColor && newColor !== before?.color) void this.syncGymTagColor(gym.gymId, newColor).catch(() => undefined);
     return { ok: true };
   }
 
@@ -438,6 +442,25 @@ export class GymSettingsService {
     });
     void this.audit.log(gymId, actorEmail, 'admin', 'gym.owner-password-reset', { ownerEmail: owner.email });
     return { email: owner.email, password };
+  }
+
+  /**
+   * El gimnasio cambió su color: la etiqueta "gym" de quienes ya tienen sus rutinas en la app
+   * (las carpetas) toma el color nuevo. Se hace cuenta por cuenta: el color es único por
+   * cuenta, y si esa persona ya usa ese color en otra etiqueta se deja el que tenía.
+   */
+  async syncGymTagColor(gymId: string, color: string): Promise<number> {
+    const reds = await this.prisma.gymProRedemption.findMany({ where: { gymId, usedRoutines: true }, select: { userId: true } });
+    let n = 0;
+    for (const userId of new Set(reds.map((r) => r.userId))) {
+      try {
+        const r = await this.prisma.tag.updateMany({ where: { userId, name: 'gym', color: { not: color } }, data: { color } });
+        n += r.count;
+      } catch (e) {
+        if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) throw e;
+      }
+    }
+    return n;
   }
 
   /**
