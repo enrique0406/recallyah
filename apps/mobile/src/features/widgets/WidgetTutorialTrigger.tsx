@@ -7,6 +7,7 @@ import { SNAPSHOT_KEY, fetchSnapshot } from "../habits/api";
 import { incubationDayCount } from "../../domain/pet";
 import { useSkeletonWindowOpen } from "../boot/useSkeletonGate";
 import { showWidgetTutorial, WIDGET_TUTORIAL_SEEN_KEY } from "./tutorialStore";
+import { hasOwnEvents } from "../../widgets/ownEvents";
 
 const MIN_DAYS = 5;
 
@@ -48,6 +49,8 @@ export function WidgetTutorialTrigger() {
     if (Platform.OS !== "ios") return;
     if (shownThisSession.current || seen !== false || skeletonOpen || !data) return;
     if (incubationDayCount(data.appDays) < MIN_DAYS) return;
+    // Los widgets muestran solo eventos propios: sin ninguno (solo rutinas del gym) no hay nada que mostrar.
+    if (!hasOwnEvents(data)) return;
     shownThisSession.current = true;
     showWidgetTutorial();
   }, [seen, skeletonOpen, data]);

@@ -23,7 +23,6 @@ import {
   FileText,
   KeyRound,
   Languages,
-  Dumbbell,
   LayoutGrid,
   Lock,
   LogOut,
@@ -59,9 +58,11 @@ import { useExactAlarm } from "../../src/features/reminders/useExactAlarm";
 import { showWidgetTutorial } from "../../src/features/widgets/tutorialStore";
 import { HabitWidgetPickerSheet } from "../../src/features/widgets/HabitWidgetPickerSheet";
 import { WIDGETS_ENABLED } from "../../src/widgets/enabled";
+import { hasOwnEvents } from "../../src/widgets/ownEvents";
+import { useQuery } from "@tanstack/react-query";
+import { SNAPSHOT_KEY, fetchSnapshot } from "../../src/features/habits/api";
 import { openExactAlarmSettings } from "../../modules/exact-alarm";
 import { useAiConsent } from "../../src/features/assistant/consent";
-import { useGymMembership } from "../../src/features/gym/useGymMembership";
 import { GoalProgressBar } from "../../src/features/onboarding/GoalProgressBar";
 import { insigniaLocalizada, metaLocalizada } from "../../src/features/onboarding/labels";
 import { MyAvatar, MySummary } from "../../src/features/friends/MySummary";
@@ -90,11 +91,10 @@ export default function AjustesScreen() {
   const { user, signOut, setUser } = useAuth();
   const { mode, setMode, accentId, setAccent } = useThemeMode();
   const { language } = useLanguage();
-  // Membresía del gimnasio (si la cuenta está vinculada): se muestra el gym y
-  // hasta cuándo pagó su mensualidad. Si no está vinculada, no aparece nada.
-  const gymMembership = useGymMembership().data?.membership ?? null;
   const [langSheet, setLangSheet] = useState(false);
   const [habitWidgetSheet, setHabitWidgetSheet] = useState(false);
+  const { data: widgetSnap } = useQuery({ queryKey: SNAPSHOT_KEY, queryFn: fetchSnapshot });
+  const ownEvents = hasOwnEvents(widgetSnap);
 
   const [soundOn, setSoundOn] = useState(!isSoundMuted());
   // Se reconsulta al volver a la app: el permiso se concede en Ajustes del SISTEMA,
@@ -451,26 +451,8 @@ export default function AjustesScreen() {
           </View>
         )}
 
-        {/* Gimnasio: solo si la cuenta está vinculada a uno. Muestra de qué gym
-            es y hasta cuándo pagó su mensualidad (el "pagado hasta" del panel). */}
-        {gymMembership && (
-          <>
-            <Text style={styles.section}>{tr("ajustes.gimnasio.titulo")}</Text>
-            <View style={styles.proCard}>
-              <View style={styles.proHead}>
-                <Dumbbell size={18} color={t.colors.accent} />
-                <Text style={styles.proTitle}>{gymMembership.gym}</Text>
-              </View>
-              <Text style={styles.proText}>
-                {tr("ajustes.gimnasio.vence", {
-                  fecha: new Intl.DateTimeFormat(language, { day: "numeric", month: "long", year: "numeric" }).format(
-                    new Date(`${gymMembership.dueDate}T12:00:00`),
-                  ),
-                })}
-              </Text>
-            </View>
-          </>
-        )}
+        {/* (Nov 2026) La mensualidad del gimnasio se desactivó: Recallyah no lleva cobros del gym,
+            así que Ajustes ya no muestra "pagado hasta". */}
 
         {/* Eventos archivados: la "papelera" blanda. Archivar libera cupo del
             plan; desde su pantalla se restauran (vuelve a ocupar cupo) o se
@@ -566,6 +548,17 @@ export default function AjustesScreen() {
         {WIDGETS_ENABLED && (
           <>
             <Text style={styles.section}>{tr("widgets.ajustes.titulo")}</Text>
+            {/* Los widgets son de los eventos PROPIOS: las rutinas del gimnasio no salen ahí. Sin
+                ningún evento propio, en vez de las opciones se explica cuándo aparecen. */}
+            {!ownEvents ? (
+              <View style={styles.navRow}>
+                <LayoutGrid size={18} color={t.colors.textSoft} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.navTitle}>{tr("widgets.ajustes.sinEventosTitulo")}</Text>
+                  <Text style={styles.navSub}>{tr("widgets.ajustes.sinEventos")}</Text>
+                </View>
+              </View>
+            ) : (
             <View style={{ gap: t.spacing.sm }}>
               {Platform.OS === "ios" && (
                 <Pressable
@@ -594,6 +587,8 @@ export default function AjustesScreen() {
                 <ChevronRight size={18} color={t.colors.textFaint} />
               </Pressable>
             </View>
+            )}
+            <Text style={styles.widgetNote}>{tr("widgets.ajustes.soloPropios")}</Text>
           </>
         )}
 
@@ -923,6 +918,7 @@ const makeStyles = (t: Theme) =>
       paddingHorizontal: t.spacing.lg,
     },
     navTitle: { fontSize: 15, fontFamily: brandFonts.h700, color: t.colors.text },
+    widgetNote: { fontSize: 12, fontFamily: brandFonts.body600, color: t.colors.textFaint, marginTop: 6, paddingHorizontal: 4 },
     navSub: {
       fontSize: 12,
       fontFamily: brandFonts.body,

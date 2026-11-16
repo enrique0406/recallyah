@@ -25,6 +25,7 @@ import { resolveWidgetPalette, type WidgetPalette } from "./resolveWidgetPalette
 import { resolveStreakWidget, type ResolvedStreakWidget } from "./resolveStreakWidget";
 import { resolveCalendarWidget, type ResolvedCalendarWidget } from "./resolveCalendarWidget";
 import { eventsToday, resolveTodayEventsWidget, type ResolvedTodayEventsWidget } from "./resolveTodayEventsWidget";
+import { fetchOwnSnapshot, withoutGymItems } from "./ownEvents";
 
 function habitsTotalOf(items: Item[]): number {
   return items.filter((it) => it.isHabit && !it.archived).length;
@@ -64,7 +65,7 @@ export async function resolveAndroidWidgetContent(
   let snap = snapshot;
   if (!snap) {
     try {
-      snap = await fetchSnapshot();
+      snap = await fetchOwnSnapshot();
     } catch {
       return { themeId: "rana_asoma", copy: FALLBACK_OPEN_APP[language] };
     }
@@ -109,7 +110,7 @@ export async function resolveAndroidHabitMapContent(
   let snap = snapshot;
   if (!snap) {
     try {
-      snap = await fetchSnapshot();
+      snap = await fetchOwnSnapshot();
     } catch {
       return { empty: true, emptyLabel: FALLBACK_OPEN_APP[language], deepLink: "recallyah:///", ...palette };
     }
@@ -147,7 +148,7 @@ export async function resolveAndroidStreakContent(
   snapshot?: DataSnapshot,
 ): Promise<AndroidStreakContent> {
   const [language, palette] = await Promise.all([resolveWidgetLanguage(), resolveWidgetPalette()]);
-  const snap = snapshot ?? (await fetchSnapshot().catch(() => undefined));
+  const snap = snapshot ?? (await fetchOwnSnapshot().catch(() => undefined));
   const resolved = resolveStreakWidget(snap?.appDays ?? [], now, language);
   return { ...resolved, deepLink: STREAK_WIDGET_DEEP_LINK, ...palette };
 }
@@ -162,7 +163,7 @@ export async function resolveAndroidCalendarContent(
   snapshot?: DataSnapshot,
 ): Promise<AndroidCalendarContent> {
   const [language, palette] = await Promise.all([resolveWidgetLanguage(), resolveWidgetPalette()]);
-  const snap = snapshot ?? (await fetchSnapshot().catch(() => undefined));
+  const snap = snapshot ?? (await fetchOwnSnapshot().catch(() => undefined));
   const resolved = resolveCalendarWidget(snap?.items ?? [], now, language);
   return { ...resolved, deepLink: CALENDAR_WIDGET_DEEP_LINK, ...palette };
 }
@@ -181,7 +182,7 @@ export async function resolveAndroidTodayEventsContent(
   let snap = snapshot;
   if (!snap) {
     try {
-      snap = await fetchSnapshot();
+      snap = await fetchOwnSnapshot();
     } catch {
       return {
         dateLabel: "",

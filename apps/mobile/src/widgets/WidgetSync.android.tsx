@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useMemo } from "react";
 import { AppState } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { requestWidgetUpdate } from "react-native-android-widget";
@@ -21,6 +21,7 @@ import { RecallyahHabitMapWidget } from "../../widgets/RecallyahHabitMapWidget.a
 import { RecallyahStreakWidget } from "../../widgets/RecallyahStreakWidget.android";
 import { RecallyahCalendarWidget } from "../../widgets/RecallyahCalendarWidget.android";
 import { RecallyahTodayEventsWidget } from "../../widgets/RecallyahTodayEventsWidget.android";
+import { fetchOwnSnapshot, withoutGymItems } from "./ownEvents";
 
 const STATUS_WIDGET_NAME = "RecallyahStatus";
 const HABIT_MAP_WIDGET_NAME = "RecallyahHabitMap";
@@ -69,7 +70,7 @@ async function pushHabitMapToWidget(snapshot: DataSnapshot): Promise<void> {
  * próximo cambio de snapshot o vuelta de segundo plano.
  */
 export async function refreshHabitMapWidget(): Promise<void> {
-  const snapshot = await fetchSnapshot();
+  const snapshot = await fetchOwnSnapshot();
   await pushHabitMapToWidget(snapshot);
 }
 
@@ -125,7 +126,9 @@ function pushAll(snapshot: DataSnapshot): void {
 export function WidgetSync() {
   const { status } = useAuth();
   const authed = status === "authed";
-  const { data } = useQuery({ queryKey: SNAPSHOT_KEY, queryFn: fetchSnapshot, enabled: authed });
+  const { data: rawData } = useQuery({ queryKey: SNAPSHOT_KEY, queryFn: fetchSnapshot, enabled: authed });
+  // Los widgets son de los eventos propios: sin las rutinas del gimnasio.
+  const data = useMemo(() => (rawData ? withoutGymItems(rawData) : undefined), [rawData]);
   const lastPushedAt = useRef<number>(0);
 
   useEffect(() => {

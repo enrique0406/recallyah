@@ -61,7 +61,7 @@ export function SkeletonSweep({ children }: { children: ReactNode }) {
  * (`surface2`) y un brillo que lo barre. El tamaño/redondeo van por `style`,
  * como cualquier View.
  */
-export function Sk({ style }: { style?: StyleProp<ViewStyle> }) {
+export function Sk({ style, children }: { style?: StyleProp<ViewStyle>; children?: ReactNode }) {
   const t = useTheme();
   const progress = useContext(SweepCtx);
   // El ancho no se sabe hasta medir (muchas piezas son `width: "60%"`), y el
@@ -84,6 +84,7 @@ export function Sk({ style }: { style?: StyleProp<ViewStyle> }) {
           <Sweep t={t} width={w} />
         </Animated.View>
       )}
+      {children}
     </View>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useMemo } from "react";
 import { AppState } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { Asset } from "expo-asset";
@@ -42,6 +42,7 @@ import { resolveCalendarWidget } from "./resolveCalendarWidget";
 import { RecallyahCalendarWidget } from "../../widgets/RecallyahCalendarWidget";
 import { eventsToday, resolveTodayEventsWidget } from "./resolveTodayEventsWidget";
 import { RecallyahTodayEventsWidget } from "../../widgets/RecallyahTodayEventsWidget";
+import { fetchOwnSnapshot, withoutGymItems } from "./ownEvents";
 
 const DAY_CLOSE_HOUR = 22;
 
@@ -219,7 +220,7 @@ async function pushHabitMapToWidget(
  * vería en el próximo cambio de snapshot o vuelta de segundo plano.
  */
 export async function refreshHabitMapWidget(): Promise<void> {
-  const [snapshot, language] = await Promise.all([fetchSnapshot(), resolveWidgetLanguage()]);
+  const [snapshot, language] = await Promise.all([fetchOwnSnapshot(), resolveWidgetLanguage()]);
   await pushHabitMapToWidget(snapshot, new Date(), language);
 }
 
@@ -339,7 +340,9 @@ async function pushTodayEventsToWidget(
 export function WidgetSync() {
   const { status } = useAuth();
   const authed = status === "authed";
-  const { data } = useQuery({ queryKey: SNAPSHOT_KEY, queryFn: fetchSnapshot, enabled: authed });
+  const { data: rawData } = useQuery({ queryKey: SNAPSHOT_KEY, queryFn: fetchSnapshot, enabled: authed });
+  // Los widgets son de los eventos propios: sin las rutinas del gimnasio.
+  const data = useMemo(() => (rawData ? withoutGymItems(rawData) : undefined), [rawData]);
   const { language } = useLanguage();
   const lastPushedAt = useRef<number>(0);
 

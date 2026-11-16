@@ -4,6 +4,7 @@ import { ActivityIndicator, Image, Pressable, ScrollView, Share, StyleSheet, Tex
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, type Href } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { LeaguesSkeleton } from "../../src/features/boot/Skeletons";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Plus, Share2 } from "lucide-react-native";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
@@ -73,7 +74,7 @@ function GlobalTab({ styles }: { styles: Styles }) {
     router.push(`/perfil/${persona ? r.userId : r.participantId}?${q.toString()}` as unknown as Href);
   };
 
-  if (isLoading || !data) return <ActivityIndicator color={t.colors.accent} style={{ marginTop: 40 }} />;
+  if (isLoading || !data) return <LeaguesSkeleton />;
 
   const board = data.global;
   if (!board) {

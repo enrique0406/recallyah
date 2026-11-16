@@ -189,7 +189,7 @@ function StepRow({ step, count, onMark }: { step: RoutineStep; count: number; on
   return (
     <SwipeRow onSwipeRight={() => onMark(-1)} onSwipeLeft={() => onMark(-2)} leftLabel={tr("rutina.serie.desmarcar")}>
     <View style={[styles.step, done && styles.stepRowDone]}>
-      <View style={[styles.stepBar, done && { backgroundColor: t.colors.done }]} />
+      <View style={[styles.stepBar, done && { backgroundColor: t.colors.accent }]} />
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <Text style={[styles.stepName, done && styles.stepDone, { flexShrink: 1 }]}>{step.text}</Text>
@@ -409,7 +409,8 @@ const makeStyles = (t: Theme) =>
     gymBadgeText: { fontFamily: brandFonts.body600, fontSize: 12, color: t.colors.textSoft },
     progressText: { fontFamily: brandFonts.body600, fontSize: 13, color: t.colors.textSoft, marginBottom: 6 },
     track: { height: 8, borderRadius: 999, backgroundColor: t.colors.surface2, overflow: "hidden" },
-    fill: { height: "100%", borderRadius: 999, backgroundColor: t.colors.done },
+    // Series, barra y progreso van en el color del TEMA (el acento que eligió la persona), no en verde.
+    fill: { height: "100%", borderRadius: 999, backgroundColor: t.colors.accent },
     step: {
       flexDirection: "row",
       alignItems: "center",
@@ -440,7 +441,7 @@ const makeStyles = (t: Theme) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    setOn: { backgroundColor: t.colors.done, borderColor: t.colors.done },
+    setOn: { backgroundColor: t.colors.accent, borderColor: t.colors.accent },
     setText: { fontFamily: brandFonts.h700, fontSize: 13, color: t.colors.textSoft },
     empty: { textAlign: "center", color: t.colors.textFaint, fontFamily: brandFonts.body600, paddingVertical: 24 },
     addRow: { flexDirection: "row", gap: 8, alignItems: "center" },

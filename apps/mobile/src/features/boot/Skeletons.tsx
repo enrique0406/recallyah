@@ -3,63 +3,73 @@ import { StyleSheet, useWindowDimensions, View, type DimensionValue } from "reac
 import { useTheme, type Theme } from "../../theme/useTheme";
 import { Sk, SkeletonSweep, SkLine, SkRise, useSkCardStyle } from "./Skeleton";
 
-// Armazones de carga POR PANTALLA, portados del AppSkeleton del web: cada uno
-// calca la posición real de los elementos de su sección (tarjetas, zona de la
-// mascota, grilla del mes, agenda…), no un spinner genérico. Así, cuando llegan
-// los datos, el contenido aparece DONDE ya estaba su hueco y la pantalla no
-// salta.
+// Armazones de carga POR PANTALLA (rehechos nov 2026): cada uno calca la pantalla REAL de hoy —
+// mismas piezas, mismo orden, mismos tamaños—, para que al llegar los datos el contenido aparezca
+// donde ya estaba su hueco y nada salte.
 //
-// Diferencia deliberada con el web: en móvil, la cabecera de cada pantalla
-// (título, buscador, lentes) se pinta SIEMPRE — está fuera del `isLoading` —, así
-// que el skeleton cubre solo la zona de la lista. El web tiene que dibujar
-// también la cabecera porque allá el armazón reemplaza la app entera.
+//   Hoy        → tarjeta de meta + secciones con CARPETAS (pestaña arriba a la izquierda).
+//   Hábitos    → eyebrow + mascota suelta (sin caja) + "Día x de y" + puntos, tarjeta de Progreso
+//                con su cuadrícula de 15×6, y Desafíos de hoy.
+//   Notas      → cuadrícula de 2 columnas (la vista por defecto).
+//   Calendario → barra de mes + grilla + filtros + agenda.
+//   Ligas      → medalla + nombre + "termina en", premios del podio, tabla de posiciones.
 //
-// Cada armazón se envuelve en <SkeletonSweep> (el reloj compartido del shimmer)
-// y numera sus piezas de arriba abajo con `i` para el revelado en cascada.
+// Reglas de estilo (lo que antes se veía mal): nada de bloques grises gigantes; las piezas son
+// finas y redondeadas, las ilustraciones son una forma suave (no un rectángulo), y solo lleva
+// "piel de tarjeta" lo que en la pantalla real es una tarjeta.
+//
+// La cabecera de cada pantalla (título, monedas, buscador, pestañas) se pinta SIEMPRE fuera del
+// armazón: aquí va solo la zona de contenido. Cada pieza numera su `i` de arriba abajo para el
+// revelado en cascada.
 
 // -----------------------------------------------------------------------------
 // Piezas comunes
 // -----------------------------------------------------------------------------
 
-/** Tarjeta tipo rutina/hábito: check redondo + nombre + chips de meta. Calca
- *  ItemCard/HabitRow (check 36, padding 14/16, gap 12, radio 12). */
-function SkCard({
-  i,
-  width,
-  chips = 2,
-  heat = false,
-}: {
-  i: number;
-  /** Ancho de la línea del nombre: las tarjetas reales no tienen todas el mismo
-   *  largo de texto, y un armazón con todas iguales se ve artificial. */
-  width: DimensionValue;
-  chips?: number;
-  heat?: boolean;
-}) {
+/** Etiqueta de sección ("SIN HORA", "DESAFÍOS DE HOY"): línea corta y fina. */
+function SkSectionLabel({ i, width = 96 }: { i: number; width?: number }) {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
+  return <SkLine i={i} style={[s.sectionLabel, { width }]} />;
+}
+
+/** Carpeta de rutina (ItemCard de Hoy): pestaña arriba a la izquierda + cuerpo con check, nombre
+ *  y la fila de metadatos (día · #etiqueta · rutina 0/4). */
+function SkFolder({ i, width, chips = 3 }: { i: number; width: DimensionValue; chips?: number }) {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
+  return (
+    <SkRise i={i}>
+      <Sk style={s.folderTab} />
+      <Sk style={s.folderBody}>
+        <View style={s.folderRow}>
+          <View style={[s.folderCheck, { borderColor: t.colors.cardLip }]} />
+          <View style={s.folderText}>
+            <View style={[s.inkLine, { width, height: 16, backgroundColor: t.colors.cardLip }]} />
+            <View style={s.folderMeta}>
+              {[18, 46, 70].slice(0, chips).map((w, k) => (
+                <View key={k} style={[s.inkLine, { width: w, height: 10, backgroundColor: t.colors.cardLip }]} />
+              ))}
+            </View>
+          </View>
+        </View>
+      </Sk>
+    </SkRise>
+  );
+}
+
+/** Fila clásica (agenda del calendario): check redondo + nombre + una meta. */
+function SkRow({ i, width }: { i: number; width: DimensionValue }) {
   const t = useTheme();
   const s = useMemo(() => makeStyles(t), [t]);
   const card = useSkCardStyle();
-
   return (
     <SkRise i={i}>
-      <View style={[s.card, card]}>
-        <Sk style={s.check} />
-        <View style={s.cardBody}>
-          <Sk style={[s.name, { width }]} />
-          {chips > 0 && (
-            <View style={s.meta}>
-              {Array.from({ length: chips }).map((_, k) => (
-                <Sk key={k} style={[s.chip, { width: k === 0 ? 54 : 38 }]} />
-              ))}
-            </View>
-          )}
-          {heat && (
-            <View style={s.miniHeat}>
-              {Array.from({ length: 14 }).map((_, k) => (
-                <View key={k} style={[s.miniCell, { backgroundColor: t.heat[0] }]} />
-              ))}
-            </View>
-          )}
+      <View style={[s.row, card]}>
+        <Sk style={s.rowCheck} />
+        <View style={s.rowBody}>
+          <Sk style={[s.line16, { width }]} />
+          <Sk style={[s.line10, { width: 64 }]} />
         </View>
       </View>
     </SkRise>
@@ -67,36 +77,40 @@ function SkCard({
 }
 
 // -----------------------------------------------------------------------------
-// Rutinas — cabeceras de franja + tarjetas
+// Hoy — meta + carpetas
 // -----------------------------------------------------------------------------
 
-/** Dos franjas ("Mañana", "Tarde") con sus tarjetas: la forma más habitual de la
- *  lente "Hoy", que es la que abre por defecto. */
 export function RoutinesSkeleton() {
   const t = useTheme();
   const s = useMemo(() => makeStyles(t), [t]);
-  const SECTIONS: { width: DimensionValue; chips: number }[][] = [
-    [
-      { width: "62%", chips: 2 },
-      { width: "72%", chips: 1 },
-      { width: "50%", chips: 2 },
-    ],
-    [
-      { width: "66%", chips: 1 },
-      { width: "55%", chips: 0 },
-    ],
+  const card = useSkCardStyle();
+  const SECTIONS: DimensionValue[][] = [
+    ["68%", "54%", "62%"],
+    ["58%", "70%"],
   ];
-  let i = 0;
+  let i = 1;
 
   return (
     <SkeletonSweep>
       <View style={s.list}>
-        {SECTIONS.map((cards, si) => (
-          <View key={si} style={s.daypart}>
-            <SkLine i={i++} style={s.daypartHead} />
-            <View style={s.group}>
-              {cards.map((c, ci) => (
-                <SkCard key={ci} i={i++} width={c.width} chips={c.chips} />
+        {/* Tarjeta de meta ("Primera semana. Bien" + barra + "0 / 90 días"). */}
+        <SkRise i={0}>
+          <View style={[s.goalCard, card]}>
+            <Sk style={[s.line18, { width: "56%" }]} />
+            <View style={s.goalBarRow}>
+              <Sk style={s.goalBar} />
+              <Sk style={s.goalFlag} />
+            </View>
+            <Sk style={[s.line12, { width: 88 }]} />
+          </View>
+        </SkRise>
+
+        {SECTIONS.map((rows, si) => (
+          <View key={si} style={s.section}>
+            <SkSectionLabel i={i++} width={si === 0 ? 84 : 70} />
+            <View style={s.folders}>
+              {rows.map((w, ri) => (
+                <SkFolder key={ri} i={i++} width={w} />
               ))}
             </View>
           </View>
@@ -107,7 +121,7 @@ export function RoutinesSkeleton() {
 }
 
 // -----------------------------------------------------------------------------
-// Hábitos — zona de la mascota + card de progreso + filas con mini-heatmap
+// Hábitos — mascota + Progreso + Desafíos
 // -----------------------------------------------------------------------------
 
 export function HabitsSkeleton() {
@@ -115,47 +129,55 @@ export function HabitsSkeleton() {
   const s = useMemo(() => makeStyles(t), [t]);
   const card = useSkCardStyle();
   const { width } = useWindowDimensions();
-  // Mismo cálculo que PetZone: el gecko ocupa 66% del ancho de pantalla (acotado).
-  // Relativo al viewport, no un número fijo.
-  const petSize = Math.round(Math.min(300, Math.max(210, width * 0.66)));
-
-  const ROWS: DimensionValue[] = ["64%", "52%", "70%"];
-  let i = 2; // 0 y 1 los usan la zona de mascota y la card de progreso
+  // La mascota real ocupa ~1/4 del ancho; acá una forma suave de ese tamaño, no una caja.
+  const pet = Math.round(Math.min(170, Math.max(120, width * 0.36)));
 
   return (
     <SkeletonSweep>
       <View style={s.list}>
-        {/* Zona de la mascota: eyebrow + el escenario del gecko + fase + barra. */}
-        <SkRise i={0}>
-          <View style={[s.petZone, card]}>
-            <Sk style={s.petLabel} />
-            <Sk style={[s.petStage, { width: petSize, height: Math.round(petSize * 0.82) }]} />
-            <Sk style={s.petPhase} />
-            <Sk style={s.petTrack} />
+        <View style={s.petZone}>
+          <SkLine i={0} style={[s.line12, { width: 96 }]} />
+          <SkRise i={1}>
+            <Sk style={{ width: pet, height: Math.round(pet * 1.08), borderRadius: pet / 2 }} />
+          </SkRise>
+          <SkLine i={2} style={[s.line16, { width: 104 }]} />
+          <SkRise i={2} style={s.dots}>
+            {[0, 1, 2].map((k) => (
+              <Sk key={k} style={s.dot} />
+            ))}
+          </SkRise>
+        </View>
+
+        {/* Tarjeta de Progreso con la cuadrícula del año (15 × 6). */}
+        <SkRise i={3}>
+          <View style={[s.progressCard, card]}>
+            <Sk style={[s.line12, { width: 92 }]} />
+            <View style={s.heatGrid}>
+              {Array.from({ length: 6 }).map((_, r) => (
+                <View key={r} style={s.heatRow}>
+                  {Array.from({ length: 15 }).map((__, c) => (
+                    <View key={c} style={[s.heatCell, { backgroundColor: t.heat[0] }]} />
+                  ))}
+                </View>
+              ))}
+            </View>
+            <Sk style={[s.line12, { width: 96, alignSelf: "flex-end" }]} />
           </View>
         </SkRise>
 
-        {/* Card de progreso: eyebrow → cifra grande + subtítulo → divisor → metas. */}
-        <SkRise i={1}>
-          <View style={[s.progCard, card]}>
-            <Sk style={s.progLabel} />
-            <View style={s.progHero}>
-              <View style={s.progHeroText}>
-                <Sk style={s.progBig} />
-                <Sk style={s.progBigSub} />
+        <View style={s.section}>
+          <SkSectionLabel i={4} width={132} />
+          {[0, 1].map((k) => (
+            <SkRise key={k} i={5 + k}>
+              <View style={[s.challenge, card]}>
+                <Sk style={s.challengeIcon} />
+                <View style={s.challengeBody}>
+                  <Sk style={[s.line18, { width: k === 0 ? "54%" : "64%" }]} />
+                  <Sk style={[s.line12, { width: "88%" }]} />
+                  <Sk style={s.challengeBar} />
+                </View>
               </View>
-            </View>
-            <View style={[s.progDivider, { backgroundColor: t.colors.border }]} />
-            <View style={s.progMetaGroup}>
-              <Sk style={s.progMetaRow} />
-              <Sk style={[s.progMetaRow, { width: "62%" }]} />
-            </View>
-          </View>
-        </SkRise>
-
-        <View style={s.group}>
-          {ROWS.map((w, ri) => (
-            <SkCard key={ri} i={i++} width={w} chips={2} heat />
+            </SkRise>
           ))}
         </View>
       </View>
@@ -164,31 +186,33 @@ export function HabitsSkeleton() {
 }
 
 // -----------------------------------------------------------------------------
-// Notas — grupos ("Hoy", "Esta semana") con filas: punto + título + preview + tag
+// Notas — cuadrícula de 2 columnas
 // -----------------------------------------------------------------------------
 
 export function NotesSkeleton() {
   const t = useTheme();
   const s = useMemo(() => makeStyles(t), [t]);
   const card = useSkCardStyle();
-  const GROUPS = [3, 2];
+  // Alturas distintas por columna, como en la cuadrícula real (cada nota mide lo que su texto).
+  const COLS: number[][] = [
+    [3, 2, 4],
+    [2, 4, 2],
+  ];
   let i = 0;
 
   return (
     <SkeletonSweep>
-      <View style={s.notesList}>
-        {GROUPS.map((count, gi) => (
-          <View key={gi} style={s.group}>
-            <SkLine i={i++} style={s.groupTitle} />
-            {Array.from({ length: count }).map((_, ni) => (
+      <View style={s.notesGrid}>
+        {COLS.map((col, ci) => (
+          <View key={ci} style={s.notesCol}>
+            {col.map((lines, ni) => (
               <SkRise key={ni} i={i++}>
-                <View style={[s.noteRow, card]}>
-                  <Sk style={s.noteDot} />
-                  <View style={s.noteBody}>
-                    <Sk style={s.noteTitle} />
-                    <Sk style={s.notePreview} />
-                    <Sk style={s.noteTag} />
-                  </View>
+                <View style={[s.noteCard, card]}>
+                  <Sk style={[s.line16, { width: "72%" }]} />
+                  {Array.from({ length: lines }).map((_, li) => (
+                    <Sk key={li} style={[s.line10, { width: li === lines - 1 ? "58%" : "100%" }]} />
+                  ))}
+                  <Sk style={s.noteTag} />
                 </View>
               </SkRise>
             ))}
@@ -200,27 +224,11 @@ export function NotesSkeleton() {
 }
 
 // -----------------------------------------------------------------------------
-// Calendario — barra de mes + grilla de 6 semanas + filtros + agenda del día
+// Calendario — barra de mes + grilla + filtros + agenda
 // -----------------------------------------------------------------------------
 
-// Celdas con evento (el puntito debajo del número): sin ellas la grilla se ve
-// muerta y no anticipa lo que va a aparecer.
+// Días con evento (el puntito debajo): sin ellos la grilla se ve muerta.
 const CAL_DOTS = new Set([3, 8, 12, 17, 23, 29, 34]);
-
-// Orden del revelado en cascada, de arriba abajo. A diferencia de las otras
-// pantallas (una pieza = un paso), acá hay bloques que entran JUNTOS: los 7 días
-// de la cabecera comparten paso, y la grilla avanza por FILA — 42 retardos
-// distintos se leerían como ruido, no como cascada.
-const CAL_I = {
-  navPrev: 0,
-  monthTitle: 1,
-  navNext: 2,
-  weekHead: 3,
-  gridRow0: 4, // filas 4..9 (6 semanas)
-  pills: 10, // 10..13 (4 filtros)
-  dayHead: 14,
-  firstCard: 15,
-} as const;
 
 export function CalendarSkeleton() {
   const t = useTheme();
@@ -229,51 +237,104 @@ export function CalendarSkeleton() {
   return (
     <SkeletonSweep>
       <View style={s.list}>
-        {/* Barra de mes: ‹ + "Julio 2026" + › */}
         <View style={s.monthBar}>
-          <SkLine i={CAL_I.navPrev} style={s.navBtn} />
-          <SkLine i={CAL_I.monthTitle} style={s.monthTitle} />
-          <SkLine i={CAL_I.navNext} style={s.navBtn} />
+          <SkLine i={0} style={s.navBtn} />
+          <SkLine i={0} style={[s.line18, { width: 132 }]} />
+          <SkLine i={0} style={s.navBtn} />
         </View>
 
-        {/* Cabecera L M M J V S D */}
         <View style={s.weekRow}>
           {Array.from({ length: 7 }).map((_, n) => (
-            <View key={n} style={s.weekHeadCell}>
-              <SkLine i={CAL_I.weekHead} style={s.weekHead} />
+            <View key={n} style={s.weekCell}>
+              <SkLine i={1} style={s.weekHead} />
             </View>
           ))}
         </View>
 
-        {/* Grilla del mes: 6 semanas × 7 días. */}
         <View style={s.grid}>
           {Array.from({ length: 6 }).map((_, wi) => (
-            <View key={wi} style={s.gridWeek}>
-              {Array.from({ length: 7 }).map((_, ci) => (
-                <SkRise key={ci} i={CAL_I.gridRow0 + wi} style={s.cell}>
+            <View key={wi} style={s.weekRow}>
+              {Array.from({ length: 7 }).map((__, ci) => (
+                <SkRise key={ci} i={2 + wi} style={s.weekCell}>
                   <Sk style={s.dayCircle} />
-                  {CAL_DOTS.has(wi * 7 + ci) && (
-                    <View style={[s.dayDot, { backgroundColor: t.colors.textFaint }]} />
-                  )}
+                  <View style={[s.dayDot, { backgroundColor: CAL_DOTS.has(wi * 7 + ci) ? t.colors.textFaint : "transparent" }]} />
                 </SkRise>
               ))}
             </View>
           ))}
         </View>
 
-        {/* Filtro por tipo: Todos / Rutinas / Hábitos / Eventos */}
         <View style={s.pills}>
           {[58, 68, 66, 62].map((w, n) => (
-            <SkLine key={n} i={CAL_I.pills + n} style={[s.pill, { width: w }]} />
+            <SkLine key={n} i={8} style={[s.pill, { width: w }]} />
           ))}
         </View>
 
-        {/* Agenda del día seleccionado */}
-        <SkLine i={CAL_I.dayHead} style={s.dayHead} />
-        <View style={s.group}>
-          <SkCard i={CAL_I.firstCard} width="58%" chips={1} />
-          <SkCard i={CAL_I.firstCard + 1} width="68%" chips={1} />
+        <View style={s.section}>
+          <SkSectionLabel i={9} width={120} />
+          <View style={s.folders}>
+            <SkRow i={10} width="58%" />
+            <SkRow i={11} width="70%" />
+          </View>
         </View>
+      </View>
+    </SkeletonSweep>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Ligas — medalla + premios del podio + tabla
+// -----------------------------------------------------------------------------
+
+export function LeaguesSkeleton() {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
+  const card = useSkCardStyle();
+
+  return (
+    <SkeletonSweep>
+      <View style={s.list}>
+        {/* Medalla de la liga + nombre + "Termina en …" */}
+        <SkRise i={0} style={s.leagueHead}>
+          <Sk style={s.medal} />
+          <View style={s.leagueHeadText}>
+            <Sk style={[s.line22, { width: 128 }]} />
+            <Sk style={[s.line12, { width: 150 }]} />
+          </View>
+        </SkRise>
+
+        {/* Premios del podio: 3 filas con medalla + texto + cofres */}
+        <SkRise i={1}>
+          <View style={[s.podiumCard, card]}>
+            <Sk style={[s.line12, { width: 140 }]} />
+            {[2, 1, 1].map((chests, k) => (
+              <View key={k} style={s.podiumRow}>
+                <Sk style={s.podiumMedal} />
+                <Sk style={[s.line16, { flex: 1, maxWidth: k === 0 ? 170 : 140 }]} />
+                <View style={s.chests}>
+                  {Array.from({ length: chests }).map((_, c) => (
+                    <Sk key={c} style={s.chest} />
+                  ))}
+                </View>
+              </View>
+            ))}
+          </View>
+        </SkRise>
+
+        {/* Tabla de posiciones */}
+        <SkRise i={2}>
+          <View style={[s.standings, card]}>
+            {[0, 1, 2, 3].map((k) => (
+              <View key={k} style={[s.standRow, k === 0 && { backgroundColor: t.colors.surface2 }]}>
+                {/* La fila propia va resaltada: sus piezas, un tono más oscuro para que se lean. */}
+                <Sk style={[s.podiumMedal, k === 0 && { backgroundColor: t.colors.cardLip }]} />
+                <Sk style={[s.avatar, k === 0 && { backgroundColor: t.colors.cardLip }]} />
+                <Sk style={[s.line16, { flex: 1, maxWidth: 120 }, k === 0 && { backgroundColor: t.colors.cardLip }]} />
+                <Sk style={[s.line16, { width: 50 }, k === 0 && { backgroundColor: t.colors.cardLip }]} />
+              </View>
+            ))}
+          </View>
+        </SkRise>
       </View>
     </SkeletonSweep>
   );
@@ -283,101 +344,79 @@ export function CalendarSkeleton() {
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    // Mismo encuadre que el contentContainerStyle de cada lista real.
-    list: { paddingHorizontal: t.spacing.lg, paddingTop: 4 },
-    notesList: { paddingHorizontal: t.spacing.lg, paddingTop: t.spacing.md, gap: t.spacing.lg },
-    group: { gap: t.spacing.sm },
+    // Mismo encuadre que las listas reales.
+    list: { paddingHorizontal: t.spacing.lg, paddingTop: t.spacing.sm, gap: t.spacing.xl },
+    section: { gap: t.spacing.md },
+    folders: { gap: t.spacing.md },
 
-    // -- Tarjeta (ItemCard / HabitRow) --
-    card: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: t.spacing.md,
-      borderRadius: t.radius.md,
-      paddingVertical: 14,
-      paddingHorizontal: t.spacing.lg,
-    },
-    check: { width: 36, height: 36, borderRadius: t.radius.full },
-    cardBody: { flex: 1, minWidth: 0, gap: 7 },
-    name: { height: 15, borderRadius: 6 },
-    meta: { flexDirection: "row", gap: t.spacing.sm },
-    chip: { height: 13, borderRadius: t.radius.pill },
-    miniHeat: {
-      flexDirection: "row",
-      gap: 4,
-      alignSelf: "flex-start",
-      marginTop: 4,
-      paddingVertical: 5,
-      paddingHorizontal: 6,
-      borderRadius: 8,
-      backgroundColor: t.colors.surface2,
-    },
-    miniCell: { width: 11, height: 11, borderRadius: 3 },
+    // Líneas de texto: alto ≈ cuerpo del texto real, extremos redondos.
+    line10: { height: 10, borderRadius: 5 },
+    line12: { height: 12, borderRadius: 6 },
+    line16: { height: 16, borderRadius: 8 },
+    line18: { height: 18, borderRadius: 9 },
+    line22: { height: 24, borderRadius: 12 },
+    inkLine: { borderRadius: 6 },
+    sectionLabel: { height: 12, borderRadius: 6 },
 
-    // -- Rutinas --
-    daypart: { marginBottom: t.spacing.lg },
-    daypartHead: { width: 78, height: 11, borderRadius: 4, marginTop: t.spacing.md, marginBottom: t.spacing.sm },
+    // -- Hoy --
+    goalCard: { borderRadius: t.radius.lg, padding: t.spacing.xl, gap: t.spacing.md },
+    goalBarRow: { flexDirection: "row", alignItems: "center", gap: t.spacing.md },
+    goalBar: { flex: 1, height: 12, borderRadius: 6 },
+    goalFlag: { width: 22, height: 26, borderRadius: 6 },
+    folderTab: { width: "38%", height: 10, borderTopLeftRadius: 10, borderTopRightRadius: 10, marginBottom: -1 },
+    folderBody: { borderRadius: t.radius.lg, borderTopLeftRadius: 0, paddingVertical: 16, paddingHorizontal: t.spacing.lg },
+    folderRow: { flexDirection: "row", alignItems: "center", gap: t.spacing.lg },
+    folderCheck: { width: 40, height: 40, borderRadius: 20, borderWidth: 4 },
+    folderText: { flex: 1, gap: 10 },
+    folderMeta: { flexDirection: "row", gap: t.spacing.md },
 
-    // -- Hábitos: zona de mascota --
-    petZone: {
-      borderRadius: t.radius.lg,
-      paddingTop: t.spacing.lg,
-      paddingBottom: t.spacing.md,
-      paddingHorizontal: t.spacing.lg,
-      alignItems: "center",
-      gap: t.spacing.sm,
-      marginBottom: t.spacing.sm,
-    },
-    petLabel: { width: 96, height: 12, borderRadius: 4 },
-    petStage: { borderRadius: t.radius.lg },
-    petPhase: { width: 74, height: 11, borderRadius: 4 },
-    petTrack: { alignSelf: "stretch", height: 26, borderRadius: t.radius.pill, marginTop: t.spacing.sm },
+    // -- Filas (agenda) --
+    row: { flexDirection: "row", alignItems: "center", gap: t.spacing.md, borderRadius: t.radius.md, paddingVertical: 14, paddingHorizontal: t.spacing.lg },
+    rowCheck: { width: 36, height: 36, borderRadius: 18 },
+    rowBody: { flex: 1, gap: 8 },
 
-    // -- Hábitos: card de progreso --
-    progCard: { borderRadius: t.radius.lg, padding: 16, gap: 14, marginBottom: t.spacing.sm },
-    progLabel: { width: 110, height: 12, borderRadius: 4 },
-    progHero: { flexDirection: "row", alignItems: "center", gap: 16 },
-    progHeroText: { flex: 1, minWidth: 0, gap: 6 },
-    progBig: { width: "55%", height: 24, borderRadius: 6 },
-    progBigSub: { width: "78%", height: 13, borderRadius: 5 },
-    progDivider: { height: 1 },
-    progMetaGroup: { gap: 8 },
-    progMetaRow: { width: "80%", height: 13, borderRadius: 5 },
+    // -- Hábitos --
+    petZone: { alignItems: "center", gap: t.spacing.md, paddingTop: t.spacing.xl },
+    dots: { flexDirection: "row", gap: 10 },
+    dot: { width: 12, height: 12, borderRadius: 6 },
+    progressCard: { borderRadius: t.radius.lg, padding: t.spacing.xl, gap: t.spacing.lg },
+    heatGrid: { gap: 6 },
+    heatRow: { flexDirection: "row", justifyContent: "space-between" },
+    heatCell: { width: "5.4%", aspectRatio: 1, borderRadius: 4 },
+    challenge: { flexDirection: "row", alignItems: "center", gap: t.spacing.lg, borderRadius: t.radius.lg, padding: t.spacing.lg },
+    challengeIcon: { width: 56, height: 56, borderRadius: 14 },
+    challengeBody: { flex: 1, gap: 10 },
+    challengeBar: { height: 8, borderRadius: 4, width: "100%" },
 
     // -- Notas --
-    groupTitle: { width: 84, height: 11, borderRadius: 4 },
-    noteRow: {
-      flexDirection: "row",
-      alignItems: "flex-start",
-      gap: t.spacing.md,
-      borderRadius: t.radius.lg,
-      paddingVertical: t.spacing.md,
-      paddingHorizontal: t.spacing.md,
-    },
-    noteDot: { width: 12, height: 12, borderRadius: t.radius.full, marginTop: 3 },
-    noteBody: { flex: 1, gap: 6 },
-    noteTitle: { width: "55%", height: 15, borderRadius: 6 },
-    notePreview: { width: "85%", height: 12, borderRadius: 5, opacity: 0.7 },
-    noteTag: { width: 46, height: 13, borderRadius: t.radius.pill, marginTop: 2 },
+    notesGrid: { flexDirection: "row", gap: t.spacing.md, paddingHorizontal: t.spacing.lg, paddingTop: t.spacing.md },
+    notesCol: { flex: 1, gap: t.spacing.md },
+    noteCard: { borderRadius: t.radius.md, padding: t.spacing.lg, gap: 9 },
+    noteTag: { width: 52, height: 18, borderRadius: 9, marginTop: 4 },
 
     // -- Calendario --
-    monthBar: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      marginBottom: t.spacing.md,
-    },
-    navBtn: { width: 40, height: 40, borderRadius: t.radius.full },
-    monthTitle: { width: 150, height: 18, borderRadius: 6 },
-    weekRow: { flexDirection: "row", marginBottom: 6 },
-    weekHeadCell: { flex: 1, alignItems: "center" },
-    weekHead: { width: 18, height: 10, borderRadius: 4 },
-    grid: { gap: 4, marginBottom: t.spacing.lg },
-    gridWeek: { flexDirection: "row" },
-    cell: { flex: 1, height: 46, alignItems: "center", justifyContent: "center" },
-    dayCircle: { width: 34, height: 34, borderRadius: t.radius.full },
-    dayDot: { position: "absolute", bottom: 5, width: 4, height: 4, borderRadius: t.radius.full, opacity: 0.5 },
-    pills: { flexDirection: "row", gap: t.spacing.sm, marginBottom: t.spacing.md },
-    pill: { height: 38, borderRadius: t.radius.pill },
-    dayHead: { width: 190, height: 15, borderRadius: 6, marginBottom: t.spacing.md },
+    monthBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+    navBtn: { width: 34, height: 34, borderRadius: 17 },
+    weekRow: { flexDirection: "row" },
+    weekCell: { flex: 1, alignItems: "center", gap: 4 },
+    weekHead: { width: 14, height: 10, borderRadius: 5 },
+    grid: { gap: 4 },
+    // Un número del día (no un círculo lleno): 42 círculos grandes se leían como un muro gris.
+    dayCircle: { width: 18, height: 13, borderRadius: 6, marginVertical: 8 },
+    dayDot: { width: 5, height: 5, borderRadius: 3 },
+    pills: { flexDirection: "row", gap: t.spacing.sm },
+    pill: { height: 30, borderRadius: 15 },
+
+    // -- Ligas --
+    leagueHead: { flexDirection: "row", alignItems: "center", gap: t.spacing.xl },
+    medal: { width: 72, height: 72, borderRadius: 36 },
+    leagueHeadText: { gap: 10 },
+    podiumCard: { borderRadius: t.radius.lg, padding: t.spacing.xl, gap: t.spacing.lg },
+    podiumRow: { flexDirection: "row", alignItems: "center", gap: t.spacing.md },
+    podiumMedal: { width: 26, height: 26, borderRadius: 13 },
+    chests: { marginLeft: "auto", flexDirection: "row", gap: 6 },
+    chest: { width: 42, height: 42, borderRadius: 10 },
+    standings: { borderRadius: t.radius.lg, padding: t.spacing.md, gap: 4 },
+    standRow: { flexDirection: "row", alignItems: "center", gap: t.spacing.md, borderRadius: t.radius.md, paddingVertical: 12, paddingHorizontal: t.spacing.md },
+    avatar: { width: 46, height: 46, borderRadius: 23 },
   });

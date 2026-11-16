@@ -4,6 +4,9 @@
 export default {
   widgets: {
     ajustes: {
+      sinEventosTitulo: "Los widgets aparecen con tus eventos",
+      sinEventos: "Cuando agregues tus propios eventos (hábitos, rutinas o eventos que crees vos), vas a poder ponerlos en la pantalla de inicio.",
+      soloPropios: "Los widgets muestran solo tus eventos propios: las rutinas de tu gimnasio no aparecen en ellos.",
       titulo: "WIDGETS",
       fila: "Agregar el widget a la pantalla de inicio",
       hint: "Mostrar la racha sin abrir la app",

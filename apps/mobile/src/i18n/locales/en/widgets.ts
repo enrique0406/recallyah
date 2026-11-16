@@ -1,6 +1,9 @@
 export default {
   widgets: {
     ajustes: {
+      sinEventosTitulo: "Widgets appear with your events",
+      sinEventos: "Once you add your own events (habits, routines or events you create), you can put them on your home screen.",
+      soloPropios: "Widgets only show your own events: your gym's routines don't appear in them.",
       titulo: "WIDGETS",
       fila: "Add the widget to the Home Screen",
       hint: "See the streak without opening the app",
