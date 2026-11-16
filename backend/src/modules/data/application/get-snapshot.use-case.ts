@@ -59,6 +59,7 @@ function toItemDto(it: ItemEntity) {
     order: it.order,
     archived: it.archived,
     frozen: it.frozen,
+    fromGym: it.fromGym ? true : undefined,
     createdAt: it.createdAt.toISOString(),
     target: it.target ?? undefined,
     repDurationMin: it.repDurationMin ?? undefined,

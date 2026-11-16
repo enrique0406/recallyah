@@ -1,5 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
-import { CreateItemUseCase, SetItemTagsUseCase, UpdateItemUseCase } from './item.use-cases';
+import { ArchiveItemUseCase, CreateItemUseCase, DeleteItemUseCase, SetItemTagsUseCase, UpdateItemUseCase } from './item.use-cases';
 
 // El congelamiento tiene que aguantar a alguien con curl, no solo a la UI.
 //
@@ -9,7 +9,12 @@ import { CreateItemUseCase, SetItemTagsUseCase, UpdateItemUseCase } from './item
 // justo lo que el congelamiento venía a impedir.
 
 const repo = () => ({ update: jest.fn().mockResolvedValue({}), setTags: jest.fn().mockResolvedValue(undefined) });
-const prisma = () => ({ user: { findUnique: jest.fn().mockResolvedValue({ isPro: false }) } });
+const prisma = () => ({
+  user: { findUnique: jest.fn().mockResolvedValue({ isPro: false }) },
+  item: { findFirst: jest.fn().mockResolvedValue(null) }, // una rutina propia (no de un gimnasio)
+});
+// Una carpeta que vino de la rutina de un gimnasio.
+const prismaGym = () => ({ ...prisma(), item: { findFirst: jest.fn().mockResolvedValue({ gymAssignmentId: 'a1' }) } });
 
 // PlanService que se comporta como el real ante un item congelado.
 const planCongelado = () => ({
@@ -52,7 +57,7 @@ describe('UpdateItemUseCase — un item congelado no se edita', () => {
 describe('SetItemTagsUseCase — cambiar tags también es editar', () => {
   it('rechaza re-etiquetar un item congelado', async () => {
     const r = repo();
-    const uc = new SetItemTagsUseCase(r as never, planCongelado() as never);
+    const uc = new SetItemTagsUseCase(r as never, planCongelado() as never, prisma() as never);
 
     await expect(uc.execute('u1', 'i1', ['t1'])).rejects.toBeInstanceOf(ForbiddenException);
     expect(r.setTags).not.toHaveBeenCalled();
@@ -103,6 +108,46 @@ describe('Cupo por tipo del plan gratis', () => {
     const r = repoConConteo({ routine: 9 }, { date: null, isHabit: false, archived: false });
     const uc = new UpdateItemUseCase(r as never, prisma() as never, planLibre() as never);
     await uc.execute('u1', 'i1', { text: 'nuevo nombre' });
+    expect(r.update).toHaveBeenCalled();
+  });
+});
+
+// Las rutinas de un gimnasio las cambia SOLO el gimnasio (Board). Se valida en el servidor.
+describe('Rutinas de un gimnasio — la persona no las modifica', () => {
+  const libre = () => ({ assertNotFrozen: jest.fn().mockResolvedValue(undefined) });
+
+  it('no deja editar el texto, los días ni los recordatorios', async () => {
+    const r = repo();
+    const uc = new UpdateItemUseCase(r as never, prismaGym() as never, libre() as never);
+    await expect(uc.execute('u1', 'i1', { text: 'mi versión' })).rejects.toBeInstanceOf(ForbiddenException);
+    expect(r.update).not.toHaveBeenCalled();
+  });
+
+  it('no deja pausarla (archivar)', async () => {
+    const r = repo();
+    const uc = new ArchiveItemUseCase(r as never, prismaGym() as never);
+    await expect(uc.execute('u1', 'i1')).rejects.toBeInstanceOf(ForbiddenException);
+    expect(r.update).not.toHaveBeenCalled();
+  });
+
+  it('no deja borrarla', async () => {
+    const del = jest.fn();
+    const uc = new DeleteItemUseCase({ delete: del } as never, { execute: jest.fn() } as never, prismaGym() as never);
+    await expect(uc.execute('u1', 'i1')).rejects.toBeInstanceOf(ForbiddenException);
+    expect(del).not.toHaveBeenCalled();
+  });
+
+  it('no deja cambiarle las etiquetas', async () => {
+    const r = repo();
+    const uc = new SetItemTagsUseCase(r as never, libre() as never, prismaGym() as never);
+    await expect(uc.execute('u1', 'i1', ['t1'])).rejects.toBeInstanceOf(ForbiddenException);
+    expect(r.setTags).not.toHaveBeenCalled();
+  });
+
+  it('una rutina propia (no de gimnasio) sigue editándose normal', async () => {
+    const r = repo();
+    const uc = new UpdateItemUseCase(r as never, prisma() as never, libre() as never);
+    await uc.execute('u1', 'i1', { text: 'mía' });
     expect(r.update).toHaveBeenCalled();
   });
 });

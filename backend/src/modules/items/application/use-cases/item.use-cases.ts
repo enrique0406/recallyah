@@ -10,6 +10,7 @@ import {
 import { PlanService } from '../../../billing/application/plan.service';
 import { RecalcPetPointsUseCase } from '../../../pet/application/use-cases/pet.use-cases';
 import { ITEM_REPOSITORY, type ItemRepository } from '../../domain/item.repository.port';
+import { assertNotGymManaged } from '../../domain/gym-managed';
 import type { ItemData, ItemEntity } from '../../domain/item.entity';
 
 // El cupo del plan gratis vive en core/domain/plan-limits (lo comparten items y
@@ -75,6 +76,7 @@ export class UpdateItemUseCase {
     private readonly plan: PlanService,
   ) {}
   async execute(userId: string, id: string, patch: ItemData): Promise<ItemEntity> {
+    await assertNotGymManaged(this.prisma, userId, id); // la rutina de un gimnasio solo la cambia el gimnasio
     // Un item congelado NO se edita. Si se pudiera, el congelamiento no serviría
     // de nada: se paga un mes, se crean 40 hábitos y después se reciclan editando
     // los mismos para siempre.
@@ -108,8 +110,12 @@ export class UpdateItemUseCase {
 
 @Injectable()
 export class ArchiveItemUseCase {
-  constructor(@Inject(ITEM_REPOSITORY) private readonly repo: ItemRepository) {}
-  execute(userId: string, id: string): Promise<ItemEntity> {
+  constructor(
+    @Inject(ITEM_REPOSITORY) private readonly repo: ItemRepository,
+    private readonly prisma: PrismaService,
+  ) {}
+  async execute(userId: string, id: string): Promise<ItemEntity> {
+    await assertNotGymManaged(this.prisma, userId, id);
     return this.repo.update(userId, id, { archived: true });
   }
 }
@@ -140,8 +146,10 @@ export class DeleteItemUseCase {
   constructor(
     @Inject(ITEM_REPOSITORY) private readonly repo: ItemRepository,
     private readonly recalcPoints: RecalcPetPointsUseCase,
+    private readonly prisma: PrismaService,
   ) {}
   async execute(userId: string, id: string): Promise<void> {
+    await assertNotGymManaged(this.prisma, userId, id);
     await this.repo.delete(userId, id);
     await this.recalcPoints.execute(userId);
   }
@@ -174,12 +182,14 @@ export class SetItemTagsUseCase {
   constructor(
     @Inject(ITEM_REPOSITORY) private readonly repo: ItemRepository,
     private readonly plan: PlanService,
+    private readonly prisma: PrismaService,
   ) {}
   // Reemplaza el set de tags del item por los tagIds dados (vía item_tags).
   //
   // Cambiar los tags TAMBIÉN es editar: sin este chequeo, un item congelado se
   // podía re-etiquetar libremente por API (el guard estaba solo en el PATCH).
   async execute(userId: string, itemId: string, tagIds: string[]): Promise<void> {
+    await assertNotGymManaged(this.prisma, userId, itemId);
     await this.plan.assertNotFrozen(userId, itemId);
     return this.repo.setTags(userId, itemId, tagIds);
   }

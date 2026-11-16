@@ -18,6 +18,8 @@ export interface ItemEntity {
   // su historial, pero no se puede completar ni editar. Viaja al cliente para que
   // pueda dibujar el candado y explicar por qué.
   frozen: boolean;
+  // Viene de la rutina de un gimnasio: solo el gimnasio la puede cambiar.
+  fromGym?: boolean;
   createdAt: Date;
   target: HabitTarget | null;
   // Minutos por repetición. Null = palomeo normal, sin cronómetro.

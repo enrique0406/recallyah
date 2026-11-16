@@ -1,3 +1,4 @@
+import { assertNotGymManaged } from '../../items/domain/gym-managed';
 import {
   BadRequestException,
   ForbiddenException,
@@ -67,6 +68,7 @@ export class RoutineStepsService {
   ) {}
 
   async create(userId: string, itemId: string, input: StepInput, id?: string): Promise<StepDto> {
+    await assertNotGymManaged(this.prisma, userId, itemId);
     await this.mustOwnRoutine(userId, itemId);
     await this.plan.assertNotFrozen(userId, itemId);
 
@@ -105,6 +107,7 @@ export class RoutineStepsService {
 
   async update(userId: string, id: string, patch: StepInput & { order?: number }): Promise<StepDto> {
     const step = await this.mustOwnStep(userId, id);
+    await assertNotGymManaged(this.prisma, userId, step.itemId);
     await this.plan.assertNotFrozen(userId, step.itemId);
     const s = await this.prisma.routineStep.update({
       where: { id },
@@ -115,11 +118,13 @@ export class RoutineStepsService {
 
   async remove(userId: string, id: string): Promise<void> {
     const step = await this.mustOwnStep(userId, id);
+    await assertNotGymManaged(this.prisma, userId, step.itemId);
     await this.plan.assertNotFrozen(userId, step.itemId);
     await this.prisma.routineStep.delete({ where: { id } });
   }
 
   async reorder(userId: string, itemId: string, orderedIds: string[]): Promise<void> {
+    await assertNotGymManaged(this.prisma, userId, itemId);
     await this.mustOwnRoutine(userId, itemId);
     await this.plan.assertNotFrozen(userId, itemId);
     const owned = await this.prisma.routineStep.count({ where: { itemId, id: { in: orderedIds } } });

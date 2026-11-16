@@ -23,6 +23,7 @@ export function toDomain(row: ItemRow): ItemEntity {
     order: row.order,
     archived: row.archived,
     frozen: row.frozenAt !== null,
+    fromGym: row.gymAssignmentId != null,
     createdAt: row.createdAt,
     repDurationMin: row.repDurationMin,
     target: row.targetType

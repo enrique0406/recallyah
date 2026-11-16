@@ -6,6 +6,7 @@ import { localNow } from '../../../core/domain/tz';
 import { addMonths } from '../domain/membership';
 import type { GymContext } from '../infrastructure/http/gym.guard';
 import { GymPushService } from './gym-push.service';
+import { DEFAULT_GYM_COLOR } from '../domain/gym-colors';
 
 // QR del gimnasio desde la APP (spec Parte 1.4 + decisiones de Oscar del 15 oct):
 //  · Quien escanea el QR recibe Pro (un mes, UNA vez por cuenta), como suscripción
@@ -20,7 +21,7 @@ import { GymPushService } from './gym-push.service';
 // Color de marca por defecto si el gym no eligió uno, o si por pura mala suerte
 // coincide con el de otra etiqueta que la persona ya tenía (el color es único
 // por cuenta en la tabla `tags`).
-const DEFAULT_GYM_TAG_COLOR = '#8e2f4b';
+const DEFAULT_GYM_TAG_COLOR = DEFAULT_GYM_COLOR;
 
 const OBJETIVOS = ['bajar', 'musculo', 'condicion', 'fuerza', 'salud', 'constancia'] as const;
 export type Objetivo = (typeof OBJETIVOS)[number];

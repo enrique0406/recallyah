@@ -18,6 +18,7 @@ import { easyPassword } from '../domain/easy-password';
 import { billingStage, dayKey, setupStage } from '../domain/gym-billing';
 import { staffCapacity } from '../domain/staff-capacity';
 import { isPlatformOwner } from '../domain/platform-owner';
+import { GYM_COLORS, isGymColor } from '../domain/gym-colors';
 import { GymAuditService } from './gym-audit.service';
 import { DEFAULT_EXERCISES, DEFAULT_QUESTIONS } from '../domain/defaults';
 
@@ -150,6 +151,11 @@ export class GymSettingsService {
   async update(gym: GymContext, input: GymInfoInput) {
     const opt = (s?: string | null) => (s && s.trim() ? s.trim() : null);
     const before = await this.prisma.gym.findUnique({ where: { id: gym.gymId }, select: { color: true } });
+    // Solo colores del tema de la app (los de las etiquetas). Un color viejo que ya tenía el gym no estorba: se valida solo si cambia.
+    const wanted = opt(input.color)?.toLowerCase() ?? null;
+    if (wanted && wanted !== (before?.color ?? '').toLowerCase() && !isGymColor(wanted)) {
+      throw new BadRequestException(`Elija uno de los colores del tema (${GYM_COLORS.length} disponibles).`);
+    }
     await this.prisma.gym.update({
       where: { id: gym.gymId },
       data: {
