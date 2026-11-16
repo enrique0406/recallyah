@@ -48,7 +48,7 @@ export function ExerciseMediaSheet({ step, onClose }: { step: RoutineStep | null
     <>
       <BottomSheet visible={!!step} onClose={onClose}>
         {step ? (
-          <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+          <ScrollView style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
             <Text style={styles.title}>{step.text}</Text>
             {summary ? <Text style={styles.summary}>{summary}</Text> : null}
 
@@ -113,7 +113,9 @@ const clampRatio = (r: number | null) => (r ? Math.min(2, Math.max(0.75, r)) : 4
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    body: { paddingHorizontal: t.spacing.lg, paddingTop: t.spacing.md, paddingBottom: t.spacing.xl, gap: t.spacing.md },
+    // La hoja base deja el ScrollView en alto 0 si no tiene tope: todas las hojas de la app le fijan maxHeight.
+    scroll: { maxHeight: 600 },
+    body: { paddingTop: t.spacing.xs, paddingBottom: t.spacing.md, gap: t.spacing.md },
     title: { fontFamily: brandFonts.h800, fontSize: 22, color: t.colors.text },
     summary: { fontFamily: brandFonts.body600, fontSize: 14, color: t.colors.textSoft, marginTop: -6 },
     frame: {
