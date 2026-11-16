@@ -340,6 +340,31 @@ export class GymJoinService {
     }
   }
 
+  /**
+   * El gimnasio ajustó la rutina de esta persona: sus carpetas en la app se rehacen con la versión
+   * nueva. Las viejas se ocultan (no se borran: su historial, puntos y racha se conservan).
+   */
+  async resyncAssignment(gymId: string, assignmentId: string): Promise<void> {
+    const a = await this.prisma.gymRoutineAssignment.findFirst({ where: { id: assignmentId, gymId, endedAt: null }, select: { id: true, memberId: true } });
+    if (!a) return;
+    const red = await this.prisma.gymProRedemption.findFirst({ where: { gymId, memberId: a.memberId, usedRoutines: true }, select: { userId: true } });
+    if (!red) return;
+    await this.prisma.item.updateMany({ where: { userId: red.userId, gymAssignmentId: a.id, deletedAt: null }, data: { deletedAt: new Date() } });
+    const n = await this.copyRoutines(red.userId, gymId, a.memberId, [a.id]);
+    if (n > 0) {
+      const gym = await this.prisma.gym.findUnique({ where: { id: gymId }, select: { name: true } });
+      await this.push
+        .sendToUsers([red.userId], { title: gym?.name ?? 'Tu gimnasio', body: 'Ajustaron tu rutina. Tocá para verla.', data: { type: 'gym-routine' } })
+        .catch(() => undefined);
+    }
+  }
+
+  /** El gimnasio le quitó estas rutinas a la persona: sus carpetas dejan de verse en la app (el historial se conserva). */
+  async removeFromApp(assignmentIds: string[]): Promise<void> {
+    if (assignmentIds.length === 0) return;
+    await this.prisma.item.updateMany({ where: { gymAssignmentId: { in: assignmentIds }, deletedAt: null }, data: { deletedAt: new Date() } });
+  }
+
   /** Copia las rutinas asignadas (activas) como rutinas propias + mini hábitos, con la etiqueta "gym". */
   async copyRoutines(userId: string, gymId: string, memberId: string, onlyAssignmentIds?: string[]): Promise<number> {
     const asignadas = await this.prisma.gymRoutineAssignment.findMany({
@@ -381,7 +406,7 @@ export class GymJoinService {
           // Título de la carpeta: el nombre que le puso el entrenador (ej.: "Brazo"); si no, la rutina con su día.
           const text = trainerName || (groups.length > 1 && label ? `${r.name} · ${label}` : r.name);
           const item = await tx.item.create({
-            data: { userId, text: text.slice(0, 120), isHabit: false, order: order++, days: g.days.length ? g.days : [0, 1, 2, 3, 4, 5, 6] },
+            data: { userId, text: text.slice(0, 120), isHabit: false, order: order++, days: g.days.length ? g.days : [0, 1, 2, 3, 4, 5, 6], gymAssignmentId: a.id },
           });
           await tx.itemTag.create({ data: { itemId: item.id, tagId } });
           let n = 0;

@@ -235,6 +235,18 @@ function makeService(built: BuiltContext) {
 }
 
 describe('NotificationsService.getPending — cifras siempre vivas', () => {
+  // El motor genera avisos distintos según la hora del día (mañana, tarde…): sin fijar el reloj, estas
+  // pruebas pasaban por la tarde y fallaban por la mañana. Solo se simula la FECHA; los timers siguen reales.
+  beforeAll(() => {
+    jest.useFakeTimers({
+      now: new Date(2026, 10, 16, 15, 0, 0),
+      doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'queueMicrotask'],
+    });
+  });
+  afterAll(() => {
+    jest.useRealTimers();
+  });
+
   it('1 hábito activo: un day_end viejo que decía "5 pendientes" se recalcula a 1', async () => {
     const built: BuiltContext = {
       ctx: baseCtx({ totalToday: 1, pendingToday: 1, doneToday: 0 }),

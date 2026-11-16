@@ -258,6 +258,9 @@ export class GymRoutinesService {
         data: { name: meta.name, ...(meta.focus && { focus: meta.focus, level: meta.level }), ...(input.branchId !== undefined && { branchId: await this.branchOrNull(gym, input.branchId) }), blocks: { create: blocksData(input) } },
       }),
     ]);
+    // Si es la rutina personal de alguien (no la plantilla), lo que ajustó el gym le llega a su app.
+    const assigned = await this.prisma.gymRoutineAssignment.findMany({ where: { gymId: gym.gymId, routineId: id, endedAt: null }, select: { id: true } });
+    for (const a of assigned) await this.join.resyncAssignment(gym.gymId, a.id).catch(() => undefined);
     return { id };
   }
 
@@ -365,10 +368,15 @@ export class GymRoutinesService {
 
   /** Quita una rutina del cliente (`assignmentId`) o, sin él, todas las que tenga. */
   async unassign(gym: GymContext, memberId: string, assignmentId?: string) {
+    const toEnd = await this.prisma.gymRoutineAssignment.findMany({
+      where: { gymId: gym.gymId, memberId, endedAt: null, ...(assignmentId && { id: assignmentId }) },
+      select: { id: true },
+    });
     await this.prisma.gymRoutineAssignment.updateMany({
       where: { gymId: gym.gymId, memberId, endedAt: null, ...(assignmentId && { id: assignmentId }) },
       data: { endedAt: new Date() },
     });
+    await this.join.removeFromApp(toEnd.map((a) => a.id)).catch(() => undefined);
     return { ok: true };
   }
 

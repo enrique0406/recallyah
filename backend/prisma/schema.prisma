@@ -427,6 +427,10 @@ model Item {
   // Duración opcional de cada repetición, en minutos. Null = palomeo normal, sin cronómetro.
   repDurationMin Int?
 
+  // Si esta carpeta vino de la rutina de un gimnasio: la asignación de la que se copió. Sirve para
+  // que, cuando el gym ajusta la rutina de esa persona o se la quita, la app se actualice.
+  gymAssignmentId String? @db.VarChar(36)
+
   user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   completions Completion[]
   itemTags    ItemTag[]
@@ -439,6 +443,7 @@ model Item {
   // no puede usarlo para ordenar y resuelve con filesort en cada carga de la app.
   @@index([userId, order])
   @@index([userId, deletedAt])
+  @@index([gymAssignmentId])
   @@map("items")
 }
 

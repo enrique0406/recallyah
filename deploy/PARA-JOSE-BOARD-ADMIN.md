@@ -10,6 +10,7 @@ Rama: mejoras-fase-1-3   (avance directo, sin rebase)
 Migraciones nuevas:
   20261111075802_routine_wizard
   20261115230000_routine_step_media
+  20261116170000_item_gym_assignment
 
 Variables nuevas / a revisar en backend/.env:
   PUBLIC_API_URL            URL pública del API, sin /api al final (ej. https://api.recallyah.com)
@@ -38,7 +39,7 @@ Si `--ff-only` falla: pará y avisá. No fuerces merge.
 ```bash
 cd backend
 npm ci
-npx prisma migrate deploy      # aplica routine_wizard y routine_step_media
+npx prisma migrate deploy      # aplica routine_wizard, routine_step_media e item_gym_assignment
 npm run build
 pm2 restart <nombre-del-proceso>   # o el equivalente que usen
 ```
