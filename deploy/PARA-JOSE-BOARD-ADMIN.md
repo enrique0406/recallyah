@@ -17,8 +17,13 @@ Variables nuevas / a revisar en backend/.env:
   CORS_ORIGIN               debe incluir el dominio de Admin y el de Board
   REVENUECAT_WEBHOOK_AUTH_HEADER   (pendiente de antes; mismo valor que en RevenueCat → Webhooks)
   BREVO_*                   para los correos (avisos de login de admin, recuperar contraseña)
-  ADMIN_READ_EMAILS, ADMIN_BILLING_EMAILS     correos de los dueños de Recallyah Admin (ver Oscar)
-  ADMIN_REGION_CR_EMAILS, ADMIN_REGION_MX_EMAILS   encargados de Costa Rica y México (opcional)
+  ADMIN_BILLING_EMAILS      los 3 correos con acceso total a Recallyah Admin (separados por coma; pedírselos a Oscar)
+  ADMIN_READ_EMAILS=""      vacío: nadie más entra
+  ADMIN_REGION_CR_EMAILS, ADMIN_REGION_MX_EMAILS   vacías: nadie más entra
+
+Cuentas de Admin (una sola vez, después de poner ADMIN_BILLING_EMAILS):
+  ADMIN_INITIAL_PASSWORD='<la que diga Oscar>' node scripts/set-admin-accounts.js
+  Crea las 3 cuentas (o les pone esa contraseña si ya existen). No guardar la contraseña en el repo.
 ```
 
 ## 1. Traer el código
