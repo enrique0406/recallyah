@@ -123,6 +123,7 @@
     "plugins": [
       "./plugins/withWidgetFont",
       "./plugins/withUserScriptSandboxingFix",
+      "./plugins/withPodsDeploymentTarget",
       "./plugins/withAndroidWorkManagerFix",
       "./plugins/withHabitTimerService",
       "./plugins/withUsageStats",
