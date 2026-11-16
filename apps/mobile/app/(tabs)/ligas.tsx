@@ -268,7 +268,6 @@ function AmigosTab({ styles }: { styles: Styles }) {
       ) : (
         data?.retos.map((r) => <RetoCard key={r.id} reto={r} styles={styles} />)
       )}
-      <Text style={[styles.muted, { textAlign: "center", fontSize: 12 }]}>{tr("liga.reglas")}</Text>
     </>
   );
 }
