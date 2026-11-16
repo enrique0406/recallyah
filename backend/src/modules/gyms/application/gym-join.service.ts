@@ -7,6 +7,7 @@ import { addMonths } from '../domain/membership';
 import type { GymContext } from '../infrastructure/http/gym.guard';
 import { GymPushService } from './gym-push.service';
 import { DEFAULT_GYM_COLOR } from '../domain/gym-colors';
+import { gymDuesEnabled } from '../domain/gym-features';
 
 // QR del gimnasio desde la APP (spec Parte 1.4 + decisiones de Oscar del 15 oct):
 //  · Quien escanea el QR recibe Pro (un mes, UNA vez por cuenta), como suscripción
@@ -179,6 +180,7 @@ export class GymJoinService {
    * `null` si la cuenta no está vinculada a ningún gimnasio.
    */
   async membership(userId: string) {
+    if (!gymDuesEnabled()) return { membership: null }; // mensualidad desactivada (ver gym-features)
     const red = await this.prisma.gymProRedemption.findUnique({
       where: { userId },
       select: { gymId: true, memberId: true },

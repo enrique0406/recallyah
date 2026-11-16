@@ -1,3 +1,4 @@
+import { gymDuesEnabled } from '../domain/gym-features';
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../../../shared/prisma/prisma.service';
@@ -33,6 +34,7 @@ export class GymDuePushService {
   }
 
   async run(): Promise<number> {
+    if (!gymDuesEnabled()) return 0; // mensualidad desactivada: no hay avisos de vencimiento
     const gyms = await this.prisma.gym.findMany({
       where: { disabledAt: null },
       select: { id: true, name: true, timezone: true, reminderDays: true },
