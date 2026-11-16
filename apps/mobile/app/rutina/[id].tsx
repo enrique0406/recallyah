@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Check, ChevronLeft, Clock, Info, Minus, Plus, Trash2 } from "lucide-react-native";
+import { Check, ChevronLeft, Clock, Info, Lock, Minus, Plus, Trash2 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import type { DataSnapshot, RoutineStep } from "@recallyah/schemas";
 import { useTheme, type Theme } from "../../src/theme/useTheme";
@@ -54,7 +54,9 @@ export default function RoutineScreen() {
   const countOf = (sid: string) => (snap?.stepCompletions ?? []).find((c) => c.stepId === sid && c.day === day)?.count ?? 0;
   const doneSteps = steps.filter((s) => countOf(s.id) >= s.sets).length;
   const pct = steps.length ? Math.round((doneSteps / steps.length) * 100) : 0;
-  const canAdd = isPro || steps.length < FREE_STEPS_PER_ROUTINE;
+  // Rutina de un gimnasio: la persona la ve y la marca; solo el gimnasio la cambia.
+  const fromGym = !!item?.fromGym;
+  const canAdd = !fromGym && (isPro || steps.length < FREE_STEPS_PER_ROUTINE);
 
   const back = (
     <View style={styles.bar}>
@@ -78,7 +80,7 @@ export default function RoutineScreen() {
     <SafeAreaView style={styles.safe} edges={["top"]}>
       {back}
       <KeyboardAwareScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {editing ? (
+        {editing && !fromGym ? (
           <TextInput
             style={styles.titleInput}
             defaultValue={item.text}
@@ -100,12 +102,19 @@ export default function RoutineScreen() {
 
         <View style={styles.dayRow}>
           <Text style={styles.day}>{day === today ? tr("common.hoy") : formatDayLine(dayKeyToDate(day))}</Text>
+          {fromGym ? (
+            <View style={styles.gymBadge}>
+              <Lock size={13} color={t.colors.textSoft} />
+              <Text style={styles.gymBadgeText}>{tr("rutina.gym.etiqueta")}</Text>
+            </View>
+          ) : (
           <Pressable style={[styles.editBtn, editing && styles.editBtnOn]} onPress={() => setEditing((v) => !v)}>
             {editing ? <Check size={16} color={t.colors.onAccent} /> : null}
             <Text style={[styles.editText, editing && { color: t.colors.onAccent }]}>
               {editing ? tr("common.listo") : tr("common.editar")}
             </Text>
           </Pressable>
+          )}
         </View>
 
         {steps.length > 0 ? (
@@ -119,7 +128,7 @@ export default function RoutineScreen() {
 
         <View style={{ gap: t.spacing.sm }}>
           {steps.map((s) =>
-            editing ? (
+            editing && !fromGym ? (
               <StepEditor key={s.id} step={s} isPro={isPro} />
             ) : (
               <StepRow
@@ -396,6 +405,8 @@ const makeStyles = (t: Theme) =>
     },
     editBtnOn: { backgroundColor: t.colors.accent, borderColor: t.colors.accent },
     editText: { fontFamily: brandFonts.body600, color: t.colors.text },
+    gymBadge: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 32, borderRadius: t.radius.pill, backgroundColor: t.colors.surface2 },
+    gymBadgeText: { fontFamily: brandFonts.body600, fontSize: 12, color: t.colors.textSoft },
     progressText: { fontFamily: brandFonts.body600, fontSize: 13, color: t.colors.textSoft, marginBottom: 6 },
     track: { height: 8, borderRadius: 999, backgroundColor: t.colors.surface2, overflow: "hidden" },
     fill: { height: "100%", borderRadius: 999, backgroundColor: t.colors.done },

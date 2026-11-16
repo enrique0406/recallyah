@@ -93,6 +93,10 @@ function ItemCardBase({
   };
 
   const confirmArchive = async () => {
+    if (item.fromGym) {
+      showMiniToast(tr("rutina.gym.bloqueada"));
+      return;
+    }
     const ok = await dialogConfirm({
       title: tr("routines.item.pausarTitulo"),
       message: tr("routines.item.pausarMensaje"),
@@ -180,6 +184,10 @@ function ItemCardBase({
           else tryComplete();
         }}
         onLongPress={() => {
+          if (item.fromGym) {
+            showMiniToast(tr("rutina.gym.bloqueada"));
+            return;
+          }
           if (onOptions) onOptions(item);
           else onEdit?.(item);
         }}

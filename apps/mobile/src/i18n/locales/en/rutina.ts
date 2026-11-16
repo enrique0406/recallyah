@@ -29,6 +29,10 @@ export default {
       minutos: "{{count}} min",
       minutosSegundos: "{{m}} min {{s}} s",
     },
+    gym: {
+      bloqueada: "Your gym manages this routine. Only they can change it.",
+      etiqueta: "Managed by your gym",
+    },
     media: {
       verComo: "See how to do {{name}}",
       verVideo: "Watch video",

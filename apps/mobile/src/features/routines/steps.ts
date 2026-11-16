@@ -6,6 +6,7 @@ import { uuidv4 } from "../../lib/uuid";
 import { dialogError } from "../../shell/dialog";
 import i18n from "../../i18n/config";
 import { showPro } from "../config/pro";
+import { showMiniToast } from "../../shell/MiniToast";
 
 // Mini hábitos de las rutinas (igual que el store de la web): ejercicios tipo
 // gimnasio que se marcan serie por serie. Escritura optimista sobre el snapshot y
@@ -59,7 +60,17 @@ export function useStepMutations(isPro: boolean) {
     dialogError(i18n.t("common.ups"), i18n.t("common.errorReintentar"));
   };
 
+  // Los ejercicios de una rutina de gimnasio solo los cambia el gimnasio.
+  const gymItem = (itemId: string | undefined): boolean => {
+    const it = qc.getQueryData<DataSnapshot>(SNAPSHOT_KEY)?.items.find((x) => x.id === itemId);
+    if (!it?.fromGym) return false;
+    showMiniToast(i18n.t("rutina.gym.bloqueada"));
+    return true;
+  };
+  const itemOfStep = (id: string) => qc.getQueryData<DataSnapshot>(SNAPSHOT_KEY)?.steps?.find((s) => s.id === id)?.itemId;
+
   const addStep = (itemId: string, fields: StepFields & { text: string }): boolean => {
+    if (gymItem(itemId)) return false;
     const text = fields.text.trim();
     if (!text) return false;
     const snap = qc.getQueryData<DataSnapshot>(SNAPSHOT_KEY);
@@ -87,11 +98,13 @@ export function useStepMutations(isPro: boolean) {
   };
 
   const updateStep = (id: string, fields: StepFields) => {
+    if (gymItem(itemOfStep(id))) return;
     patch((s) => ({ ...s, steps: (s.steps ?? []).map((st) => (st.id === id ? { ...st, ...fields } : st)) }));
     enqueue(id, () => api.request(`/steps/${id}`, { method: "PATCH", body: fields }).catch(fail));
   };
 
   const deleteStep = (id: string) => {
+    if (gymItem(itemOfStep(id))) return;
     patch((s) => ({
       ...s,
       steps: (s.steps ?? []).filter((st) => st.id !== id),

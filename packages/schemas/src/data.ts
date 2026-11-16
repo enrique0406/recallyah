@@ -55,6 +55,8 @@ export type HabitTarget = z.infer<typeof habitTargetSchema>;
 export const itemSchema = z.object({
   id: z.string(),
   text: z.string(),
+  // Viene de la rutina de un gimnasio: solo el gimnasio la puede cambiar (la persona la ve y la marca).
+  fromGym: z.boolean().optional(),
   startTime: timeSchema.optional(),
   endTime: timeSchema.optional(),
   reminderTime: timeSchema.optional(),

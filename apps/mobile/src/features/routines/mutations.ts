@@ -4,6 +4,8 @@ import type { DataSnapshot, HabitTarget, Weekday } from "@recallyah/schemas";
 import { api } from "../../lib/api";
 import { SNAPSHOT_KEY } from "../habits/api";
 import { itemKind, showPro, usePlan } from "../config/pro";
+import i18n from "../../i18n/config";
+import { showMiniToast } from "../../shell/MiniToast";
 import { BASE_COLORS } from "../../theme/theme";
 import { normalizeTagName } from "../../domain/tags";
 import { colorParaTagNuevo } from "../onboarding/rules";
@@ -201,12 +203,22 @@ export function useItemMutations() {
     invalidate();
   }
 
+  // Las rutinas de un gimnasio las administra SOLO el gimnasio (el servidor también lo exige).
+  const gymLocked = (id: string): boolean => {
+    const it = qc.getQueryData<DataSnapshot>(SNAPSHOT_KEY)?.items.find((x) => x.id === id);
+    if (!it?.fromGym) return false;
+    showMiniToast(i18n.t("rutina.gym.bloqueada"));
+    return true;
+  };
+
   async function updateItem(id: string, patch: Partial<NewItemInput>): Promise<void> {
+    if (gymLocked(id)) return;
     await api.request(`/items/${id}`, { method: "PATCH", body: patch });
     invalidate();
   }
 
   async function archiveItem(id: string): Promise<void> {
+    if (gymLocked(id)) return;
     await api.request(`/items/${id}/archive`, { method: "PATCH" });
     invalidate();
   }
@@ -235,6 +247,7 @@ export function useItemMutations() {
   // del cache ANTES del invalidate, el refetch llega ya alineado por índice y
   // structuralSharing no toca ninguna referencia de más.
   async function deleteItem(id: string): Promise<void> {
+    if (gymLocked(id)) return;
     // Cancela cualquier GET /data en vuelo ANTES de escribir el borrado
     // optimista: si no, esa respuesta puede aterrizar DESPUÉS (trae datos de
     // antes del borrado) y pisar el cache, "resucitando" el item hasta el
