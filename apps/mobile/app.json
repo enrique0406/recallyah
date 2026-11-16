@@ -295,7 +295,8 @@
           "android": {
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
-            "extraProguardRules": "-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod\n-keep class com.swmansion.reanimated.** { *; }\n-keep class com.swmansion.worklets.** { *; }\n-keep class com.facebook.react.turbomodule.** { *; }\n-keep class com.facebook.hermes.unicode.** { *; }\n-keep class com.facebook.jni.** { *; }\n-keep class * extends expo.modules.kotlin.modules.Module { *; }\n-dontwarn com.google.android.gms.**\n-dontwarn com.revenuecat.**"
+            "extraProguardRules": "-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod\n-keep class com.swmansion.reanimated.** { *; }\n-keep class com.swmansion.worklets.** { *; }\n-keep class com.facebook.react.turbomodule.** { *; }\n-keep class com.facebook.hermes.unicode.** { *; }\n-keep class com.facebook.jni.** { *; }\n-keep class * extends expo.modules.kotlin.modules.Module { *; }\n-dontwarn com.google.android.gms.**\n-dontwarn com.revenuecat.**
+-dontwarn expo.modules.kotlin.types.ColorCompat**"
           }
         }
       ]
