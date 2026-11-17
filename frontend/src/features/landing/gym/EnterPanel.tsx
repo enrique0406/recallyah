@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
-import logoMark from '@/assets/landing/logo-mark.webp';
 import { ENTER_EVENT } from './goToPanel';
 
-// Capa de la transición al entrar al panel (la dispara goToPanel): un desvanecido suave a oscuro con
-// el isotipo, sin textos ni movimiento, mientras se abre Recallyah Board.
-
-/** Capa de la animación: se monta una vez en la página. */
+// Transición al entrar al panel (la dispara goToPanel): la landing se funde hacia una pantalla con la
+// misma forma que el login de Recallyah Board (oscuro a la izquierda, claro a la derecha), así el login
+// aparece sin saltos al cargar. Sin logo, textos ni movimiento.
 export function EnterOverlay() {
   const [on, setOn] = useState(false);
 
@@ -21,9 +19,5 @@ export function EnterOverlay() {
     };
   }, []);
 
-  return (
-    <div className={`gb-enter${on ? ' is-on' : ''}`} aria-hidden="true">
-      <img className="gb-enter-logo" src={logoMark} alt="" width={64} height={77} />
-    </div>
-  );
+  return <div className={`gb-enter${on ? ' is-on' : ''}`} aria-hidden="true" />;
 }

@@ -245,24 +245,26 @@ body.gb-theme {
   position: fixed;
   inset: 0;
   z-index: 200;
-  display: grid;
-  place-items: center;
-  background: var(--night);
+  /* misma forma que el login de Board: 1.05fr oscuro | 1fr claro */
+  background:
+    radial-gradient(60% 50% at 85% 0%, rgba(234, 179, 8, 0.15), transparent 70%) 0 0 / 51.2% 100% no-repeat,
+    radial-gradient(50% 50% at 0% 100%, rgba(202, 138, 4, 0.25), transparent 70%) 0 0 / 51.2% 100% no-repeat,
+    linear-gradient(90deg, #111113 51.2%, #ffffff 51.2%);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.6s ease, visibility 0s linear 0.6s;
+  transition: opacity 0.5s ease, visibility 0s linear 0.5s;
 }
 .gb-enter.is-on {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition: opacity 0.6s ease;
+  transition: opacity 0.5s ease;
 }
-.gb-enter-logo {
-  width: 56px;
-  height: auto;
-  opacity: 0.9;
+@media (max-width: 900px) {
+  .gb-enter {
+    background: #ffffff;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .gb-enter,

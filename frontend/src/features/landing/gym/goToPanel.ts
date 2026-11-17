@@ -6,7 +6,7 @@ import { BOARD_URL } from './contact';
 // enlace normal (por ejemplo, abrir en otra pestaña).
 
 export const ENTER_EVENT = 'gb-enter-panel';
-const DURATION_MS = 650;
+const DURATION_MS = 520;
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
