@@ -71,7 +71,7 @@ const es: GymContent = {
     accent: 'en Recallyah?',
     body: 'Entre a su panel con el correo y la contraseña que le dimos. La primera vez le pedirá elegir una contraseña propia.',
     cta: 'Iniciar sesión',
-    points: ['Cree y asigne rutinas', 'Vea a sus clientes y sus medidas', 'Saque el código QR de su gimnasio'],
+    points: ['Cree y asigne rutinas', 'Agregue foto o video a cada ejercicio', 'Saque el código QR de su gimnasio'],
     help: '¿No recuerda su contraseña o aún no tiene acceso?',
     helpCta: 'Escríbanos y se la generamos',
     helpWa: 'Hola, necesito ayuda para entrar a Recallyah Board.',
