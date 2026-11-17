@@ -14,7 +14,7 @@ Migraciones nuevas:
 
 Variables nuevas / a revisar en backend/.env:
   PUBLIC_API_URL            URL pública del API, sin /api al final (ej. https://api.recallyah.com)
-  CORS_ORIGIN               debe incluir el dominio de Admin y el de Board
+  CORS_ORIGIN               debe incluir Board y Admin: https://board.recallyah.com,https://recallyah-admin.vercel.app (y el dominio propio de Admin si lo tiene)
   REVENUECAT_WEBHOOK_AUTH_HEADER   (pendiente de antes; mismo valor que en RevenueCat → Webhooks)
   BREVO_*                   para los correos (avisos de login de admin, recuperar contraseña)
   ADMIN_BILLING_EMAILS      los 3 correos con acceso total a Recallyah Admin (separados por coma; pedírselos a Oscar)
@@ -70,8 +70,7 @@ puesto. Prueba: abrir `https://<api>/media/exercises/Cable_Hip_Adduction.jpg`.
 | Recallyah Admin | `VITE_BOARD_URL` | URL pública de Board |
 | Recallyah Admin | `VITE_QR_BASE_URL` | `https://recallyah.com/gym` |
 
-- **Landing (proyecto Vercel del `frontend/`):** definir `VITE_BOARD_URL` con la dirección pública de Recallyah Board.
-  A esa dirección llevan los botones "Iniciar sesión" de `/board/gimnasios`. Si no se define, usa `https://board.recallyah.com`.
+- **Recallyah Board** ya está desplegado en Vercel (proyecto `recallyah-board`, repo `recallyah-gym`) con el dominio **https://board.recallyah.com**. Variables ya puestas: `VITE_API_URL=https://api.recallyah.com/api` y `VITE_QR_BASE_URL=https://recallyah.com/gym`. La landing ya apunta a ese dominio, no hace falta `VITE_BOARD_URL`.
 - **No** definir `VITE_DEV_LOGIN_EMAIL` / `VITE_DEV_LOGIN_PASSWORD` en producción
   (son solo para desarrollo; hoy están en `recalia-admin/.env.local`, que no se sube).
 - Cookies: el panel usa token en cabecera (`X-Auth-Mode: token`), no cookie de sesión.
