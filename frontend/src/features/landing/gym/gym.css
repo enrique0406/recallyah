@@ -194,6 +194,48 @@ body.gb-theme {
     display: none;
   }
 }
+.gb .gb-btn--gold {
+  background: linear-gradient(180deg, var(--gold-light), var(--gold));
+  color: var(--ink);
+  font-weight: 800;
+  box-shadow: 0 0 0 0 rgba(217, 164, 65, 0.55), 0 10px 26px -10px rgba(185, 134, 41, 0.9);
+  animation: gb-gold-pulse 2.6s ease-out infinite;
+}
+.gb .gb-btn--gold svg:first-child {
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gb .gb-btn--gold:hover {
+  background: linear-gradient(180deg, #f6dca3, var(--gold-light));
+  transform: translateY(-1px);
+}
+@keyframes gb-gold-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(217, 164, 65, 0.55), 0 10px 26px -10px rgba(185, 134, 41, 0.9);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 14px rgba(217, 164, 65, 0), 0 10px 26px -10px rgba(185, 134, 41, 0.9);
+  }
+}
+.gb-hero-login {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem 1rem;
+  margin: 1.4rem 0 0;
+  font-size: 0.95rem;
+  color: rgba(255, 251, 243, 0.78);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gb .gb-btn--gold {
+    animation: none;
+  }
+}
 .gb-btn-short {
   display: none;
 }
@@ -2133,6 +2175,9 @@ html:has(body.gb-theme)::-webkit-scrollbar-thumb:hover {
 .gb-hero:has(.gb-hero-phone) .gb-hero-cta {
   align-items: flex-start;
 }
+.gb-hero:has(.gb-hero-phone) .gb-hero-login {
+  justify-content: flex-start;
+}
 .gb-hero:has(.gb-hero-phone) .gb-hero-shot {
   height: 560px;
   margin: 0;
@@ -2166,6 +2211,9 @@ html:has(body.gb-theme)::-webkit-scrollbar-thumb:hover {
   }
   .gb-hero:has(.gb-hero-phone) .gb-hero-cta {
     align-items: center;
+  }
+  .gb-hero:has(.gb-hero-phone) .gb-hero-login {
+    justify-content: center;
   }
   .gb-hero:has(.gb-hero-phone) .gb-hero-shot {
     height: 420px;

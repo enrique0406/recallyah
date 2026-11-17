@@ -3,6 +3,7 @@ import { Button, Heading, Shot } from '../ui/primitives';
 import { delay } from '../ui/hooks';
 import Icon from '../ui/Icon';
 import AppPhone from '../../shared/AppPhone';
+import { BOARD_URL } from '../contact';
 
 export default function Hero({ c, waText, demoText }: { c: GymContent['hero']; waText: string; demoText: string }) {
   return (
@@ -22,6 +23,13 @@ export default function Hero({ c, waText, demoText }: { c: GymContent['hero']; w
           <Button cta={c.primary} variant="light" size="lg" waText={waText} />
           {c.secondary && <Button cta={c.secondary} variant="link" waText={demoText} />}
         </div>
+        <p className="gb-hero-login gb-rv" style={delay(0.16)}>
+          <span>{c.login.hint}</span>
+          <a className="gb-btn gb-btn--gold gb-btn--sm" href={BOARD_URL}>
+            <Icon name="user" />
+            {c.login.label}
+          </a>
+        </p>
         {c.availability && (
           <p className="gb-hero-where gb-rv" style={delay(0.18)}>
             <Icon name="globe" />

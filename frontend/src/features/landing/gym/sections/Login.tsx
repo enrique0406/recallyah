@@ -20,7 +20,8 @@ export default function Login({ c }: { c: GymContent['login'] }) {
               </li>
             ))}
           </ul>
-          <a className="gb-btn gb-btn--plum gb-btn--md" href={BOARD_URL}>
+          <a className="gb-btn gb-btn--gold gb-btn--lg" href={BOARD_URL}>
+            <Icon name="user" />
             {c.cta}
             <Icon name="arrow" />
           </a>

@@ -46,6 +46,8 @@ export interface GymContent {
     sub: string;
     primary: Cta;
     secondary?: Cta;
+    /** Acceso al panel para quien ya es cliente (botón dorado junto al CTA principal). */
+    login: { hint: string; label: string };
     /** Dónde opera hoy (línea bajo los botones). */
     availability?: string;
     shot: ShotKey;

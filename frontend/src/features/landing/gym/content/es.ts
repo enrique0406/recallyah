@@ -28,6 +28,7 @@ const es: GymContent = {
     accent: 'Para que se queden.',
     sub: 'Cree las rutinas, imprima un código QR y sus clientes entrenan en la app, con rachas que los hacen volver.',
     primary: { label: 'Probar 1 mes gratis', whatsapp: true },
+    login: { hint: '¿Ya tiene su gimnasio con nosotros?', label: 'Iniciar sesión' },
     shot: 'rutina',
     appShot: 'rutina',
     shotAlt: 'La rutina Pecho y tríceps en la app de Recallyah, con sus ejercicios, series y descansos',
