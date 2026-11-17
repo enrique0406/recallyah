@@ -14,11 +14,11 @@ const es: GymContent = {
     links: [
       { label: 'Beneficios', href: '#beneficios' },
       { label: 'Cómo funciona', href: '#empezar' },
-      { label: 'Iniciar sesión', href: '#iniciar-sesion' },
       { label: 'Preguntas', href: '#preguntas' },
       { label: 'Contacto', href: '#contacto' },
     ],
     personas: 'Para personas',
+    login: 'Iniciar sesión',
     cta: { label: 'Escribirnos por WhatsApp', short: 'WhatsApp', whatsapp: true },
   },
 

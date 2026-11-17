@@ -37,7 +37,7 @@ export interface GymContent {
   waQuick: string;
   /** Mensaje de WhatsApp para pedir la demo de 15 minutos. */
   waDemo: string;
-  nav: { links: { label: string; href: string }[]; personas: string; cta: Cta };
+  nav: { links: { label: string; href: string }[]; personas: string; login: string; cta: Cta };
 
   hero: Title & {
     /** Sello grande de la prueba gratis. */

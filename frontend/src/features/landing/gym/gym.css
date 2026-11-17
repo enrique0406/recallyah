@@ -163,6 +163,37 @@ body.gb-theme {
 .gb .gb-btn--wa:hover {
   background: #3a1a2d;
 }
+.gb .gb-btn--ghost {
+  background: transparent;
+  color: var(--ivory);
+  border: 1.5px solid rgba(255, 251, 243, 0.45);
+}
+.gb .gb-btn--ghost:hover {
+  background: rgba(255, 251, 243, 0.1);
+  border-color: var(--ivory);
+}
+.gb .gb-header.is-scrolled .gb-btn--ghost,
+.gb .gb-header.is-menu .gb-btn--ghost,
+.gb .gb-menu .gb-btn--ghost {
+  color: var(--ink);
+  border-color: rgba(42, 18, 32, 0.35);
+}
+.gb .gb-header.is-scrolled .gb-btn--ghost:hover,
+.gb .gb-header.is-menu .gb-btn--ghost:hover,
+.gb .gb-menu .gb-btn--ghost:hover {
+  background: var(--wine-soft);
+  border-color: var(--wine);
+}
+.gb-menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+@media (max-width: 460px) {
+  .gb-header-login {
+    display: none;
+  }
+}
 .gb-btn-short {
   display: none;
 }
