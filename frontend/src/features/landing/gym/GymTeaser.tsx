@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { GymCopy } from '../i18n/types';
-import AppPhone from '../shared/AppPhone';
+import shotInicio from '@/assets/landing/gym/routine-editor.webp';
 import { waLink } from './contact';
 import WhatsAppIcon from './WhatsAppIcon';
 import './gym-teaser.css';
@@ -41,7 +41,7 @@ export default function GymTeaser({ t }: { t: GymCopy }) {
           </div>
         </div>
         <Link to="/board/gimnasios" className="gt-shot" tabIndex={-1} aria-hidden="true">
-          <AppPhone shot="rutina" alt={c.shotAlt} className="gt-phone" />
+          <img src={shotInicio} alt={c.shotAlt} loading="lazy" decoding="async" width={1600} height={1000} />
         </Link>
       </div>
     </section>

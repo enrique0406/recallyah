@@ -147,17 +147,15 @@
 }
 .gt-shot {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   align-self: stretch;
   min-height: 22rem;
 }
-.gt-shot > img {
+.gt-shot img {
   position: absolute;
   left: 0;
   top: 50%;
-  width: 46rem;
+  width: 40rem;
   max-width: none;
   height: auto;
   transform: translateY(-50%);
@@ -166,7 +164,7 @@
   box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.55);
   transition: transform 0.4s ease;
 }
-.gt-card:hover .gt-shot > img {
+.gt-card:hover .gt-shot img {
   transform: translateY(-50%) translateX(-0.5rem);
 }
 
@@ -278,7 +276,7 @@
     min-height: 0;
     margin-right: calc(-1 * clamp(1.5rem, 5vw, 4rem));
   }
-  .gt-shot > img {
+  .gt-shot img {
     position: static;
     width: 100%;
     transform: none;
@@ -286,7 +284,7 @@
     border-right: 0;
     border-bottom: 0;
   }
-  .gt-card:hover .gt-shot > img {
+  .gt-card:hover .gt-shot img {
     transform: none;
   }
 }
@@ -356,13 +354,4 @@ html:has(body.lpw-theme)::-webkit-scrollbar-thumb {
 }
 html:has(body.lpw-theme)::-webkit-scrollbar-thumb:hover {
   background: #8e2f4b;
-}
-
-.gt-shot .gt-phone {
-  --app-phone-w: 250px;
-  transform: rotate(3deg);
-  transition: transform 0.4s ease;
-}
-.gt-card:hover .gt-shot .gt-phone {
-  transform: rotate(0deg) translateY(-4px);
 }
