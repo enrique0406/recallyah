@@ -29,7 +29,7 @@ Cuentas de Admin (una sola vez, después de poner ADMIN_BILLING_EMAILS):
 
 ## 1. Traer el código
 
-La rama local está **por delante** del remoto (9 commits) y no divergida: el push es un avance
+La rama local está **por delante** del remoto (10 commits) y no divergida: el push es un avance
 directo (fast-forward), no hace falta rebase.
 
 ```bash
