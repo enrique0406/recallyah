@@ -11,6 +11,7 @@ import Login from './sections/Login';
 import Faq from './sections/Faq';
 import Contact from './sections/Contact';
 import Footer from './sections/Footer';
+import { EnterOverlay } from './EnterPanel';
 import './gym.css';
 
 // /board/gimnasios — página de Recallyah Board para dueños de gimnasios.
@@ -44,6 +45,7 @@ export default function GymPage() {
         <Contact c={c.contact} waText={c.waQuick} />
       </main>
       <Footer c={c.footer} />
+      <EnterOverlay />
       <a className="gb-wa-float" href={waLink(c.waQuick)} target="_blank" rel="noreferrer" aria-label="WhatsApp">
         <WhatsAppIcon />
       </a>

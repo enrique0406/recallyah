@@ -4,6 +4,7 @@ import type { GymContent } from '../content/types';
 import { Button } from '../ui/primitives';
 import { useScrolled } from '../ui/hooks';
 import { BOARD_URL } from '../contact';
+import { goToPanel } from '../goToPanel';
 import BoardLogo from './BoardLogo';
 
 // Transparente sobre la portada oscura; al bajar, tarjeta marfil flotante.
@@ -40,7 +41,7 @@ export default function Header({ c, waText }: { c: GymContent['nav']; waText: st
           <Link to="/" className="gb-header-personas">
             {c.personas}
           </Link>
-          <a className="gb-btn gb-btn--gold gb-btn--sm gb-header-login" href={BOARD_URL}>
+          <a className="gb-btn gb-btn--gold gb-btn--sm gb-header-login" href={BOARD_URL} onClick={goToPanel}>
             {c.login}
           </a>
           <Button cta={c.cta} variant={scrolled || open ? 'plum' : 'light'} size="sm" waText={waText} />
@@ -70,7 +71,7 @@ export default function Header({ c, waText }: { c: GymContent['nav']; waText: st
           </Link>
         </nav>
         <div className="gb-menu-actions">
-          <a className="gb-btn gb-btn--gold gb-btn--lg" href={BOARD_URL}>
+          <a className="gb-btn gb-btn--gold gb-btn--lg" href={BOARD_URL} onClick={goToPanel}>
             {c.login}
           </a>
           <Button cta={{ ...c.cta, short: undefined }} variant="plum" size="lg" waText={waText} />
