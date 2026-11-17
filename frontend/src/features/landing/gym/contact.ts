@@ -10,6 +10,12 @@ export const SOCIALS = {
   tiktok: { url: 'https://www.tiktok.com/@recallyah', handle: '@recallyah' },
 } as const;
 
+/**
+ * Dirección del panel (Recallyah Board) a donde lleva "Iniciar sesión". En producción se define con
+ * VITE_BOARD_URL en Vercel; si falta, usa el subdominio previsto.
+ */
+export const BOARD_URL = (import.meta.env.VITE_BOARD_URL as string | undefined) ?? 'https://board.recallyah.com';
+
 /** Ruta pública de la página para gimnasios. */
 export const GYM_PAGE_PATH = '/board/gimnasios';
 

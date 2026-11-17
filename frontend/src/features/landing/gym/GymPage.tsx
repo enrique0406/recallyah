@@ -7,6 +7,7 @@ import Header from './sections/Header';
 import Hero from './sections/Hero';
 import Benefits from './sections/Benefits';
 import Steps from './sections/Steps';
+import Login from './sections/Login';
 import Faq from './sections/Faq';
 import Contact from './sections/Contact';
 import Footer from './sections/Footer';
@@ -38,6 +39,7 @@ export default function GymPage() {
         <Hero c={c.hero} waText={c.waQuick} demoText={c.waDemo} />
         <Benefits c={c.benefits} />
         <Steps c={c.steps} />
+        <Login c={c.login} />
         <Faq c={c.faq} waText={c.waQuick} />
         <Contact c={c.contact} waText={c.waQuick} />
       </main>

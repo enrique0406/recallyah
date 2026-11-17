@@ -668,6 +668,79 @@ body.gb-theme {
   font-weight: 600;
 }
 
+/* ---------- iniciar sesión (puerta al panel) ---------- */
+.gb-login {
+  display: flex;
+  justify-content: center;
+}
+.gb-login-card {
+  width: 100%;
+  max-width: 720px;
+  padding: clamp(28px, 5vw, 52px);
+  border-radius: 28px;
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow: 0 30px 60px -40px rgba(42, 18, 32, 0.35);
+  text-align: center;
+}
+.gb-login-title {
+  font-size: clamp(1.8rem, 3.8vw, 2.6rem);
+  line-height: 1.12;
+  margin: 0 0 1rem;
+}
+.gb-login-title em {
+  color: var(--wine);
+  font-style: normal;
+}
+.gb-login-body {
+  max-width: 520px;
+  margin: 0 auto 1.6rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.gb-login-points {
+  list-style: none;
+  margin: 0 0 2rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem 1.4rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.gb-login-points li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.gb-login-points svg {
+  width: 1.1em;
+  height: 1.1em;
+  color: var(--green);
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gb-login-help {
+  margin: 1.4rem 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.gb-login-help a {
+  color: var(--wine);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 560px) {
+  .gb-login-card .gb-btn {
+    width: 100%;
+  }
+}
+
 /* ---------- secciones genéricas ---------- */
 .gb-section {
   padding: clamp(80px, 10vw, 130px) var(--gutter);

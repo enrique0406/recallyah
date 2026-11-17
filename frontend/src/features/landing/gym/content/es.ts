@@ -14,6 +14,7 @@ const es: GymContent = {
     links: [
       { label: 'Beneficios', href: '#beneficios' },
       { label: 'Cómo funciona', href: '#empezar' },
+      { label: 'Iniciar sesión', href: '#iniciar-sesion' },
       { label: 'Preguntas', href: '#preguntas' },
       { label: 'Contacto', href: '#contacto' },
     ],
@@ -62,6 +63,17 @@ const es: GymContent = {
       { title: 'Imprima el código QR', text: 'Lo pega en recepción o en el gimnasio.' },
       { title: 'Sus clientes escanean y entrenan', text: 'Ven su rutina en la app y suman su racha.' },
     ],
+  },
+
+  login: {
+    title: '¿Ya tiene su gimnasio',
+    accent: 'en Recallyah?',
+    body: 'Entre a su panel con el correo y la contraseña que le dimos. La primera vez le pedirá elegir una contraseña propia.',
+    cta: 'Iniciar sesión',
+    points: ['Cree y asigne rutinas', 'Vea a sus clientes y sus medidas', 'Saque el código QR de su gimnasio'],
+    help: '¿No recuerda su contraseña o aún no tiene acceso?',
+    helpCta: 'Escríbanos y se la generamos',
+    helpWa: 'Hola, necesito ayuda para entrar a Recallyah Board.',
   },
 
   faq: {

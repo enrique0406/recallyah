@@ -62,6 +62,16 @@ export interface GymContent {
 
   steps: Title & { items: { title: string; text: string }[] };
 
+  /** Sección "Iniciar sesión": lleva al panel (Recallyah Board) de quien ya tiene su gimnasio. */
+  login: Title & {
+    body: string;
+    cta: string;
+    points: string[];
+    help: string;
+    helpCta: string;
+    helpWa: string;
+  };
+
   faq: Title & {
     side: string;
     sideCta: Cta;
