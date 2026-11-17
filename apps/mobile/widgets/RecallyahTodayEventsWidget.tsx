@@ -89,7 +89,7 @@ function RecallyahTodayEventsWidgetComponent(
           // width/height vienen seteados, FrameModifier usa el overload
           // .frame(width:height:) e ignora maxWidth por completo (ver nota
           // grande en RecallyahStatusWidget.tsx).
-          frame({ minHeight: 34, maxHeight: 34, maxWidth: Infinity }),
+          frame({ minHeight: 32, maxHeight: 32, maxWidth: Infinity }),
           clipShape("roundedRectangle", 10),
         ]}
       >
@@ -166,8 +166,15 @@ function RecallyahTodayEventsWidgetComponent(
       ) : (
         <VStack
           alignment="leading"
-          spacing={7}
-          modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "leading" }), padding({ all: 14 })]}
+          spacing={6}
+          // Presupuesto vertical (widget mediano con contentMarginsDisabled = 158pt):
+          // padding 10+12 (el "labio" de 3pt ocupa el fondo) = 136 útiles;
+          // encabezado ~22 + 6 + 3 filas de 32 + 2 espacios de 4 = ~132. NO subir
+          // la altura de fila ni el padding sin rehacer esta cuenta: se corta la 3ª fila.
+          modifiers={[
+            frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "topLeading" }),
+            padding({ top: 10, bottom: 12, leading: 14, trailing: 14 }),
+          ]}
         >
           <HStack modifiers={[frame({ maxWidth: Infinity })]}>
             <Text
@@ -191,7 +198,7 @@ function RecallyahTodayEventsWidgetComponent(
             </Text>
           </HStack>
 
-          <VStack spacing={5}>
+          <VStack spacing={4}>
             {rows.map((row) => (
               <EventRow key={row.id} row={row} />
             ))}

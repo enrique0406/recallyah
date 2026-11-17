@@ -87,7 +87,17 @@ function RecallyahStatusWidgetComponent(props: RecallyahStatusProps, _environmen
           </Text>
         </VStack>
 
-        <ZStack alignment="bottom" modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity })]}>
+        {/* Zona del personaje = 158 - 60 (copy) = 98pt, FIJA. El halo es un
+            círculo de tamaño fijo (hasta ~123pt); sin esta altura fija el ZStack
+            crecía a 123 y empujaba el VStack a 183pt en un widget de 158: iOS
+            centra el excedente y cortaba ~12pt del texto arriba y del personaje
+            abajo. Con min=max=98 el layout no depende del hijo, y alignment
+            "bottom" deja que el halo/sprite rebalsen hacia arriba (detrás del copy)
+            en vez de empujar nada. minHeight+maxHeight y no height: ver nota arriba. */}
+        <ZStack
+          alignment="bottom"
+          modifiers={[frame({ minHeight: 98, maxHeight: 98, maxWidth: Infinity, alignment: "bottom" })]}
+        >
           {props.haloColor && haloDiameter > 0 && (
             <Circle
               modifiers={[

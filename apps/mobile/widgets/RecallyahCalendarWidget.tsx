@@ -46,10 +46,10 @@ function RecallyahCalendarWidgetComponent(props: RecallyahCalendarProps, _enviro
   // de @expo/ui dentro de "widget"): tamaños fijos, mismo criterio que los
   // demás widgets 4x2. `DayCell` también va anidado acá adentro (no a nivel
   // de módulo) por el mismo motivo.
-  const COL_WIDTH = 30;
-  const SIDE_WIDTH = 82;
-  const TODAY_DOT = 20;
-  const EVENT_DOT = 4;
+  const COL_WIDTH = 29;
+  const SIDE_WIDTH = 92;
+  const TODAY_DOT = 18;
+  const EVENT_DOT = 3;
 
   // Defaults seguros para el placeholder()/getSnapshot() de WidgetKit: ANTES
   // del primer updateTimeline (galería, recién agregado) `props` llega
@@ -87,7 +87,7 @@ function RecallyahCalendarWidgetComponent(props: RecallyahCalendarProps, _enviro
       );
     }
     return (
-      <VStack spacing={2} modifiers={[frame({ height: TODAY_DOT }), opacity(cell.out ? 0.5 : 1)]}>
+      <VStack spacing={1} modifiers={[frame({ height: TODAY_DOT }), opacity(cell.out ? 0.5 : 1)]}>
         <Text modifiers={[font({ size: 11 }), foregroundStyle(cell.out ? textFaint : text)]}>{String(cell.n)}</Text>
         {cell.hasEvent && (
           <Circle modifiers={[foregroundStyle(accent), frame({ width: EVENT_DOT, height: EVENT_DOT })]} />
@@ -119,13 +119,16 @@ function RecallyahCalendarWidgetComponent(props: RecallyahCalendarProps, _enviro
       <HStack
         alignment="top"
         spacing={10}
-        modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "leading" }), padding({ all: 14 })]}
+        // Presupuesto vertical (widget mediano con contentMarginsDisabled = 158pt):
+        // padding 10+12 = 136 útiles; encabezado de días ~12 + 4 + 6 filas de 18
+        // + 5 espacios de 1 = ~134. Un mes puede tener 6 semanas, así que el
+        // título del mes va en la columna derecha, no arriba de la grilla.
+        modifiers={[
+          frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "topLeading" }),
+          padding({ top: 10, bottom: 12, leading: 14, trailing: 14 }),
+        ]}
       >
-        <VStack alignment="leading" spacing={6} modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}>
-          <Text modifiers={[font({ family: "BricolageGrotesque-Bold", size: 13 }), foregroundStyle(text), lineLimit(1)]}>
-            {monthLabel}
-          </Text>
-
+        <VStack alignment="leading" spacing={4} modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}>
           <HStack spacing={0}>
             {weekdayInitials.map((d, i) => (
               <Text
@@ -137,7 +140,7 @@ function RecallyahCalendarWidgetComponent(props: RecallyahCalendarProps, _enviro
             ))}
           </HStack>
 
-          <VStack spacing={2}>
+          <VStack spacing={1}>
             {Array.from({ length: rows }).map((_, r) => (
               <HStack key={r} spacing={0}>
                 {cells.slice(r * 7, r * 7 + 7).map((cell, c) => (
@@ -151,6 +154,9 @@ function RecallyahCalendarWidgetComponent(props: RecallyahCalendarProps, _enviro
         </VStack>
 
         <VStack alignment="leading" spacing={2} modifiers={[frame({ width: SIDE_WIDTH, alignment: "leading" })]}>
+          <Text modifiers={[font({ family: "BricolageGrotesque-Bold", size: 13 }), foregroundStyle(text), lineLimit(2)]}>
+            {monthLabel}
+          </Text>
           <Text modifiers={[font({ family: "BricolageGrotesque-Bold", size: 24 }), foregroundStyle(text)]}>
             {String(eventsToday)}
           </Text>
