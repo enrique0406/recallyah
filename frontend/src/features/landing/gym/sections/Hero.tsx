@@ -4,7 +4,6 @@ import { delay } from '../ui/hooks';
 import Icon from '../ui/Icon';
 import AppPhone from '../../shared/AppPhone';
 import { BOARD_URL } from '../contact';
-import { goToPanel } from '../goToPanel';
 
 export default function Hero({ c, waText, demoText }: { c: GymContent['hero']; waText: string; demoText: string }) {
   return (
@@ -26,7 +25,7 @@ export default function Hero({ c, waText, demoText }: { c: GymContent['hero']; w
         </div>
         <p className="gb-hero-login gb-rv" style={delay(0.16)}>
           <span>{c.login.hint}</span>
-          <a href={BOARD_URL} onClick={goToPanel}>
+          <a href={BOARD_URL}>
             {c.login.label}
             <Icon name="arrow" />
           </a>

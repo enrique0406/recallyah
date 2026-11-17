@@ -241,37 +241,6 @@ body.gb-theme {
 .gb-hero-login a:hover svg {
   transform: translateX(3px);
 }
-.gb-enter {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  /* misma forma que el login de Board: 1.05fr oscuro | 1fr claro */
-  background:
-    radial-gradient(60% 50% at 85% 0%, rgba(234, 179, 8, 0.15), transparent 70%) 0 0 / 51.2% 100% no-repeat,
-    radial-gradient(50% 50% at 0% 100%, rgba(202, 138, 4, 0.25), transparent 70%) 0 0 / 51.2% 100% no-repeat,
-    linear-gradient(90deg, #111113 51.2%, #ffffff 51.2%);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity 0.5s ease, visibility 0s linear 0.5s;
-}
-.gb-enter.is-on {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transition: opacity 0.5s ease;
-}
-@media (max-width: 900px) {
-  .gb-enter {
-    background: #ffffff;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .gb-enter,
-  .gb-enter.is-on {
-    transition: none;
-  }
-}
 .gb-btn-short {
   display: none;
 }

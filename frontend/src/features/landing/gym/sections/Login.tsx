@@ -1,6 +1,5 @@
 import type { GymContent } from '../content/types';
 import { BOARD_URL, waLink } from '../contact';
-import { goToPanel } from '../goToPanel';
 import { Heading } from '../ui/primitives';
 import Icon from '../ui/Icon';
 
@@ -21,7 +20,7 @@ export default function Login({ c }: { c: GymContent['login'] }) {
               </li>
             ))}
           </ul>
-          <a className="gb-btn gb-btn--gold gb-btn--lg" href={BOARD_URL} onClick={goToPanel}>
+          <a className="gb-btn gb-btn--gold gb-btn--lg" href={BOARD_URL}>
             {c.cta}
             <Icon name="arrow" />
           </a>
