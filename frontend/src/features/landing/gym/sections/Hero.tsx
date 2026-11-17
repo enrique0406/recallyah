@@ -25,9 +25,9 @@ export default function Hero({ c, waText, demoText }: { c: GymContent['hero']; w
         </div>
         <p className="gb-hero-login gb-rv" style={delay(0.16)}>
           <span>{c.login.hint}</span>
-          <a className="gb-btn gb-btn--gold gb-btn--sm" href={BOARD_URL}>
-            <Icon name="user" />
+          <a href={BOARD_URL}>
             {c.login.label}
+            <Icon name="arrow" />
           </a>
         </p>
         {c.availability && (

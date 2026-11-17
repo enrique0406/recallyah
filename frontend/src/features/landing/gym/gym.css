@@ -195,46 +195,51 @@ body.gb-theme {
   }
 }
 .gb .gb-btn--gold {
-  background: linear-gradient(180deg, var(--gold-light), var(--gold));
+  background: var(--gold);
   color: var(--ink);
-  font-weight: 800;
-  box-shadow: 0 0 0 0 rgba(217, 164, 65, 0.55), 0 10px 26px -10px rgba(185, 134, 41, 0.9);
-  animation: gb-gold-pulse 2.6s ease-out infinite;
-}
-.gb .gb-btn--gold svg:first-child {
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  font-weight: 700;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset;
 }
 .gb .gb-btn--gold:hover {
-  background: linear-gradient(180deg, #f6dca3, var(--gold-light));
+  background: var(--gold-light);
   transform: translateY(-1px);
 }
-@keyframes gb-gold-pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(217, 164, 65, 0.55), 0 10px 26px -10px rgba(185, 134, 41, 0.9);
-  }
-  70%,
-  100% {
-    box-shadow: 0 0 0 14px rgba(217, 164, 65, 0), 0 10px 26px -10px rgba(185, 134, 41, 0.9);
-  }
-}
 .gb-hero-login {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.6rem 1rem;
-  margin: 1.4rem 0 0;
-  font-size: 0.95rem;
-  color: rgba(255, 251, 243, 0.78);
+  gap: 0.35rem 0.8rem;
+  margin: 1.5rem 0 0;
+  padding: 0.55rem 1.1rem;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 251, 243, 0.18);
+  font-size: 0.92rem;
+  color: rgba(255, 251, 243, 0.72);
 }
-@media (prefers-reduced-motion: reduce) {
-  .gb .gb-btn--gold {
-    animation: none;
-  }
+.gb-hero-login a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+  color: var(--gold-light);
+  text-decoration: none;
+}
+.gb-hero-login a:hover {
+  color: #fff;
+}
+.gb-hero-login a svg {
+  width: 1em;
+  height: 1em;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s;
+}
+.gb-hero-login a:hover svg {
+  transform: translateX(3px);
 }
 .gb-btn-short {
   display: none;

@@ -5,7 +5,6 @@ import { Button } from '../ui/primitives';
 import { useScrolled } from '../ui/hooks';
 import { BOARD_URL } from '../contact';
 import BoardLogo from './BoardLogo';
-import Icon from '../ui/Icon';
 
 // Transparente sobre la portada oscura; al bajar, tarjeta marfil flotante.
 // En pantallas angostas las secciones van en un menú desplegable (botón ☰).
@@ -42,7 +41,6 @@ export default function Header({ c, waText }: { c: GymContent['nav']; waText: st
             {c.personas}
           </Link>
           <a className="gb-btn gb-btn--gold gb-btn--sm gb-header-login" href={BOARD_URL}>
-            <Icon name="user" />
             {c.login}
           </a>
           <Button cta={c.cta} variant={scrolled || open ? 'plum' : 'light'} size="sm" waText={waText} />
@@ -73,7 +71,6 @@ export default function Header({ c, waText }: { c: GymContent['nav']; waText: st
         </nav>
         <div className="gb-menu-actions">
           <a className="gb-btn gb-btn--gold gb-btn--lg" href={BOARD_URL}>
-            <Icon name="user" />
             {c.login}
           </a>
           <Button cta={{ ...c.cta, short: undefined }} variant="plum" size="lg" waText={waText} />

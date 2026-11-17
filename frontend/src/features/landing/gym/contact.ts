@@ -14,7 +14,9 @@ export const SOCIALS = {
  * Dirección del panel (Recallyah Board) a donde lleva "Iniciar sesión". En producción se define con
  * VITE_BOARD_URL en Vercel; si falta, usa el subdominio previsto.
  */
-export const BOARD_URL = (import.meta.env.VITE_BOARD_URL as string | undefined) ?? 'https://board.recallyah.com';
+const isLocal = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+export const BOARD_URL =
+  (import.meta.env.VITE_BOARD_URL as string | undefined) ?? (isLocal ? 'http://localhost:5191' : 'https://board.recallyah.com');
 
 /** Ruta pública de la página para gimnasios. */
 export const GYM_PAGE_PATH = '/board/gimnasios';

@@ -70,6 +70,8 @@ puesto. Prueba: abrir `https://<api>/media/exercises/Cable_Hip_Adduction.jpg`.
 | Recallyah Admin | `VITE_BOARD_URL` | URL pública de Board |
 | Recallyah Admin | `VITE_QR_BASE_URL` | `https://recallyah.com/gym` |
 
+- **Landing (proyecto Vercel del `frontend/`):** definir `VITE_BOARD_URL` con la dirección pública de Recallyah Board.
+  A esa dirección llevan los botones "Iniciar sesión" de `/board/gimnasios`. Si no se define, usa `https://board.recallyah.com`.
 - **No** definir `VITE_DEV_LOGIN_EMAIL` / `VITE_DEV_LOGIN_PASSWORD` en producción
   (son solo para desarrollo; hoy están en `recalia-admin/.env.local`, que no se sube).
 - Cookies: el panel usa token en cabecera (`X-Auth-Mode: token`), no cookie de sesión.
