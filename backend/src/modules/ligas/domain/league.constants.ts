@@ -22,6 +22,11 @@ export function applyTierMultiplier(seconds: number, tier: number): number {
   return Math.round(seconds * tierMultiplier(tier));
 }
 
+// Ventana de actividad para competir en la liga global: quien no abrió la app en
+// los últimos N días NO se sienta (ni se vuelve a sentar) en un grupo; sus lugares
+// los llenan bots. Al volver a usar la app entra a Bronce como recién llegado.
+export const LEAGUE_ACTIVE_WINDOW_DAYS = 7;
+
 // Cupos de ascenso / descenso por grupo.
 export const LEAGUE_MOVE_SLOTS = 3;
 export const WEEK_MS = 7 * 24 * 60 * 60 * 1000;

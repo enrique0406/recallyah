@@ -105,6 +105,7 @@ function fakeRepo(overrides: Partial<LeagueRepository> = {}): LeagueRepository {
     ensureAllLeagues: async () => undefined,
     profilesOf: async () => new Map(),
     listActiveUnseatedUserIds: async () => [],
+    filterActiveUserIds: async (ids: string[]) => ids,
     ...overrides,
   };
 }

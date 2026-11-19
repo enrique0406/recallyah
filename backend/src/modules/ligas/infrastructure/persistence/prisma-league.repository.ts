@@ -192,6 +192,15 @@ export class PrismaLeagueRepository implements LeagueRepository {
     return rows.map((r) => r.id);
   }
 
+  async filterActiveUserIds(userIds: string[], sinceDay: string): Promise<string[]> {
+    if (userIds.length === 0) return [];
+    const rows = await this.prisma.user.findMany({
+      where: { id: { in: userIds }, appDays: { some: { day: { gte: sinceDay } } } },
+      select: { id: true },
+    });
+    return rows.map((r) => r.id);
+  }
+
   private async ensureBronzeLeague(tx: Prisma.TransactionClient) {
     const found = await tx.league.findUnique({ where: { tier: BRONZE_TIER } });
     if (found) return found;

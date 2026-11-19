@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { BRONZE_TIER, LEAGUE_GROUP_CAP, WEEK_MS } from '../../domain/league.constants';
+import { BRONZE_TIER, LEAGUE_ACTIVE_WINDOW_DAYS, LEAGUE_GROUP_CAP, WEEK_MS } from '../../domain/league.constants';
 import type { LeagueEntity, LeagueResult } from '../../domain/league.entity';
 import { LEAGUE_REPOSITORY, type LeagueRepository, type SeasonCloseSnapshot } from '../../domain/league.repository.port';
 import { assignGroupResults, chunkIds, destinationTier } from '../../domain/season-results';
@@ -152,7 +152,7 @@ export class CloseLeagueSeasonUseCase {
     await this.repo.ensureAllLeagues();
     const bronze = (await this.repo.listAllLeagues()).find((l) => l.tier === BRONZE_TIER);
     if (!bronze) return 0;
-    const since = new Date(now.getTime() - 14 * 24 * 3600_000).toISOString().slice(0, 10);
+    const since = activeSinceDay(now);
     const ids = await this.repo.listActiveUnseatedUserIds(since);
     if (ids.length === 0) return 0;
     let season = await this.repo.findActiveSeason(bronze.id);
@@ -193,8 +193,13 @@ export class CloseLeagueSeasonUseCase {
       }
     }
 
+    // Quien no usó la app en la ventana NO compite: no se reasienta (ni se promueve
+    // ni se queda); sus cupos los llenan bots. Si vuelve, entra por seatNewcomers.
+    const since = activeSinceDay(new Date());
     for (const league of leagues) {
-      const userIds = uniqueSorted(pools.get(league.id) ?? []);
+      const userIds = uniqueSorted(
+        await this.repo.filterActiveUserIds(pools.get(league.id) ?? [], since),
+      );
       const existingActive = await this.repo.findActiveSeason(league.id);
       if (existingActive && (await this.repo.countSeasonParticipants(existingActive.id)) > 0) {
         continue;
@@ -243,4 +248,8 @@ function uniqueSorted(ids: string[]): string[] {
 
 function emptyReport(seasonId: string, leagueName: string, noop: boolean): CloseLeagueSeasonReport {
   return { seasonId, leagueName, noop, promoted: 0, demoted: 0, stayed: 0 };
+}
+
+function activeSinceDay(now: Date): string {
+  return new Date(now.getTime() - LEAGUE_ACTIVE_WINDOW_DAYS * 24 * 3600_000).toISOString().slice(0, 10);
 }

@@ -212,6 +212,10 @@ class MemoryLeagueRepo implements LeagueRepository {
     return [];
   }
 
+  async filterActiveUserIds(userIds: string[]) {
+    return userIds;
+  }
+
   async bumpRecoveredSeconds(participantId: string, delta: number) {
     const p = this.participants.find((x) => x.id === participantId);
     if (p) p.recoveredSeconds += delta;

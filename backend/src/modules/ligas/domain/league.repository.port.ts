@@ -73,6 +73,8 @@ export interface LeagueRepository {
   ensureAllLeagues(): Promise<void>;
   profilesOf(userIds: string[]): Promise<Map<string, { name: string | null; avatar: string | null }>>;
   listActiveUnseatedUserIds(sinceDay: string): Promise<string[]>;
+  /** De `userIds`, los que usaron la app (AppDay) desde `sinceDay` (YYYY-MM-DD). */
+  filterActiveUserIds(userIds: string[], sinceDay: string): Promise<string[]>;
 
   countSeasonParticipants(seasonId: string): Promise<number>;
 
