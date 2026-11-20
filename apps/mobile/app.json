@@ -125,6 +125,7 @@
       "./plugins/withUserScriptSandboxingFix",
       "./plugins/withPodsDeploymentTarget",
       "./plugins/withAndroidWorkManagerFix",
+      "./plugins/withOptionalPortraitFeature",
       "./plugins/withHabitTimerService",
       "./plugins/withUsageStats",
       "./plugins/withFamilyControls",
